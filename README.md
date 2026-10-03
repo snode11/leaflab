@@ -38,6 +38,10 @@ from a visible button or from passing generated tests.
   pytest/Pillow/NumPy and Node checks.
 - [Contribution boundaries](docs/CONTRIBUTING.md): preserve scientific bytes,
   private state and ownership.
+- [Get datasets and model files](docs/TEAM_ASSET_SETUP.md): pinned publisher
+  downloads, checksums and storage guidance. Ask the project owner for trained
+  checkpoints, adapters and large outputs when needed; keep all large files
+  outside Git.
 - [Optional assets and rights](docs/OPTIONAL_ASSETS.md): what is absent and why
   acquisition/native execution is not authorized by this handoff.
 - [Academic context](docs/ACADEMIC_CONTEXT.md): exposed data, comparison meaning
@@ -52,13 +56,16 @@ exactly 21 admitted small evidence files, not the full archive. The new roadmap
 is self-contained; omitted original planning paths are provenance text only.
 
 Consult [HANDOFF_MANIFEST.json](HANDOFF_MANIFEST.json) and
-[VERIFICATION.json](VERIFICATION.json) for the payload hashes, observed checks,
-independent review status and limitations. They do not imply parity with a live
-deployment or native-model acceptance for this folder.
+[VERIFICATION.json](VERIFICATION.json) for the original prepared handoff's
+payload hashes, observed checks, independent review status and limitations.
+These are preserved baseline records from commit
+`2736385705329302c473b60a2b5f37ef5adb41c1`, not a manifest or test certificate for
+later repository edits. Subsequent documentation changes are recorded in Git.
+Neither those records nor the download guide establish native-model readiness.
 
-This fresh folder does not alter the prior accepted handoff. It has no Git
-history, images, weights, environments, `.app` bundle or blanket license grant.
-GitHub creation/upload/invitations are separate decisions. macOS source launch
-is the documented path; native Windows is unsupported and Linux browser bootstrap
-is not delivered. This is not fresh-machine, native-model or full-study
-reproduction certification.
+This private repository contains the reviewed source handoff and subsequent
+documented changes. It does not include images, weights, environments, an `.app`
+bundle or a blanket license grant. The older local handoff is preserved.
+macOS source launch is the documented path; native Windows is unsupported and
+Linux browser bootstrap is not delivered. This is not fresh-machine,
+native-model or full-study reproduction certification.
