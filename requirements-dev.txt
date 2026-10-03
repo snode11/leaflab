@@ -1,0 +1,5 @@
+# Generated Inspector/Test Bench tests only; no model runtime or asset acquisition.
+# Direct dependency pins, not a complete transitive environment lock.
+pytest==8.4.1
+Pillow==12.2.0
+numpy==1.26.4

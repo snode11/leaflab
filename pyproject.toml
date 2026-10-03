@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools==79.0.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leaflab"
+version = "1.0.0"
+description = "Offline leaf case workspace with retained research-model interfaces"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+leaflab = "leaflab.app.launcher:main"
+
+[tool.setuptools.package-data]
+leaflab = ["web/*.html", "web/*.mjs", "web/*.css"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["leaflab*"]
