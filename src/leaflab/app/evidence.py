@@ -437,8 +437,11 @@ class EvidenceController(Controller):
             if process is not None:
                 if mode=='finish_current':process.join(timeout=timeout)
                 if self._lens_kind=='descriptions':
-                    self._description_records.request_stop(self._lens_run_id,'process_interrupted')
-                    self._terminate_aux()
+                    # A graceful join may already have a valid result or error.
+                    # Fence only cancelled shutdowns or children still alive.
+                    if mode!='finish_current' or process.is_alive():
+                        self._description_records.request_stop(self._lens_run_id,'process_interrupted')
+                        self._terminate_aux()
                     if not self._finish_description():return
                     super().shutdown(mode,timeout=timeout)
                     return

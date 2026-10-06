@@ -83,6 +83,79 @@ def test_natural_exit_wins_over_new_timeout(tmp_path):
     assert records.get(job['id'])['status'] == 'completed'
 
 
+@pytest.mark.parametrize('when', ['before_shutdown', 'during_join'])
+@pytest.mark.parametrize('outcome', ['success', 'failure', 'crash', 'empty'])
+def test_finish_current_keeps_natural_description_outcome(tmp_path, monkeypatch, when, outcome):
+    controller, records, job, token, process = active(tmp_path)
+    result = fake_result(records.snapshot(job['id']))
+
+    def exit_child(timeout=None):
+        if not process.alive:
+            return
+        if outcome in ('success', 'crash'):
+            records.stage_result(job['id'], token, result)
+        elif outcome == 'failure':
+            records.stage_error(job['id'], token, 'unavailable')
+        process.alive = False
+        process.exitcode = 1 if outcome == 'crash' else 0
+
+    monkeypatch.setattr(process, 'join', exit_child)
+    monkeypatch.setattr(process, 'terminate', lambda: pytest.fail('dead child terminated'))
+    monkeypatch.setattr(process, 'kill', lambda: pytest.fail('dead child killed'))
+    if when == 'before_shutdown':
+        exit_child()
+    controller.shutdown(mode='finish_current', timeout=1)
+    done = records.get(job['id'])
+    expected = {'success': ('completed', None), 'failure': ('failed', 'unavailable'),
+                'crash': ('interrupted', 'process_interrupted'),
+                'empty': ('interrupted', 'process_interrupted')}
+    assert (done['status'], done['error']) == expected[outcome]
+    assert done['result'] == (result if outcome == 'success' else None)
+    assert records.get_by_command('job') == done
+    assert records.list_jobs()['jobs'] == [done]
+    assert controller._lens_process is None and process.closed
+    assert records.store.health()['reserved_bytes'] == 0
+
+
+@pytest.mark.parametrize('mode', ['finish_current', 'cancel'])
+@pytest.mark.parametrize('stubborn', [False, True])
+def test_shutdown_live_description_is_not_success(tmp_path, mode, stubborn):
+    controller, records, job, token, process = active(tmp_path, stubborn=stubborn)
+    records.stage_result(job['id'], token, fake_result(records.snapshot(job['id'])))
+    controller.shutdown(mode=mode, timeout=0)
+    if stubborn:
+        pending = records.get(job['id'])
+        assert pending['status'] == 'running' and pending['phase'] == 'stopping'
+        assert pending['result'] is None
+        assert controller._lens_process is process and not process.closed
+        assert records.store.health()['reserved_bytes'] == 1024**2
+        with pytest.raises(StorageError):
+            records.stage_result(job['id'], token, fake_result(records.snapshot(job['id'])))
+        process.alive = False
+        process.exitcode = -9
+        controller.tick()
+    done = records.get(job['id'])
+    assert done['status'] == 'interrupted' and done['error'] == 'process_interrupted'
+    assert done['result'] is None
+    assert controller._lens_process is None and process.closed
+    assert records.store.health()['reserved_bytes'] == 0
+
+
+@pytest.mark.parametrize('reason', ['cancelled', 'timeout'])
+def test_finish_current_preserves_existing_description_stop(tmp_path, reason):
+    controller, records, job, token, process = active(tmp_path)
+    records.stage_result(job['id'], token, fake_result(records.snapshot(job['id'])))
+    records.request_stop(job['id'], reason)
+    process.alive = False
+    process.exitcode = 0
+    controller.shutdown(mode='finish_current', timeout=0)
+    done = records.get(job['id'])
+    assert done['status'] == ('cancelled' if reason == 'cancelled' else 'failed')
+    assert done['error'] == reason and done['result'] is None
+    assert controller._lens_process is None and process.closed
+    assert records.store.health()['reserved_bytes'] == 0
+
+
 def test_submit_once_recovery_precedes_readiness_and_busy(tmp_path, monkeypatch):
     controller, records, image = setup_controller(tmp_path)
     from leaflab.app import descriptions

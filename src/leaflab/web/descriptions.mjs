@@ -78,7 +78,11 @@ export function createDescriptions({api,main,notice=()=>{},isActive=()=>true,onO
   async function refreshReadiness(){const response=await api(root+'/readiness');state.readiness=response.readiness;lastReadiness=Date.now();}
   async function enter(screen='describe'){
     mounted=true;state.screen=screen;const currentEpoch=++epoch;state.loading=true;render();
-    try{if(screen==='description-saved')await loadSaved();else {await refreshReadiness();const selected=state.job||trackedJob;if(selected?.id){const response=await api(root+'/jobs/'+encodeURIComponent(selected.id));if(currentEpoch===epoch){state.job=response.job;trackedJob=response.job;}}}}
+    try{if(screen==='description-saved')await loadSaved();else {await refreshReadiness();const selected=state.job||trackedJob;if(selected?.id){const response=await api(root+'/jobs/'+encodeURIComponent(selected.id));if(currentEpoch===epoch){
+      state.job=response.job;
+      // Viewing history must not replace another request's active worker tracking.
+      if(!active(trackedJob)||trackedJob.id===response.job.id)trackedJob=response.job;
+    }}}}
     catch(error){fail(error);}finally{state.loading=false;render();}
   }
   function leave(){mounted=false;epoch++;}

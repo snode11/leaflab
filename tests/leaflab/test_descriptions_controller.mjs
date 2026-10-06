@@ -102,3 +102,28 @@ test('opening another record still polls and releases the independently tracked 
   await w.tick();assert.equal(w.state.job.id,newer.id);
   assert.ok(calls.some(([path])=>path.endsWith('/jobs/'+job.id)));
 });
+test('re-entering a saved attempt preserves a different active job until it finishes',async()=>{
+  let running=true;
+  const calls=[], saved={...job,id:'e'.repeat(32)};
+  const {w}=setup(async(path,options)=>{
+    calls.push([path,options]);
+    if(path.endsWith('/readiness'))return {readiness:{...readiness,worker_busy:running}};
+    if(path.endsWith('/import'))return {image};
+    if(path.endsWith(saved.id))return {job:saved};
+    return {job:running?{...job,status:'running',result:null}:job};
+  });
+  w.state.selection=image;w.state.readiness=readiness;
+  await w.describe();await w.openSaved(saved.id);
+  w.leave();await w.enter();
+  const before=calls.length;
+  await w.tick();
+  assert.ok(calls.slice(before).some(([path])=>path.endsWith('/jobs/'+job.id)),
+    'the running request must still be polled after page re-entry');
+  assert.equal(w.state.job.id,saved.id);
+  await assert.rejects(()=>w.importFile(photo),/active/i);
+  running=false;await w.tick();
+  assert.equal(w.state.job.id,saved.id,'completion must not replace the opened saved attempt');
+  await w.importFile(photo);
+  assert.equal(calls.filter(([path,options])=>path.endsWith('/jobs')&&options?.method==='POST').length,1,
+    'navigation and polling must never resubmit the generation');
+});
