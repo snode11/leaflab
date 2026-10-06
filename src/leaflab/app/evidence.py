@@ -446,8 +446,12 @@ class EvidenceController(Controller):
                     super().shutdown(mode,timeout=timeout)
                     return
                 if self._lens_kind=='testbench':
-                    self._terminate_aux()
-                    if not self._finish_testbench('interrupted','process_interrupted'):return
+                    # Preserve the normal row/error/cancel outcome after graceful exit.
+                    if mode=='finish_current' and not process.is_alive():
+                        self._finish_testbench()
+                    else:
+                        self._terminate_aux()
+                        if not self._finish_testbench('interrupted','process_interrupted'):return
                     super().shutdown(mode,timeout=timeout)
                     return
                 self._terminate_aux();self._aux_fail('process_interrupted');self._close_aux()
