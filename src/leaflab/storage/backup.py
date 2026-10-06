@@ -285,6 +285,9 @@ def _restore_backup(store,path,destination,min_free_bytes,owned):
                 if connection.execute("SELECT 1 FROM sqlite_master WHERE name='bench_runs'").fetchone():
                     from leaflab.testbench.records import interrupt_testbench
                     interrupt_testbench(connection)
+                if connection.execute("SELECT 1 FROM sqlite_master WHERE name='description_jobs'").fetchone():
+                    from leaflab.descriptions.records import interrupt_descriptions
+                    interrupt_descriptions(connection)
                 connection.commit()
             finally:
                 connection.close()

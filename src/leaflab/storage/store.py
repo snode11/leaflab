@@ -100,7 +100,7 @@ class Store:
 
     def _reserved(self, connection):
         total = 0
-        for table in ('jobs', 'evidence_runs', 'robust_runs', 'assistant_jobs', 'curation_jobs', 'bench_runs'):
+        for table in ('jobs', 'evidence_runs', 'robust_runs', 'assistant_jobs', 'curation_jobs', 'bench_runs', 'description_jobs'):
             if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
                 continue
             columns = {r['name'] for r in connection.execute('PRAGMA table_info('+table+')')}
@@ -114,7 +114,10 @@ class Store:
         if connection.execute(f'SELECT 1 FROM images WHERE {column}=? AND retained_original=1', (digest,)).fetchone():
             return True
         from leaflab.testbench.records import referenced_blob
-        return referenced_blob(connection, column, digest)
+        if referenced_blob(connection, column, digest):
+            return True
+        from leaflab.descriptions.records import referenced_blob as description_reference
+        return description_reference(connection, column, digest)
 
     def _import_prepared(self, connection, case_id, data, prepared):
         """Shared blob admission inside an already-held Store transaction.
@@ -250,6 +253,10 @@ class Store:
         return self._trash(case_id, 0)
 
     def _no_active_jobs(self, connection, case_id):
+        if connection.execute("SELECT 1 FROM sqlite_master WHERE name='description_jobs'").fetchone():
+            active = connection.execute("""SELECT 1 FROM description_jobs j JOIN description_images i
+                ON j.image_id=i.image_id WHERE i.case_id=? AND j.status IN ('queued','running')""", (case_id,)).fetchone()
+            require(not active, 'Cancel and reap active descriptions before removing this case.', 'active_job')
         if connection.execute("SELECT 1 FROM sqlite_master WHERE name='bench_runs'").fetchone():
             from leaflab.testbench.records import parse
             for row in connection.execute("SELECT request_json FROM bench_runs WHERE status IN ('queued','running')"):

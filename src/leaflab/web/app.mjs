@@ -5,14 +5,18 @@ import {createAssistant} from './assistant.mjs';
 import {createCuration} from './curation.mjs';
 import {createInspector} from './inspector.mjs';
 import {createTestbench,loadTestbenchPreview} from './testbench.mjs';
+import {createDescriptions} from './descriptions.mjs';
+import {createResearch} from './research.mjs';
 import {escape as e,label,size,date,scoreRows,analysisSelection,validateFiles,jobProgress,canResume,photoMarkup,controllerWarning} from './view.mjs';
 const api=createClient();
 const main=document.querySelector('#main'), dialog=document.querySelector('#dialog');
-const state={page:'testbench',research:false,cases:[],active:null,selected:[],jobs:[],health:null,trash:false,query:'',backups:[],busy:false,stopped:false,model:'compact'};
+const state={page:'describe',research:false,cases:[],active:null,selected:[],jobs:[],health:null,trash:false,query:'',backups:[],busy:false,stopped:false,model:'compact'};
 const titles={inspector:'Model Change Inspector','inspector-reports':'Saved reports',settings:'Settings',find:'Find',curation:'Collections',understand:'Understand',saved:'Saved image work',decision:'Model lab / Comparisons',lab:'Model lab / Robustness',reports:'Model lab / Reports',collection:'Research image library',review:'Review queue',investigate:'Investigation',practice:'Practice',cases:'Image cases',jobs:'Analysis queue',storage:'Storage & backups',about:'Scope & models'};
 const inspectorPages=['inspector','inspector-reports'];
 const testbenchPages=['testbench','testbench-saved'];
-Object.assign(titles,{testbench:'Check images','testbench-saved':'Saved tests',inspector:'Evidence / Model Change Inspector'});
+const descriptionPages=['describe','description-saved'];
+Object.assign(titles,{describe:'Describe image','description-saved':'Saved descriptions',testbench:'Leaf comparison','testbench-saved':'Saved leaf tests',inspector:'Evidence / Model Change Inspector'});
+Object.assign(titles,{research:'Research',inspector:'Inspect Qwen 4B changes'});
 const evidencePages=['collection','review','investigate','practice'];
 const workbenchPages=['decision','lab','reports'];
 const assistantPages=['find','understand','saved'];
@@ -22,6 +26,8 @@ const workbench=createWorkbench({api,main,notice,isActive:()=>workbenchPages.inc
 const curation=createCuration({api,main,notice,isActive:()=>state.page==='curation'});
 const inspector=createInspector({api,main,notice,isActive:()=>inspectorPages.includes(state.page),onOpen:()=>{state.page='inspector';render();}});
 const testbench=createTestbench({api,main,notice,loadPreview:loadTestbenchPreview,isActive:()=>testbenchPages.includes(state.page),onOpen:()=>{state.page='testbench';render();}});
+const descriptions=createDescriptions({api,main,notice,isActive:()=>descriptionPages.includes(state.page),onOpen:()=>{state.page='describe';render();},navigate:page=>navigateTo(page)});
+const research=createResearch({api,main,notice,isActive:()=>state.page==='research',navigate:page=>navigateTo(page)});
 const assistant=createAssistant({api,main,notice,isActive:()=>assistantPages.includes(state.page),navigate:page=>navigateTo(page).catch(error=>notice(error.message,true)),buildCollection:query=>{curation.seed(query);return navigateTo('curation');}});
 const ids = value => encodeURIComponent(value);
 const post=(path,body={})=>api(path,{method:'POST',body});
@@ -33,16 +39,27 @@ function current(){return state.cases.find(c=>c.id===state.active?.id)||state.ac
 function empty(title,body){return '<section class="empty compact">'+leaf+'<h2>'+e(title)+'</h2><p>'+e(body)+'</p></section>';}
 function render(){
   document.querySelector('#breadcrumb').textContent='Your workspace / '+titles[state.page];
-  document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
+  document.querySelectorAll('[data-page]').forEach(b=>{
+    const active=b.dataset.page===state.page||(b.dataset.page==='research'&&state.page==='inspector');
+    b.classList.toggle('active',active);
+    if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
   document.querySelector('#grower-view').setAttribute('aria-pressed',String(!state.research));
   document.querySelector('#research-view').setAttribute('aria-pressed',String(state.research));
   document.querySelector('#job-count').textContent=state.jobs.filter(j=>['queued','running'].includes(j.status)).length || '';
-  document.querySelector('.view-switch').hidden=testbenchPages.includes(state.page)||inspectorPages.includes(state.page)||state.page==='settings'||visualPages.includes(state.page)||evidencePages.includes(state.page)||workbenchPages.includes(state.page);
+  document.querySelector('.view-switch').hidden=descriptionPages.includes(state.page)||testbenchPages.includes(state.page)||inspectorPages.includes(state.page)||state.page==='research'||state.page==='settings'||visualPages.includes(state.page)||evidencePages.includes(state.page)||workbenchPages.includes(state.page);
   document.querySelector('footer').textContent=inspectorPages.includes(state.page)?'Retained model evidence · Annotation-relative results · No inference required':visualPages.includes(state.page)?'Private, local visual AI · Selections and descriptions are suggestions, not verified judgments':'Research model lab · Closed-set tomato-leaf evidence · Not a verified diagnosis';
   main.classList.toggle('inspector-workspace',inspectorPages.includes(state.page));
   main.classList.toggle('assistant-workspace',visualPages.includes(state.page));
   main.classList.toggle('workbench',workbenchPages.includes(state.page));
   main.classList.toggle('testbench-page',testbenchPages.includes(state.page));
+  main.classList.toggle('descriptions-page',descriptionPages.includes(state.page));
+  main.classList.toggle('research-page',state.page==='research');
+  if(state.page==='research'){
+    document.querySelector('footer').textContent='Recorded comparisons · Model-free research view · Not field validation';
+    research.render();return;
+  }
+  if(descriptionPages.includes(state.page)){document.querySelector('footer').textContent='Private local descriptions · AI-generated text may contain mistakes · Reopening never runs a model';descriptions.render();return;}
   if(testbenchPages.includes(state.page)){document.querySelector('footer').textContent='Local image checks · No labels needed · Agreement and stability are not proof of correctness';testbench.render();return;}
   if(inspectorPages.includes(state.page)){inspector.render();return;}
   if(assistantPages.includes(state.page)){assistant.render();return;}
@@ -170,9 +187,13 @@ async function navigateTo(page){
  if(page!=='curation')curation.leave();
  if(!inspectorPages.includes(page))inspector.leave();
  if(!testbenchPages.includes(page))testbench.leave();
+ if(!descriptionPages.includes(page))descriptions.leave();
+ if(page!=='research')research.leave();
  state.page=page;notice('');render();
  if(inspectorPages.includes(page))await inspector.enter(page);
  if(testbenchPages.includes(page))await testbench.enter(page);
+ if(descriptionPages.includes(page))await descriptions.enter(page);
+ if(page==='research')await research.enter();
  if(assistantPages.includes(page))await assistant.enter(page);
  if(page==='curation')await curation.enter();
  if(workbenchPages.includes(page))await workbench.enter(page);
@@ -234,7 +255,7 @@ async function start(){
    const fragment=location.hash.slice(1);const token=new URLSearchParams(fragment).get('token')||(fragment&&!fragment.includes('=')?fragment:null);
    if(token){try{await post('/api/session',{token});}catch(err){await health();}history.replaceState(null,'',location.pathname+location.search);}
    await Promise.all([health(),loadCases(),loadJobs()]);render();
-   try{await testbench.enter('testbench');}catch(error){notice(error.message,true);}
+   try{await descriptions.enter('describe');}catch(error){notice(error.message,true);}
    if(state.jobs.some(j=>j.status==='interrupted'))notice('Interrupted jobs are preserved. Open Analysis queue to review and explicitly resume.');
  }catch(error){main.innerHTML=empty('Reconnect to your local workspace','Open the LeafLab launcher on this Mac. Your case library is not erased by a connection error.');notice(error.message,true);}
 }
@@ -245,6 +266,7 @@ setInterval(async()=>{
  if(!state.stopped)await assistant.tick();
  if(!state.stopped)await curation.tick();
  if(!state.stopped)await testbench.tick();
+ if(!state.stopped)await descriptions.tick();
  if(state.stopped||state.busy||polling||dialog.open||document.activeElement?.matches('input,textarea,select')||main.querySelector('details[open]'))return;
  polling=true;
  try{

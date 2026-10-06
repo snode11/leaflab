@@ -105,3 +105,15 @@ LeafLab.app/
 !/outputs/analysis/dino_followup_audit_20260926/provenance.json
 !/outputs/analysis/dino_followup_audit_20260926/source_audit.json
 !/outputs/reports/2026-09-25_leaf_presentation_evidence.json
+
+# October 6 Research display: exact small originals and labeled projections.
+!/outputs/analysis/geometry_source_audit_20260928/audit.json
+!/outputs/vast_results/geometry_training_20260928/source_gate.json
+!/outputs/vast_results/geometry_training_20260928/complete.json
+!/outputs/vast_results/geometry_training_20260928/backup_verification.json
+!/outputs/vast_results/patch_training_20260929/source_gate.json
+!/outputs/vast_results/patch_training_20260929/complete.json
+!/outputs/vast_results/patch_training_20260929/backup_verification.json
+!/outputs/analysis/second_opinion_source_20261005/summary.json
+!/outputs/analysis/second_opinion_source_20261005/all_arms_by_panel.csv
+!/outputs/research_notes/2026-10-05_second_opinion_source_readout.md

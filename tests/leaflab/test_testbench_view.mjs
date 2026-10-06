@@ -51,9 +51,9 @@ test('saved attempts include incomplete attempts and safe title',()=>{
  assert.equal(typeof v.savedTestsView,'function');const html=v.savedTestsView({runs:[{...run,status:'cancelled'}]});
  assert.match(html,/Saved tests/);assert.match(html,/cancelled/i);assert.match(html,/Test &lt;one&gt;/);assert.match(html,/open-run/);
 });
-test('navigation makes checking primary while preserving evidence and earlier workspaces',()=>{
+test('navigation opens descriptions while preserving leaf tests and evidence',()=>{
  const html=readFileSync(new URL('../../src/leaflab/web/index.html',import.meta.url),'utf8');const app=readFileSync(new URL('../../src/leaflab/web/app.mjs',import.meta.url),'utf8');
- assert.match(html,/data-page="testbench"/);assert.match(html,/data-page="testbench-saved"/);assert.match(html,/data-page="inspector"/);assert.match(html,/Earlier workspaces/);assert.match(app,/page:'testbench'/);assert.match(app,/testbench\.enter\('testbench'\)/);
+ assert.match(html,/data-page="describe"/);assert.match(html,/data-page="description-saved"/);assert.match(html,/data-page="testbench"/);assert.match(html,/data-page="testbench-saved"/);assert.match(html,/data-page="research"/);assert.match(html,/Earlier workspaces/);assert.match(app,/page:'describe'/);assert.match(app,/descriptions\.enter\('describe'\)/);
 });
 test('valid Qwen shows exact classifier label separately with no invented scores',()=>{
  const child={id:'child',status:'completed',images:[image],steps:[{image_id:image.image_id,model_id:'qwen',view_id:'original',status:'valid',prediction:{label:'late_blight',parse_status:'valid',raw_text:'late_blight',profile_id:'qwen_leaf_mps_fp16_eager_v1'}}]};
@@ -63,3 +63,9 @@ test('binary preview uses owned object URL and allows display-only title edit',(
  const html=v.testbenchView({...base,run,preview:{url:'blob:http://localhost/example',view_id:'mild_blur'}});assert.match(html,/src="blob:http:\/\/localhost\/example"/);assert.match(html,/bench-title-form/);
 });
 test('retained image previews use independent bench references after legacy case purge',()=>{const html=v.testbenchView({...base,run,selection:{images:[image]}});assert.match(html,/\/api\/testbench\/images\/image1\/preview/);assert.doesNotMatch(html,/src="\/api\/images\//);});
+test('running Qwen has pending copy instead of prediction unavailable',()=>{
+ const child={id:'q1',status:'running',images:[image],steps:[{image_id:image.image_id,model_id:'qwen',view_id:'original',status:'running',prediction:null,error:null}]};
+ const html=v.testbenchView({...base,run:{...run,children:[child]}});
+ const card=html.split('<article class="bench-child">')[1].split('</article>')[0];
+ assert.match(card,/Processing image/);assert.doesNotMatch(card,/prediction unavailable/);
+});

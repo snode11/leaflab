@@ -72,6 +72,10 @@ def validate_database(connection):
             from leaflab.testbench.schema import TABLES as BENCH_TABLES
             for sql in BENCH_TABLES.values():
                 memory.execute(sql)
+        if any(name.startswith('description_') for name in actual):
+            from leaflab.descriptions.records import TABLES as DESCRIPTION_TABLES
+            for sql in DESCRIPTION_TABLES.values():
+                memory.execute(sql)
         require(actual == schema_rows(memory),
                 'Unexpected tables, indexes, views or triggers in backup.', 'invalid_backup')
     finally:
@@ -125,6 +129,9 @@ def validate_database(connection):
     if 'bench_batches' in actual:
         from leaflab.testbench.records import validate_testbench
         required_files.update(validate_testbench(connection))
+    if 'description_jobs' in actual:
+        from leaflab.descriptions.records import validate_descriptions
+        required_files.update(validate_descriptions(connection))
     return required_files
 
 

@@ -34,6 +34,8 @@ export function orderedImages(run,order='differences'){
 function predictionView(step){
  if(step?.model_id==='qwen'&&step.status==='valid'&&step.prediction?.parse_status==='valid')return `<strong class="bench-label">${e(label(step.prediction.label))}</strong><p class="hint">Exact classifier output · not a verified diagnosis</p>`;
  if(!step)return '<p class="muted">Not attempted</p>';
+ if(['pending','queued'].includes(step.status))return '<p class="muted">Waiting for the local worker</p>';
+ if(step.status==='running')return '<p role="status">Processing image — the model may still be loading…</p>';
  if(!valid(step))return `<p class="bench-unavailable">${e(label(step.error||step.prediction?.error||step.status))} · prediction unavailable</p>`;
  return `<strong class="bench-label">${e(label(step.prediction.predicted_label))}</strong>`;
 }
@@ -67,7 +69,7 @@ function runView(state){
 }
 export function testbenchView(state){
  const selected=state.selection?.images||[],models=state.models||[],caps=state.capabilities?.models||{};
- return `<div class="page-heading"><div><p class="eyebrow">VISUAL AI TEST BENCH</p><h1>Check images. See what changes.</h1><p class="subtitle">Run local models on your photos, automatically check brightness and blur, and keep a reproducible record. No labels or prompts needed.</p></div><span class="chip">Private · on this device</span></div>
+ return `<div class="page-heading"><div><p class="eyebrow">SPECIALIZED MODEL COMPARISON</p><h1>Tomato-leaf comparison · three classes</h1><p class="subtitle">Compare separate local models on leaf photos, check brightness and blur, and keep a reproducible record. No labels or prompts needed.</p></div><span class="chip">Private · on this device</span></div>
  <section class="panel bench-start"><div class="bench-upload" id="bench-drop"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m10 34 12-13 8 8 8-7M24 4v11m-4-4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg><h2>Drop your photos here</h2><label class="bench-file">Choose photos<input id="bench-files" type="file" multiple accept="image/jpeg,image/png,image/webp" ${state.busy?'disabled':''}></label><p class="hint">Up to 8 photos · JPEG, PNG or WebP · 8 MiB / 20 MP each</p>${action('Try a sample','samples','',state.busy)}<p class="hint">Originals stay on this Mac and may retain camera metadata. Nothing is uploaded to a cloud.</p></div>
  <div class="bench-setup"><h3>Tomato leaf · 3 classes</h3><p>Early blight · Late blight · Leaf mold</p><p class="hint">These models are not validated for other photos; healthy or unfamiliar images are not reliably rejected.</p><fieldset><legend>Local specialist checks</legend>${['compact','dino'].map(model=>`<label class="check"><input type="checkbox" data-bench-model="${model}" ${models.includes(model)?'checked':''} ${state.busy||!ready(caps[model])?'disabled':''}><span>${e(label(model))}<small>${ready(caps[model])?'Local assets present · verified when run':'Unavailable on this device'}</small></span></label>`).join('')}</fieldset><p class="hint">Original + encoding control + three mild checks. Models remain separate; no combined answer.</p>${action(state.busy?'Working…':'Check images','run','',state.busy||!selected.length||!models.length||!!state.pending,'primary')}<p class="hint">Your results save automatically. Browsing never starts a model.</p></div></section>
  ${state.loading?'<p role="status">Loading local records…</p>':''}

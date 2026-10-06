@@ -19,6 +19,10 @@ from .evidence import EvidenceController, EvidenceError
 
 MAX_JSON=12*1024**2
 STATIC={'/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs',
+        '/research.mjs':'research.mjs','/research-view.mjs':'research-view.mjs',
+        '/research.css':'research.css',
+        '/descriptions.mjs':'descriptions.mjs','/descriptions-view.mjs':'descriptions-view.mjs',
+        '/descriptions.css':'descriptions.css',
         '/testbench.mjs':'testbench.mjs','/testbench-view.mjs':'testbench-view.mjs','/testbench.css':'testbench.css',
         '/inspector.mjs':'inspector.mjs','/inspector-view.mjs':'inspector-view.mjs','/inspector.css':'inspector.css',
         '/curation.mjs':'curation.mjs','/curation-view.mjs':'curation-view.mjs','/curation.css':'curation.css',
@@ -70,6 +74,8 @@ def make_server(store,legacy_root,*,port=0,controller=None,session_token=None,co
     server.curation_service=None
     server.inspector_service=None
     server.testbench_service=None
+    server.descriptions_service=None
+    server.research_service=None
     return server
 
 
@@ -198,6 +204,23 @@ class Handler(BaseHTTPRequestHandler):
 
     def route(self,path,query,body):
         store=self.server.store;jobs=self.server.controller.jobs;method=self.command
+        if path.startswith('/api/research/'):
+            if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
+                self.close_connection=True
+                raise EvidenceError('Research request has no body.',400)
+            with self.server.controller._lock:
+                if self.server.research_service is None:
+                    from .research import ResearchService
+                    self.server.research_service=ResearchService(self.server.legacy_root)
+            status,value,mime,extra=self.server.research_service.handle(method,path,query,body)
+            self.send(status,value,mime,extra);return
+        if path.startswith('/api/descriptions/'):
+            with self.server.controller._lock:
+                if self.server.descriptions_service is None:
+                    from .descriptions import DescriptionsService
+                    self.server.descriptions_service=DescriptionsService(store,self.server.legacy_root,self.server.controller)
+            status,value,mime=self.server.descriptions_service.handle(method,path,query,body)
+            self.send(status,value,mime);return
         if path.startswith('/api/testbench/'):
             with self.server.controller._lock:
                 if self.server.testbench_service is None:

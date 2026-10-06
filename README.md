@@ -2,14 +2,18 @@
 
 LeafLab compares specialist image classifiers with vision-language models in a
 bounded tomato-leaf study. This private repository is for teammate development
-and evidence review. Start with the **metadata-first Evidence screen**: its
-retained 940-case Qwen pretrained/LoRA comparison works without model weights or
-original images. Missing historical previews are expected.
+and evidence review. **Describe image** is now the default page. For immediate
+model-free use, select **Research**: it presents retained results for 15
+conditions across three datasets, selected runtime evidence and source-study
+findings. **Inspect Qwen4B changes**, inside Research, opens the retained
+940-case pretrained/LoRA comparison. Missing historical previews are expected.
 
-**New-image classification is optional and unavailable until the owner supplies
-the exact project states, provenance and platform-specific runtime admission.**
-Import/preview is not inference. No model, dataset, private app workspace or
-native acceptance receipt is bundled.
+**Real descriptions and new-image classification are optional and unavailable
+until their exact local assets, provenance and platform-specific runtime
+admission are satisfied.** Import/preview is not inference. Describe image uses
+the pinned pretrained Qwen4B, not a leaf-trained adapter; its text is fallible
+description, not diagnosis or treatment advice. No model, dataset, private app
+workspace or native acceptance receipt is bundled.
 
 ## Clone and start
 
@@ -30,8 +34,8 @@ bash 'apps/leaflab/Launch LeafLab.command'
 This is the documented **macOS source-launch** path: Python 3.11 with SQLite, a
 browser, a real non-symlink checkout and at least 15 GiB free disk are required.
 The explicit interpreter override avoids a historical maintainer-only default.
-The launcher creates a separate private workspace. Select **Evidence** rather
-than expecting the default **Check images** page to find absent models.
+The launcher creates a separate private workspace. Select **Research** rather
+than expecting the default Describe image page to find absent models.
 
 [SETUP.md](docs/SETUP.md) gives a model-free evidence check, developer dependency
 setup, focused Python/JavaScript tests and troubleshooting. No npm build or
@@ -40,15 +44,19 @@ Torch/Transformers installation is needed for metadata use.
 ## Current research result
 
 See [Current status and included evidence](docs/CURRENT_STATUS.md) for the
-5 October update, exact delivered files and verification scope. The completed
-580-image source-development second-opinion study did **not** establish a gain
+current delivered files and fresh verification scope, and
+[Research view](docs/RESEARCH_VIEW.md) for panel definitions and limitations.
+The completed 580-image source-development second-opinion study did **not** establish a gain
 over specialist-only. Keep the specialist default: this repository does not
 enable or justify automatic Qwen overrides. The paper is a draft for human
 academic review, not a publication or generalization claim.
 
 The historical Inspector panel (940 cases) and the newer exploratory source
 study (580 images/452 groups) are different populations. Do not merge them or
-treat either as a new pristine test set.
+treat either as a new pristine test set. Research is read-only: opening panels
+does not train, run inference, retune routing or regenerate reports. Keep the
+three dataset panels separate; seed variation is not a confidence interval,
+and runtime measurements from different scopes are not direct speed comparisons.
 
 ## Choose your next step
 

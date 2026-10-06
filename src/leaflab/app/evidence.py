@@ -55,6 +55,7 @@ class EvidenceController(Controller):
         self._assistant_records=None;self._assistant_started=None;self._assistant_deadline=None
         self._curation_records=None
         self._testbench_records=None
+        self._description_records=None
         self._lens_kind='evidence'
         self._lens_process=None;self._lens_run_id=None
         # Recovery is metadata-only and precedes optional source admission/routes.
@@ -64,6 +65,7 @@ class EvidenceController(Controller):
             assistant=c.execute("SELECT 1 FROM sqlite_master WHERE name='assistant_jobs'").fetchone()
             curation=c.execute("SELECT 1 FROM sqlite_master WHERE name='curation_jobs'").fetchone()
             testbench=c.execute("SELECT 1 FROM sqlite_master WHERE name='bench_runs'").fetchone()
+            descriptions=c.execute("SELECT 1 FROM sqlite_master WHERE name='description_jobs'").fetchone()
         finally:c.close()
         if robust:
             from leaflab.evidence.robustness_store import interrupt_robustness
@@ -77,6 +79,90 @@ class EvidenceController(Controller):
         if testbench:
             from leaflab.testbench.records import interrupt_testbench
             with self.store._mutation(None) as connection:interrupt_testbench(connection)
+        if descriptions:
+            from leaflab.descriptions.records import interrupt_descriptions
+            with self.store._mutation(None) as connection:interrupt_descriptions(connection)
+
+    def attach_descriptions(self,records):
+        with self._lock:
+            if self._description_records is None:
+                records.interrupt_on_startup();self._description_records=records
+            elif self._description_records is not records:
+                raise ValueError('Descriptions already attached.')
+
+    def submit_description(self,command_id,image_id):
+        from leaflab.descriptions.contracts import current_profile
+        from .descriptions import upload_description_readiness
+        with self._lock:
+            records=self._description_records
+            if records is None:raise ValueError('Descriptions unavailable.')
+            if records.get_by_command(command_id) is not None:
+                return records.create(command_id,image_id,profile=None)
+            self.tick()
+            if (self.error or self._stopping.is_set() or self._lens_process is not None
+                    or self._process is not None or any(j['status'] in ('queued','running') for j in self.jobs.list())):
+                raise EvidenceError('Another local analysis is active.',409)
+            if not upload_description_readiness(self.legacy_root)['can_describe']:
+                raise EvidenceError('Local image description unavailable. Saved results remain usable.',503)
+            job=records.create(command_id,image_id,profile=current_profile())
+            self._lens_kind='descriptions';self._lens_run_id=job['id']
+            self._assistant_started=time.monotonic();self._assistant_deadline=300
+            from leaflab.descriptions.runtime import run_description_worker
+            try:
+                self._lens_process=multiprocessing.get_context('spawn').Process(target=run_description_worker,
+                    args=(str(self.store.root),self.store.quota_bytes,self.store.min_free_bytes,
+                          str(self.legacy_root),job['id']),daemon=True)
+                self._lens_process.start()
+            except Exception:
+                process=self._lens_process
+                if process is not None and process.pid is not None:
+                    records.request_stop(job['id'],'process_interrupted')
+                    self._terminate_aux()
+                    self._finish_description()
+                else:
+                    records.finish_after_reap(job['id'],'failed','worker_failure')
+                    if process is not None:self._close_aux()
+                    else:
+                        self._lens_run_id=None;self._assistant_started=None;self._assistant_deadline=None
+            return records.get(job['id'])
+
+    def _finish_description(self,forced=None,error=None):
+        process=self._lens_process
+        if process is not None and process.is_alive():return False
+        if process is not None:process.join()
+        records=self._description_records
+        connection=self.store.connect()
+        try:
+            row=connection.execute('SELECT stop_reason,result_json,error FROM description_jobs WHERE id=?',
+                                   (self._lens_run_id,)).fetchone()
+        finally:connection.close()
+        if row['stop_reason'] is not None:
+            error=row['stop_reason']
+            forced='cancelled' if error=='cancelled' else 'failed' if error=='timeout' else 'interrupted'
+        elif forced is None:
+            if process is not None and process.exitcode==0 and row['result_json'] is not None:
+                forced='completed'
+            elif process is not None and process.exitcode==0 and row['error'] is not None:
+                forced='failed';error=row['error']
+            else:forced='interrupted';error='process_interrupted'
+        from leaflab.storage import StorageError
+        try:
+            records.finish_after_reap(self._lens_run_id,forced,error)
+        except StorageError:
+            if forced!='completed':raise
+            # A valid staged candidate is not success if its input/producer changed
+            # during child cleanup. Preserve it privately, but release the dead slot.
+            records.finish_after_reap(self._lens_run_id,'failed','identity_changed')
+        if process is not None:self._close_aux()
+        return True
+
+    def cancel_description(self,job_id):
+        with self._lock:
+            self._description_records.request_stop(job_id,'cancelled')
+            if self._lens_kind=='descriptions' and self._lens_run_id==job_id and self._lens_process is not None:
+                self._terminate_aux()
+                self._finish_description()
+            return self._description_records.get(job_id)
 
     def attach_testbench(self,records):
         with self._lock:
@@ -319,6 +405,13 @@ class EvidenceController(Controller):
 
     def tick(self):
         with self._lock:
+            if self._lens_process is not None and self._lens_kind=='descriptions':
+                # Natural exit wins over a timeout first noticed after the child died.
+                if self._lens_process.is_alive() and self._assistant_started is not None and (
+                        time.monotonic()-self._assistant_started>=300):
+                    self._description_records.request_stop(self._lens_run_id,'timeout')
+                    self._terminate_aux()
+                if not self._finish_description():return
             if self._lens_process is not None and self._lens_kind=='testbench':
                 if (self._assistant_started is not None and
                         time.monotonic()-self._assistant_started>=300):
@@ -343,6 +436,12 @@ class EvidenceController(Controller):
             process=self._lens_process
             if process is not None:
                 if mode=='finish_current':process.join(timeout=timeout)
+                if self._lens_kind=='descriptions':
+                    self._description_records.request_stop(self._lens_run_id,'process_interrupted')
+                    self._terminate_aux()
+                    if not self._finish_description():return
+                    super().shutdown(mode,timeout=timeout)
+                    return
                 if self._lens_kind=='testbench':
                     self._terminate_aux()
                     if not self._finish_testbench('interrupted','process_interrupted'):return
