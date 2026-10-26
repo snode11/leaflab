@@ -26,19 +26,18 @@ test('The teaching tool selects only the four saved contrasts and marks their ac
   assert.deepEqual(buttons.filter(b=>b['aria-checked']==='true').map(b=>b['data-teaching-contrast-choice']),[id]);
   assert.deepEqual(buttons.filter(b=>b.tabindex==='0').map(b=>b['data-teaching-contrast-choice']),[id]);
   assert.ok(html.includes('data-teaching-comparison="'+id+'"'));
-  if(id==='b-a')for(const arm of ['A','B'])assert.match(html,new RegExp('data-teaching-operand="'+arm+'"'));
-  else for(const [arm,role] of [[id[0].toUpperCase(),'candidate'],[id[2].toUpperCase(),'reference']])assert.match(html,new RegExp('data-claim-recipe="'+arm+'"[^>]*data-comparison-role="'+role+'"'));
+  for(const [arm,role] of [[id[0].toUpperCase(),'candidate'],[id[2].toUpperCase(),'reference']])assert.match(html,new RegExp('data-claim-recipe="'+arm+'"[^>]*data-comparison-role="'+role+'"'));
  }
 });
 
 test('Selecting a contrast shows its own frozen interval, with primary context on the same ruler',()=>{
  for(const id of ['b-a','c-a','c-b','c-d']){
-  const html=render('contrast='+id),chart=id==='b-a'?html.match(/<section class="ev-effects"[^>]*aria-label="Paired effect · B−A">[\s\S]*?<\/section>/)?.[0]||'':html.slice(html.indexOf('data-achievement-effects'),html.indexOf('data-teaching-record-balance'));
+  const html=render('contrast='+id),chart=html.slice(html.indexOf('data-achievement-effects'),html.indexOf('data-teaching-record-balance'));
   assert.ok(chart.length>0,'The interval instrument leads into its linked records');
   const selected=fixedModel(envelope,fixedSelectors(new URLSearchParams('contrast='+id))).rows.find(r=>r.id===id)!;
   assert.ok(chart.includes('title="'+selected.point+'"'));assert.ok(chart.includes('title="'+selected.low+' / '+selected.high+'"'));
-  assert.match(chart,/shared axis -1 to 6 pp/);assert.equal((chart.match(/class="ev-effect-row /g)||[]).length,id==='b-a'?1:2);
-  assert.match(html,/98\.75%/);if(id!=='b-a')assert.match(html,/Crossing zero is not equivalence/);
+  assert.match(chart,/shared axis -1 to 6 pp/);assert.equal((chart.match(/class="ev-effect-row /g)||[]).length,2);
+  assert.match(html,/98\.75%/);assert.match(html,/Crossing zero is not equivalence/);
  }
 });
 
@@ -60,7 +59,7 @@ test('The selected C-D action explicitly opens its control while its own loss ra
  assert.match(html,/<button class="primary"[^>]*data-teaching-control[^>]*>Inspect pairing control/);
  assert.match(html,/data-teaching-records="regression" data-record-count="116"/);
  assert.doesNotMatch(html,/data-claim-harm=/);
- assert.match(render(),/data-teaching-example="regression"/,'The B-A exact regression stays available beside the correction');
+ assert.match(render(),/data-claim-harm=/,'The original B-A exact-record story entry stays available');
 });
 
 test('Keyboard contrast selection wraps only among recorded pairs and invokes the controlled callback',()=>{
@@ -127,11 +126,10 @@ test('The instrument has tactile selected pairs, linked record rails and a narro
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
-test('The canonical A/B stage is absent from sensitivities, secondary accuracy, score mode and control detail; pinning retains all pairs',()=>{
- for(const query of ['population=exact','population=candidate','score=accuracy','mode=scores','mode=control&contrast=c-d']){
+test('The canonical paired-record tool is absent from sensitivities, secondary accuracy, seed endpoints and the control detail',()=>{
+ for(const query of ['population=exact','population=candidate','score=accuracy','seed=17','mode=scores','mode=control&contrast=c-d']){
   const html=render(query);assert.doesNotMatch(html,/data-teaching-comparison=|data-teaching-record-balance/);
  }
- assert.equal((render('seed=17').match(/data-teaching-seed-pair=/g)||[]).length,3);
 });
 
 test('The self-contained teaching surface derives an advanced selected interval from the same study when no row projection is supplied',()=>{

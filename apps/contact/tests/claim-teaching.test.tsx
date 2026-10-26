@@ -22,33 +22,32 @@ function cases():TeachingCasesData{
  return {schema:'leaflab_teaching_cases_v1',status:'complete',origin:'saved',live_inference:false,population:{id:'canonical',photographs:6149,seeds:[17,29,43],classes:102,paired_records:18447},selection:{contrast:'b-a',outcome:'regression',seed:'17',page:0},counts:{corrections:1182,regressions:417,net:765},total_selected:146,pages:6,page_size:25,records:c.raw.metrics.contrasts['B-A'].seeds[0].regression_ids.slice(0,25).map((id:number)=>({id:'b-a:17:'+id,image_id:id,seed:17,outcome:'regression',reference_class:labels.get(id)!,reference_name:FIXED_CLASSES.names[labels.get(id)!],reference_match:{baseline:true,candidate:false},image_status:'not_attached'})),sources:[c.source,l.source],limitations:['Saved final-test metadata, no test photograph/wrong-class vector attached.']};
 }
 
-test('Comparison teaching leads with A/B and keeps all four source recipes in advanced inspection',()=>{
+test('Claim teaching names all four source recipes before effects and shows the training-only teacher',()=>{
  const html=teaching(),m=fixedModel(envelope,fixedSelectors(new URLSearchParams()));
- assert.match(html,/Flowers · separate controlled benchmark/);assert.match(html,/Saved official-test comparison/);
- for(const arm of ['A','B'] as const){
-  assert.ok(html.indexOf('data-teaching-operand="'+arm+'"')<html.indexOf('data-teaching-seed-pair'));
+ assert.match(html,/Flowers · separate controlled benchmark/);assert.match(html,/Saved completed training/);
+ for(const arm of ['A','B','C','D'] as const){
+  assert.ok(html.indexOf('data-claim-recipe="'+arm+'"')<html.indexOf('data-achievement-effects'));
+  assert.match(html,new RegExp('data-claim-recipe="'+arm+'"'));
   assert.ok(html.includes((m.study.populations.canonical.arms[arm].macro_recall.mean*100).toFixed(4)+'%'));
  }
- const advanced=teaching('contrast=c-b');
- for(const name of ['Ordinary distillation','View-matched teaching','Relative transfer','Disrupted relative pairing'])assert.ok(advanced.includes(name));
- for(const arm of ['A','B','C','D'] as const)assert.ok(advanced.includes((m.study.populations.canonical.arms[arm].macro_recall.mean*100).toFixed(4)+'%'));
- assert.match(advanced,/All four recipes use the vision-only DINOv2 teacher during training/);
+ for(const name of ['Ordinary distillation','View-matched teaching','Relative transfer','Disrupted relative pairing'])assert.ok(html.includes(name));
+ assert.match(html,/All four recipes use the vision-only DINOv2 teacher during training/);
  assert.match(html,/data-training-deployment/);assert.match(html,/Student only at inference/);
- assert.match(advanced,/V stays matched/);assert.match(advanced,/20 epochs · 1,700 updates/);assert.match(html,/no teacher at inference/i);
+ assert.match(html,/V stays matched/);assert.match(html,/20 epochs · 1,700 updates/);assert.match(html,/no teacher at inference/i);
 });
 
 test('F04 leads with compact named recipes and training boundary, then the graph before closed full-method depth',()=>{
- const html=teaching(),effect=html.indexOf('data-teaching-seed-pair');
- const compact=html.slice(html.indexOf('class="tcs-forest"'),html.indexOf('class="tcs-scope"'));
- for(const arm of ['A','B'])assert.ok(compact.includes('data-teaching-operand="'+arm+'"'));
- assert.match(compact,/Mean macro recall/);assert.doesNotMatch(compact,/<code>|Teacher-output distillation/);
+ const html=teaching(),effect=html.indexOf('data-achievement-effects');
+ const compact=html.match(/<div class="claim-recipe-names"[^>]*>[\s\S]*?<\/div>/)?.[0];
+ assert.ok(compact,'Names must not require four expanded protocol cards before the graph');
+ for(const arm of ['A','B','C','D'])assert.ok(compact.includes('data-claim-recipe="'+arm+'"'));
+ assert.doesNotMatch(compact,/Mean macro recall|<code>|Teacher-output distillation/);
  const training=html.match(/<p[^>]*data-training-deployment[^>]*>[\s\S]*?<\/p>/)?.[0];assert.ok(training);
- assert.match(compact,/DINOv2 teacher · training only/);assert.match(training,/Student only at inference/);
+ assert.match(training,/vision-only DINOv2/);assert.match(training,/Student only at inference/);
  assert.ok(html.indexOf('data-training-deployment')<effect);
  const method=html.match(/<details[^>]*data-claim-recipe-depth[^>]*>[\s\S]*?<\/details>/)?.[0];assert.ok(method);
  assert.doesNotMatch(method.split('>')[0],/\bopen/);assert.ok(html.indexOf('data-claim-recipe-depth')>effect);
- for(const text of ['Teacher-output distillation','B = G + 0.25V','no teacher at inference'])assert.ok(method.includes(text),'Expanded method must retain '+text);
- assert.match(html,/20 epochs, 1,700 updates/);
+ for(const text of ['Teacher-output distillation','B = G + 0.25V','20 epochs · 1,700 updates','Mean macro recall','V stays matched'])assert.ok(method.includes(text),'Expanded method must retain '+text);
  assert.doesNotMatch(html,/Four recipes\. One unchanged deployed student/,'The frame already has its main question');
  const css=readFileSync(new URL('../src/demo-experience/claim-teaching.css',import.meta.url),'utf8');
  assert.match(css,/\.claim-recipe-names\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -58,21 +57,21 @@ test('F04 leads with compact named recipes and training boundary, then the graph
 });
 
 test('The active takeaway and unresolved control qualification wrap without being hidden on narrow screens',()=>{
- const html=teaching(),takeaway=html.match(/<aside class="tcs-effect"[^>]*>[\s\S]*?<\/aside>/)?.[0];assert.ok(takeaway);
- for(const text of ['View teaching helped.','conditional on three fitted seeds'])assert.ok(takeaway.includes(text));
- const control=teaching('contrast=c-d').match(/<div class="claim-pairing-next">[\s\S]*?<\/div>/)?.[0];assert.ok(control);assert.match(control,/Pairing remains unresolved\. Crossing zero is not equivalence\./);
- assert.doesNotMatch(takeaway+control,/<details|\shidden=/,'Both text qualifications remain visible; decorative plot SVGs may be aria-hidden');
+ const html=teaching(),takeaway=html.match(/<div class="teaching-comparison-reading"[^>]*>[\s\S]*?<\/div>/)?.[0];assert.ok(takeaway);
+ for(const text of ['View teaching helped.','Supported under this controlled recipe'])assert.ok(takeaway.includes(text));
+ const control=html.match(/<div class="claim-pairing-next">[\s\S]*?<\/div>/)?.[0];assert.ok(control);assert.match(control,/Pairing remains unresolved\. Crossing zero is not equivalence\./);
+ assert.doesNotMatch(takeaway+control,/<details|aria-hidden|\bhidden=/,'Both qualifications remain default-visible');
  const css=readFileSync(new URL('../src/demo-experience/claim-teaching.css',import.meta.url),'utf8');
  const reading=css.match(/\.teaching-comparison-reading\s*\{([^}]+)\}/)?.[1],paragraph=css.match(/\.claim-teaching \.teaching-comparison-question\s*\{([^}]+)\}/)?.[1];assert.ok(reading);assert.ok(paragraph);
  assert.match(reading,/min-width:0/);assert.match(reading,/max-width:100%/);assert.match(paragraph,/white-space:normal/);assert.match(paragraph,/overflow-wrap:anywhere/);
  assert.doesNotMatch(reading+paragraph,/overflow(?:-x)?:\s*(?:hidden|clip)|display:\s*none|max-height:|text-overflow:\s*ellipsis/,'Fit the meaning; do not conceal it');
 });
 
-test('The A/B stage offers the exact seed-17 regression beside its balanced correction',()=>{
- const html=teaching(),target=html.match(/data-teaching-example="regression" href="([^"]+)"/)?.[1]?.replaceAll('&amp;','&');
+test('The gain leads to the exact seed-17 regression instead of a generic favourable slice',()=>{
+ const html=teaching(),target=html.match(/data-claim-harm="([^"]+)"/)?.[1]?.replaceAll('&amp;','&');
  assert.ok(target);const query=new URLSearchParams(target.split('?')[1]);
  for(const [key,value] of Object.entries({contrast:'b-a',case_outcome:'regression',case_seed:'17',case_page:'0',case_record:'b-a:17:4'}))assert.equal(query.get(key),value);
- assert.equal(query.has('frame'),false);assert.match(html,/Inspect exact regression/);assert.match(html,/b-a:17:74/);
+ assert.equal(query.has('frame'),false);assert.match(html,/What did this gain cost individual cases/);
  assert.equal((html.match(/class="primary"/g)||[]).length,1);
  assert.match(html,/1,182/);assert.match(html,/417/);assert.match(html,/18,447/);
 });
@@ -101,7 +100,7 @@ test('Control keeps both scientific rulers and exact caller but has an explicit 
  assert.match(html,/shared axis -1 to 6 pp/);assert.match(html,/shared axis -0.5 to 0.5 pp/);
  assert.ok(html.includes('#'+caller.replaceAll('&','&amp;')));assert.match(html,/Only R pairing is disrupted/);
  assert.match(html,/data-claim-next="\/flowers\/phases\/adaptive\?gate=cost&amp;cost_view=benefit"/);
- assert.match(html,/Inspect adaptive evidence/);assert.match(html,/data-teaching-next="conclusion"/);assert.equal((html.match(/class="primary"/g)||[]).length,1);
+ assert.match(html,/Did adaptive teaching earn its extra machinery/);assert.equal((html.match(/class="primary"/g)||[]).length,1);
  assert.match(html,/98\.75%/);assert.match(html,/not equivalence/);
 });
 

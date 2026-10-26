@@ -19,7 +19,6 @@ import './studies/record-meaning.css';
 import './demo-experience/visual-comparison.css';
 import './tomato-review.css';
 import './experiment-studio/studio.css';
-import './experiment-studio/comparison-stage.css';
 import './result-effects/effects.css';
 import './claim-test/saved-trial.css';
 import './demo-experience/claim-teaching.css';
@@ -28,8 +27,6 @@ import './claim-test/model-input-inspector.css';
 import './studio/focused-shell.css';
 import './studio/advanced-polish.css';
 import './demo-experience/AdaptiveWorkbench.css';
-import './comparison/compare.css';
-import './demo-experience/TeachingCompareStage.css';
 
 const root=document.getElementById('root');
 if(!root)throw new Error('CONTACT root is unavailable.');

@@ -7,8 +7,7 @@ import {useBoundVisual} from '../result-effects/motion';
 import {useCaptureFlight} from './input-inspector-motion';
 import {SavedEvidenceImage as ActualImage,SavedEvidenceImageFrame,focusBeforeExactImageRetry} from './SavedEvidenceImage';
 
-type OriginalContext={sha256:string;width:number;height:number;image_url:string};
-type Props={result:ExperimentResult;viewIndex:number;onView:(index:number)=>void;originalContext?:OriginalContext};
+type Props={result:ExperimentResult;viewIndex:number;onView:(index:number)=>void};
 type Branch='overview'|'detail'|'fusion';
 const branches:Branch[]=['overview','detail','fusion'];
 const names={overview:'Overview',detail:'Nine-tile detail',fusion:'Equal fusion'};
@@ -44,7 +43,7 @@ export function CaptureContactSheet({views,viewIndex,failedIds,onSelect,onFail,o
  </>;
 }
 /** Presentation-only instrument over an already authenticated retained envelope. */
-export function ModelInputInspector({result,viewIndex,onView,originalContext}:Props){
+export function ModelInputInspector({result,viewIndex,onView}:Props){
  const [failedThumbnails,setFailedThumbnails]=useState<string[]>([]);
  const {store,state}=useResultPresentation(),binding=inspectorBinding(result),mask=useId().replace(/:/g,''),view=result.demo_result.views[viewIndex];
  const reference=state.references[binding],branch:Branch=branches.includes(reference as Branch)?reference as Branch:'fusion',replay=state.replays[binding]||0;
@@ -56,20 +55,10 @@ export function ModelInputInspector({result,viewIndex,onView,originalContext}:Pr
  const summary=savedBranchSummary(result);
  function select(index:number){flight.prepare(index);store.replay(binding);onView(index);}
  const [x,y,right,bottom]=view.bounds,originalBounds=captureOriginalBounds(result,viewIndex);
- const original=originalContext&&originalContext.sha256===result.original.sha256&&originalContext.width===result.original.width&&originalContext.height===result.original.height&&/^\/api\/tomato-review\/historical\/T(?:007|013)\.jpg$/.test(originalContext.image_url)?originalContext:undefined;
- const region=result.region||[0,0,result.original.width,result.original.height];
  return <section ref={flight.ref} className="model-input-instrument saved-captures" data-polish-instrument="trace" data-selected-capture={viewIndex} data-focused-branch={branch} data-input-instrument={result.request_id}>
   <header className="mii-heading" tabIndex={-1}><p>One overview and nine detail inputs form two aggregate branches.</p></header>
   {summary&&<div className="mii-recorded-branches" data-aggregate-summary><div className="mii-recorded-heading"><span>Input group</span><span>Recorded label</span></div>{branches.map(b=><div key={b} data-emphasized={b===branch}><strong>{b==='overview'?'One overview':b==='detail'?'Nine-input detail aggregate':'Equal fusion'}</strong><span>{reviewLabel(summary[b])}{b==='fusion'&&summary.nearTie?' · near tie':''}</span></div>)}</div>}
-  {originalContext&&!original&&<p role="status">Original photograph unavailable for this exact request. No replacement image is used.</p>}
-  <div className="mii-workbench" data-pixel-path={original?'complete':undefined}>
-   {original&&<figure className="mii-original-context" data-original-context={original.sha256}>
-    <div className="mii-stage-label"><span>01 / Original photograph</span><span>{original.width} × {original.height}</span></div>
-    <div className="mii-source-plane" style={{aspectRatio:original.width+'/'+original.height}} data-original-capture-bounds={originalBounds?.join(',')}>
-     <ActualImage src={original.image_url} alt="Same original photograph with submitted region and selected capture geometry" identity={original.sha256}/>
-     <svg viewBox={'0 0 '+original.width+' '+original.height} aria-hidden="true"><rect className="mii-source-region" x={region[0]} y={region[1]} width={region[2]-region[0]} height={region[3]-region[1]}/>{originalBounds&&<rect className="mii-source-capture" x={originalBounds[0]} y={originalBounds[1]} width={originalBounds[2]-originalBounds[0]} height={originalBounds[3]-originalBounds[1]}/>}</svg>
-    </div><figcaption>Teal: submitted region. Lilac: selected capture on the original.<br/>Geometry only—not attention or a lesion outline.</figcaption>
-   </figure>}
+  <div className="mii-workbench">
    <div className="mii-branch-panel" ref={traceRef}>
     <div className="mii-branch-selector" role="group" aria-label="Inspect an aggregate branch">{branches.map(b=><button key={b} aria-pressed={branch===b} onClick={()=>store.selectReference(binding,b)}><span>{b==='overview'?'01':b==='detail'?'09':'½ + ½'}</span>{names[b]}</button>)}</div>
     {exact?<div className="mii-branch-plot" aria-label="Saved aggregate branch scores on the full 0–100% scale">
@@ -81,7 +70,7 @@ export function ModelInputInspector({result,viewIndex,onView,originalContext}:Pr
     <p className="mii-branch-limit">Two aggregate branches, not individual-tile predictions. Raw scores, not certainty. Selecting a tile does not change these saved scores.</p>
    </div>
    <div className="mii-geometry">
-    <div className="mii-stage-label"><span>{original?'02 / Submitted input':'01 / Returned input'}</span><span>{result.input.width} × {result.input.height}</span></div>
+    <div className="mii-stage-label"><span>01 / Returned input</span><span>{result.input.width} × {result.input.height}</span></div>
     <div className="saved-returned-plane" style={{aspectRatio:result.input.width+'/'+result.input.height,'--mii-photo-width':120*result.input.width/result.input.height+'px'} as CSSProperties} data-capture-original-bounds={originalBounds?.join(',')} data-highlight-bounds={view.bounds.join(',')}>
      <ActualImage key={result.request_id} src={'data:'+result.input.mime+';base64,'+result.input.data_base64} alt="Actual returned input with selected capture bounds" identity={result.input.sha256}/>
      <svg viewBox={'0 0 '+result.input.width+' '+result.input.height} aria-hidden="true"><defs><mask id={mask}><rect width="100%" height="100%" style={{fill:'white'}}/><rect x={x} y={y} width={right-x} height={bottom-y} style={{fill:'black'}}/></mask></defs><rect width="100%" height="100%" style={{fill:'#0c2725'}} opacity=".6" mask={'url(#'+mask+')'}/><rect className="mii-selected-bounds" x={x} y={y} width={right-x} height={bottom-y}/></svg>
@@ -90,7 +79,7 @@ export function ModelInputInspector({result,viewIndex,onView,originalContext}:Pr
     <p className="mii-geometry-caption">{viewIndex===0?'Whole input':'Detail '+viewIndex} · [{view.bounds.join(', ')}]<br/><span>Geometry, not attention or lesion detection.</span></p>
    </div>
    <figure className="mii-selected-photo" data-selected-pixels>
-    <div className="mii-stage-label"><span>{original?'03 / ':''}Selected pixels · no individual prediction</span><span>{viewIndex===0?'OVERVIEW':'DETAIL '+viewIndex}</span></div>
+    <div className="mii-stage-label"><span>Selected pixels · no individual prediction</span><span>{viewIndex===0?'OVERVIEW':'DETAIL '+viewIndex}</span></div>
     <div className="mii-tile-mount"><ActualImage key={view.id} src={'data:'+view.mime+';base64,'+view.data_base64} alt={'Exact captured '+view.kind+' '+view.index} identity={view.rgb_sha256}/><span className="mii-corner top-left"/><span className="mii-corner bottom-right"/></div>
     <figcaption><strong>224 × 224 RGB</strong><span>{viewIndex===0?'One overview input':'One of nine overlapping detail inputs'}</span></figcaption>
    </figure>

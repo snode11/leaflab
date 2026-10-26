@@ -12,16 +12,16 @@ const bytes=readFileSync(new URL('../../../docs/finishing/2026-10-20/evidence-re
 const evidence=()=>validateStudies({schema:'leaflab_completed_studies_v1',status:'complete',live_inference:false,pooled_leaderboard:false,evidence_kind:'retained',source:{path:'docs/finishing/2026-10-20/evidence-register.json',bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')},register:JSON.parse(bytes.toString())});
 const props=(query='')=>({route:'/flowers/phases/fixed',query:new URLSearchParams(query),navigate:()=>{},onReceipt:()=>{},presentation:true,envelope:evidence()});
 const render=(query='')=>renderToStaticMarkup(createElement(TeachingScene,props(query)));
-const plot=(html:string,title:string)=>{const result=html.match(new RegExp('<section class="ev-effects[^\"]*"[^>]*aria-label="'+title+'"[^>]*>[\\s\\S]*?</section>'));assert.ok(result,'Missing plot: '+title);return result[0];};
+const plot=(html:string,title:string)=>{const result=html.match(new RegExp('<section class="ev-effects[^\"]*" aria-label="'+title+'">[\\s\\S]*?</section>'));assert.ok(result,'Missing plot: '+title);return result[0];};
 
-test('Flowers default separates three fixed-scale endpoint pairs from its frozen paired-effect interval',()=>{
- const html=render(),overview=plot(html,'Paired effect · B−A');
+test('Flowers default plots exactly benefit and pairing control on the common -1 to +6 pp ruler',()=>{
+ const html=render(),overview=plot(html,'View teaching and pairing control');
  assert.match(html,/data-teaching-view="overview"/);
- assert.equal((overview.match(/class="ev-effect-row /g)||[]).length,1);
- assert.match(overview,/View-matched.*B−A/);assert.equal((html.match(/data-teaching-seed-pair=/g)||[]).length,3);assert.match(html,/shared 84–94% endpoint ruler/);
+ assert.equal((overview.match(/class="ev-effect-row /g)||[]).length,2);
+ assert.match(overview,/View teaching.*B−A/);assert.match(overview,/Pairing control.*C−D/);
  assert.match(overview,/shared axis -1 to 6 pp/);
  assert.match(html,/class="et-interval-family"[^>]*>[^<]*98\.75%[^<]*four prespecified contrasts[^<]*three fitted seeds/);
- assert.match(html,/Inspect pairing control/);assert.match(html,/View teaching helped/);assert.match(render('contrast=c-d'),/Pairing remains unresolved/);
+ assert.match(html,/Inspect pairing control/);assert.match(html,/View teaching helped/);assert.match(html,/Pairing remains unresolved/);
 });
 
 test('All four contrasts remain in a native closed disclosure with the same source values and ruler',()=>{
@@ -129,7 +129,7 @@ function viewportX(svg:string,x:number,width:number,height:number){
 const near=(actual:number,expected:number,context:string)=>assert.ok(Math.abs(actual-expected)<1e-8,context+': '+actual+' ≠ '+expected);
 
 test('Wide and narrow rulers, HTML tick anchors, zero, estimates and intervals share one rendered X transform',()=>{
- const queries=[['','Paired effect · B−A'],['contrast=c-d','View teaching and pairing control'],['mode=control&contrast=c-d','Pairing control detail'],['contrast=c-b','All four teaching contrasts']];
+ const queries=[['','View teaching and pairing control'],['mode=control&contrast=c-d','Pairing control detail'],['contrast=c-b','All four teaching contrasts']];
  for(const [query,title] of queries){
   const instrument=plot(render(query),title),axis=instrument.match(/<svg[^>]*class="ev-axis"[^>]*>[\s\S]*?<\/svg>/)?.[0];
   assert.ok(axis);
@@ -140,7 +140,7 @@ test('Wide and narrow rulers, HTML tick anchors, zero, estimates and intervals s
   assert.equal(ticks.length,anchors.length);
   const rowSvgs=[...instrument.matchAll(/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>/g)].map(m=>m[0]);
   const s=fixedSelectors(new URLSearchParams(query));
-  const rows=fixedModel(evidence(),s).rows.filter(r=>title==='Paired effect · B−A'?r.id==='b-a':title==='Pairing control detail'?r.id==='c-d':title==='All four teaching contrasts'||['b-a','c-d'].includes(r.id));
+  const rows=fixedModel(evidence(),s).rows.filter(r=>title==='Pairing control detail'?r.id==='c-d':title==='All four teaching contrasts'||['b-a','c-d'].includes(r.id));
   assert.equal(rowSvgs.length,rows.length);
   const domain=title==='Pairing control detail'?[-.5,.5]:[-1,6];
   const sourceX=(value:number)=>Number(ruler.x1)+(value-domain[0])/(domain[1]-domain[0])*(Number(ruler.x2)-Number(ruler.x1));

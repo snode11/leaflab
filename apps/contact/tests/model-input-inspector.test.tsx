@@ -12,39 +12,6 @@ const source=JSON.parse(readFileSync(new URL('../../../outputs/experiment_studio
 const results:ExperimentResult[]=source.attempts.map((a:any)=>a.result);
 async function module_(){assert.ok(existsSync(new URL('../src/claim-test/ModelInputInspector.tsx',import.meta.url)),'prominent model-input instrument is missing');return import('../src/claim-test/ModelInputInspector');}
 
-test('complete pixel path joins only the same original, submitted input and selected capture',async()=>{
- const {ModelInputInspector}=await module_(),result=results.find(r=>r.region&&r.original.width===828)!;
- const originalContext={...result.original,image_url:'/api/tomato-review/historical/T013.jpg'};
- const snapshot=JSON.stringify(result);
- for(const viewIndex of [0,8,9]){
-  const v=result.demo_result.views[viewIndex],offset=result.region!;
-  const bounds=[v.bounds[0]+offset[0],v.bounds[1]+offset[1],v.bounds[2]+offset[0],v.bounds[3]+offset[1]];
-  const markup=html(<ModelInputInspector result={result} viewIndex={viewIndex} originalContext={originalContext} onView={()=>{}}/>);
-  assert.ok(markup.includes('data-pixel-path="complete"'),'complete three-image path missing');
-  assert.ok(markup.includes('data-original-context="'+result.original.sha256+'"'));
-  assert.ok(markup.includes('data-original-capture-bounds="'+bounds.join(',')+'"'));
-  assert.ok(markup.includes('Original photograph'));assert.ok(markup.includes('Submitted input'));
-  assert.equal((markup.match(/data-captured-view-id=/g)||[]).length,10);
- }
- assert.equal(JSON.stringify(result),snapshot);
-});
-
-test('mismatching original context never supplies a replacement photograph to the pixel path',async()=>{
- const {ModelInputInspector}=await module_(),result=results.find(r=>r.region)!;
- for(const patch of [{sha256:'0'.repeat(64)},{width:result.original.width+1},{image_url:'https://untrusted.example/replacement.jpg'}]){
-  const originalContext={...result.original,image_url:'/api/tomato-review/historical/T013.jpg',...patch};
-  const markup=html(<ModelInputInspector result={result} viewIndex={8} originalContext={originalContext} onView={()=>{}}/>);
-  assert.ok(markup.includes('Original photograph unavailable for this exact request'),'mismatch must be explicit');
-  assert.ok(!/data-original-context=|data-pixel-path="complete"|src="https:/.test(markup),'mismatching photo must not render');
- }
-});
-
-test('comparison inspection pins a compact answer rail to its actual main scroll owner',()=>{
- const css=readFileSync(new URL('../src/experiment-studio/comparison-stage.css',import.meta.url),'utf8');
- assert.ok(/\[data-inspection-open=true\] \.comparison-answer-pair\{[^}]*top:0[;}]/.test(css),'main already starts below navigation; do not apply a second header offset');
- assert.ok(css.includes('.comparison-answer-pair>section>small{display:none}'),'full request identities remain in source detail instead of covering the pixel path');
-});
-
 test('instrument shows ten exact input choices and source-bound geometry for every saved response',async()=>{
  const {ModelInputInspector}=await module_();
  for(const result of results)for(const viewIndex of [0,5,9]){
