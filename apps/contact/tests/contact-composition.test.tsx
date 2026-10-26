@@ -103,12 +103,12 @@ test('Studio starts Tomato for normal and old query entries; the explicit map sh
   try {
     (globalThis as any).window={location:{hash:'',pathname:'/',search:''},history:{replaceState(){}}};
     const demo=renderToStaticMarkup(React.createElement(shell.default));
-    assert.match(demo,/What evidence would make this answer trustworthy/);assert.match(demo,/Start with Tomato/);
+    assert.match(demo,/Two approaches\. One photograph/);assert.match(demo,/Start with Tomato/);
     assert.ok(!demo.includes('study-contents'));assert.ok(!demo.includes('<img'));
     (globalThis as any).window.location.search='?legacy=1';
     const html=renderToStaticMarkup(React.createElement(shell.default));
     assert.match(html,/research-studio/);assert.match(html,/Research Studio/);
-    assert.match(html,/What evidence would make this answer trustworthy/);assert.match(html,/Start with Tomato/);
+    assert.match(html,/Two approaches\. One photograph/);assert.match(html,/Start with Tomato/);
     assert.ok(!html.includes('study-contents'));assert.ok(!html.includes('study-masthead'));
     (globalThis as any).window.location.hash='#/map';
     const map=renderToStaticMarkup(React.createElement(shell.default));

@@ -33,7 +33,7 @@ test('pinned returned composition leads with the qualified verdict, then all exa
  const f=fixture(),before=JSON.stringify(f.session.exportSession()),markup=f.render();
  const verdict=markup.indexOf('Decision changed.'),plot=markup.indexOf('data-pinned-score-comparison');
  assert.ok(verdict>=0&&plot>verdict,'meaning must precede the fixed score comparison');
- assert.ok(markup.indexOf('Region reference not independently established.')<plot);
+ assert.ok(markup.indexOf('Crop reference not independently established.')<plot);
  for(const value of ['48.058733%','6.907179%','45.034088%','49.979052%','50.012600%','0.008348%'])assert.ok(markup.includes(value),value);
  for(const label of ['Early blight','Late blight','Leaf mold','0%','100%','Fresh original','Selected region'])assert.ok(markup.includes(label),label);
  assert.match(markup,/data-pinned-original="generated-pinned-original/);assert.match(markup,/data-pinned-returned-input=/);assert.match(markup,/Draft bounds|Not run|Captured region/);
@@ -57,7 +57,8 @@ test('capture bounds project by the captured region offset, not thumbnail size o
  const markup=html(<page.SelectedInputGeometry result={f.after} viewIndex={9}/>);assert.match(markup,/data-capture-original-bounds="310,290,440,400"/);assert.match(markup,/relative to the selected input/);assert.match(markup,/full original/);assert.match(markup,/geometry, not attention/);
 });
 test('the evidence trail retains ten true capture IDs and aggregate branch meanings',()=>{
- const f=fixture(),markup=f.render();assert.equal((markup.match(/data-captured-view-id=/g)||[]).length,10);for(let i=0;i<10;i++)assert.ok(markup.includes(f.after.request_id+':'+i));
+ const f=fixture(),store=new ResultPresentationStore(),binding=['tomato-input',f.after.request_id,f.after.input.sha256,f.after.demo_result.model.checkpoint_sha256].join(':');
+ store.setPanel(binding,'inputs',true);const markup=f.render(store);assert.equal((markup.match(/data-captured-view-id=/g)||[]).length,10);for(let i=0;i<10;i++)assert.ok(markup.includes(f.after.request_id+':'+i));
  for(const text of ['See actual inputs','Overview branch','Nine-tile detail','Equal fusion','not per-tile','single student forward'])assert.ok(markup.includes(text),text);
 });
 test('reference reveal labels each recorded judgment without giving Qwen a confidence score',()=>{
@@ -72,8 +73,8 @@ test('pinned styles preserve a still coordinate plane and meaning-before-plot or
 test('Claim Test opening shows its scoped historical reference without consuming a live reveal state',()=>{
  const f=fixture(),store=new ResultPresentationStore(),key=f.source.imageId+':'+f.source.sha256;
  const render=(data=f.data)=>html(<ResultPresentationProvider store={store}><TomatoOpening data={data} navigate={()=>{}} choose={()=>{}} retained={()=>{}} openingExample={false}/></ResultPresentationProvider>);
- const before=JSON.stringify(store.getSnapshot());assert.match(render(),/Publisher reference: Leaf mold/);assert.match(render(),/Compare saved views/);assert.equal(JSON.stringify(store.getSnapshot()),before);
- store.setReveal(key,true);const changed=structuredClone(f.data);changed.historical.photos[0].case_id='unknown';assert.doesNotMatch(render(changed),/Publisher reference: Leaf mold/);
+ const before=JSON.stringify(store.getSnapshot());assert.match(render(),/Whole-photo reference[\s\S]*Leaf mold/);assert.match(render(),/Inspect the difference/);assert.equal(JSON.stringify(store.getSnapshot()),before);
+ store.setReveal(key,true);const changed=structuredClone(f.data);changed.historical.photos[0].case_id='unknown';assert.doesNotMatch(render(changed),/data-comparison-case="E02"/);
 });
 test('capture choice and evidence panel survive remount per command, with correct full-original correspondence',()=>{
  const f=fixture(),store=new ResultPresentationStore(),binding=['tomato-input',f.after.request_id,f.after.input.sha256,f.after.demo_result.model.checkpoint_sha256].join(':'),before=JSON.stringify(f.session.exportSession());
@@ -97,36 +98,37 @@ test('the new inset and score plot remain legible in the narrower pinned card an
  assert.ok(26*(258/520)>=12,'the 320px pinned card includes its own padding/border');assert.match(fixture().render(),/role="status" aria-live="polite"/);
 });
 test('the authentic returned thumbnail stays open while the detailed input plane belongs to the explicit evidence sheet',()=>{
- const markup=fixture().render(),dock=markup.indexOf('class="pinned-input-dock"'),sheet=markup.indexOf('class="experiment-input-inspector"'),plane=markup.indexOf('class="experiment-linked-input"');
+ const f=fixture(),closed=f.render();assert.ok(closed.includes('class="pinned-input-dock"'));assert.ok(!closed.includes('class="experiment-linked-input"'),'large input detail requires explicit inspection');
+ const store=new ResultPresentationStore();store.setPanel(['tomato-input',f.after.request_id,f.after.input.sha256,f.after.demo_result.model.checkpoint_sha256].join(':'),'inputs',true);
+ const markup=f.render(store),dock=markup.indexOf('class="pinned-input-dock"'),sheet=markup.indexOf('class="experiment-input-inspector"'),plane=markup.indexOf('class="experiment-linked-input"');
  assert.ok(dock>=0&&dock<sheet);assert.ok(sheet<plane,'do not duplicate a large selected-input plane before the evidence action');
 });
 test('the primary full plot and exact table share a desktop row, with plot-first narrow flow and no lost scope',()=>{
- const css=readFileSync(new URL('../src/experiment-studio/studio.css',import.meta.url),'utf8');
- assert.match(css,/\.experiment-result>\.experiment-response\{[^}]*grid-template-columns:minmax\(0,1\.45fr\) minmax\(260px,1fr\)/);
- assert.match(css,/\.experiment-result>\.experiment-response>svg\{[^}]*grid-column:1;grid-row:3/);
- assert.match(css,/\.experiment-result>\.experiment-response>\.pinned-score-table\{[^}]*grid-column:2;grid-row:3/);
- assert.match(css,/@media\(max-width:1279px\)[\s\S]*?\.experiment-result>\.experiment-response>\.pinned-score-table\{grid-column:1;grid-row:4\}/);
+ const css=readFileSync(new URL('../src/experiment-studio/comparison-stage.css',import.meta.url),'utf8');
+ assert.match(css,/\.comparison-scores\{[^}]*grid-template-columns:minmax\(0,1\.15fr\) minmax\(320px,1fr\)/);
+ assert.match(css,/\.comparison-scores>svg\{[^}]*grid-column:1;grid-row:3/);
+ assert.match(css,/\.comparison-scores \.comparison-class-table\{[^}]*grid-column:2;grid-row:3/);
+ assert.match(css,/@media\(max-width:1000px\)[\s\S]*?\.comparison-scores \.comparison-class-table\{grid-column:1;grid-row:4\}/);
  const markup=fixture().render(),comparison=markup.indexOf('data-pinned-score-comparison');
- assert.ok(markup.indexOf('Region reference not independently established.')<comparison);assert.ok(markup.indexOf('A region is not a correction')>comparison,'scope stays open, after the immediate comparison');
+ assert.ok(markup.indexOf('Crop reference not independently established.')<comparison);assert.ok(markup.indexOf('A region is not a correction')>comparison,'scope stays open, after the immediate comparison');
 });
-test('the sticky original is bounded by its own grid row before the separate editable controls',()=>{
- const markup=fixture().render(),css=readFileSync(new URL('../src/experiment-studio/studio.css',import.meta.url),'utf8');
- assert.match(markup,/<div class="pinned-original-boundary"><section class="experiment-original"/,'the sticky source cannot use the whole result/editor workspace as its containing block');
- assert.match(markup,/<\/section><\/div><section class="experiment-result"/,'the boundary ends around the authentic source only');
- assert.match(css,/\.pinned-original-boundary\{[^}]*grid-column:1;grid-row:1;[^}]*align-self:stretch;[^}]*display:flow-root/);
- assert.match(css,/@media\(max-width:1000px\)[\s\S]*?\.pinned-original-boundary\{grid-column:auto;grid-row:auto;position:static;display:block\}/);
- assert.doesNotMatch(css,/\.pinned-original-boundary\{[^}]*overflow\s*:\s*(?:hidden|clip|auto)/,'do not clip the editor or create a second scroll owner to hide overlap');
+test('the equal source and crop panes stay in a static stage before the separate editor',()=>{
+ const markup=fixture().render(),css=readFileSync(new URL('../src/experiment-studio/comparison-stage.css',import.meta.url),'utf8');
+ assert.match(markup,/<div class="pinned-original-boundary"><section class="experiment-original"/);
+ assert.match(markup,/<\/section><\/div><div class="comparison-crop-pane"/,'the immutable returned input is the other photo operand');
+ assert.match(css,/\.comparison-photo-panes\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.tomato-input-stage \.experiment-original\{position:static/);
+ assert.ok(markup.indexOf('aria-label="Explicit input experiment controls"')>markup.indexOf('data-pinned-score-comparison'));
+ assert.doesNotMatch(css,/\.pinned-original-boundary\{[^}]*overflow\s*:\s*(?:hidden|clip|auto)/,'do not hide overlap with another scroll owner');
 });
 test('the wide exact-score table avoids wrapped class labels without shrinking values',()=>{
- const css=readFileSync(new URL('../src/experiment-studio/studio.css',import.meta.url),'utf8');
- assert.match(css,/\.experiment-result \.pinned-score-table th\{font-family:'Instrument Sans',sans-serif;letter-spacing:normal;white-space:nowrap\}/);
- assert.match(css,/\.pinned-score-table :is\(th,td\)\{padding:5px 3px/);assert.match(css,/\.pinned-score-table\{[^}]*font-size:12px/);
- assert.match(css,/grid-template-columns:minmax\(0,1\.45fr\) minmax\(260px,1fr\)/,'reserve readable 6-decimal columns instead of reducing font size');
+ const css=readFileSync(new URL('../src/experiment-studio/comparison-stage.css',import.meta.url),'utf8');
+ assert.match(css,/\.comparison-class-table\{[^}]*font:14px/);assert.match(css,/\.comparison-class-table :is\(th,td\)\{[^}]*white-space:nowrap/);
+ assert.match(css,/grid-template-columns:minmax\(0,1\.15fr\) minmax\(320px,1fr\)/,'reserve readable 6-decimal columns instead of reducing font size');
 });
-test('the sticky source boundary shares the entire inspector row and releases before the editor',()=>{
- const css=readFileSync(new URL('../src/experiment-studio/studio.css',import.meta.url),'utf8');
- assert.match(css,/\.experiment-workspace>\.experiment-result,\.experiment-workspace>\.experiment-response\{grid-column:2;grid-row:1\}/,'a two-row result span prematurely ends the source boundary during deep inspection');
- assert.match(css,/\.pinned-original-boundary\{grid-column:1;grid-row:1;[^}]*align-self:stretch/);
- assert.match(css,/\.pinned-input-controls\{grid-column:1;grid-row:2/,'editor starts only after the entire source/result row');
- assert.match(css,/@media\(max-width:1000px\)[\s\S]*?\.experiment-workspace>:is\(\.experiment-result,\.experiment-response,\.pinned-input-controls\)\{grid-column:auto;grid-row:auto\}/);
+test('expanded inspection stays beneath the pinned pair and the editor has no sticky overlap',()=>{
+ const css=readFileSync(new URL('../src/experiment-studio/comparison-stage.css',import.meta.url),'utf8');
+ assert.match(css,/\.comparison-inspection\{[^}]*border-top:/);
+ assert.match(css,/\.experiment-studio>\.pinned-input-controls\{position:static/);
+ assert.match(css,/@media\(max-width:640px\)[\s\S]*?\.comparison-photo-panes,[^{]*\{grid-template-columns:1fr\}/);
 });

@@ -14,7 +14,7 @@ function recorded():DemoResult {
 test('Evidence Walk empty Tomato bench opens with the research promise and separate retained evidence',()=>{
  let calls=0;const session=new LiveSession(async()=>{calls++;return {};});
  const markup=html(<Bench {...props} session={session}/>);
- assert.match(markup,/What evidence would make this answer trustworthy/);
+ assert.match(markup,/Two approaches\. One photograph/);
  assert.match(markup,/tomato-question-opening/);
  assert.match(markup,/Checking the exact retained photograph/);
  assert.match(markup,/Follow the saved evidence/);

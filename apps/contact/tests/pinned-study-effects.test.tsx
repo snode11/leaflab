@@ -30,24 +30,23 @@ function cases():TeachingCasesData{
   records:ids.map(id=>({id:'b-a:17:'+id,image_id:id,seed:17,outcome:'regression',reference_class:labels.get(id)!,reference_name:FIXED_CLASSES.names[labels.get(id)!],reference_match:{baseline:true,candidate:false},image_status:'not_attached'})),sources:[c.source,l.source],limitations:['Saved final-test IDs only; photograph/wrong-class detail not attached.']};
 }
 
-test('Pinned Flowers puts actual paired effects first and keeps all four endpoint means on request',()=>{
+test('Pinned Flowers keeps both large A/B means with paired evidence and all four endpoint means on request',()=>{
  const html=teaching(),m=fixedModel(evidence(),fixedSelectors(new URLSearchParams()));
- assert.match(html,/data-achievement-effects/);
- assert.ok(html.indexOf('data-achievement-effects')<html.indexOf('data-achievement-endpoints'));
- assert.match(html,/shared axis -1 to 6 pp/);assert.match(html,/View teaching and pairing control/);
- const endpoints=html.match(/<details[^>]*data-achievement-endpoints[^>]*>/)?.[0];
+ assert.match(html,/data-comparison-contract="flowers-teaching"/);
+ assert.ok(html.indexOf('data-teaching-operand')<html.indexOf('data-teaching-seed-pair'));
+ assert.match(html,/shared axis -1 to 6 pp/);assert.match(html,/Paired effect · B−A/);
+ const endpoints=html.match(/<details[^>]*data-teaching-comparison-depth[^>]*>/)?.[0];
  assert.ok(endpoints);assert.doesNotMatch(endpoints,/\bopen/);
- for(const arm of ['A','B','C','D'] as const){const mean=m.study.populations.canonical.arms[arm].macro_recall.mean*100;assert.ok(html.includes(mean.toFixed(4)+'%'));}
+ const scores=teaching('mode=scores&seed=mean');
+ for(const arm of ['A','B','C','D'] as const){const mean=m.study.populations.canonical.arms[arm].macro_recall.mean*100;assert.ok(scores.includes(String(mean)));}
  assert.match(html,/98\.75%/);assert.match(html,/6,149/);assert.match(html,/conditional on three fitted seeds/);
  assert.equal((html.match(/class="primary"/g)||[]).length,1);
 });
 
-test('The single Claim Test next action is in the achievement header before the paired plot and lower statistics',()=>{
- const html=teaching(),header=html.match(/<div class="achievement-heading">[\s\S]*?<button class="primary"[^>]*>What did this gain cost individual cases[^<]*<\/button><\/div>/)?.[0];
- assert.ok(header,'The next action must be reachable with the instrument heading, not after the statistics');
- const action=html.indexOf('What did this gain cost individual cases');
- assert.ok(action<html.indexOf('data-achievement-effects'));
- assert.ok(action<html.indexOf('data-claim-recipe-depth'));
+test('The comparison keeps both exact benefit/harm entries while conclusion is the primary presentation continuation',()=>{
+ const html=teaching();assert.match(html,/data-teaching-example="correction"/);assert.match(html,/data-teaching-example="regression"/);
+ assert.match(html,/<button class="primary" data-teaching-next="conclusion"/);
+ assert.match(html,/Inspect adaptive evidence/);
  assert.equal((html.match(/class="primary"/g)||[]).length,1);
  const css=readFileSync(new URL('../src/demo-experience/research-scenes.css',import.meta.url),'utf8');
  assert.match(css,/\.evidence-table \.pinned-achievement \.achievement-heading\s*\{[^}]*flex-wrap:wrap/);

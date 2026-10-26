@@ -16,34 +16,34 @@ const props=(query='')=>({route:'/flowers/phases/fixed',query:new URLSearchParam
 const render=(query='')=>renderToStaticMarkup(createElement(TeachingScene,props(query)));
 
 test('The teaching reveal keeps all four actual macro means on request without claiming accuracy or an ensemble',()=>{
- const html=render(),main=html.match(/<section[^>]*data-teaching-achievement[\s\S]*?data-achievement-endpoints[\s\S]*?<\/details><\/section>/)?.[0];
- assert.ok(main,'Prominent final-test teaching achievement is missing');
- assert.match(html,/Did matched views improve the student/);
+ const html=render(),main=render('mode=scores&seed=mean');
+ assert.match(html,/data-comparison-contract="flowers-teaching"/);
+ assert.match(html,/Same student\. Different teaching/);
  const population=fixedModel(envelope,fixedSelectors(new URLSearchParams())).study.populations.canonical;
  for(const arm of ['A','B','C','D'] as const){
-  assert.match(main,new RegExp('data-achievement-arm="'+arm+'"'));
-  assert.ok(main.includes((population.arms[arm].macro_recall.mean*100).toFixed(4)+'%'));
+  assert.match(main,new RegExp('data-score-arm="'+arm+'"'));
+  assert.ok(main.includes(String(population.arms[arm].macro_recall.mean*100)));
  }
- assert.match(main,/macro recall/);assert.match(main,/three fitted seeds/);
- assert.match(main,/0–100%/);assert.match(main,/not an ensemble/);
+ assert.match(main,/Macro recall %/);assert.match(html,/3 fitted seeds/);
+ assert.match(html,/fixed 84–94% ruler/);assert.match(html,/separate retained models/);
  assert.doesNotMatch(main,/99\.61|teacher-level|test accuracy|new mechanism proven/);
 });
 
-test('The Claim Test teaching achievement exposes its single harm action before the deep uncertainty material',()=>{
- const html=render(),main=html.match(/<section[^>]*data-teaching-achievement[\s\S]*?data-achievement-endpoints[\s\S]*?<\/details><\/section>/)?.[0];
- assert.ok(main,'Teaching achievement is absent');
- assert.match(main,/<button class="primary"[^>]*>What did this gain cost individual cases/);
+test('The teaching comparison exposes balanced exact cases before depth and promotes the conclusion',()=>{
+ const html=render();assert.match(html,/data-comparison-contract="flowers-teaching"/);
+ assert.match(html,/data-teaching-example="correction"/);assert.match(html,/data-teaching-example="regression"/);
+ assert.match(html,/<button class="primary" data-teaching-next="conclusion"/);
  assert.equal((html.match(/class="primary"/g)||[]).length,1);
- assert.ok(html.indexOf('What did this gain cost individual cases')<html.indexOf('data-teaching-uncertainty'));
+ assert.ok(html.indexOf('data-teaching-example="regression"')<html.indexOf('data-teaching-uncertainty'));
 });
 
 test('The default paired effects are primary, with closed method depth and the same real numbers',()=>{
  const html=render();
  assert.match(html,/<details[^>]*data-teaching-uncertainty[^>]*><summary[^>]*>Paired uncertainty/);
  assert.doesNotMatch(html.match(/<details[^>]*data-teaching-uncertainty[^>]*>/)?.[0]||'',/\bopen/);
- assert.match(html,/View teaching and pairing control/);assert.match(html,/98\.75%/);
- assert.match(html,/Pairing remains unresolved/);
- assert.ok(html.indexOf('data-achievement-effects')<html.indexOf('data-teaching-uncertainty'));
+ assert.match(html,/Paired effect · B−A/);assert.match(html,/98\.75%/);
+ assert.match(render('contrast=c-d'),/Pairing remains unresolved/);
+ assert.ok(html.indexOf('data-teaching-seed-pair')<html.indexOf('data-teaching-uncertainty'));
 });
 
 test('Correction and regression counts are real controls opening distinct case groups',()=>{

@@ -22,8 +22,8 @@ test('Compare opens the exact E02/T013 disagreement with two saved judgments and
  try{
   const page=html(<TomatoOpening navigate={()=>{calls++;}} choose={()=>{calls++;}} retained={()=>{calls++;}} openingExample={false} data={data}/>);
   assert.match(page,/T013/);assert.match(page,/E02/);assert.match(page,/historical\/T013\.jpg/);assert.match(page,/historical\/T007\.jpg/);
-  for(const text of ['Saved Compact answer','Saved Qwen A43 answer','Early blight','Leaf mold','Compare saved views','prepared JPEG','different pipeline inputs'])assert.ok(page.includes(text),text);
-  assert.match(page,/Publisher reference: Leaf mold/);assert.doesNotMatch(page,/Qwen[^<]*\d+(?:\.\d+)?%/);
+  for(const text of ['data-comparison-operand="compact"','data-comparison-operand="qwen43"','Early blight','Leaf mold','Inspect the difference','prepared JPEG','different pipeline inputs'])assert.ok(page.includes(text),text);
+  assert.match(page,/Whole-photo reference[\s\S]*Leaf mold/);assert.doesNotMatch(page,/Qwen[^<]*\d+(?:\.\d+)?%/);
   assert.equal(calls,0);assert.equal(JSON.stringify(data),before);
  }finally{globalThis.fetch=saved;}
 });
@@ -133,7 +133,9 @@ test('Challenge plot uses one 0–100% scale and actual rows, ten inputs, branch
  const pageModule=await import('../src/experiment-studio/TomatoChallenge');assert.equal(typeof pageModule.TomatoChallengePage,'function');assert.equal(pageModule.scorePosition(0),160);assert.equal(pageModule.scorePosition(1),460);
  const {session,sources}=setup();session.setSource(sources[0]);await session.check();session.setRegion([0,0,100,100]);await session.run();
  const data=savedComparison();Object.assign(data.historical.photos[1],{sha256:sources[0].sha256,image_id:sources[0].imageId,bytes:sources[0].bytes});
- const page=html(<pageModule.TomatoChallengePage route="/tomato/challenge" query={new URLSearchParams('case=T013')} navigate={()=>{}} onReceipt={()=>{}} session={session} data={data}/>);
+ const {ResultPresentationStore}=await import('../src/result-effects/presentation'),{ResultPresentationProvider}=await import('../src/result-effects/context'),store=new ResultPresentationStore(),result=session.getSnapshot().attempts.find((a:any)=>a.kind==='region').result;
+ store.setPanel(['tomato-input',result.request_id,result.input.sha256,result.demo_result.model.checkpoint_sha256].join(':'),'inputs',true);
+ const page=html(<ResultPresentationProvider store={store}><pageModule.TomatoChallengePage route="/tomato/challenge" query={new URLSearchParams('case=T013')} navigate={()=>{}} onReceipt={()=>{}} session={session} data={data}/></ResultPresentationProvider>);
  for(const text of ['Run selected region','Early blight','Late blight','Leaf mold','0%','100%','Actual ten inputs','Overview branch','Nine-tile detail','Complete attempt history','No cropped Qwen','not a correction','Export experiment session'])assert.ok(page.includes(text),text);
  assert.equal((page.match(/data-experiment-view=/g)||[]).length,10);assert.match(page,/baseline/);assert.match(page,/Left|left/);
 });
@@ -163,9 +165,9 @@ test('UI crop geometry is server-owned, pointer capture and keyboard bounds are 
 test('completed response visibly pairs a fresh baseline label with the actual selected input before diagnostics disclosure',async()=>{
  const {TomatoChallengePage}=await import('../src/experiment-studio/TomatoChallenge'),{session,sources,posts}=setup();session.setSource(sources[0]);await session.check();session.setRegion([10,20,110,100]);await session.run();const n=posts.length,data=savedComparison();Object.assign(data.historical.photos[1],{sha256:sources[0].sha256,image_id:sources[0].imageId,bytes:sources[0].bytes});
  const page=html(<TomatoChallengePage route="/tomato/challenge" query={new URLSearchParams('case=T013')} navigate={()=>{}} onReceipt={()=>{}} session={session} data={data}/>);
- assert.match(page,/Fresh full-original baseline: <strong>Early blight/);assert.match(page,/Selected input: <strong>Leaf mold/);
- const actual=page.indexOf('class="pinned-input-dock"'),depth=page.indexOf('class="experiment-input-inspector"');assert.ok(actual>=0&&actual<depth,'actual returned thumbnail is visible before the explicit diagnostics sheet');
- assert.match(page,/Actual server-admitted input/);assert.equal(posts.length,n);assert.match(page,/not a correction/);
+ assert.match(page,/data-operand="original"[\s\S]*?<strong>Early blight/);assert.match(page,/data-operand="crop"[\s\S]*?<strong>Leaf mold/);
+ assert.ok(page.includes('class="pinned-input-dock"'),'actual returned input stays visible before explicit inspection');
+ assert.doesNotMatch(page,/class="experiment-linked-input"/);assert.match(page,/Inspect both inputs/);assert.equal(posts.length,n);assert.match(page,/not a correction/);
 });
 test('captured-input selection highlights the exact rectangle on the actual selected input, not an attention map',async()=>{
  const module=await import('../src/experiment-studio/TomatoChallenge'),Figure=(module as any).SelectedInputGeometry;assert.equal(typeof Figure,'function');const s=source(),result=completed({command_id:'a'.repeat(32),region:[10,20,110,100]},s).result;
@@ -244,7 +246,7 @@ test('a crop newly disagreeing with the reference is not described as still disa
  const {TomatoChallengePage}=await import('../src/experiment-studio/TomatoChallenge'),{session,sources}=setup((body,index)=>completed(body,sources[0],index===1?[.1,.2,.7]:[.7,.2,.1])),s=sources[0],data=savedComparison();
  Object.assign(data.historical.photos[1],{image_id:s.imageId,sha256:s.sha256,bytes:s.bytes});session.setSource(s);await session.check();session.setRegion([10,20,110,100]);await session.run();
  const page=html(<TomatoChallengePage route="/tomato/challenge" query={new URLSearchParams('case=T013')} navigate={()=>{}} onReceipt={()=>{}} session={session} data={data}/>);
- assert.match(page,/Fresh full-original baseline: <strong>Leaf mold/);assert.match(page,/Selected input: <strong>Early blight/);assert.doesNotMatch(page,/Still disagrees/);assert.match(page,/Disagrees with the full-photograph reference/);assert.match(page,/Region reference not independently established/);
+ assert.match(page,/data-operand="original"[\s\S]*?<strong>Leaf mold/);assert.match(page,/data-operand="crop"[\s\S]*?<strong>Early blight/);assert.doesNotMatch(page,/Still disagrees/);assert.match(page,/Disagrees with the full-photograph reference/);assert.match(page,/Crop reference not independently established/);
 });
 test('actual pointer handler excludes the container border and respects image letterboxing',()=>{
  const text=readFileSync(new URL('../src/experiment-studio/TomatoChallenge.tsx',import.meta.url),'utf8'),body=text.match(/function point\(event:PointerEvent<HTMLDivElement>,clamp=false\)\{([\s\S]*?)\}\n function pointerDown/);assert.ok(body,'execute the production pointer mapper');

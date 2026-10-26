@@ -1,4 +1,4 @@
-import {useEffect,useState,useSyncExternalStore} from 'react';
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {PageProps} from '../types';
 import type {ExperimentResult} from '../experiment-studio/session';
 import {nearTieDetail,scoreBinding} from '../experiment-studio/TomatoChallenge';
@@ -11,6 +11,7 @@ import {CropComparisonBench} from './CropComparisonBench';
 import {ModelInputInspector,inspectorBinding} from './ModelInputInspector';
 import {savedTrialSelection,savedTrialPath} from './selectors';
 import {publishClaimInspectorReference} from './question-selection';
+import {TomatoComparisonStage} from '../experiment-studio/TomatoComparisonStage';
 
 type Props=PageProps&{claims:ClaimTurnStore};
 type Selection={case:SavedTrialCase;comparison:SavedComparisonId;baseline:SavedTrialAttempt;selected:SavedTrialAttempt};
@@ -81,7 +82,7 @@ export function SavedTrialView(props:Props&{data:SavedTomatoTrials;turn:ClaimTur
 }
 
 function SelectedSavedTrial(props:Props&{data:SavedTomatoTrials;turn:ClaimTurn;selection:Selection}){
- const {data,claims,turn,selection:s}=props,{store,state}=useResultPresentation(),[notice,setNotice]=useState('');
+ const {data,claims,turn,selection:s}=props,{store,state}=useResultPresentation(),[notice,setNotice]=useState(''),stageRef=useRef<HTMLElement>(null);
  const sourceRef=savedTrialSourceRef(data,s),binding='saved-trial:'+turn.id+':'+sourceRef,after=s.selected.result,before=s.baseline.result;
  const options=savedTrialSelection(props.query),panel=options.panel;
  const title=s.comparison==='identity-control'?'Same captured inputs, same saved outputs.':before.demo_result.prediction.label!==after.demo_result.prediction.label?'The label changed. A correction is not established.':'The closer view did not resolve this example.';
@@ -99,19 +100,23 @@ function SelectedSavedTrial(props:Props&{data:SavedTomatoTrials;turn:ClaimTurn;s
  const participation=<><fieldset className="saved-expectation"><legend>{turn.revealed?'Optional expectation · presentation only':'What do you expect?'}</legend>{(['same','different','unsure'] as const).map((value,i)=><label key={value}><input type="radio" name={'expectation-'+turn.id} checked={turn.expectation===value} onChange={()=>change(()=>{claims.setExpectation(turn.id,value);})}/>{['Same label','Different label','Not sure'][i]}</label>)}</fieldset>{turn.revisedAfterReveal&&<p className="saved-revised">Revised after reveal · not an advance prediction.</p>}</>;
  return <section className="saved-trial-page" data-view-ready="true" data-saved-panel={panel} data-claim-turn={turn.id} data-saved-comparison={s.selected.command}>
   <div className="saved-trial-toolbar"><p className="eyebrow">Saved native trial · 24 October 2026 · no new inference</p><div role="group" aria-label="Complete two-case test set">{data.cases.map(c=><button key={c.id} aria-pressed={s.case.id===c.id} onClick={()=>choose(c.id,'crop')}>{c.id+' / '+c.alias}</button>)}</div><div role="group" aria-label="Recorded comparison">{s.case.comparisons.map(c=><button key={c.id} aria-pressed={s.comparison===c.id} onClick={()=>choose(s.case.id,c.id)}>{comparisonName(c.id)}</button>)}</div><div className="saved-panel-choice" role="group" aria-label="Saved evidence panel">{(['compare','explain'] as const).map(value=><button key={value} aria-pressed={panel===value} onClick={()=>props.navigate(savedTrialPath({...options,turnId:turn.id,panel:value}))}>{value==='compare'?'Compare':'Explain'}</button>)}</div></div>
-  <div className="saved-trial-bench">
+  {turn.revealed?<TomatoComparisonStage mode="saved" reference={s.case.reference} baseline={before} candidate={after} candidateTitle={comparisonName(s.comparison)} stageRef={stageRef}
+   visual={<CropComparisonBench caseData={s.case} comparison={s.comparison} selected={s.selected} revealed onChoose={comparison=>choose(s.case.id,comparison)}/>}
+   onReplay={()=>stageRef.current?.querySelector<HTMLButtonElement>('[data-crop-trace]')?.click()}
+   onInspect={()=>props.navigate(savedTrialPath({...options,turnId:turn.id,panel:'explain'}))}
+   onCloseInspect={()=>props.navigate(savedTrialPath({...options,turnId:turn.id,panel:'compare'}),{restore:true})}
+   onStartLive={()=>props.navigate('/tomato/challenge?case='+s.case.alias,{depth:true})}
+   inspectionOpen={panel==='explain'}
+   inspection={<><p>{title}</p><div role="group" aria-label="Choose retained response inputs" className="saved-input-choice"><span>Explain this retained response</span><button aria-pressed={inputCommand===s.baseline.command} onClick={()=>store.selectReference(binding,s.baseline.command)}>Saved original inputs</button><button aria-pressed={inputCommand===s.selected.command} onClick={()=>store.selectReference(binding,s.selected.command)}>{comparisonName(s.comparison)} inputs</button></div><ModelInputInspector key={inspected.request_id} result={inspected} originalContext={s.case.original} viewIndex={turn.viewIndex} onView={index=>change(()=>{claims.setView(turn.id,index);})}/></>}/>:<div className="saved-trial-bench">
    <CropComparisonBench caseData={s.case} comparison={s.comparison} selected={s.selected} revealed={turn.revealed} onChoose={comparison=>choose(s.case.id,comparison)}/>
    <div className="saved-trial-reading">
     <header className="review-question"><p className="eyebrow">Same frozen specialist · Saved native trial</p><h1 tabIndex={-1}>{!turn.revealed?'Does a closer look change the answer?':panel==='compare'?title:'How did these branches form this answer?'}</h1></header>
-    {turn.revealed?(panel==='compare'?<>
-     <div className="saved-trial-verdict" role="status" aria-live="polite"><p>Saved original: <strong>{reviewLabel(before.demo_result.prediction.label as ReviewLabel)}</strong> → {comparisonName(s.comparison)}: <strong>{reviewLabel(after.demo_result.prediction.label as ReviewLabel)}</strong></p><p>Scores are relative to this native trial, not the historical opening.</p></div>
-     <SavedScorePlot baseline={before} selected={after} name={comparisonName(s.comparison)}/>
-     <SavedQualification selection={s}/>
-    </>:<><div role="group" aria-label="Choose retained response inputs" className="saved-input-choice"><span>Explain this retained response</span><button aria-pressed={inputCommand===s.baseline.command} onClick={()=>store.selectReference(binding,s.baseline.command)}>Saved original inputs</button><button aria-pressed={inputCommand===s.selected.command} onClick={()=>store.selectReference(binding,s.selected.command)}>{comparisonName(s.comparison)} inputs</button></div><ModelInputInspector key={inspected.request_id} result={inspected} viewIndex={turn.viewIndex} onView={index=>change(()=>{claims.setView(turn.id,index);})}/></>):<><p className="saved-trial-intro">Predict first is optional. Answer or skip before revealing this exact saved response. Neither action changes the model.</p>{participation}<div className="saved-reveal-actions"><button className="primary" disabled={turn.participation==='awaiting'} onClick={()=>reveal()}>Reveal saved response →</button><button onClick={()=>reveal(true)}>Skip expectation and reveal</button><small>Skipped is distinct from answering “Not sure”. No score or penalty.</small></div></>}
+    <p className="saved-trial-intro">Predict first is optional. Answer or skip before revealing this exact saved response. Neither action changes the model.</p>{participation}<div className="saved-reveal-actions"><button className="primary" disabled={turn.participation==='awaiting'} onClick={()=>reveal()}>Reveal saved response →</button><button onClick={()=>reveal(true)}>Skip expectation and reveal</button><small>Skipped is distinct from answering “Not sure”. No score or penalty.</small></div>
     {notice&&<p role="alert">{notice}</p>}
    </div>
-  </div>
-  {turn.revealed&&<footer className="saved-trial-consequence"><p>Whole-photo reference: <strong>{reviewLabel(s.case.reference)}</strong>. Crop reference not independently established.</p><div>{panel==='compare'?<button className="primary" onClick={()=>props.navigate(savedTrialPath({...options,turnId:turn.id,panel:'explain'}))}>Explain this answer →</button>:<button className="primary" onClick={()=>props.navigate('/tomato/public-check',{depth:true})}>Keep the failures in view →</button>}<a href="#saved-trial-source">Source details</a></div></footer>}
+  </div>}
+  {turn.revealed&&<SavedQualification selection={s}/>}
+  {turn.revealed&&<footer className="saved-trial-consequence"><p>Whole-photo reference: <strong>{reviewLabel(s.case.reference)}</strong>. Crop reference not independently established.</p><div>{panel==='compare'?<button className="primary" onClick={()=>props.navigate(savedTrialPath({...options,turnId:turn.id,panel:'explain'}))}>Explain this answer →</button>:<><button className="primary" data-continue-to="/flowers/phases/fixed" onClick={()=>props.navigate('/flowers/phases/fixed',{depth:true})}>Continue to Flowers teaching →</button><button onClick={()=>props.navigate('/tomato/public-check',{depth:true})}>Keep the failures in view →</button></>}<a href="#saved-trial-source">Source details</a></div></footer>}
   {turn.revealed&&<details className="saved-participation" data-restore-key={'participation:'+turn.id}><summary>Presentation choices · {turn.participation}{turn.revisedAfterReveal?' · revised after reveal':''}</summary>{participation}<p>Not requested means no advance prediction was asked. Answered includes an explicit “Not sure”; skipped does not invent an answer. These are presentation choices, not scientific records.</p></details>}
   {!turn.revealed&&<details id="saved-trial-source" className="saved-evidence-sheet" open={store.isPanelOpen(binding,'evidence')} onToggle={e=>store.setPanel(binding,'evidence',e.currentTarget.open)}><summary>Saved source and test scope</summary><p>The six retained responses are authenticated by the read-only adapter. Reveal is a presentation choice, not an inference request. This source sheet does not expose the saved answer before reveal.</p><dl><dt>Canonical source</dt><dd><code>{data.source.path}</code></dd><dt>Source SHA-256</dt><dd><code>{data.source.sha256}</code></dd><dt>Exact case and comparison</dt><dd>{s.case.id+' / '+s.case.alias+' · '+comparisonName(s.comparison)}</dd><dt>Baseline command</dt><dd><code>{s.baseline.command}</code></dd><dt>Selected command</dt><dd><code>{s.selected.command}</code></dd></dl></details>}
   {turn.revealed&&<>
@@ -127,10 +132,6 @@ function SelectedSavedTrial(props:Props&{data:SavedTomatoTrials;turn:ClaimTurn;s
  </section>;
 }
 
-function SavedScorePlot({baseline,selected,name}:{baseline:ExperimentResult;selected:ExperimentResult;name:string}){
- const before=baseline.demo_result.prediction.probabilities,after=selected.demo_result.prediction.probabilities,binding=scoreBinding(baseline,selected),ref=useBoundVisual<HTMLDivElement>('saved:'+binding,'score');
- return <section className="saved-score-plot" aria-label="All three raw scores on the full zero to one hundred percent scale"><p className="saved-crop-stage-label">03 / The saved answer shift</p><p className="saved-score-legend">○ Saved original · ■ {name} · full 0–100% scale</p><div ref={ref}>{TOMATO_REVIEW_LABELS.map((label,i)=>{const delta=100*(after[i]-before[i]);return <div className="saved-score-row" key={label} data-saved-score={label} tabIndex={0}><div><strong>{reviewLabel(label)}</strong><span>{percent(before[i])} → {percent(after[i])}</span></div><svg viewBox="0 0 400 28" preserveAspectRatio="none" role="img" aria-label={reviewLabel(label)+': saved original '+percent(before[i])+', '+name+' '+percent(after[i])}>{[0,.25,.5,.75,1].map(p=><line key={p} x1={scoreRulerX(p)} x2={scoreRulerX(p)} y1="0" y2="28" className="saved-score-grid"/>)}<path d={'M'+scoreRulerX(before[i])+' 14H'+scoreRulerX(after[i])} pathLength="1" data-score-connector={label}/><circle cx={scoreRulerX(before[i])} cy="14" r="5" data-fixed-endpoint="saved-original"/><rect x={scoreRulerX(after[i])-4} y="10" width="8" height="8" data-fixed-endpoint="selected"/></svg><p className="saved-score-change" data-score-change={label}><span>{delta>0?'+':''}{delta.toFixed(2)} pp</span> from the saved original</p></div>;})}</div><div className="saved-score-axis" aria-hidden="true">{[0,25,50,75,100].map(p=><span key={p} style={{left:scoreRulerX(p/100)/400*100+'%'}}>{p}%</span>)}</div><p className="saved-score-limit">Score change, not accuracy improvement. Raw, uncalibrated model scores—not certainty.</p></section>;
-}
 
 function SavedQualification({selection:s}:{selection:Selection}){
  const tie=nearTieDetail(s.selected.result),before=s.baseline.result.demo_result,after=s.selected.result.demo_result;

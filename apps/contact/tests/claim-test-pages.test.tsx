@@ -36,8 +36,8 @@ async function setup(query='case=E02&comparison=crop',reveal=true){
 
 test('F01 shows the historical E02 disagreement and both exposed choices, with saved test as primary',()=>{
  const markup=html(<TomatoOpening navigate={()=>{}} choose={()=>{}} retained={()=>{}} openingExample={false} data={review()}/>);
- assert.match(markup,/Will changing what the model sees make its answer better/);
- for(const text of ['E01 / T007','E02 / T013','Compare saved views','Publisher reference: Leaf mold','different input pipelines'])assert.ok(markup.includes(text),text);
+ assert.match(markup,/Two approaches\. One photograph/);
+ for(const text of ['E01 / T007','E02 / T013','Inspect the difference','Whole-photo reference','different recorded input pipelines'])assert.ok(markup.includes(text),text);
  assert.match(markup,/data-saved-test-choice="E01"/);assert.match(markup,/data-saved-test-choice="E02"/);
  assert.doesNotMatch(markup,/Challenge the specialist →|Reveal reference →/);
 });
@@ -73,7 +73,7 @@ test('the actual strict saved reader admits the in-memory source wrapper used by
 });
 test('saved reveal commits three exact full-scale rows and honest E02 verdict immediately',async()=>{
  const f=await setup(),markup=f.render();
- assert.match(markup,/The label changed\. A correction is not established/);
+ assert.match(markup,/Decision changed\./);assert.match(markup,/A changed decision is not a demonstrated correction/);
  assert.match(markup,/Whole-photo reference: <strong>Leaf mold/);assert.match(markup,/not independently established/);
  assert.equal((markup.match(/data-saved-score=/g)||[]).length,3);assert.equal((markup.match(/data-fixed-endpoint=/g)||[]).length,6);
  for(const text of ['Saved original','Early blight','Late blight','Leaf mold','0%','100%','0.03355 pp','49.979052%','50.012600%'])assert.ok(markup.includes(text),text);
@@ -93,16 +93,16 @@ test('explicit unknown or mismatched held turn never displays another turn respo
 });
 test('E01 uses its genuine recorded crop and all ten exact captures rather than a placeholder',async()=>{
  const f=await setup('case=E01&comparison=crop'),markup=f.render(),selected=f.s.selected.result;
- assert.match(markup,/The closer view did not resolve this example/);assert.match(markup,/Whole-photo reference: <strong>Late blight/);
+ assert.match(markup,/Scores changed; same decision|Same decision and scores/);assert.match(markup,/Neither response matches the whole-photo reference/);assert.match(markup,/Whole-photo reference: <strong>Late blight/);
  const explain=await setup('case=E01&comparison=crop&panel=explain');
  assert.match(markup,/86, 72, 488, 409/);assert.equal((explain.render().match(/data-captured-view-id=/g)||[]).length,10);
- for(const v of selected.demo_result.views)assert.ok(markup.includes(v.id));
+ for(const v of selected.demo_result.views)assert.ok(explain.render().includes(v.id));
  assert.ok(markup.includes('data:'+selected.input.mime+';base64,'+selected.input.data_base64));
  assert.match(markup,/data-saved-input="680cf3dc565c4e819902272b49f8e8d5"/);
 });
 test('full-frame control and earlier crop remain distinct comparisons without corrective claims',async()=>{
  const f=await setup('case=E02&comparison=identity-control'),markup=f.render();
- assert.match(markup,/Same captured inputs, same saved outputs/);assert.match(markup,/RGB capture hashes and outputs match/);assert.match(markup,/encoded input files differ/);
+ assert.match(markup,/Same decision and scores/);assert.match(markup,/RGB capture hashes and outputs match/);assert.match(markup,/encoded input files differ/);
  assert.match(markup,/0, 0, 828, 500/);assert.match(markup,/Earlier crop/);assert.match(markup,/Full-frame control/);
  const earlier=await setup('case=E02&comparison=earlier-crop');assert.match(earlier.render(),/0, 120, 520, 480/);
 });
@@ -139,40 +139,46 @@ function rulerPixel(attributes:string,coordinate:number,width:number,height:numb
  const scale=Math.min(width/viewWidth,height/viewHeight);
  return (width-viewWidth*scale)/2+coordinate*scale; // SVG's default xMidYMid meet.
 }
-test('only numerical full-score and zoom rulers stretch; image ROI planes retain their mapping',async()=>{
+test('one shared full-score SVG and optional zoom keep image ROI planes in their own mapping',async()=>{
  const markup=(await setup()).render(),explain=(await setup('case=E02&comparison=crop&panel=explain')).render();
- const full=[...markup.matchAll(/data-saved-score="[^"]+"[\s\S]*?<svg\b([^>]*)>/g)];
+ const full=[...markup.matchAll(/<svg\b([^>]*aria-label="Three class rows on the unchanged zero to one hundred percent scale"[^>]*)>/g)];
  const zoom=[...markup.matchAll(/class="saved-tie-row"[\s\S]*?<svg\b([^>]*)>/g)];
- assert.equal(full.length,3);assert.equal(zoom.length,2);
- for(const row of [...full,...zoom])assert.equal(attr(row[1],'preserveAspectRatio'),'none','numerical ruler must not letterbox inside its CSS width');
+ assert.equal(full.length,1);assert.equal(zoom.length,2);
+ assert.equal(attr(full[0][1],'viewBox'),'0 0 520 224','all rows, ticks and endpoints share one affine ruler');
+ for(const row of zoom)assert.equal(attr(row[1],'preserveAspectRatio'),'none','the optional legacy zoom keeps its explicit 400-unit ruler');
  for(const plane of ['saved-original-plane','saved-returned-plane']){
   const attributes=(plane==='saved-returned-plane'?explain:markup).match(new RegExp('class="'+plane+'"[\\s\\S]*?<svg\\b([^>]*)>'))![1];
   assert.notEqual(attr(attributes,'preserveAspectRatio'),'none','photo ROI aspect ratio must stay unchanged');
  }
 });
-test('full and near-tie HTML tick centres use the same 12-to-388 ruler coordinates, not flex spacing',async()=>{
+test('full SVG ticks share endpoint coordinates and near-tie HTML ticks keep their declared zoom ruler',async()=>{
  const markup=(await setup()).render(),axes=[...markup.matchAll(/<div class="saved-score-axis"[^>]*>([\s\S]*?)<\/div>/g)];
- assert.equal(axes.length,2);
+ assert.equal(axes.length,1);
+ const full=markup.match(/<svg\b[^>]*aria-label="Three class rows on the unchanged zero to one hundred percent scale"[^>]*>([\s\S]*?)<\/svg>/)![1];
+ const ticks=[...full.matchAll(/<text x="([\d.]+)" y="214" text-anchor="middle">([^<]+)<\/text>/g)];
+ assert.deepEqual(ticks.map(m=>({x:Number(m[1]),label:m[2]})),[0,25,50,75,100].map(p=>({x:160+300*p/100,label:p+'%'})));
  const readTicks=(axis:string)=>[...axis.matchAll(/<span[^>]*style="left:([\d.]+)%"[^>]*>([^<]*)<\/span>/g)].map(m=>({left:Number(m[1]),label:m[2]}));
- assert.deepEqual(readTicks(axes[0][1]),[0,25,50,75,100].map(p=>({left:(12+376*p/100)/400*100,label:p+'%'})));
- assert.deepEqual(readTicks(axes[1][1]),[{left:3,label:'49.90%'},{left:50,label:'50.00%'},{left:97,label:'50.10%'}]);
+ assert.deepEqual(readTicks(axes[0][1]),[{left:3,label:'49.90%'},{left:50,label:'50.00%'},{left:97,label:'50.10%'}]);
  const css=readFileSync(new URL('../src/claim-test/saved-trial.css',import.meta.url),'utf8');
  const axis=css.match(/(?:^|\n)\.saved-score-axis\{([^}]*)\}/)![1],tick=css.match(/(?:^|\n)\.saved-score-axis>span\{([^}]*)\}/)![1];
  assert.match(axis,/position:relative/);assert.doesNotMatch(axis,/display:flex|margin:[^;]*%/);
  assert.match(tick,/position:absolute/);assert.match(tick,/transform:translateX\(-50%\)/);
 });
 test('affine ruler mapping aligns grids and both endpoint centres at wide, short and narrow widths',async()=>{
- const f=await setup(),markup=f.render(),full=[...markup.matchAll(/data-saved-score="[^"]+"[\s\S]*?<svg\b([^>]*)>([\s\S]*?)<\/svg>/g)];
+ const f=await setup(),markup=f.render(),full=markup.match(/<svg\b([^>]*aria-label="Three class rows on the unchanged zero to one hundred percent scale"[^>]*)>([\s\S]*?)<\/svg>/)!;
+ const rows=[...full[2].matchAll(/<g\b[^>]*data-saved-score="[^"]+"[^>]*>([\s\S]*?)<\/g>/g)];
+ assert.equal(rows.length,3);
  const zoom=[...markup.matchAll(/class="saved-tie-row"[\s\S]*?<svg\b([^>]*)>([\s\S]*?)<\/svg>/g)];
  for(const width of [646,548,354,284,258])for(const height of [28,24]){
-  full.forEach((row,i)=>{
-   const grid=[...row[2].matchAll(/<line\b([^>]*)class="saved-score-grid"/g)].map(m=>Number(attr(m[1],'x1')));
+  rows.forEach((row,i)=>{
+   const grid=[...full[2].matchAll(/<line\b([^>]*)class="experiment-score-grid"/g)].map(m=>Number(attr(m[1],'x1')));
    assert.equal(grid.length,5);
-   for(const [n,p] of [0,.25,.5,.75,1].entries())assert.ok(Math.abs(rulerPixel(row[1],grid[n],width,height)-width*(12+376*p)/400)<1e-9,'grid/tick centre at '+width+'px');
-   const circle=row[2].match(/<circle\b([^>]*)>/)![1],square=row[2].match(/<rect\b([^>]*)>/)![1];
-   const coordinates=[Number(attr(circle,'cx')),Number(attr(square,'x'))+Number(attr(square,'width'))/2];
+   const scale=Math.min(width/520,height/224),pixel=(p:number)=>(width-520*scale)/2+(160+300*p)*scale;
+   for(const [n,p] of [0,.25,.5,.75,1].entries())assert.ok(Math.abs(rulerPixel(full[1],grid[n],width,height)-pixel(p))<1e-9,'grid/tick centre at '+width+'px');
+   const circle=row[1].match(/<circle\b([^>]*)>/)![1],diamond=row[1].match(/<path\b[^>]*transform="translate\(([\d.]+) [\d.]+\)"[^>]*data-fixed-endpoint="selected-region"/)!;
+   const coordinates=[Number(attr(circle,'cx')),Number(diamond[1])];
    const probabilities=[f.s.baseline.result.demo_result.prediction.probabilities[i],f.s.selected.result.demo_result.prediction.probabilities[i]];
-   probabilities.forEach((p,n)=>assert.ok(Math.abs(rulerPixel(row[1],coordinates[n],width,height)-width*(12+376*p)/400)<1e-9,'endpoint centre at '+width+'px'));
+   probabilities.forEach((p,n)=>assert.ok(Math.abs(rulerPixel(full[1],coordinates[n],width,height)-pixel(p))<1e-9,'endpoint centre at '+width+'px'));
   });
   zoom.forEach((row,i)=>{
    const circle=row[2].match(/<circle\b([^>]*)>/)![1],p=f.s.selected.result.demo_result.prediction.probabilities[[1,0][i]],normalised=(p*100-49.9)/(50.1-49.9);
@@ -221,18 +227,20 @@ test('opening E01 and predict-first preference are read from the existing presen
  const store=new ResultPresentationStore();store.selectReference('tomato-opening:case','E01');store.selectReference('tomato-opening:predict','predict');
  const markup=html(<ResultPresentationProvider store={store}><TomatoOpening navigate={()=>{}} choose={()=>{}} retained={()=>{}} openingExample={false} data={review()}/></ResultPresentationProvider>);
  assert.match(markup,/<input[^>]*checked=""[^>]*value="E01"|<input[^>]*value="E01"[^>]*checked=""/);
- assert.match(markup,/Compare saved views/);assert.match(markup,/Predict first/);assert.match(markup,/Historical comparison/);
+ assert.match(markup,/Compare saved views/);assert.match(markup,/Predict before the crop reveal/);assert.match(markup,/Saved comparison/);assert.match(markup,/data-comparison-case="E01"/);
 });
 test('Compare and Explain present different evidence panels without changing the held selection',async()=>{
  const f=await setup(),store=new ResultPresentationStore();
  const render=(panel:string)=>html(<ResultPresentationProvider store={store}><f.m.SavedTrialView {...f.p} query={new URLSearchParams('case=E02&comparison=crop&panel='+panel)} data={f.data} claims={f.claims} turn={f.claims.get(f.turn.id)!}/></ResultPresentationProvider>);
  const before=JSON.stringify(f.claims.getSnapshot()),compare=render('compare'),explain=render('explain');
  assert.match(compare,/data-saved-panel="compare"/);assert.match(compare,/data-saved-input=/);assert.equal((compare.match(/data-saved-score=/g)||[]).length,3);
- assert.match(compare,/The label changed\. A correction is not established/);assert.match(compare,/0\.03355 pp/);
+ assert.match(compare,/Decision changed\./);assert.match(compare,/A changed decision is not a demonstrated correction/);assert.match(compare,/0\.03355 pp/);
  assert.doesNotMatch(compare,/data-captured-view-id=|Your expectation/);
- assert.match(explain,/data-saved-panel="explain"/);assert.match(explain,/How did these branches form this answer\?/);
+ assert.match(explain,/data-saved-panel="explain"/);assert.match(explain,/Follow the evidence\./);
  assert.doesNotMatch(explain,/Why did the two branches disagree|native trial baseline/);
- assert.match(explain,/Same frozen specialist · Saved native trial/);
+ assert.match(explain,/Same frozen specialist · same inference recipe/);
+ assert.equal((explain.match(/data-saved-score=/g)||[]).length,3,'inspection retains the same aggregate comparison');
+ assert.match(explain,/data-operand="original"/);assert.match(explain,/data-operand="crop"/);
  assert.equal((explain.match(/data-captured-view-id=/g)||[]).length,10);assert.equal((explain.match(/data-branch-score=/g)||[]).length,9);
  assert.equal(JSON.stringify(f.claims.getSnapshot()),before);
 });
@@ -243,21 +251,21 @@ test('public direct entry names its fallback and saved depth entry promises only
  const held=html(<PublicPhotoPage {...props('case=eppo-3022')} depthReturnPath={caller} data={data}/>);
  assert.match(held,/Return to this saved trial/);
 });
-test('short-desktop opening pairs optional prediction with its primary action and keeps scientific limits visible',()=>{
+test('comparison-first opening keeps its named operands and scientific limits visible before inspection',()=>{
  const markup=html(<TomatoOpening navigate={()=>{}} choose={()=>{}} retained={()=>{}} openingExample={false} data={review()}/>);
- const action=markup.match(/<div class="claim-opening-actions">([\s\S]*?)<\/div>/)?.[1];
- assert.ok(action,'prediction and Compare need one compact action row');
- assert.match(action,/Predict first/);assert.match(action,/Compare saved views/);
+ const action=markup.match(/<div class="mc-actions">([\s\S]*?)<\/div>/)?.[1];
+ assert.ok(action,'the comparison has one primary Inspect action');
+ assert.match(action,/Inspect the difference/);assert.match(action,/Try a crop/);
  const visible=markup.slice(0,markup.indexOf('<details'));
- for(const text of ['Historical comparison','Saved Compact answer','Saved Qwen A43 answer','Uncalibrated model score, not certainty','Publisher reference: Leaf mold','different input pipelines','native baselines','not an independent field test'])assert.ok(visible.includes(text),text);
+ for(const text of ['Saved comparison','Compact','Qwen A43','Uncalibrated Compact score','Whole-photo reference','different recorded input pipelines','separate baselines','not an independent field test'])assert.ok(visible.includes(text),text);
  assert.match(visible,/data-saved-test-choice="E01"/);assert.match(visible,/data-saved-test-choice="E02"/);
 });
-test('short-desktop rules compact opening and score consequence without clipping scientific evidence',()=>{
- const opening=readFileSync(new URL('../src/tomato-review.css',import.meta.url),'utf8'),saved=readFileSync(new URL('../src/claim-test/saved-trial.css',import.meta.url),'utf8');
- assert.match(opening,/\.claim-opening-actions\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
- const short=opening.slice(opening.indexOf('/* Short desktop:'));
- assert.match(short,/\.claim-opening \.experiment-answer-pair\{padding:7px 0/);
- assert.match(short,/\.claim-opening \.experiment-answer-pair strong\{margin:5px 0 6px/);
+test('comparison rules adapt large operands without hiding essential qualifiers or motion preferences',()=>{
+ const opening=readFileSync(new URL('../src/comparison/compare.css',import.meta.url),'utf8'),saved=readFileSync(new URL('../src/claim-test/saved-trial.css',import.meta.url),'utf8');
+ assert.match(opening,/\.mc-stage\{[^}]*grid-template-columns/);
+ assert.match(opening,/@media\(max-width:760px\)/);
+ assert.match(opening,/@media\(prefers-reduced-motion:reduce\)/);
+ const short=opening.slice(opening.indexOf('@media(max-width:760px)'));
  const comparison=saved.slice(saved.indexOf('/* Short desktop evidence:'));
  assert.match(comparison,/\.saved-score-row\{display:grid/);
  assert.match(comparison,/\.saved-score-row>svg\{grid-column:1\/-1/);

@@ -60,9 +60,9 @@ test('new diagnostic route stays separate and retains an unknown case without su
 });
 test('Claim Test opening has the E02 recorded disagreement, scoped reference and saved comparison action',async()=>{
  const {TomatoOpening}=await pages(),page=html(<TomatoOpening navigate={()=>{}} choose={()=>{}} retained={()=>{}} openingExample={false} data={fixture()}/>);
- assert.match(page,/What evidence would make this answer trustworthy/);
+ assert.match(page,/Two approaches\. One photograph/);
  assert.match(page,/T013|E02/);assert.match(page,/Leaf mold/);assert.match(page,/Early blight/);
- assert.match(page,/\/api\/tomato-review\/historical\/T013.jpg/);assert.match(page,/Compare saved views/);assert.match(page,/Publisher reference: Leaf mold/);assert.doesNotMatch(page,/Reveal reference/);
+ assert.match(page,/\/api\/tomato-review\/historical\/T013.jpg/);assert.match(page,/Inspect the difference/);assert.match(page,/Whole-photo reference[\s\S]*Leaf mold/);assert.doesNotMatch(page,/Reveal reference/);
  assert.match(page,/Follow the saved evidence/);assert.match(page,/public-photo check/);
  assert.doesNotMatch(page,/Closer photo|Confirm choice|Underside/);
 });
@@ -76,7 +76,7 @@ test('public diagnostic explains all outcomes and tiers without claiming field a
 test('empty Bench still preserves current work and cannot submit from its new opening',()=>{
  let calls=0;const session=new LiveSession(async()=>{calls++;throw Error('No new requests');}),before=session.snapshot;
  const page=html(<Bench {...props('/tomato/live')} session={session} presentation/>);
- assert.match(page,/What evidence would make this answer trustworthy/);
+ assert.match(page,/Two approaches\. One photograph/);
  assert.equal(session.snapshot,before);assert.equal(calls,0);
 });
 test('opening with no admitted saved source does not stage a disease answer or a score',async()=>{

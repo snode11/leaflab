@@ -13,7 +13,7 @@ test('Teaching scene focuses benefit/control while retaining all four full-name 
  const {TeachingScene}=await import('../src/demo-experience/ResearchScenes');
  const p=props('/flowers/phases/fixed'),before=JSON.stringify(p.envelope);
  const html=renderToStaticMarkup(createElement(TeachingScene,p));
- for(const s of ['Did matched views improve the student?','Corresponding-view','Relative','98.75%','6,149','1,182','417','765','vision-only','All four comparisons','shared axis -1 to 6'])assert.ok(html.includes(s),s);
+ for(const s of ['Same student. Different teaching.','Corresponding-view','Relative','98.75%','6,149','1,182','417','765','vision-only','All four comparisons','shared axis -1 to 6'])assert.ok(html.includes(s),s);
  assert.equal((html.match(/data-teaching-contrast=/g)||[]).length,4);
  assert.equal(JSON.stringify(p.envelope),before);
 });
