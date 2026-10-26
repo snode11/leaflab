@@ -47,6 +47,13 @@ function scene(){
 }
 const begin=(s:ReturnType<typeof scene>,index=8,replay=1)=>(capture as any).beginCaptureTrace(s.root,result,index,replay,s.store,s.engine) as ()=>void;
 
+/** Browser DOMRect metrics are readable accessors, not enumerable own fields. */
+function browserRect(left:number,top:number,width:number,height:number):DOMRect{
+ const values={x:left,y:top,left,top,width,height,right:left+width,bottom:top+height};
+ const descriptors=Object.fromEntries(Object.entries(values).map(([key,value])=>[key,{get:()=>value}]));
+ return Object.create(Object.defineProperties({},descriptors));
+}
+
 test('the real selected capture has no generic panel slide or destination clip entrance',()=>{
  const component=readFileSync(new URL('../src/claim-test/ModelInputInspector.tsx',import.meta.url),'utf8');
  const css=readFileSync(new URL('../src/claim-test/model-input-inspector.css',import.meta.url),'utf8');
@@ -74,6 +81,32 @@ test('one authentic capture copy travels <=280ms, never animates the destination
  assert.ok(play.options.duration>0&&play.options.duration<=280);assert.deepEqual(s.target.style,style);
  play.finish();await new Promise(resolve=>setImmediate(resolve));assert.equal(s.ghosts.size,0);assert.equal(s.doc.count()+s.win.count()+s.media.count(),0);
  assert.equal(JSON.stringify(result),before);cancel();
+});
+
+test('capture trace materializes prototype-backed DOMRect metrics into the clone geometry',()=>{
+ const s=scene(),before=JSON.stringify(result),style={...s.target.style};
+ const root=browserRect(100,160,1200,600),source=browserRect(606,209,130,110),target=browserRect(995,210,120,120);
+ for(const rect of [root,source,target])assert.deepEqual(Object.keys(rect),[]);
+ s.root.getBoundingClientRect=()=>root;s.source.getBoundingClientRect=()=>source;s.target.getBoundingClientRect=()=>target;
+ const cancel=begin(s);
+ try{
+  assert.equal(s.ghosts.size,1);const play=s.plays[0],css=play.ghost.style;
+  assert.deepEqual({left:css.left,top:css.top,width:css.width,height:css.height},{left:'895px',top:'50px',width:'120px',height:'120px'});
+  assert.equal(play.frames[0].transform,`translate(-356.5px, 54px) scale(${65/120}, ${55/120})`);
+  assert.equal(play.frames[1].transform,'translate(0,0) scale(1,1)');assert.equal(play.options.duration,240);
+  assert.equal(play.ghost.src,uri(result.demo_result.views[8]));assert.deepEqual(s.target.style,style);assert.equal(JSON.stringify(result),before);
+ }finally{cancel();}
+});
+
+test('crop trace already materializes prototype-backed DOMRect metrics without a crop-path change',()=>{
+ const s=scene();s.root.getBoundingClientRect=()=>browserRect(100,160,1200,600);
+ s.original.getBoundingClientRect=()=>browserRect(106,209,414,250);s.source.getBoundingClientRect=()=>browserRect(606,209,130,110);
+ const cancel=crop.beginRecordedCropTrace(s.root,result,result.original.sha256,1,s.store,s.engine);
+ try{
+  assert.equal(s.ghosts.size,1);const play=s.plays[0],css=play.ghost.style;
+  assert.deepEqual({left:css.left,top:css.top,width:css.width,height:css.height},{left:'506px',top:'49px',width:'130px',height:'110px'});
+  assert.equal(play.frames[0].transform,'translate(-410px, 90px) scale(1, 1)');assert.equal(play.options.duration,240);
+ }finally{cancel();}
 });
 
 test('not-ready and failed images settle statically without image-load listeners or delayed playback',()=>{

@@ -73,7 +73,8 @@ export function beginCaptureTrace(root:HTMLElement,result:ExperimentResult,index
  const view=result.demo_result.views[index],source=root.querySelector<HTMLImageElement>('.saved-returned-plane>img'),target=root.querySelector<HTMLImageElement>('.mii-tile-mount>img');
  if(!view||!readyTraceImage(source)||!readyTraceImage(target)||source.getAttribute('src')!==imageURI(result.input)||target.getAttribute('src')!==imageURI(view))return()=>{};
  const a=source.getBoundingClientRect(),b=target.getBoundingClientRect(),path=captureFlight(view.bounds,result.input.width,result.input.height,a,b);
- return path?playPixelTrace({root,source,target,flight:{...b,...path},kind:'capture',binding:captureTraceBinding(result,index),replay},store,engine):()=>{};
+ // Native DOMRect metrics are accessors; spreading the rect drops its box.
+ return path?playPixelTrace({root,source,target,flight:{left:b.left,top:b.top,width:b.width,height:b.height,...path},kind:'capture',binding:captureTraceBinding(result,index),replay},store,engine):()=>{};
 }
 
 /** Mount/restore has no pending action. Only a ready explicit selection/replay
