@@ -81,6 +81,15 @@ test('all four adaptive requirements and successful subcontrast remain distinct'
  assert.ok(m.selection.contrasts.cubic.seed_gains.some((x:number)=>x<0));
 });
 
+test('adaptive workbench controls are admitted independently of cost-bracket filters',async()=>{
+ const a=await api();
+ const value=a.adaptiveSelectors(new URLSearchParams('gate=measurement&bench_mode=paired&bench_metric=accuracy&bench_seed=29&bench_arm=C'));
+ assert.equal(value.notice,undefined);
+ assert.equal(value.gate,'measurement');assert.equal(value.seed,'all');assert.equal(value.method,'all');
+ const bracket=a.adaptiveSelectors(new URLSearchParams('gate=cost&cost_view=brackets&seed=17&method=n&bench_seed=43'));
+ assert.equal(bracket.notice,undefined);assert.equal(bracket.seed,'17');assert.equal(bracket.method,'n');
+});
+
 test('all nine budget brackets use exact predecessor/budget/next values without interpolation',async()=>{
  const a=await api(),v=a.validateStudies(fixture()),rows=a.adaptiveBrackets(v);
  assert.equal(rows.length,9);assert.equal(new Set(rows.map((r:any)=>r.id)).size,9);

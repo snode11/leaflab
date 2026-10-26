@@ -10,6 +10,7 @@ export type PageKind='home'|'overview'|'chapter'|'application'|'outcomes'|'fixed
 export type RouteBinding={jobId?:string;jobTask?:Task;recordId?:string;recordTask?:string};
 export type ResolvedRoute={route:string;query:URLSearchParams;path:string;kind:PageKind;scope:ContentScope;chapter?:string;itemId?:string;itemKind?:'job'|'catalog'|'receipt';notice?:string};
 const application='/tomato/chapters/application-comparison';
+const adaptiveWorkbenchKeys=['bench_mode','bench_metric','bench_seed','bench_arm'];
 const chapters=['reference-comparisons','refinement-reliability','continuation-controls','application-comparison'];
 const jobPattern=/^[a-f0-9]{32}$/,stagePattern=/^[a-z][a-z0-9_]{0,79}$/;
 /** Named case entry selects a destination; Back/Resume explicitly restore one.
@@ -97,7 +98,7 @@ export function resolveRoute(hash:string,binding:RouteBinding={}):ResolvedRoute 
     else if(kind==='job'&&binding.jobId===key)scope=binding.jobTask||'unknown';
     else if(kind==='catalog'&&binding.recordId===id)scope=sourceScope(binding.recordTask);
     if(scope==='unknown')return finish('resolving','unknown',{itemId:id,itemKind:'receipt'});
-    query=copySelectors(query,['contrast','population','metric','mode','seed','scale','gate','cost_view','method','view','outcome','disease','source',...(id==='study:flowers_fixed'?['class_id']:[])]);fixedClassSelector(query);
+    query=copySelectors(query,['contrast','population','metric','mode','seed','scale','gate','cost_view','method','view','outcome','disease','source',...(id==='study:flowers_fixed'?['class_id']:id==='study:flowers_adaptive'?adaptiveWorkbenchKeys:[])]);fixedClassSelector(query);
     route=studyPrefix(scope)+'/records/'+encodeURIComponent(id);return finish('receipt',scope,{itemId:id,itemKind:'receipt'});
   }
   if(route===CONTEXT_TRIAL_PATH){
@@ -133,7 +134,7 @@ export function resolveRoute(hash:string,binding:RouteBinding={}):ResolvedRoute 
   }
   if(route==='/flowers/foundations'){query=copySelectors(query,['selected']);return finish('chapter','flowers',{chapter:'foundations'});}
   if(route==='/flowers/phases/fixed'){query=fixedClassSelector(copySelectors(query,['population','contrast','mode','score','seed','scale','class_id','case_outcome','case_seed','case_page','case_record','case_related']));return finish('fixed','flowers',{chapter:'fixed'});}
-  if(route==='/flowers/phases/adaptive'){query=copySelectors(query,['gate','cost_view','seed','method']);return finish('adaptive','flowers',{chapter:'adaptive'});}
+  if(route==='/flowers/phases/adaptive'){query=copySelectors(query,['gate','cost_view','seed','method',...adaptiveWorkbenchKeys]);return finish('adaptive','flowers',{chapter:'adaptive'});}
   if(route==='/flowers/supplement'){query=copySelectors(query,['view','contrast','metric','seed']);return finish('supplement','flowers',{chapter:'bridge'});}
   if(prefix&&route==='/'+prefix+'/live'){query=new URLSearchParams();return finish('live',prefix);}
   if(route==='/flowers/cases'||/^\/flowers\/cases\/[a-zA-Z0-9_-]{1,128}$/.test(route)){query=new URLSearchParams();return finish('cases','flowers');}

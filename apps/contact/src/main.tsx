@@ -26,6 +26,7 @@ import './claim-test/flow.css';
 import './claim-test/model-input-inspector.css';
 import './studio/focused-shell.css';
 import './studio/advanced-polish.css';
+import './demo-experience/AdaptiveWorkbench.css';
 
 const root=document.getElementById('root');
 if(!root)throw new Error('CONTACT root is unavailable.');

@@ -53,6 +53,34 @@ test('Adaptive retains all nine exact brackets, negative gates and a separate Br
  assert.match(html,/Overall benefit criteria not met/);link(html,'/flowers/method?context=adaptive');link(html,'/flowers/supplement');
  assert.match(html,/format=json&amp;study=flowers_adaptive/);
 });
+test('Adaptive opens an endpoint workbench before the frozen decision details and restores its URL choices',()=>{
+ const e=envelope(),before=JSON.stringify(e);
+ const html=render(AdaptiveScene,{...props('/flowers/phases/adaptive','gate=selection&bench_mode=paired&bench_metric=accuracy&bench_seed=29&bench_arm=C'),envelope:e});
+ assert.match(html,/aria-label="Adaptive experiment workbench"/);
+ assert.match(html,/data-workbench-view="paired"/);assert.match(html,/data-workbench-selection="C"/);
+ assert.match(html,/Accuracy difference vs Random \(pp\)/);
+ assert.equal((html.match(/data-paired-seed=/g)||[]).length,1);assert.match(html,/data-paired-seed="29"/);
+ assert.ok(html.indexOf('aria-label="Adaptive experiment workbench"')<html.indexOf('data-adaptive-rail'));
+ assert.equal((html.match(/data-adaptive-gate=/g)||[]).length,4);
+ assert.equal(JSON.stringify(e),before);
+ const header=html.match(/<header class="et-adaptive-heading">[\s\S]*?<\/header>/)?.[0]||'';
+ assert.ok(!header.includes('The interaction-aware policy is compared'),'Keep repeated setup out of the first-screen chart space');
+ const entry=readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8');
+ assert.match(entry,/import ['"].\/demo-experience\/AdaptiveWorkbench.css['"]/);
+});
+test('Adaptive explains the weak measurement assay without relabelling feedback checks as accuracy',()=>{
+ const html=render(AdaptiveScene,{...props('/flowers/phases/adaptive'),envelope:envelope()});
+ assert.match(html,/data-measurement-diagnosis="2026-10-26"/);
+ assert.match(html,/Why was the interaction signal nearly zero/);
+ assert.match(html,/training photographs, not an optimizer-held-out probe set/);
+ assert.match(html,/one temporary optimizer update/);
+ assert.match(html,/not recognition accuracy/);
+ assert.match(html,/4 \/ 756/);assert.match(html,/4 \/ 1,020/);
+ assert.match(html,/not a revised gate or a new training result/);
+ const other=envelope();other.source.sha256='a'.repeat(64);
+ const unavailable=render(AdaptiveScene,{...props('/flowers/phases/adaptive'),envelope:other});
+ assert.doesNotMatch(unavailable,/data-measurement-diagnosis/,'Never attach this source-specific audit to a different register');
+});
 test('Bridge exposes all nine exact contrast rows in one ledger without mixing uncertainty roles',()=>{
  const e=envelope(),before=JSON.stringify(e),html=render(BridgePage,{...props('/flowers/supplement'),envelope:e});
  assert.match(html,/data-studio-depth="flowers"/);

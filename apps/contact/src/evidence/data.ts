@@ -138,7 +138,7 @@ export function fixedModel(v:StudiesEnvelope,s:FixedSelectors){
  scope:p.images+' official-test photographs · 102 classes · three fitted seeds · '+(key==='canonical'?'canonical':'same-prediction sensitivity')};
 }
 
-export function adaptiveSelectors(p:URLSearchParams){const n:string[]=[];unknown(p,['gate','cost_view','seed','method'],n);const gate=pick(p,'gate',['measurement','selection','recognition','cost'],'measurement',n),cost_view=pick(p,'cost_view',['benefit','brackets'],'benefit',n);
+export function adaptiveSelectors(p:URLSearchParams){const n:string[]=[];unknown(p,['gate','cost_view','seed','method','bench_mode','bench_metric','bench_seed','bench_arm'],n);const gate=pick(p,'gate',['measurement','selection','recognition','cost'],'measurement',n),cost_view=pick(p,'cost_view',['benefit','brackets'],'benefit',n);
  let seed=pick(p,'seed',['all','17','29','43'],'all',n),method=pick(p,'method',['all','a','n','c'],'all',n);if((gate!=='cost'||cost_view!=='brackets')&&(seed!=='all'||method!=='all')){seed='all';method='all';n.push('bracket filters');}
  return {gate,cost_view,seed,method,notice:note(n)};}
 export type AdaptiveSelectors=ReturnType<typeof adaptiveSelectors>;

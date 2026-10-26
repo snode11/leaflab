@@ -66,3 +66,17 @@ test('canonical resolver is idempotent after authenticated correction',()=>{
     const a=resolve(path),b=resolve(a.path);assert.equal(b.path,a.path);assert.equal(b.kind,a.kind);
   }
 });
+
+test('adaptive workbench selections survive its page and exact study receipt only',()=>{
+  const bench='bench_mode=paired&bench_metric=accuracy&bench_seed=29&bench_arm=C';
+  for(const route of ['/flowers/phases/adaptive','/evidence/adaptive','/flowers/records/study%3Aflowers_adaptive']){
+    const value=resolve(route+'?gate=recognition&'+bench);
+    assert.equal(value.scope,'flowers');
+    for(const [key,expected] of new URLSearchParams(bench))assert.equal(value.query.get(key),expected,route+' '+key);
+    assert.equal(resolve(value.path).path,value.path);
+  }
+  for(const route of ['/flowers/phases/fixed','/flowers/records/study%3Aflowers_fixed','/tomato/live']){
+    const value=resolve(route+'?'+bench);
+    for(const key of new URLSearchParams(bench).keys())assert.equal(value.query.has(key),false,route+' '+key);
+  }
+});
