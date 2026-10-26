@@ -133,7 +133,7 @@ export function researchView({snapshot=null,sourceId='plantcity',section='compar
     section==='timing'?timing(snapshot):section==='studies'?studies(snapshot):comparison(snapshot,sourceId);
   const docs=valid?snapshot.documents.filter(d=>d&&DOCUMENT_IDS.includes(d.id)).map(d=>
     '<button data-research-action="document" data-id="'+d.id+'" '+(downloading?'disabled':'')+'>'+e(d.title)+'</button>').join(''):'';
-  return '<div class="page-heading"><div><p class="eyebrow">RETAINED EVIDENCE</p><h1>Research</h1><p class="subtitle">Compare recorded methods and understand their limits. This page runs no model.</p></div>'+
+  return '<div class="page-heading"><div><p class="eyebrow">HISTORICAL CLASSIFIER STUDIES</p><h1>Research results</h1><p class="subtitle">Recorded classifier comparisons and their limits. For the new guided-student comparison, use Demo → Compare results. This page runs no model.</p></div>'+
     '<div class="actions"><button data-research-action="inspector">Inspect Qwen 4B changes</button><button data-research-action="refresh" '+(loading?'disabled':'')+'>Refresh evidence</button></div></div>'+
     controls+sources+(error?'<p role="status">'+e(error)+'</p>':'')+body+
     '<div class="actions">'+docs+'</div>'+notes(valid?snapshot.limitations:[]);

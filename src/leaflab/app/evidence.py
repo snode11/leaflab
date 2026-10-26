@@ -56,6 +56,7 @@ class EvidenceController(Controller):
         self._curation_records=None
         self._testbench_records=None
         self._description_records=None
+        self._selective_records=None
         self._lens_kind='evidence'
         self._lens_process=None;self._lens_run_id=None
         # Recovery is metadata-only and precedes optional source admission/routes.
@@ -66,6 +67,7 @@ class EvidenceController(Controller):
             curation=c.execute("SELECT 1 FROM sqlite_master WHERE name='curation_jobs'").fetchone()
             testbench=c.execute("SELECT 1 FROM sqlite_master WHERE name='bench_runs'").fetchone()
             descriptions=c.execute("SELECT 1 FROM sqlite_master WHERE name='description_jobs'").fetchone()
+            selective=c.execute("SELECT 1 FROM sqlite_master WHERE name='selective_runs'").fetchone()
         finally:c.close()
         if robust:
             from leaflab.evidence.robustness_store import interrupt_robustness
@@ -82,6 +84,82 @@ class EvidenceController(Controller):
         if descriptions:
             from leaflab.descriptions.records import interrupt_descriptions
             with self.store._mutation(None) as connection:interrupt_descriptions(connection)
+        if selective:
+            from leaflab.selective.records import interrupt_selective
+            with self.store._mutation(None) as connection:interrupt_selective(connection)
+
+    def attach_selective(self,records):
+        with self._lock:
+            if self._selective_records is None:
+                records.interrupt_on_startup();self._selective_records=records
+            elif self._selective_records is not records:raise ValueError('Selective checks already attached.')
+
+    def submit_selective(self,command_id,image_id):
+        from leaflab.selective.runtime import load_admitted_policy,run_selective_worker
+        with self._lock:
+            records=self._selective_records
+            if records is None:raise ValueError('Selective checks unavailable.')
+            prior=records.get_by_command(command_id)
+            if prior is not None:return records.create(command_id,image_id,policy=prior['policy'])
+            self.tick()
+            if (self.error or self._stopping.is_set() or self._lens_process is not None
+                    or self._process is not None or any(j['status'] in ('queued','running') for j in self.jobs.list())):
+                raise EvidenceError('Another local analysis is active.',409)
+            policy=load_admitted_policy(self.legacy_root)
+            job=records.create(command_id,image_id,policy=policy.to_dict() if policy else None)
+            if job['status']!='queued':return job
+            self._lens_kind='selective';self._lens_run_id=job['id']
+            self._assistant_started=time.monotonic();self._assistant_deadline=300
+            try:
+                self._lens_process=multiprocessing.get_context('spawn').Process(target=run_selective_worker,
+                    args=(str(self.store.root),self.store.quota_bytes,self.store.min_free_bytes,
+                          str(self.legacy_root),job['id']),daemon=True)
+                self._lens_process.start()
+            except Exception:
+                process=self._lens_process
+                if process is not None and process.pid is not None:
+                    records.request_stop(job['id'],'process_interrupted')
+                    self._terminate_aux();self._finish_selective()
+                else:
+                    records.finish_after_reap(job['id'],'failed','worker_failure')
+                    if process is not None:self._close_aux()
+                    else:self._lens_run_id=self._assistant_started=self._assistant_deadline=None
+            return records.get(job['id'])
+
+    def _finish_selective(self):
+        process=self._lens_process
+        if process is not None and process.is_alive():return False
+        if process is not None:process.join()
+        records=self._selective_records
+        connection=self.store.connect()
+        try:
+            row=connection.execute('SELECT stop_reason,result_json,error FROM selective_runs WHERE id=?',
+                                   (self._lens_run_id,)).fetchone()
+        finally:connection.close()
+        error=row['stop_reason']
+        if error is not None:
+            status={'cancelled':'cancelled','timeout':'failed','process_interrupted':'interrupted'}[error]
+        elif process is not None and process.exitcode==0 and row['result_json'] is not None:
+            status='completed';error=None
+        elif process is not None and process.exitcode==0 and row['error'] is not None:
+            status='failed';error=row['error']
+        else:status='interrupted';error='process_interrupted'
+        from leaflab.storage import StorageError
+        try:records.finish_after_reap(self._lens_run_id,status,error)
+        except StorageError:
+            if status!='completed':raise
+            records.finish_after_reap(self._lens_run_id,'failed','identity_changed')
+        if process is not None:self._close_aux()
+        return True
+
+    def cancel_selective(self,job_id):
+        with self._lock:
+            if self._lens_kind=='selective' and self._lens_run_id==job_id and self._lens_process is not None:
+                if self._finish_selective():return self._selective_records.get(job_id)
+                self._selective_records.request_stop(job_id,'cancelled')
+                self._terminate_aux();self._finish_selective()
+            else:self._selective_records.request_stop(job_id,'cancelled')
+            return self._selective_records.get(job_id)
 
     def attach_descriptions(self,records):
         with self._lock:
@@ -405,6 +483,11 @@ class EvidenceController(Controller):
 
     def tick(self):
         with self._lock:
+            if self._lens_process is not None and self._lens_kind=='selective':
+                if self._lens_process.is_alive() and self._assistant_started is not None and (
+                        time.monotonic()-self._assistant_started>=300):
+                    self._selective_records.request_stop(self._lens_run_id,'timeout');self._terminate_aux()
+                if not self._finish_selective():return
             if self._lens_process is not None and self._lens_kind=='descriptions':
                 # Natural exit wins over a timeout first noticed after the child died.
                 if self._lens_process.is_alive() and self._assistant_started is not None and (
@@ -436,6 +519,13 @@ class EvidenceController(Controller):
             process=self._lens_process
             if process is not None:
                 if mode=='finish_current':process.join(timeout=timeout)
+                if self._lens_kind=='selective':
+                    if process.is_alive():
+                        self._selective_records.request_stop(self._lens_run_id,'process_interrupted')
+                        self._terminate_aux()
+                    if not self._finish_selective():return
+                    super().shutdown(mode,timeout=timeout)
+                    return
                 if self._lens_kind=='descriptions':
                     # A graceful join may already have a valid result or error.
                     # Fence only cancelled shutdowns or children still alive.

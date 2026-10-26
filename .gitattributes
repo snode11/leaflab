@@ -1,18 +1,10 @@
-# Preserve copied scientific records AND producer source byte-for-byte.
-# Configuration only: this handoff has no initialized Git repository.
-* -text
-*.json -text
-*.jsonl -text
-*.py -text
-*.mjs -text
-
-# Only newly authored handoff prose/config may normalize to LF.
-/README.md text eol=lf
-/docs/SETUP.md text eol=lf
-/docs/CONTRIBUTING.md text eol=lf
-/docs/OPTIONAL_ASSETS.md text eol=lf
-/docs/ACADEMIC_CONTEXT.md text eol=lf
-/docs/RESEARCH_PLAN.md text eol=lf
-/requirements-dev.txt text eol=lf
-/.gitignore text eol=lf
-/.gitattributes text eol=lf
+# Binary presentation/application assets are not text patches or LFS payloads.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.icns binary
+*.car binary
+*.rsrc binary
+*.scpt binary
+LeafLab.app/Contents/MacOS/applet binary

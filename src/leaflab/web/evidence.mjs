@@ -182,5 +182,5 @@ export function createEvidenceWorkspace({api,main,notice,navigate,isActive=()=>t
   }catch{/* No blind retry of a creation request; next interaction exposes lost connection. */}
   finally{polling=false;}
  }
- return {enter,render,tick,state,leave(){remember();state.request++;state.page=null;}};
+ return {enter,open,render,tick,state,leave(){remember();state.request++;state.page=null;}};
 }

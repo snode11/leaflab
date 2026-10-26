@@ -40,6 +40,23 @@ def login(server):
     return headers['Set-Cookie'].split(';')[0]
 
 
+def test_loopback_startup_uses_literal_identity_without_dns(tmp_path, monkeypatch):
+    import socket
+    from leaflab.app.server import make_server
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError('A literal local-only server must not wait for reverse DNS')
+
+    monkeypatch.setattr(socket, 'getfqdn', forbidden)
+    store = Store(tmp_path / 'literal-local-workspace', min_free_bytes=0)
+    server = make_server(store, tmp_path, port=0)
+    try:
+        assert server.server_address[0] == server.server_name == '127.0.0.1'
+        assert 0 < server.server_port == server.server_address[1] < 65536
+    finally:
+        server.server_close()
+
+
 def test_auth_origin_host_static_and_closed_routes(tmp_path):
     with running(tmp_path) as (server,store):
         assert request(server,'/api/health')[0]==401
@@ -82,6 +99,15 @@ def test_http_import_loads_no_heavy_runtime():
     import subprocess,sys,os
     code="import sys; import leaflab.app.server; assert not {'torch','PIL','transformers','experiments'} & set(sys.modules)"
     subprocess.run([sys.executable,'-B','-c',code],check=True,env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1'))
+
+
+def test_decorative_hero_is_served_as_jpeg(tmp_path):
+    with running(tmp_path) as (server,store):
+        status,headers,data=request(server,'/hero-leaf.jpg')
+        assert status==200
+        assert headers['Content-Type']=='image/jpeg'
+        assert data.startswith(b'\xff\xd8\xff') and len(data)<512*1024
+        assert headers['X-Content-Type-Options']=='nosniff'
 
 
 def test_saved_image_jobs_and_raw_backup_import(tmp_path):

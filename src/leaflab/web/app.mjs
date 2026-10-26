@@ -7,16 +7,31 @@ import {createInspector} from './inspector.mjs';
 import {createTestbench,loadTestbenchPreview} from './testbench.mjs';
 import {createDescriptions} from './descriptions.mjs';
 import {createResearch} from './research.mjs';
+import {createGuidance} from './guidance.mjs';
+import {createDemoJourney} from './demo-journey.mjs';
+import {createAudit} from './audit.mjs';
+import {createDemoRecognition} from './demo-recognition.mjs';
+import {createStudies} from './studies.mjs';
+import {createCompletedStudies} from './completed-studies.mjs';
+import {createResearchCatalog} from './research-catalog.mjs';
+import {bindDashboardTables} from './dashboard-tables.mjs';
+import * as dashboardVisuals from './botanical-viz.mjs';
 import {escape as e,label,size,date,scoreRows,analysisSelection,validateFiles,jobProgress,canResume,photoMarkup,controllerWarning} from './view.mjs';
 const api=createClient();
 const main=document.querySelector('#main'), dialog=document.querySelector('#dialog');
-const state={page:'describe',research:false,cases:[],active:null,selected:[],jobs:[],health:null,trash:false,query:'',backups:[],busy:false,stopped:false,model:'compact'};
+bindDashboardTables(main);
+dashboardVisuals.bindVisualInteractions?.(main);
+const state={page:'recognize',research:false,cases:[],active:null,selected:[],jobs:[],health:null,trash:false,query:'',backups:[],busy:false,stopped:false,model:'compact'};
 const titles={inspector:'Model Change Inspector','inspector-reports':'Saved reports',settings:'Settings',find:'Find',curation:'Collections',understand:'Understand',saved:'Saved image work',decision:'Model lab / Comparisons',lab:'Model lab / Robustness',reports:'Model lab / Reports',collection:'Research image library',review:'Review queue',investigate:'Investigation',practice:'Practice',cases:'Image cases',jobs:'Analysis queue',storage:'Storage & backups',about:'Scope & models'};
 const inspectorPages=['inspector','inspector-reports'];
 const testbenchPages=['testbench','testbench-saved'];
 const descriptionPages=['describe','description-saved'];
 Object.assign(titles,{describe:'Describe image','description-saved':'Saved descriptions',testbench:'Leaf comparison','testbench-saved':'Saved leaf tests',inspector:'Evidence / Model Change Inspector'});
 Object.assign(titles,{research:'Research',inspector:'Inspect Qwen 4B changes'});
+Object.assign(titles,{guidance:'Guided Review'});
+Object.assign(titles,{demo:'Demo',testbench:'Check a leaf',research:'Results',history:'Saved work'});
+Object.assign(titles,{audit:'Evidence audit'});
+Object.assign(titles,{recognize:'Check a leaf',demo:'Saved study',testbench:'Compare classifiers'});
 const evidencePages=['collection','review','investigate','practice'];
 const workbenchPages=['decision','lab','reports'];
 const assistantPages=['find','understand','saved'];
@@ -28,6 +43,21 @@ const inspector=createInspector({api,main,notice,isActive:()=>inspectorPages.inc
 const testbench=createTestbench({api,main,notice,loadPreview:loadTestbenchPreview,isActive:()=>testbenchPages.includes(state.page),onOpen:()=>{state.page='testbench';render();}});
 const descriptions=createDescriptions({api,main,notice,isActive:()=>descriptionPages.includes(state.page),onOpen:()=>{state.page='describe';render();},navigate:page=>navigateTo(page)});
 const research=createResearch({api,main,notice,isActive:()=>state.page==='research',navigate:page=>navigateTo(page)});
+const guidance=createGuidance({api,main,notice,isActive:()=>state.page==='guidance',navigate:async(page,id)=>{await navigateTo(page);if(id&&page==='investigate')await evidence.open(id);}});
+const demo=createDemoJourney({api,main,notice,isActive:()=>state.page==='demo',navigate:page=>navigateTo(page)});
+const audit=createAudit({api,main,isActive:()=>state.page==='audit'});
+const recognition=createDemoRecognition({api,main,notice,isActive:()=>state.page==='recognize',onCompare:()=>navigateTo('completed-studies')});
+let savedPreviewPromise=null;
+function loadSavedPreview(){
+ if(!savedPreviewPromise)savedPreviewPromise=api('/api/completed-studies').then(value=>recognition.setSavedPreview(value)).catch(()=>recognition.setSavedPreview(null));
+ return savedPreviewPromise;
+}
+const studies=createStudies({api,main,notice,isActive:()=>state.page==='studies'});
+const completedStudies=createCompletedStudies({api,main,notice,isActive:()=>state.page==='completed-studies'});
+const researchCatalog=createResearchCatalog({api,main,isActive:()=>['research-catalog','methods'].includes(state.page),navigate:async id=>{await navigateTo('completed-studies');completedStudies.chooseStudy(id);}});
+Object.assign(titles,{'research-catalog':'Research journey',methods:'Methods & evidence',recognize:'Live demo'});
+Object.assign(titles,{studies:'Compare results'});
+Object.assign(titles,{'completed-studies':'Completed studies'});
 const assistant=createAssistant({api,main,notice,isActive:()=>assistantPages.includes(state.page),navigate:page=>navigateTo(page).catch(error=>notice(error.message,true)),buildCollection:query=>{curation.seed(query);return navigateTo('curation');}});
 const ids = value => encodeURIComponent(value);
 const post=(path,body={})=>api(path,{method:'POST',body});
@@ -38,7 +68,10 @@ function badge(status){return '<span class="chip '+(['failed','error'].includes(
 function current(){return state.cases.find(c=>c.id===state.active?.id)||state.active;}
 function empty(title,body){return '<section class="empty compact">'+leaf+'<h2>'+e(title)+'</h2><p>'+e(body)+'</p></section>';}
 function render(){
-  document.querySelector('#breadcrumb').textContent='Your workspace / '+titles[state.page];
+  const primary=state.page==='recognize'?'recognize':['completed-studies','research-catalog'].includes(state.page)?'completed-studies':state.page==='methods'?'methods':null;
+  document.querySelectorAll('.rail nav [data-page]').forEach(button=>{button.classList.toggle('primary-selected',button.dataset.page===primary);});
+  document.querySelector('#breadcrumb').textContent='LeafLab / '+titles[state.page];
+  document.title='LeafLab — '+titles[state.page];
   document.querySelectorAll('[data-page]').forEach(b=>{
     const active=b.dataset.page===state.page||(b.dataset.page==='research'&&state.page==='inspector');
     b.classList.toggle('active',active);
@@ -55,6 +88,46 @@ function render(){
   main.classList.toggle('testbench-page',testbenchPages.includes(state.page));
   main.classList.toggle('descriptions-page',descriptionPages.includes(state.page));
   main.classList.toggle('research-page',state.page==='research');
+  main.classList.toggle('completed-studies-page',state.page==='completed-studies');
+  if(['research-catalog','methods'].includes(state.page)){
+    document.querySelector('.view-switch').hidden=true;
+    document.querySelector('footer').textContent='LeafLab · Retained evidence and explicit limits · No models run while browsing';
+    researchCatalog.render();return;
+  }
+  if(state.page==='recognize'){
+    document.querySelector('.view-switch').hidden=true;
+    document.querySelector('footer').textContent='LeafLab · Explicit Compact task · Local inference · Not a diagnosis';
+    recognition.render();return;
+  }
+  if(state.page==='studies'){
+    document.querySelector('.view-switch').hidden=true;
+    document.querySelector('footer').textContent='Separate development studies · Saved evidence, not live inference';
+    studies.render();return;
+  }
+  if(state.page==='completed-studies'){
+    document.querySelector('.view-switch').hidden=true;
+    document.querySelector('footer').textContent='Three separate completed studies · Saved evidence, not live inference · No pooled leaderboard';
+    completedStudies.render();return;
+  }
+  if(state.page==='audit'){
+    document.querySelector('.view-switch').hidden=true;
+    document.querySelector('footer').textContent='Paired evidence audit · Saved observations only · No automatic model runs';
+    audit.render();return;
+  }
+  if(state.page==='demo'){
+    document.querySelector('.view-switch').hidden=true;
+    document.querySelector('footer').textContent='Saved development evidence · No model runs while browsing · Not a diagnosis';
+    demo.render();return;
+  }
+  if(state.page==='history'){
+    document.querySelector('footer').textContent='Saved on this device · Reopening never starts a model';
+    document.querySelector('.view-switch').hidden=true;main.innerHTML=historyPage();return;
+  }
+  if(state.page==='guidance'){
+    document.querySelector('.view-switch').hidden=true;
+    document.querySelector('footer').textContent='LeafLab · Preserved classifier evidence · Guided student not yet validated';
+    guidance.render();return;
+  }
   if(state.page==='research'){
     document.querySelector('footer').textContent='Recorded comparisons · Model-free research view · Not field validation';
     research.render();return;
@@ -71,6 +144,10 @@ function render(){
   const model=document.querySelector('#model');if(model)model.value=state.model;
 }
 function settingsPage(){return '<div class="page-heading"><div><p class="eyebrow">ON THIS DEVICE</p><h1>Settings</h1><p class="subtitle">Manage local storage and understand the scope of the retained models.</p></div></div><div class="split"><section class="panel"><h2>Storage & backups</h2><p>Save a verified backup or restore to a fresh workspace. Models and datasets are referenced, not duplicated.</p>'+button('Open storage & backups','settings-storage')+'</section><section class="panel"><h2>Scope & models</h2><p>Inspect the limitations of the existing model capabilities. The Inspector reads historical evidence without starting inference.</p>'+button('Open scope & models','settings-about')+'</section></div>';}
+function historyPage(){
+ const links=[['demo','Trained demo','Reopen the complete saved student run. No model is loaded.'],['testbench-saved','Leaf checks','Your uploaded-photo checks, including unfinished attempts.'],['cases','Image cases & notes','Photos, classifier history and your observations.'],['inspector-reports','Model comparisons','Saved before/after evidence and exported comparisons.'],['description-saved','Image descriptions','Previously generated descriptions; reopening is free of inference.'],['reports','Research reports','Historical comparisons and robustness-test reports.']];
+ return '<div class="page-heading"><div><p class="eyebrow">SAVED ON THIS DEVICE</p><h1>Pick up where you left off</h1><p class="subtitle">Choose the kind of work you want to reopen. Nothing runs automatically.</p></div></div><div class="saved-work-grid">'+links.map(([page,title,copy])=>'<section class="panel"><h2>'+e(title)+'</h2><p>'+e(copy)+'</p><button data-page="'+page+'">Open '+e(title.toLowerCase())+' →</button></section>').join('')+'</div>';
+}
 function casePage(){
   return '<div class="page-heading"><div><p class="eyebrow">OBSERVE. RECORD. REVISIT.</p><h1>Your leaf cases</h1><p class="subtitle">'+(state.research?'A durable record of inputs, model outputs, and human observations.':'Keep a leaf photo, its model suggestion, and your observations together.')+'</p></div><div class="actions">'+button('New case','new','','primary')+'</div></div>'+
   '<div class="toolbar"><label class="field"><span class="sr-label">Find a case</span><input id="search" type="search" placeholder="Search cases or plant / plot…" value="'+e(state.query)+'"></label>'+button('Search','search')+'<span class="push">'+button(state.trash?'View active cases':'View trash','toggle-trash')+'</span></div>'+
@@ -180,6 +257,7 @@ document.addEventListener('change',event=>{if(event.target.id==='model')state.mo
 document.addEventListener('keydown',event=>{if(event.target.id==='search'&&event.key==='Enter'){event.preventDefault();perform('search').catch(err=>notice(err.message,true));}});
 let navigationEpoch=0;
 async function navigateTo(page){
+ if(!Object.hasOwn(titles,page))return;
  const epoch=++navigationEpoch;
  if(!evidencePages.includes(page))evidence.leave();
  if(!workbenchPages.includes(page))workbench.leave();
@@ -189,11 +267,25 @@ async function navigateTo(page){
  if(!testbenchPages.includes(page))testbench.leave();
  if(!descriptionPages.includes(page))descriptions.leave();
  if(page!=='research')research.leave();
+ if(page!=='guidance')guidance.leave();
+ if(page!=='demo')demo.leave();
+ if(page!=='audit')audit.leave();
+ if(page!=='recognize')recognition.leave();
+ if(page!=='completed-studies')completedStudies.leave();
+ if(!['research-catalog','methods'].includes(page))researchCatalog.leave();
+ document.querySelector('.rail-tools')?.removeAttribute('open');
  state.page=page;notice('');render();
  if(inspectorPages.includes(page))await inspector.enter(page);
  if(testbenchPages.includes(page))await testbench.enter(page);
  if(descriptionPages.includes(page))await descriptions.enter(page);
  if(page==='research')await research.enter();
+ if(page==='guidance')await guidance.enter();
+ if(page==='demo')await demo.enter();
+ if(page==='recognize'){await recognition.enter();void loadSavedPreview();}
+ if(['research-catalog','methods'].includes(page))await researchCatalog.enter(page);
+ if(page==='studies')await studies.enter();
+ if(page==='completed-studies')await completedStudies.enter();
+ if(page==='audit')await audit.enter();
  if(assistantPages.includes(page))await assistant.enter(page);
  if(page==='curation')await curation.enter();
  if(workbenchPages.includes(page))await workbench.enter(page);
@@ -203,10 +295,9 @@ async function navigateTo(page){
  if(epoch!==navigationEpoch)return;
  render();main.focus();window.scrollTo(0,0);
 }
-document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigateTo(b.dataset.page).catch(error=>notice(error.message,true))));
+document.addEventListener('click',event=>{const button=event.target.closest('[data-page]');if(button)navigateTo(button.dataset.page).catch(error=>notice(error.message,true));});
 document.querySelector('#grower-view').onclick=()=>{state.research=false;render();};
 document.querySelector('#research-view').onclick=()=>{state.research=true;render();};
-document.querySelector('#quit').onclick=()=>showDialog('<h2>Quit the local application</h2><p>Saved cases and committed results remain. Closing a browser tab alone does not quit the worker.</p><form id="quit-form"><label class="field">For any current work<select name="mode"><option value="finish_current">Finish the current item, then stop</option><option value="cancel">Cancel remaining work and stop</option></select></label><button type="submit" class="primary">Quit LeafLab</button></form>');
 document.addEventListener('submit',async event=>{
  const form=event.target;if(!['case-form','import-form','observe-form','purge-form','quit-form','backup-import-form','confirm-form'].includes(form.id))return;
  event.preventDefault();const submit=form.querySelector('[type=submit]');submit.disabled=true;state.busy=true;
@@ -255,12 +346,13 @@ async function start(){
    const fragment=location.hash.slice(1);const token=new URLSearchParams(fragment).get('token')||(fragment&&!fragment.includes('=')?fragment:null);
    if(token){try{await post('/api/session',{token});}catch(err){await health();}history.replaceState(null,'',location.pathname+location.search);}
    await Promise.all([health(),loadCases(),loadJobs()]);render();
-   try{await descriptions.enter('describe');}catch(error){notice(error.message,true);}
+   try{await recognition.enter();void loadSavedPreview();}catch(error){notice(error.message,true);}
    if(state.jobs.some(j=>j.status==='interrupted'))notice('Interrupted jobs are preserved. Open Analysis queue to review and explicitly resume.');
- }catch(error){main.innerHTML=empty('Reconnect to your local workspace','Open the LeafLab launcher on this Mac. Your case library is not erased by a connection error.');notice(error.message,true);}
+ }catch(error){main.innerHTML=empty('Demo disconnected','Refresh this page. If the server is stopped, reopen LeafLab. Your saved results are unchanged.');notice(error.message,true);}
 }
 let polling=false;
 setInterval(async()=>{
+ if(!state.stopped)await recognition.tick();
  if(!state.stopped)await evidence.tick();
  if(!state.stopped)await workbench.tick();
  if(!state.stopped)await assistant.tick();

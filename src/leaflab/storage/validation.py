@@ -76,6 +76,9 @@ def validate_database(connection):
             from leaflab.descriptions.records import TABLES as DESCRIPTION_TABLES
             for sql in DESCRIPTION_TABLES.values():
                 memory.execute(sql)
+        if any(name.startswith('selective_') for name in actual):
+            from leaflab.selective.records import TABLES as SELECTIVE_TABLES
+            for sql in SELECTIVE_TABLES.values():memory.execute(sql)
         require(actual == schema_rows(memory),
                 'Unexpected tables, indexes, views or triggers in backup.', 'invalid_backup')
     finally:
@@ -132,6 +135,9 @@ def validate_database(connection):
     if 'description_jobs' in actual:
         from leaflab.descriptions.records import validate_descriptions
         required_files.update(validate_descriptions(connection))
+    if 'selective_runs' in actual:
+        from leaflab.selective.records import validate_selective
+        validate_selective(connection)
     return required_files
 
 

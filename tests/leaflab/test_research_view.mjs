@@ -155,13 +155,13 @@ test('malformed numeric card fails closed and only finite document IDs are expos
   assert.equal((html.match(/data-research-action="document"/g)||[]).length,3);
   assert.match(v.researchView({snapshot:{schema_version:2,read_only:true}}),/Research evidence unavailable/);
 });
-test('Research replaces Evidence without replacing Describe home or existing Inspector',()=>{
+test('Results retains research and existing Inspector beside default tomato recognition',()=>{
   const html=readFileSync(new URL('../../src/leaflab/web/index.html',import.meta.url),'utf8');
   const app=readFileSync(new URL('../../src/leaflab/web/app.mjs',import.meta.url),'utf8');
-  assert.match(html,/data-page="research"[^>]*>Research<\/button>/);
-  assert.match(html,/data-page="describe"[^>]*>Describe image<\/button>/);
+  assert.match(html,/data-page="research"[^>]*>Results<\/button>/);
+  assert.match(html,/data-page="describe"[^>]*>Describe an image<\/button>/);
   assert.match(html,/data-page="inspector-reports"/);assert.match(html,/href="\/research.css"/);
-  assert.match(app,/page:'describe'/);assert.match(app,/inspector\.enter\(page\)/);
+  assert.match(app,/page:'recognize'/);assert.match(app,/inspector\.enter\(page\)/);
   assert.match(app,/research\.enter\(\)/);assert.match(app,/research\.leave\(\)/);
   assert.match(app,/aria-current/);
   for(const page of ['testbench','testbench-saved','description-saved','settings','find','curation',

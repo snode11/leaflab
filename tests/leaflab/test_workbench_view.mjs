@@ -51,7 +51,8 @@ test('saved report view exposes both benchmark exports and durable pair attempts
 test('upload-first checking becomes home while earlier workspaces and no-CDN policy survive',()=>{
  const app=readFileSync(new URL('../../src/leaflab/web/app.mjs',import.meta.url),'utf8');
  const html=readFileSync(new URL('../../src/leaflab/web/index.html',import.meta.url),'utf8');
- assert.match(app,/page:'testbench'/);for(const page of ['inspector','find','understand','saved','decision','lab','reports','collection','cases','storage','practice'])assert.match(html,new RegExp('data-page="'+page+'"'));
+ assert.match(app,/page:'recognize'/);assert.match(app,/inspector\.enter\(page\)/);assert.match(html,/data-page="research"/);
+ for(const page of ['find','understand','saved','decision','lab','reports','collection','cases','storage','practice'])assert.match(html,new RegExp('data-page="'+page+'"'));
  assert.doesNotMatch(html,/(?:src|href)=["']https?:/);
 });
 test('saved reports show true total and offer pages beyond the first fifty',()=>{

@@ -51,9 +51,9 @@ test('saved attempts include incomplete attempts and safe title',()=>{
  assert.equal(typeof v.savedTestsView,'function');const html=v.savedTestsView({runs:[{...run,status:'cancelled'}]});
  assert.match(html,/Saved tests/);assert.match(html,/cancelled/i);assert.match(html,/Test &lt;one&gt;/);assert.match(html,/open-run/);
 });
-test('navigation opens descriptions while preserving leaf tests and evidence',()=>{
+test('navigation opens tomato recognition while preserving descriptions, leaf tests and evidence',()=>{
  const html=readFileSync(new URL('../../src/leaflab/web/index.html',import.meta.url),'utf8');const app=readFileSync(new URL('../../src/leaflab/web/app.mjs',import.meta.url),'utf8');
- assert.match(html,/data-page="describe"/);assert.match(html,/data-page="description-saved"/);assert.match(html,/data-page="testbench"/);assert.match(html,/data-page="testbench-saved"/);assert.match(html,/data-page="research"/);assert.match(html,/Earlier workspaces/);assert.match(app,/page:'describe'/);assert.match(app,/descriptions\.enter\('describe'\)/);
+ assert.match(html,/data-page="describe"/);assert.match(html,/data-page="description-saved"/);assert.match(html,/data-page="testbench"/);assert.match(html,/data-page="testbench-saved"/);assert.match(html,/data-page="research"/);assert.match(html,/More tools/);assert.match(app,/page:'recognize'/);assert.match(app,/await demo.enter\(\)/);
 });
 test('valid Qwen shows exact classifier label separately with no invented scores',()=>{
  const child={id:'child',status:'completed',images:[image],steps:[{image_id:image.image_id,model_id:'qwen',view_id:'original',status:'valid',prediction:{label:'late_blight',parse_status:'valid',raw_text:'late_blight',profile_id:'qwen_leaf_mps_fp16_eager_v1'}}]};
@@ -69,3 +69,30 @@ test('running Qwen has pending copy instead of prediction unavailable',()=>{
  const card=html.split('<article class="bench-child">')[1].split('</article>')[0];
  assert.match(card,/Processing image/);assert.doesNotMatch(card,/prediction unavailable/);
 });
+test('single-image action saves unavailable receipt and has associated explanation',()=>{
+ const html=v.testbenchView({...base,selection:{images:[image]},capabilities:{...capabilities,selective:{can_check:false,reason:'Policy absent'}}});
+ assert.match(html,/Check supported leaf/);assert.match(html,/type="button"[^>]*data-bench="selective"/);
+ assert.match(html,/aria-describedby="selective-readiness"/);assert.match(html,/Policy absent/);
+});
+for(const status of ['withheld_scope','withheld_uncertainty','invalid_image','unavailable','failed','cancelled','interrupted']){
+ test(`selective ${status} never shows a disease or invented confidence`,()=>{
+  const html=v.selectiveView({id:'s1',status:'completed',image,result:{status,predicted_label:'early_blight',probabilities:[.7,.2,.1]}});
+  assert.match(html,/Supported-leaf check/);assert.match(html,/role="status" aria-live="polite"/);
+  assert.doesNotMatch(html,/Early blight|early_blight|70%|confidence/i);assert.match(html,/details/);
+ });
+}
+test('predicted selective label is exact and saved checks share existing saved screen',()=>{
+ const job={id:'s1',status:'completed',image,result:{status:'predicted',predicted_label:'late_blight'}};
+ assert.match(v.testbenchView({...base,selective:job}),/Late blight/);
+ const html=v.savedTestsView({runs:[run],selectiveJobs:[job]});assert.match(html,/open-selective/);assert.match(html,/open-run/);
+});
+for(const [status,expected] of [
+ ['withheld_scope','Task scope not confirmed; no disease answer issued'],
+ ['withheld_uncertainty','Insufficient classifier support; no disease answer issued']
+]){
+ test(`CV epistemic wording for ${status} is exact and issues no label`,()=>{
+  const html=v.selectiveView({id:'s1',status:'completed',image,result:{status}});
+  assert.equal(html.match(/role="status" aria-live="polite">([^<]*)<\/p>/)[1],expected);
+  assert.doesNotMatch(html,/class="bench-label"|outside the supported|specialist certainty/);
+ });
+}

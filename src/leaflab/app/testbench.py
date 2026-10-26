@@ -14,6 +14,7 @@ class TestBenchService:
         self.records = TestBenchRecords(store)
         self.collection = collection
         controller.attach_testbench(self.records)
+        self.selective = None
 
     def _collection(self):
         if self.collection is None:
@@ -30,6 +31,11 @@ class TestBenchService:
             raise EvidenceError('Saved test operation refused; check input identity, capacity and state.',status) from None
 
     def _handle(self, method, path, query, body):
+        if path.startswith('/api/testbench/selective/'):
+            if self.selective is None:
+                from .selective import SelectiveService
+                self.selective = SelectiveService(self.store,self.root,self.controller)
+            return self.selective.handle(method,path,query,body)
         prefix = '/api/testbench/'
         if not path.startswith(prefix): raise EvidenceError('Not found.', 404)
         parts = [unquote(p) for p in path[len(prefix):].split('/')]
@@ -38,7 +44,9 @@ class TestBenchService:
             _fields(query, set())
             from .server import readiness
             from leaflab.testbench.qwen import classifier_readiness
+            from leaflab.selective.runtime import selective_readiness
             return 200, dict(models=readiness(self.root), qwen=classifier_readiness(self.root),
+                selective=selective_readiness(self.root),
                 worker_busy=self.controller._process is not None or self.controller._lens_process is not None), 'application/json'
         if method == 'POST' and parts == ['import']:
             _fields(query, set()); _fields(body, {'command_id','batch_id','filename','data_base64'},

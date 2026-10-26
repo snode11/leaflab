@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import secrets
 import threading
+from socketserver import TCPServer
 from urllib.parse import parse_qs, urlsplit
 import uuid
 
@@ -16,9 +17,27 @@ from leaflab.storage import StorageError
 from leaflab.storage.files import regular, identity
 from .jobs import JobError, identifier, now
 from .evidence import EvidenceController, EvidenceError
+from .contact import ENTRY_PATHS, read_asset
 
 MAX_JSON=12*1024**2
-STATIC={'/':'index.html','/index.html':'index.html','/app.mjs':'app.mjs',
+CONTACT_ROOT=Path(os.environ.get('LEAFLAB_CONTACT_BUILD_ROOT',
+    str(Path(__file__).parent.parent/'web'/'contact')))
+if not CONTACT_ROOT.is_absolute():
+    raise RuntimeError('The explicit CONTACT build root must be absolute.')
+STATIC={'/':'index.html','/index.html':'index.html','/legacy':'index.html','/app.mjs':'app.mjs',
+        '/studies.mjs':'studies.mjs','/studies.css':'studies.css',
+        '/completed-studies.mjs':'completed-studies.mjs','/completed-studies.css':'completed-studies.css',
+        '/recognition.mjs':'recognition.mjs','/recognition.css':'recognition.css',
+        '/demo-recognition.mjs':'demo-recognition.mjs','/demo-recognition.css':'demo-recognition.css',
+        '/demo-cases.mjs':'demo-cases.mjs',
+        '/botanical.css':'botanical.css','/botanical-viz.mjs':'botanical-viz.mjs',
+        '/hero-leaf.jpg':'hero-leaf.jpg',
+        '/dashboard-tables.mjs':'dashboard-tables.mjs',
+        '/research-catalog.mjs':'research-catalog.mjs',
+        '/audit.mjs':'audit.mjs','/audit.css':'audit.css',
+        '/guidance.mjs':'guidance.mjs','/guidance-view.mjs':'guidance-view.mjs','/guidance.css':'guidance.css',
+        '/guidance-demo-stats.mjs':'guidance-demo-stats.mjs',
+        '/demo-journey.mjs':'demo-journey.mjs','/demo-journey.css':'demo-journey.css',
         '/research.mjs':'research.mjs','/research-view.mjs':'research-view.mjs',
         '/research.css':'research.css',
         '/descriptions.mjs':'descriptions.mjs','/descriptions-view.mjs':'descriptions-view.mjs',
@@ -61,8 +80,16 @@ def readiness(root):
     return result
 
 
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # The service accepts only this numeric loopback Host. HTTPServer's
+        # reverse-DNS lookup adds no identity/security and can block offline.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def make_server(store,legacy_root,*,port=0,controller=None,session_token=None,cookie_token=None):
-    server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
+    server=LoopbackHTTPServer(('127.0.0.1',port),Handler)
     server.daemon_threads=True
     server.store=store;server.legacy_root=Path(legacy_root)
     server.controller=controller or EvidenceController(store,legacy_root)
@@ -76,6 +103,15 @@ def make_server(store,legacy_root,*,port=0,controller=None,session_token=None,co
     server.testbench_service=None
     server.descriptions_service=None
     server.research_service=None
+    server.recognition_service=None
+    server.completed_studies_service=None
+    server.contact_details_service=None
+    server.context_trial_service=None
+    server.tomato_review_service=None
+    server.teaching_cases_service=None
+    server.research_catalog_service=None
+    server.demo_service=None
+    server.demo_cases_service=None
     return server
 
 
@@ -91,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         for name,value in {'Content-Type':content_type,'Content-Length':str(len(data)),
                            'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
-                           'Content-Security-Policy':"default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'",
+                           'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
                            **(extra or {})}.items():self.send_header(name,value)
         self.end_headers();self.wfile.write(data)
 
@@ -128,13 +164,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def authenticated(self):
         values=self.headers.get_all('Cookie') or []
-        if len(values)!=1:raise RequestError('Open the LeafLab launcher to sign in.',401)
+        if len(values)!=1:raise RequestError('Refresh LeafLab to reconnect.',401)
         cookie=SimpleCookie()
         try:cookie.load(values[0])
         except Exception:raise RequestError('Invalid session.',401) from None
         value=cookie.get(f'leaflab_session_{self.server.server_port}')
         if value is None or not secrets.compare_digest(value.value,self.server.cookie_token):
-            raise RequestError('Open the LeafLab launcher to sign in.',401)
+            raise RequestError('Refresh LeafLab to reconnect.',401)
 
     def length(self,limit):
         values=self.headers.get_all('Content-Length') or []
@@ -173,11 +209,22 @@ class Handler(BaseHTTPRequestHandler):
             parsed=urlsplit(self.path)
             if parsed.scheme or parsed.netloc or parsed.fragment:raise RequestError()
             path=parsed.path
+            if not write and (path in ENTRY_PATHS or path.startswith('/contact/')):
+                asset=read_asset(CONTACT_ROOT,path)
+                if asset is not None:
+                    data,mime=asset
+                    extra={'Set-Cookie':f'leaflab_session_{self.server.server_port}={self.server.cookie_token}; Path=/; HttpOnly; SameSite=Strict'} if path in ENTRY_PATHS else None
+                    self.send(200,data,mime,extra);return
             if not write and path in STATIC:
                 name=STATIC[path]
                 data=(Path(__file__).parent.parent/'web'/name).read_bytes()
-                mime='text/html; charset=utf-8' if name.endswith('.html') else 'text/css; charset=utf-8' if name.endswith('.css') else 'text/javascript; charset=utf-8'
-                self.send(200,data,mime);return
+                mime=('text/html; charset=utf-8' if name.endswith('.html') else
+                      'text/css; charset=utf-8' if name.endswith('.css') else
+                      'image/jpeg' if name.endswith('.jpg') else 'text/javascript; charset=utf-8')
+                # Private demo: the loopback document opens its session automatically.
+                # APIs still require this HttpOnly cookie, exact Host and write Origin.
+                extra={'Set-Cookie':f'leaflab_session_{self.server.server_port}={self.server.cookie_token}; Path=/; HttpOnly; SameSite=Strict'} if name=='index.html' else None
+                self.send(200,data,mime,extra);return
             if not path.startswith('/api/'):raise RequestError('Not found.',404)
             if path=='/api/session' and self.command=='POST':
                 body=fields(self.body(),{'token'},{'token'})
@@ -204,6 +251,174 @@ class Handler(BaseHTTPRequestHandler):
 
     def route(self,path,query,body):
         store=self.server.store;jobs=self.server.controller.jobs;method=self.command
+        if path=='/api/tomato-review' or path.startswith('/api/tomato-review/'):
+            expected='http://127.0.0.1:'+str(self.server.server_port)
+            if self.headers.get_all('Origin') not in (None,[expected]):
+                raise RequestError('Same-origin request required.',403)
+            if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
+                self.close_connection=True
+                raise RequestError('Saved evidence GET has no body.')
+            from .tomato_review import TomatoReviewService,TomatoReviewError,SCHEMA
+            if self.server.tomato_review_service is None:
+                self.server.tomato_review_service=TomatoReviewService(self.server.legacy_root)
+            try:
+                status,value,mime,extra=self.server.tomato_review_service.handle(method,path,query,body)
+            except TomatoReviewError as exc:
+                self.send(exc.status,dict(schema=SCHEMA,status='unavailable' if exc.status==503 else 'error',
+                    origin='saved',live_inference=False,error=str(exc)));return
+            self.send(status,value,mime,extra);return
+        if path=='/api/context-trial' or path.startswith('/api/context-trial/'):
+            expected='http://127.0.0.1:'+str(self.server.server_port)
+            if self.headers.get_all('Origin') not in (None,[expected]):
+                raise RequestError('Same-origin request required.',403)
+            if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
+                self.close_connection=True
+                raise RequestError('Saved comparison GET has no body.')
+            from .context_demo import ContextTrialService,ContextTrialError,SCHEMA
+            if self.server.context_trial_service is None:
+                self.server.context_trial_service=ContextTrialService(self.server.legacy_root)
+            try:
+                status,value,mime,extra=self.server.context_trial_service.handle(method,path,query,body)
+            except ContextTrialError as exc:
+                self.send(exc.status,dict(schema=SCHEMA,status='unavailable' if exc.status==503 else 'error',
+                    origin='saved',live_inference=False,error=str(exc)));return
+            self.send(status,value,mime,extra);return
+        if path=='/api/teaching-cases' or path.startswith('/api/teaching-cases/'):
+            expected='http://127.0.0.1:'+str(self.server.server_port)
+            if self.headers.get_all('Origin') not in (None,[expected]):
+                raise RequestError('Same-origin request required.',403)
+            if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
+                self.close_connection=True
+                raise RequestError('Saved teaching GET has no body.')
+            from leaflab.studies.teaching_cases import TeachingCasesService,TeachingCasesError,SCHEMA
+            if self.server.teaching_cases_service is None:
+                self.server.teaching_cases_service=TeachingCasesService(self.server.legacy_root)
+            try:
+                status,value,mime,extra=self.server.teaching_cases_service.handle(method,path,query,body)
+            except TeachingCasesError as exc:
+                self.send(exc.status,dict(schema=SCHEMA,status='unavailable' if exc.status==503 else 'error',
+                    origin='saved',live_inference=False,error=str(exc)));return
+            self.send(status,value,mime,extra);return
+        if path=='/api/contact-details':
+            expected='http://127.0.0.1:'+str(self.server.server_port)
+            if self.headers.get_all('Origin') not in (None,[expected]):
+                raise RequestError('Same-origin request required.',403)
+            if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
+                self.close_connection=True
+                raise RequestError('CONTACT details GET has no body.')
+            from leaflab.studies.contact_details import ContactDetailsService,ContactDetailsError,SCHEMA
+            if self.server.contact_details_service is None:
+                self.server.contact_details_service=ContactDetailsService(self.server.legacy_root)
+            try:
+                status,value,mime,extra=self.server.contact_details_service.handle(method,path,query,body)
+            except ContactDetailsError as exc:
+                self.send(exc.status,dict(schema=SCHEMA,status='unavailable' if exc.status==503 else 'error',
+                    live_inference=False,error=str(exc)));return
+            self.send(status,value,mime,extra);return
+        if path.startswith('/api/demo/'):
+            expected='http://127.0.0.1:'+str(self.server.server_port)
+            if self.headers.get_all('Origin') not in (None,[expected]):
+                raise RequestError('Same-origin request required.',403)
+            if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
+                self.close_connection=True
+                raise RequestError('Demo GET has no body.')
+            if path=='/api/demo/cases' or path.startswith('/api/demo/cases/'):
+                if self.server.demo_cases_service is None:
+                    from leaflab.studies.cases import DemoCasesService
+                    self.server.demo_cases_service=DemoCasesService(self.server.legacy_root)
+                service=self.server.demo_cases_service
+                from leaflab.studies.completed import CompletedStudiesError
+                try:
+                    status,value,mime,extra=service.handle(method,path,query,body)
+                except CompletedStudiesError as exc:
+                    self.send(exc.status,dict(schema='leaflab_demo_cases_v1',
+                        status='unavailable' if exc.status==503 else 'error',error=str(exc)));return
+            else:
+                with self.server.controller._lock:
+                    if self.server.demo_service is None:
+                        from .demo import DemoRecognitionService
+                        self.server.demo_service=DemoRecognitionService(self.server.legacy_root)
+                service=self.server.demo_service
+                status,value,mime,extra=service.handle(method,path,query,body)
+            self.send(status,value,mime,extra);return
+        if path=='/api/research-catalog' or path.startswith('/api/research-catalog/'):
+            expected='http://127.0.0.1:'+str(self.server.server_port)
+            if self.headers.get_all('Origin') not in (None,[expected]):
+                raise RequestError('Same-origin request required.',403)
+            if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
+                self.close_connection=True
+                raise RequestError('Research history GET has no body.')
+            from leaflab.studies.catalog import ResearchCatalogService,ResearchCatalogError,SCHEMA
+            if self.server.research_catalog_service is None:
+                self.server.research_catalog_service=ResearchCatalogService(self.server.legacy_root)
+            try:
+                status,value,mime,extra=self.server.research_catalog_service.handle(method,path,query,body)
+            except ResearchCatalogError as exc:
+                self.send(exc.status,dict(schema=SCHEMA,status='unavailable' if exc.status==503 else 'error',
+                    live_inference=False,error=str(exc)));return
+            self.send(status,value,mime,extra);return
+        if path=='/api/completed-studies' or path.startswith('/api/completed-studies/'):
+            expected='http://127.0.0.1:'+str(self.server.server_port)
+            if self.headers.get_all('Origin') not in (None,[expected]):
+                raise RequestError('Same-origin request required.',403)
+            if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
+                self.close_connection=True
+                raise RequestError('Completed-study GET has no body.')
+            from leaflab.studies.completed import CompletedStudiesService,CompletedStudiesError,SCHEMA
+            # Stateless read-only metadata must not wait for the ML controller.
+            # Concurrent first requests may safely construct identical readers.
+            if self.server.completed_studies_service is None:
+                self.server.completed_studies_service=CompletedStudiesService(self.server.legacy_root)
+            try:
+                status,value,mime,extra=self.server.completed_studies_service.handle(method,path,query,body)
+            except CompletedStudiesError as exc:
+                self.send(exc.status,dict(schema=SCHEMA,status='unavailable' if exc.status==503 else 'error',
+                    live_inference=False,error=str(exc)));return
+            self.send(status,value,mime,extra);return
+        if path=='/api/studies':
+            if method!='GET':raise RequestError('Studies are read-only in the browser.',405)
+            if query:raise RequestError('No study query fields accepted.')
+            from leaflab.studies.importer import catalog
+            self.send(200,catalog(self.server.legacy_root));return
+        if path=='/api/recognition/comparison':
+            if method!='GET':raise RequestError('Saved comparison is read-only.',405)
+            if query:raise RequestError('No comparison query fields accepted.')
+            from leaflab.recognition.comparison import read_comparison
+            self.send(200,read_comparison(self.server.legacy_root));return
+        if path.startswith('/api/recognition/'):
+            with self.server.controller._lock:
+                if self.server.recognition_service is None:
+                    from .recognition import RecognitionService
+                    self.server.recognition_service=RecognitionService()
+            status,value=self.server.recognition_service.route(method,path,query,body)
+            if status==200 and path=='/api/recognition/readiness':
+                from leaflab.studies.states import readiness as study_readiness
+                value=study_readiness(self.server.legacy_root,value)
+            self.send(status,value);return
+        if path.startswith('/api/audit/'):
+            if method!='GET':raise RequestError('Evidence audits are read-only.',405)
+            if query:raise RequestError('No audit query fields accepted.')
+            from leaflab.audit.saved import read_report,read_image,read_review
+            if path=='/api/audit/review-page':
+                self.send(200,read_review(self.server.legacy_root),'application/octet-stream',
+                    {'Content-Disposition':'attachment; filename="leaflab-mask-review.html"'});return
+            example=path.startswith('/api/audit/example/')
+            prefix='/api/audit/example/' if example else '/api/audit/'
+            if path==prefix+'report':
+                self.send(200,read_report(self.server.legacy_root,example=example));return
+            if path.startswith(prefix+'images/'):
+                self.send(200,read_image(self.server.legacy_root,path[len(prefix+'images/'):],example=example),'image/png');return
+            raise RequestError('Not found.',404)
+        if path.startswith('/api/guidance/'):
+            if method!='GET':raise RequestError('Saved guidance is read-only.',405)
+            if query:raise RequestError('No guidance query fields accepted.')
+            from leaflab.leaf_guidance.demo import read_report,read_image
+            if path=='/api/guidance/report':
+                self.send(200,read_report(self.server.legacy_root));return
+            prefix='/api/guidance/images/'
+            if path.startswith(prefix):
+                self.send(200,read_image(self.server.legacy_root,path[len(prefix):]),'image/jpeg');return
+            raise RequestError('Not found.',404)
         if path.startswith('/api/research/'):
             if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
                 self.close_connection=True
@@ -365,6 +580,8 @@ class Handler(BaseHTTPRequestHandler):
             if body['mode'] not in ('cancel','finish_current'):raise RequestError()
             self.send(200,{'closing':True})
             def close():
+                if self.server.demo_service is not None:
+                    self.server.demo_service.shutdown()
                 self.server.controller.shutdown(body['mode']);self.server.shutdown()
             threading.Thread(target=close,daemon=True).start();return
         raise RequestError('Not found.',404)

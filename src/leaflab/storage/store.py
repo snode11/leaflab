@@ -100,7 +100,7 @@ class Store:
 
     def _reserved(self, connection):
         total = 0
-        for table in ('jobs', 'evidence_runs', 'robust_runs', 'assistant_jobs', 'curation_jobs', 'bench_runs', 'description_jobs'):
+        for table in ('jobs', 'evidence_runs', 'robust_runs', 'assistant_jobs', 'curation_jobs', 'bench_runs', 'description_jobs', 'selective_runs'):
             if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
                 continue
             columns = {r['name'] for r in connection.execute('PRAGMA table_info('+table+')')}
@@ -253,6 +253,9 @@ class Store:
         return self._trash(case_id, 0)
 
     def _no_active_jobs(self, connection, case_id):
+        if connection.execute("SELECT 1 FROM sqlite_master WHERE name='selective_runs'").fetchone():
+            active=connection.execute("SELECT 1 FROM selective_runs WHERE case_id=? AND status IN ('queued','running')",(case_id,)).fetchone()
+            require(not active,'Cancel and reap the selective check before removing this case.','active_job')
         if connection.execute("SELECT 1 FROM sqlite_master WHERE name='description_jobs'").fetchone():
             active = connection.execute("""SELECT 1 FROM description_jobs j JOIN description_images i
                 ON j.image_id=i.image_id WHERE i.case_id=? AND j.status IN ('queued','running')""", (case_id,)).fetchone()

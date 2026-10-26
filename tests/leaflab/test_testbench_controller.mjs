@@ -6,6 +6,7 @@ const c=existsSync(url)?await import(url):{};
 const caps={models:{compact:{available:true},dino:{available:true}},qwen:{available:false,runtime_verified:false}};
 const image={image_id:'i1',origin:'user_upload',original_sha256:'a'.repeat(64),width:10,height:10};
 const run={id:'r1',kind:'specialist',status:'completed',images:[image],models:['compact','dino'],steps:[],children:[],counts:{}};
+const selective={id:'s1',status:'completed',image,result:{status:'unavailable',error:'policy_unavailable'}};
 function setup(api,active=()=>true){let counter=0;const handlers={},main={innerHTML:'',classList:{add(){},remove(){}},querySelector(){return null;},querySelectorAll(){return [];},addEventListener(k,fn){handlers[k]=fn;}};const downloads=[];return {main,handlers,downloads,w:c.createTestbench?.({api,main,notice(){},isActive:active,newId:()=>`cmd${++counter}`,readFile:async f=>f.base64||'AAA',download:url=>downloads.push(url)})};}
 test('opening and browsing samples only reads metadata',async()=>{
  const calls=[];const {w}=setup(async(path,opts)=>{calls.push([path,opts]);return path.includes('capabilities')?caps:{items:[]};});assert.ok(w);await w.enter();await w.samples();
@@ -70,4 +71,33 @@ test('late preview on a departed page never scrolls that page',async()=>{
  main.querySelector=s=>s===':focus'?null:{scrollIntoView:()=>scrolled++};
  const pending=w.preview('i1','darker');w.leave();release({mime:'image/jpeg',image_base64:'AAA'});await pending;
  assert.equal(scrolled,0);
+});
+test('selective check sends only one image identity, reopens and exports without inference',async()=>{
+ const sent=[];const {w,downloads}=setup(async(path,opts)=>{sent.push([path,opts]);return {job:selective};});
+ assert.equal(typeof w.checkSelective,'function');w.state.selection={images:[image]};
+ await w.checkSelective('i1');assert.deepEqual(sent[0][1].body,{command_id:'cmd1',image_id:'i1'});
+ assert.equal(w.state.selective.id,'s1');w.state.selection={images:[]};await w.openSelective('s1');w.exportSelective('json');
+ assert.equal(sent.filter(([,opts])=>opts?.method==='POST').length,1);
+ assert.match(downloads[0],/selective\/jobs\/s1\/export\?format=json$/);
+});
+test('selective lost reply reconciles by command and never repeats POST',async()=>{
+ let posts=0;const {w}=setup(async(path,opts)=>{if(opts){posts++;throw Error('lost');}assert.match(path,/selective\/jobs\/by-command/);return {job:selective};});
+ assert.equal(typeof w.checkSelective,'function');w.state.selection={images:[image]};await w.checkSelective('i1');
+ assert.equal(posts,1);assert.equal(w.state.pending,null);assert.equal(w.state.selective.id,'s1');
+});
+test('late selective reply does not render or replace departed state',async()=>{
+ let release;const {w,main}=setup(async()=>new Promise(r=>release=r));assert.equal(typeof w.checkSelective,'function');
+ w.state.selection={images:[image]};const pending=w.checkSelective('i1');w.leave();main.innerHTML='Elsewhere';
+ release({job:selective});await pending;assert.equal(main.innerHTML,'Elsewhere');assert.equal(w.state.selective,null);
+});
+test('selective active job prevents raw and selective double submission',async()=>{
+ const {w}=setup(async()=>({job:selective}));assert.equal(typeof w.checkSelective,'function');
+ w.state.selective={...selective,status:'running'};w.state.selection={case_id:'case',images:[image]};w.state.models=['compact'];w.state.capabilities=caps;
+ await assert.rejects(w.checkSelective('i1'),/active|finish/i);await assert.rejects(w.run(),/active|finish/i);
+});
+test('selective keyboard focus survives the temporary disabled busy redraw',async()=>{
+ let focused=true,restored=0;const {w,main}=setup(async()=>({job:selective}));
+ main.querySelector=s=>s===':focus'&&focused?{dataset:{bench:'selective',id:'i1'}}:null;
+ main.querySelectorAll=()=>[{dataset:{bench:'selective',id:'i1'},focus(){if(w.state.busy){focused=false;}else{restored++;focused=true;}}}];
+ w.state.selection={images:[image]};await w.checkSelective('i1');assert.equal(restored,1);
 });

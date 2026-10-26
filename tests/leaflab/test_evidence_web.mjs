@@ -55,10 +55,10 @@ test('scores are model scores rather than calibrated confidence',()=>{
  const html=v.predictionMarkup?.({model_name:'Compact',predicted_label:'early_blight',labels:['early_blight','late_blight','leaf_mold'],probabilities:[.8,.1,.1]})??'';
  assert.match(html,/Model scores/);assert.match(html,/not calibrated/i);assert.doesNotMatch(html,/confidence/i);
 });
-test('application opens decision desk while keeping collection and saved cases reachable',()=>{
+test('application opens tomato recognition while keeping collection and saved cases reachable',()=>{
  const app=readFileSync(new URL('../../src/leaflab/web/app.mjs',import.meta.url),'utf8');
  const html=readFileSync(new URL('../../src/leaflab/web/index.html',import.meta.url),'utf8');
- assert.match(app,/page:'testbench'/);assert.match(html,/data-page="collection"/);
+ assert.match(app,/page:'recognize'/);assert.match(html,/data-page="collection"/);
  assert.match(html,/data-page="review"/);assert.match(html,/data-page="practice"/);
  assert.match(html,/data-page="cases"/);assert.match(html,/evidence.css/);
 });

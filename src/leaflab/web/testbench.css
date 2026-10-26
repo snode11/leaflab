@@ -2,3 +2,6 @@
 @media(max-width:1000px){.bench-start{grid-template-columns:1fr;gap:24px}.bench-upload{padding:24px}.bench-setup .check{display:inline-flex;margin-right:24px}}
 @media(max-width:650px){.bench-model-grid{grid-template-columns:1fr}.bench-model+.bench-model{border-left:0;border-top:1px solid var(--line,#d9dfd7)}.bench-model,.bench-qwen{padding:16px}.bench-inline{margin-left:0;flex-wrap:wrap}.bench-image-heading{align-items:flex-start;padding:16px;gap:12px}.bench-image-heading img{width:80px;height:80px}.bench-file input{max-width:200px}.bench-view{flex-wrap:wrap}.testbench-page .page-heading{align-items:flex-start;gap:12px}}
 @media(prefers-reduced-motion:reduce){.testbench-page *{scroll-behavior:auto;transition:none;animation:none}}
+.bench-selective pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; }
+.bench-selective-action button:focus-visible, .bench-selective button:focus-visible,
+.bench-selective summary:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }

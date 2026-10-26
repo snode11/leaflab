@@ -1,4 +1,28 @@
-# LeafLab — private team source and evidence
+# LeafLab — the current Claim Test demo
+
+**Start with [the teammate setup and test guide](docs/TEAM_DEMO.md).** This
+26 October update opens in Tomato, keeps the Flowers theme, and connects saved
+Tomato trials, paired outcomes, context/background checks, Flowers teaching,
+adaptive findings, Bridge and the 38-stage research catalog in one app.
+
+The full saved-results presentation works without training, a GPU or model
+downloads. The private evidence pack is a separate small Release asset, not Git
+data. Provision it before building/testing; missing/corrupt evidence is not
+silently mocked or skipped. Fresh live recognition is a separate optional
+runtime, not a prerequisite or a newly verified capability.
+
+- [Run, test and inspect the full flow](docs/TEAM_DEMO.md)
+- [Current verification and limits](docs/TEAM_DEMO_VERIFICATION.md)
+- [Exact private evidence descriptor](docs/team_demo_assets.json)
+- [Storage rules](docs/GIT_STORAGE.md)
+- [Frontend source and architecture](apps/contact/README.md)
+
+The existing GitHub history is preserved. The sections below describe the
+earlier October export; they are historical context, **not current setup
+instructions or the default screen**. Earlier `HANDOFF_MANIFEST.json` and
+`VERIFICATION.json` are also historical records.
+
+## Earlier private team source and evidence
 
 LeafLab compares specialist image classifiers with vision-language models in a
 bounded tomato-leaf study. This private repository is for teammate development

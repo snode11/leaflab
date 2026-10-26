@@ -133,7 +133,14 @@ def serve(workspace,legacy_root,port):
         signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
         try:server.serve_forever()
         finally:
-            server.controller.shutdown('cancel');server.server_close()
+            demo_closed=True
+            try:
+                if server.demo_service is not None:
+                    demo_closed=server.demo_service.shutdown()
+            finally:
+                try:server.controller.shutdown('cancel')
+                finally:server.server_close()
+            if not demo_closed:raise LaunchError('Owned demo worker did not close cleanly.')
 
 
 def main(argv=None):

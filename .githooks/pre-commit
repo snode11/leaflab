@@ -1,0 +1,5 @@
+#!/bin/sh
+# Tracked template; installation into .git/hooks belongs to the project owner.
+set -eu
+root=$(git rev-parse --show-toplevel) || exit 1
+exec python3 "$root/tools/storage_guard.py" --staged --preflight
