@@ -414,3 +414,10 @@
 .ev-stage-full .ev-atlas-summary .record-meaning{border-bottom:0}
 @media(max-width:760px){.ev-stage-full .ev-atlas-summary{grid-template-columns:minmax(0,1fr);gap:0}}
 @media(prefers-reduced-motion:reduce){.ev-page *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+.ev-research-questions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 24px}
+.ev-research-questions>a{display:grid;gap:8px;border:1px solid var(--rule,#a6b3a4);padding:16px;text-decoration:none;line-height:1.4}
+.ev-research-questions>a:hover{background:var(--lilac,#eee8f3)}
+.ev-research-questions span{font-size:14px;color:var(--muted,#52675d)}
+.ev-research-questions strong{font-size:18px;font-weight:500}
+@media(max-width:700px){.ev-research-questions{grid-template-columns:minmax(0,1fr);gap:8px}.ev-research-questions>a{padding:12px 14px}}

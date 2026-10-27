@@ -28,7 +28,7 @@ test('Flowers overview connects both phases, independent scopes, live tools and 
  assert.match(html,/6,149 official-test/);assert.match(html,/1,020 exposed official validation/);
  assert.match(html,/15 retained Flowers research records/);
  assert.match(html,/Complete catalog · all 38 records — unfiltered/);
- assert.match(html,/vision-only teacher/);assert.match(html,/all four.*gates were not met/);
+ assert.match(html,/vision-only training teacher/i);assert.match(html,/all four.*gates were not met/);
 });
 test('Tomato overview keeps 18 owned stages and a visible research/Flowers rejoin',()=>{
  const html=render(StudyContent,{...props('/tomato'),catalog:catalogFixture(),envelope:envelope()});

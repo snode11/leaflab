@@ -15,7 +15,7 @@ const envelope=validateStudies({schema:'leaflab_completed_studies_v1',status:'co
 const props=(query='')=>({route:'/flowers/phases/fixed',query:new URLSearchParams(query),navigate:()=>{},onReceipt:()=>{},presentation:true,envelope});
 const render=(query='')=>renderToStaticMarkup(createElement(TeachingScene,props(query)));
 
-test('The teaching reveal keeps all four actual macro means on request without claiming accuracy or an ensemble',()=>{
+test('The teaching overview keeps all four actual macro means visible without claiming accuracy or an ensemble',()=>{
  const html=render(),main=html.match(/<section[^>]*data-teaching-achievement[\s\S]*?data-achievement-endpoints[\s\S]*?<\/details><\/section>/)?.[0];
  assert.ok(main,'Prominent final-test teaching achievement is missing');
  assert.match(html,/Did matched views improve the student/);
