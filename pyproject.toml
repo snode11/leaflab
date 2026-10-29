@@ -19,7 +19,7 @@ leaflab = "leaflab.app.launcher:main"
 leaflab = ["web/*.html", "web/*.mjs", "web/*.css", "web/*.jpg",
            "web/contact/index.html", "web/contact/static-manifest.json",
            "web/contact/assets/*.js", "web/contact/assets/*.css",
-           "web/contact/assets/*.txt",
+           "web/contact/assets/*.txt", "web/contact/assets/*.png",
            "web/contact/fonts/*.woff2", "web/contact/fonts/*.txt"]
 
 [tool.setuptools.packages.find]

@@ -12,7 +12,8 @@ const frozenModel={
  checkpoint_receipt_sha256:'c81c32c284dbcba3999aa82e55f816cf9adf8103ca0489ab7d7a49f98da91f7b',selection_sha256:'75e573d1d69b7f04109823abc720775e16492b517b111e073da081a2ba364c08',
 };
 export interface ContextInput {image_url:string;predicted_label:Label;probabilities:number[];input_sha256:string}
-export interface ContextCase {id:string;image_id:string;label_id:Label;display_name:string;group_id:string;split:string;conditions:Record<ContextCondition,ContextInput>}
+export interface ContextPreservedRegion {width:256;height:256;polygon:Array<[number,number]>;original_sha256:string;reviewed:true;approximate:true}
+export interface ContextCase {id:string;image_id:string;label_id:Label;display_name:string;group_id:string;split:string;conditions:Record<ContextCondition,ContextInput>;preserved_region?:ContextPreservedRegion}
 export interface ContextTrialData {
  schema:'leaflab_context_demo_v1';status:'complete';origin:'saved';live_inference:false;default_case_id:'05';
  classes:Array<{id:Label;display_name:string}>;conditions:Array<{id:ContextCondition;label:string;background_rgb:number[]|null}>;cases:ContextCase[];
@@ -43,6 +44,13 @@ export function requireContextTrial(raw:unknown):ContextTrialData {
   check(record(item)&&item.id===String(i+1).padStart(2,'0')&&safeId(item.image_id)&&safeId(item.group_id)&&text(item.split));
   check(!images.has(item.image_id)&&!groups.has(item.group_id));images.add(item.image_id);groups.add(item.group_id);
   const reference=CONTEXT_LABELS.indexOf(item.label_id);check(reference>=0&&item.display_name===names[reference]);
+  if(item.preserved_region!==undefined){
+   const roi=item.preserved_region;
+   check(record(roi)&&roi.width===256&&roi.height===256&&roi.reviewed===true&&roi.approximate===true&&hash(roi.original_sha256));
+   check(Array.isArray(roi.polygon)&&roi.polygon.length>=3&&roi.polygon.length<=2048&&roi.polygon.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isInteger(n)&&n>=0&&n<256)));
+   check(new Set(roi.polygon.map(p=>p.join(','))).size>=3);
+   check(roi.polygon.reduce((area,p,i)=>{const q=roi.polygon[(i+1)%roi.polygon.length];return area+p[0]*q[1]-q[0]*p[1];},0)!==0);
+  }
   check(record(item.conditions)&&Object.keys(item.conditions).length===3);
   for(const condition of CONTEXT_CONDITIONS){
    const input=item.conditions[condition],scores=input?.probabilities;

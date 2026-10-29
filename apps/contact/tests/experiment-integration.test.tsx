@@ -14,7 +14,7 @@ test('App owns one persistent experiment session, isolated from LiveSession and 
  assert.equal((app.match(/new TomatoExperimentSession\(/g)||[]).length,1);
  assert.match(app,/useSyncExternalStore\(experiment\.subscribe,experiment\.getSnapshot,experiment\.getSnapshot\)/);
  assert.match(app,/kind==='challenge'.*TomatoChallengePage/);
- assert.match(app,/session=\{experiment\}.*externalBusy=\{session\.busy\(\)\}/);
+ assert.match(app,/session=\{experiment\}.*externalBusy=\{session\.busy\(\)\|\|fieldGuide\.busy\(\)\}/);
  assert.doesNotMatch(app,/experiment\.(?:run|poll)\(/);
  assert.match(app,/experiment\.check\(\)/);
  assert.match(source('main.tsx'),/experiment-studio\/studio\.css/);
@@ -40,7 +40,7 @@ test('Finish reports held crop responses separately, never as research accuracy 
 
 test('Both native entry surfaces share a visible busy boundary without mutating the other pending input',()=>{
  const app=source('App.tsx'),live=source('LivePages.tsx');
- assert.match(app,/Bench[^\n]*externalBusy=\{experiment\.busy\(\)\}/);
+ assert.match(app,/Bench[^\n]*externalBusy=\{experiment\.busy\(\)\|\|fieldGuide\.busy\(\)\}/);
  assert.match(app,/ReadinessConsole[^\n]*experiment=/);
  assert.match(live,/externalBusy/);assert.match(live,/crop experiment is running/);
 });

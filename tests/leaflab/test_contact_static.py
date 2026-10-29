@@ -2,6 +2,9 @@
 import hashlib
 import importlib
 import json
+import fnmatch
+from pathlib import Path
+import tomllib
 
 import pytest
 
@@ -9,6 +12,13 @@ import pytest
 def contact():
     assert importlib.util.find_spec('leaflab.app.contact') is not None, 'CONTACT asset server not implemented'
     return importlib.import_module('leaflab.app.contact')
+
+
+def test_packaged_static_patterns_include_original_png_artwork():
+    project=tomllib.loads((Path(__file__).resolve().parents[2]/'pyproject.toml').read_text())
+    patterns=project['tool']['setuptools']['package-data']['leaflab']
+    assert any(fnmatch.fnmatchcase('web/contact/assets/walk-tomato-example.png',pattern)
+               for pattern in patterns), 'The bounded original PNG assets must remain in installed packages'
 
 
 def bundle(tmp_path):
@@ -59,6 +69,17 @@ def test_missing_build_is_distinct_from_invalid_build(tmp_path):
     root,_=bundle(tmp_path)
     (root/'static-manifest.json').write_text('{"schema":"x","schema":"y"}')
     with pytest.raises(module.ContactAssetError):module.read_asset(root,'/')
+
+
+def test_original_png_artwork_is_served_without_base64_javascript_inflation(tmp_path):
+    module=contact();root,manifest=bundle(tmp_path)
+    raw=b'\x89PNG\r\n\x1a\ngenerated-static-fixture'
+    (root/'assets/art.png').write_bytes(raw)
+    manifest['assets'].append(dict(path='assets/art.png',bytes=len(raw),
+        sha256=hashlib.sha256(raw).hexdigest(),mime='image/png'))
+    manifest['total_bytes']+=len(raw)
+    (root/'static-manifest.json').write_text(json.dumps(manifest))
+    assert module.read_asset(root,'/contact/assets/art.png')==(raw,'image/png')
 
 
 def test_contact_http_document_cookie_and_legacy_remain_available(tmp_path,monkeypatch):

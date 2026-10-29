@@ -112,6 +112,7 @@ def make_server(store,legacy_root,*,port=0,controller=None,session_token=None,co
     server.research_catalog_service=None
     server.demo_service=None
     server.demo_cases_service=None
+    server.field_guide_assets_service=None
     return server
 
 
@@ -209,6 +210,23 @@ class Handler(BaseHTTPRequestHandler):
             parsed=urlsplit(self.path)
             if parsed.scheme or parsed.netloc or parsed.fragment:raise RequestError()
             path=parsed.path
+            if path in ('/presenter','/tools','/tools/') or path.startswith(('/presenter/','/docs/','/retained/','/evidence/')):
+                from .presenter_assets import read_presenter_asset
+                asset=read_presenter_asset(path)
+                if asset is not None:
+                    if self.command!='GET':raise RequestError('Presenter assets are read-only.',405)
+                    expected='http://127.0.0.1:'+str(self.server.server_port)
+                    if self.headers.get_all('Origin') not in (None,[expected]):raise RequestError('Same-origin request required.',403)
+                    if parsed.query:raise RequestError('Presenter GET accepts no query fields.')
+                    if self.headers.get_all('Content-Length') not in (None,['0']):
+                        self.close_connection=True
+                        raise RequestError('Presenter GET has no body.')
+                    data,mime,status,extra=asset
+                    if status==200 and path in ('/presenter/','/presenter/index.html'):
+                        extra={**extra,'Set-Cookie':f'leaflab_session_{self.server.server_port}={self.server.cookie_token}; Path=/; HttpOnly; SameSite=Strict'}
+                    self.send(status,data,mime,extra);return
+                if path=='/presenter' or path.startswith('/presenter/'):
+                    raise RequestError('Presenter asset not supplied.' if os.environ.get('LEAFLAB_PRESENTER_ROOT') else 'Optional presenter is not configured.',404 if os.environ.get('LEAFLAB_PRESENTER_ROOT') else 503)
             if not write and (path in ENTRY_PATHS or path.startswith('/contact/')):
                 asset=read_asset(CONTACT_ROOT,path)
                 if asset is not None:
@@ -322,7 +340,16 @@ class Handler(BaseHTTPRequestHandler):
             if method=='GET' and self.headers.get_all('Content-Length') not in (None,['0']):
                 self.close_connection=True
                 raise RequestError('Demo GET has no body.')
-            if path=='/api/demo/cases' or path.startswith('/api/demo/cases/'):
+            if path.startswith('/api/demo/field-guide/'):
+                from .field_guide_assets import FieldGuideAssetsService,FieldGuideAssetError,SCHEMA
+                if self.server.field_guide_assets_service is None:
+                    self.server.field_guide_assets_service=FieldGuideAssetsService(self.server.legacy_root)
+                try:
+                    status,value,mime,extra=self.server.field_guide_assets_service.handle(method,path,query,body)
+                except FieldGuideAssetError as exc:
+                    self.send(exc.status,dict(schema=SCHEMA,status='unavailable' if exc.status==503 else 'error',error=str(exc)))
+                    return
+            elif path=='/api/demo/cases' or path.startswith('/api/demo/cases/'):
                 if self.server.demo_cases_service is None:
                     from leaflab.studies.cases import DemoCasesService
                     self.server.demo_cases_service=DemoCasesService(self.server.legacy_root)

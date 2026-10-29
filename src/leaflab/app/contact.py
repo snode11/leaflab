@@ -8,7 +8,7 @@ from leaflab.storage.files import read_bytes
 
 TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8',
        '.css':'text/css; charset=utf-8','.woff2':'font/woff2','.ttf':'font/ttf',
-       '.txt':'text/plain; charset=utf-8'}
+       '.txt':'text/plain; charset=utf-8','.png':'image/png'}
 ENTRY_PATHS={'/','/index.html','/contact/','/contact/index.html'}
 MAX_FILE=5*1024**2
 MAX_TOTAL=10*1024**2

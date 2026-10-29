@@ -6,7 +6,7 @@ import type {StudioHistorySnapshot,StudioPosition,StudioReturnFrame} from './dem
 import type {NavigationOptions} from './types';
 export type Mode='Observe'|'Compare'|'Evidence'|'Record';
 export type ContentScope=Task|'all'|'historical'|'unknown';
-export type PageKind='home'|'overview'|'chapter'|'application'|'outcomes'|'fixed'|'adaptive'|'supplement'|'live'|'result'|'inputs'|'cases'|'method'|'archive'|'stage'|'receipt'|'system'|'resolving'|'unavailable'|'project'|'conclusion'|'context-trial'|'public-check'|'challenge'|'saved-trial';
+export type PageKind='home'|'overview'|'chapter'|'application'|'outcomes'|'fixed'|'adaptive'|'supplement'|'live'|'result'|'inputs'|'cases'|'method'|'archive'|'stage'|'receipt'|'system'|'resolving'|'unavailable'|'project'|'conclusion'|'context-trial'|'public-check'|'challenge'|'saved-trial'|'light-table'|'field-guide';
 export type RouteBinding={jobId?:string;jobTask?:Task;recordId?:string;recordTask?:string};
 export type ResolvedRoute={route:string;query:URLSearchParams;path:string;kind:PageKind;scope:ContentScope;chapter?:string;itemId?:string;itemKind?:'job'|'catalog'|'receipt';notice?:string};
 const application='/tomato/chapters/application-comparison';
@@ -69,7 +69,14 @@ export function resolveRoute(hash:string,binding:RouteBinding={}):ResolvedRoute 
   if(route==='/')return home();
   if(route==='/map'||route==='/conclusion'){query=new URLSearchParams();return finish(route==='/map'?'project':'conclusion','all');}
   if(route==='/system'){query=new URLSearchParams();return finish('system','all');}
+  if(route==='/tomato/light-table'){
+    const requested=query.get('tool')||'microscope',known=['surroundings','microscope','teaching','flowers'].includes(requested);
+    query=new URLSearchParams({tool:known?requested:'microscope'});
+    if(!known)notice='Unknown instrument. Opening the Tomato crop comparison.';
+    return finish('light-table',['flowers','teaching'].includes(query.get('tool')!)?'flowers':'tomato');
+  }
   const prefix=/^\/(tomato|flowers)(?:\/|$)/.exec(route)?.[1] as Task|undefined;
+  if(prefix&&route==='/'+prefix+'/guide'){query=new URLSearchParams();return finish('field-guide',prefix);}
   if(prefix&&query.has('task')){if(query.get('task')!==prefix)notice='The page’s study was retained.';query.delete('task');}
   const job=/^\/(?:bench\/jobs|(?:tomato|flowers)\/live\/jobs)\/([^/]+)(\/views|\/inputs)?$/.exec(route);
   if(job){
@@ -162,6 +169,8 @@ export function modeDestination(task:Task,mode:Mode){return mode==='Observe'?'/'
 export function taskSwitchDestination(task:Task,_route:string,_query:URLSearchParams,_remembered?:string){return '/'+task;}
 export function receiptContextTitle(receipt:{id:string;title:string}|undefined,currentId:string){return receipt?.id===currentId?receipt.title:'Requested record · not available in this page';}
 export function pageTitle(route:string){
+  if(route==='/tomato/guide'||route==='/flowers/guide')return 'Field Guide · LeafLab';
+  if(route==='/tomato/light-table')return 'The Seeing & Teaching Lab · LeafLab';
   if(route==='/tomato/claim-test')return 'Saved Claim Test · LeafLab Research Studio';
   if(route==='/tomato/challenge')return 'Challenge the Tomato specialist · LeafLab Research Studio';
   if(route==='/tomato/public-check')return 'Tomato public-photo diagnostic · LeafLab Research Studio';

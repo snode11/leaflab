@@ -1,6 +1,7 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App';
+import {freshFieldGuideEntry} from './field-guide-entry';
 import './fonts.css';
 import './styles.css';
 import './demo-experience/evidence-table.css';
@@ -27,7 +28,16 @@ import './claim-test/model-input-inspector.css';
 import './studio/focused-shell.css';
 import './studio/advanced-polish.css';
 import './demo-experience/AdaptiveWorkbench.css';
+import './light-table/light-table.css';
+import './light-table/surroundings.css';
+import './light-table/microscope.css';
+import './light-table/flowers-map.css';
+import './light-table/teaching.css';
+import './field-guide/field-guide.css';
 
 const root=document.getElementById('root');
 if(!root)throw new Error('CONTACT root is unavailable.');
+// Only a fresh entry changes. Existing deep links and live sessions stay intact.
+const entry=freshFieldGuideEntry(window.location.hash);
+if(entry!==window.location.hash)window.history.replaceState(null,'',window.location.pathname+window.location.search+entry);
 createRoot(root).render(<React.StrictMode><App/></React.StrictMode>);

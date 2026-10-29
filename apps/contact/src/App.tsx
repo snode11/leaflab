@@ -31,8 +31,15 @@ import {resolveRoute,parseRoute,captureControl,restoreControl,receiptContextPath
 import type {ControlIdentity} from './navigation';
 import {useSession,workingThumbnails,resultReceipt,downloadJson} from './components';
 import {WorkingStrip,workingObjectIsCurrent,tomatoCompareWorking} from './WorkingStrip';
+import {LightTable,createLightTableStore} from './light-table/LightTable';
+import {lightTableTool,lightTablePath} from './light-table/state';
+import {FieldGuide} from './field-guide/FieldGuide';
+import {FieldGuideSession} from './field-guide/session';
+import {workbenchEnabled,workbenchEntry,savedEvidencePath,connectWorkbenchEvidence,WorkbenchEvidenceFrame} from './workbench-embed';
+import type {WorkbenchEvidenceBridge} from './workbench-embed';
 import './research-home.css';
 import './studies/studies.css';
+import './workbench-embed.css';
 
 export function clearBootstrapFragment(){
  if(window.location.hash.startsWith('#token='))window.history.replaceState(null,'',window.location.pathname+window.location.search+'#/');
@@ -53,13 +60,18 @@ type Position=StudioPosition;
 /** Optional constructor injection supports isolated, labelled recorded-response QA.
  * Production creates its normal two sessions; URLs never select these services. */
 export default function App({services}:{services?:{live?:LiveSession;experiment?:TomatoExperimentSession}}={}){
+ const [embedded]=useState(()=>workbenchEnabled(window.location.search)),embedBridge=useRef<WorkbenchEvidenceBridge|undefined>(undefined);
+ const [embeddedMotion,setEmbeddedMotion]=useState(false);
+ const [lightTable]=useState(createLightTableStore),instrumentReturn=useRef<string|undefined>(undefined);
  const [session]=useState(()=>services?.live||new LiveSession()),s=useSession(session);
+ const [fieldGuide]=useState(()=>new FieldGuideSession(session.api));
+ const guideState=useSyncExternalStore(fieldGuide.subscribe,fieldGuide.getSnapshot,fieldGuide.getSnapshot);
  const [experiment]=useState(()=>services?.experiment||new TomatoExperimentSession());
  const [presentation]=useState(()=>new ResultPresentationStore()),[heldError,setHeldError]=useState('');
  const [claims]=useState(()=>new ClaimTurnStore());
  const claimState=useSyncExternalStore(claims.subscribe,claims.getSnapshot,claims.getSnapshot);
  const experimentState=useSyncExternalStore(experiment.subscribe,experiment.getSnapshot,experiment.getSnapshot);
- const [hash,setHash]=useState(()=>{clearBootstrapFragment();return demoEntry(window.location.hash);});
+ const [hash,setHash]=useState(()=>{clearBootstrapFragment();return workbenchEntry(demoEntry(window.location.hash),window.location.search);});
  const [navigationRevision,refreshNavigation]=useState(0);
  const [questionsRequest,requestQuestions]=useState(0);
  const [receipt,setReceipt]=useState<Receipt>(),[reportedWorking,setReportedWorking]=useState<WorkingObject>(),[catalog,setCatalog]=useState<CatalogEnvelope>();
@@ -81,16 +93,18 @@ export default function App({services}:{services?:{live?:LiveSession;experiment?
  // The global archive's task selector filters content; it is not a study
  // workspace and must not paint study chrome or overwrite that study's Resume.
  const {route,query,scope,kind}=resolved,logicalPath=resolved.path,study=route!=='/research'&&(scope==='tomato'||scope==='flowers')?scope:undefined;
+ if(kind==='light-table'||kind==='field-guide')instrumentReturn.current=logicalPath;
  const currentPath=useRef(logicalPath);currentPath.current=logicalPath;
  const tomatoLiveReturn=useRef('/tomato/live');if(study==='tomato'&&(kind==='live'||kind==='result'))tomatoLiveReturn.current=logicalPath;
  const callers=useRef({flowersTeaching:'/flowers/phases/fixed',adaptiveTeaching:'/flowers/phases/fixed',bridgeAdaptive:'/flowers/phases/adaptive',depthActive:false});
  const navigate=useCallback((path:string,options?:NavigationOptions)=>{
+  if(embedded){const target=savedEvidencePath(path);if(!target)return;path=target;}
   if(!path.startsWith('/')||path.includes('#')||path.includes('://'))return;
   const from=currentPath.current,position=readStudioPosition();positions.current[from]=position;
   const target=navigationPositionTarget(path,options,returnFrames.current.at(-1),positions.current[path]);
   const frames=studioReturns(returnFrames.current,{path:from,position},path,options),next=researchCallers(callers.current,from,path,options);
   historyController.current?.push({path,frames,callers:{...next,depthActive:frames.length>0},position:target,questionHold:options?.leaveDepth?undefined:questionHold.current,presentationEpoch:presentationEpoch.current});
- },[]);
+ },[embedded]);
  const onWorkingObject=useCallback((object:WorkingObject)=>{
   if(!workingObjectIsCurrent(object,currentPath.current))return;
   setReportedWorking(previous=>previous&&['id','title','origin','task','population','selection','returnTo'].every(key=>previous[key as keyof WorkingObject]===object[key as keyof WorkingObject])?previous:object);
@@ -100,7 +114,8 @@ export default function App({services}:{services?:{live?:LiveSession;experiment?
  const active=s.attempts.find(attempt=>['submitting','running','queued','uncertain','interrupted'].includes(attempt.phase));
  const activeExperiment=experimentState.attempts.find(attempt=>attempt.sent&&['submitting','queued','running','uncertain','interrupted','unavailable','rejected'].includes(attempt.phase));
  const experimentPath=activeExperiment?'/tomato/challenge?case='+encodeURIComponent(activeExperiment.source.alias):'/tomato/challenge';
- const nativeActive=active||(activeExperiment?{task:'tomato',command:activeExperiment.command,phase:activeExperiment.phase,path:experimentPath}:undefined);
+ const guideRequest=Object.values(guideState.tasks).map(value=>value.request).find(value=>value&&['submitting','queued','running','uncertain','interrupted'].includes(value.phase));
+ const nativeActive=active||(activeExperiment?{task:'tomato',command:activeExperiment.command,phase:activeExperiment.phase,path:experimentPath}:guideRequest?{task:guideRequest.task,command:guideRequest.id,phase:guideRequest.phase,path:'/'+guideRequest.task+'/guide'}:undefined);
  const experimentSummary={completedInputs:experimentState.attempts.filter(attempt=>attempt.phase==='completed'&&attempt.result).length,regionAttempts:experimentState.attempts.filter(attempt=>attempt.kind==='region').length,failedRequests:experimentState.attempts.filter(attempt=>attempt.phase==='failed').length,active:experiment.busy()};
  const task=study||'tomato',pendingImage=task===s.task?s.image:s.pending?.[task];
  const pending=kind==='live'?[...s.attempts].reverse().find(attempt=>attempt.presentationOrigin!=='retained'&&attempt.task===task&&attempt.sha256===pendingImage?.sha256):undefined;
@@ -128,12 +143,15 @@ export default function App({services}:{services?:{live?:LiveSession;experiment?
    returnFrames.current=snapshot.frames;callers.current={...snapshot.callers,depthActive:snapshot.frames.length>0};
    questionHold.current=snapshot.questionHold;presentationEpoch.current=snapshot.presentationEpoch||0;
    const target=snapshot.position;restoringPosition.current=target;returnFocus.current=target?.focus;returnTop.current=target?.top||0;returning.current=Boolean(target);
-   currentPath.current=snapshot.path;setHash('#'+snapshot.path);refreshNavigation(value=>value+1);
-  },window,()=>{clearBootstrapFragment();return demoEntry(window.location.hash).replace(/^#/,'');});
+   const targetPath=embedded?savedEvidencePath(snapshot.path)||'/research':snapshot.path;
+   currentPath.current=targetPath;setHash('#'+targetPath);refreshNavigation(value=>value+1);
+  },window,()=>{clearBootstrapFragment();return workbenchEntry(demoEntry(window.location.hash),window.location.search).replace(/^#/,'');});
   historyController.current=history;return()=>{history.dispose();historyController.current=undefined;};
- },[]);
- useEffect(()=>{void session.check();const timer=window.setInterval(()=>void session.poll(),650);return()=>window.clearInterval(timer);},[session]);
- useEffect(()=>{void experiment.check();},[experiment]);
+ },[embedded]);
+ useEffect(()=>{if(!embedded)return;const bridge=connectWorkbenchEvidence(window,navigate,currentPath.current,setEmbeddedMotion);embedBridge.current=bridge;return()=>{bridge.dispose();embedBridge.current=undefined;};},[embedded,navigate]);
+ useEffect(()=>{embedBridge.current?.route(logicalPath);},[logicalPath,embedded]);
+ useEffect(()=>{if(embedded)return;void session.check();const timer=window.setInterval(()=>void session.poll(),650);return()=>window.clearInterval(timer);},[session,embedded]);
+ useEffect(()=>{if(!embedded)void experiment.check();},[experiment,embedded]);
  // Replace successful aliases only. Pending identity remains neutral until its
  // exact source is admitted; Back never bounces through a hidden alias page.
  useEffect(()=>{
@@ -221,19 +239,26 @@ export default function App({services}:{services?:{live?:LiveSession;experiment?
  else if(kind==='conclusion')page=<StudioConclusion navigate={openWorkspace} claims={claims} resumePath={questionHold.current?.path||returnFrames.current.at(-1)?.path} visited={visited.current} onQuestionsOpen={()=>requestQuestions(value=>value+1)} onRestart={restartWalk} onResume={questionHold.current?rejoinQuestions:undefined} session={{fresh:s.attempts.filter(attempt=>attempt.result&&!attempt.recovered&&attempt.presentationOrigin!=='retained').length,retained:s.attempts.filter(attempt=>attempt.result&&attempt.recovered&&attempt.presentationOrigin!=='retained').length,examples:s.attempts.filter(attempt=>attempt.result&&attempt.presentationOrigin==='retained').length,active:nativeActive,experiment:experimentSummary}}/>;
  else if(kind==='home')page=<ResearchHome navigate={openWorkspace} resume={resumes.current}/>;
  else if(kind==='resolving')page=<section className="page-padding"><h1 tabIndex={-1}>Resolving this source.</h1><p role="status">{sourceError||inspected?.error||(catalog&&!row?'This catalog ID is unavailable.':'Checking the exact retained identity. No study-specific data is displayed yet.')}</p><button onClick={()=>setRecovery(value=>value+1)}>Check source again</button><button onClick={()=>navigate('/')}>All studies</button></section>;
- else if(kind==='live'||kind==='result')page=<Bench {...pageProps} session={session} jobId={resultJob} externalBusy={experiment.busy()}/>;
+ else if(kind==='live'||kind==='result')page=<Bench {...pageProps} session={session} jobId={resultJob} externalBusy={experiment.busy()||fieldGuide.busy()}/>;
  else if(viewJob)page=<ViewTable {...pageProps} session={session} jobId={viewJob}/>;
  else if(kind==='cases')page=<Casebook {...pageProps} session={session}/>;
  else if(kind==='context-trial')page=<ContextTrialPage {...pageProps}/>;
  else if(kind==='public-check')page=<PublicPhotoPage {...pageProps}/>;
  else if(kind==='saved-trial')page=<SavedTrialPage {...pageProps} claims={claims}/>;
- else if(kind==='challenge')page=<TomatoChallengePage {...pageProps} session={experiment} externalBusy={session.busy()}/>;
+ else if(kind==='challenge')page=<TomatoChallengePage {...pageProps} session={experiment} externalBusy={session.busy()||fieldGuide.busy()}/>;
  else if(kind==='system')page=<ReadinessConsole {...pageProps} session={session} experiment={{...experimentSummary,active:activeExperiment?{phase:activeExperiment.phase,path:experimentPath}:undefined}}/>;
  else if(receiptOpen)page=<ReceiptPage {...pageProps} session={session} receipt={currentReceipt} onResolved={setReceipt}/>;
  else if(supportsStudyRoute(route))page=<StudyPages {...pageProps}/>;
  else if(supportsEvidenceRoute(route))page=<EvidenceRoutes {...pageProps}/>;
  else page=<section className="page-padding"><h1 tabIndex={-1}>This destination is not available.</h1><p>No inference or arbitrary source lookup was attempted.</p><button onClick={()=>navigate(study?'/'+study:'/')} >{study?'Open '+taskTitle(study)+' study':'All studies'}</button></section>;
+ const embeddedReturn=returnFrames.current.at(-1)?.path||(kind!=='light-table'?instrumentReturn.current:undefined);
+ if(embedded)return <ResultPresentationProvider store={presentation}><WorkbenchEvidenceFrame instrument={kind==='light-table'} reducedMotion={embeddedMotion} onReturn={()=>embedBridge.current?.returnToWorkbench()} returnPath={embeddedReturn} navigate={openWorkspace}>
+  {kind==='light-table'?<LightTable store={lightTable} tool={lightTableTool(query)} navigate={openWorkspace} embedded embeddedReducedMotion={embeddedMotion}/>:<>{resolved.notice&&<p className="route-notice" role="status">{resolved.notice}</p>}{restoreNotice&&<p className="studio-restore-notice" role="status">{restoreNotice}</p>}{page}</>}
+ </WorkbenchEvidenceFrame></ResultPresentationProvider>;
+ if(kind==='field-guide')return <ResultPresentationProvider store={presentation}><FieldGuide task={study||'tomato'} navigate={openWorkspace} session={fieldGuide} parentBusy={session.busy()||experiment.busy()}/></ResultPresentationProvider>;
+ if(kind==='light-table')return <ResultPresentationProvider store={presentation}><LightTable store={lightTable} tool={lightTableTool(query)} navigate={openWorkspace}/></ResultPresentationProvider>;
  return <ResultPresentationProvider store={presentation}><EvidenceTableShell path={logicalPath} navigate={openWorkspace} depthActive={callers.current.depthActive} activeJob={nativeActive} returnPath={returnFrames.current.at(-1)?.path} questionHold={questionHold.current} onQuestionsOpen={beginQuestions} onQuestionsCancel={cancelQuestions} onRejoin={rejoinQuestions} onRestart={restartWalk} questionsRequest={questionsRequest} questionTask={study} nextDestination={kind==='inputs'?{label:'Return to teaching',path:callers.current.flowersTeaching}:undefined} footer={<WorkingStrip object={working} thumbnails={thumbnails} actionLabel={actionLabel} onAction={contextAction}/>}> 
+  <div className="lt-rejoin-banner"><span>{instrumentReturn.current?'Research detour · your image, results and instrument selections are held.':'The connected LeafLab Field Guide is available.'}</span><button onClick={()=>navigate(instrumentReturn.current||'/tomato/guide',{restore:true})}>{instrumentReturn.current?.endsWith('/guide')?'Return to your Field Guide ↩':instrumentReturn.current?'Return to your light table ↩':'Open the connected demo →'}</button></div>
   {resolved.notice&&<p className="route-notice" role="status">{resolved.notice}</p>}{heldError&&<p className="route-notice" role="alert">{heldError}</p>}{restoreNotice&&<p className="studio-restore-notice" role="status">{restoreNotice}</p>}{page}
  </EvidenceTableShell></ResultPresentationProvider>;
 }

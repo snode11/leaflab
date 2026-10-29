@@ -48,6 +48,28 @@ def strict_json(raw):
     return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant)
 
 
+def preserved_region_projection(case, outline):
+    """Project the pinned manual ROI, never a lesion mask or inferred attention."""
+    require(isinstance(case, dict) and isinstance(outline, dict))
+    original = case.get("original")
+    require(isinstance(original, dict))
+    width, height, digest = (original.get(k) for k in ("width", "height", "sha256"))
+    require(type(width) is int and type(height) is int and width == height == 256)
+    require(isinstance(digest, str) and re.fullmatch(r"[a-f0-9]{64}", digest))
+    require(outline.get("image_id") == case.get("image_id")
+            and outline.get("original_sha256") == digest and outline.get("reviewed") is True)
+    polygon = outline.get("polygon")
+    require(isinstance(polygon, list) and 3 <= len(polygon) <= 2048)
+    require(all(isinstance(p, list) and len(p) == 2
+                and type(p[0]) is int and type(p[1]) is int
+                and 0 <= p[0] < width and 0 <= p[1] < height for p in polygon))
+    require(len({tuple(p) for p in polygon}) >= 3)
+    require(sum(p[0] * q[1] - q[0] * p[1]
+                for p, q in zip(polygon, polygon[1:] + polygon[:1])) != 0)
+    return dict(width=width, height=height, original_sha256=digest,
+                polygon=[p[:] for p in polygon], approximate=True, reviewed=True)
+
+
 class ContextTrialService:
     def __init__(self, root):
         self.root = Path(root).absolute()
@@ -79,6 +101,7 @@ class ContextTrialService:
             for case in cohort:
                 require(masks[case["image_id"]]["original_sha256"] == case["original"]["sha256"])
                 require(masks[case["image_id"]]["reviewed"] is True)
+                preserved_region_projection(case, masks[case["image_id"]])
                 for condition in CONDITIONS:
                     row = indexed[case["image_id"], condition]
                     require(all(row[k] == case[k] for k in ("label_id", "group_id", "split")))
@@ -97,13 +120,14 @@ class ContextTrialService:
             raise ContextTrialError() from exc
 
     def read(self):
-        _, cohort, _, indexed, _, summary = self._sources()
+        _, cohort, masks, indexed, _, summary = self._sources()
         cases = []
         for number, case in enumerate(cohort, 1):
             identifier = f"{number:02}"
             cases.append(dict(id=identifier, image_id=case["image_id"],
                 label_id=case["label_id"], display_name=NAMES[LABELS.index(case["label_id"])],
                 group_id=case["group_id"], split=case["split"],
+                preserved_region=preserved_region_projection(case, masks[case["image_id"]]),
                 conditions={condition: dict(
                     image_url=f"/api/context-trial/images/{identifier}/{condition}.png",
                     predicted_label=indexed[case["image_id"], condition]["predicted_label"],

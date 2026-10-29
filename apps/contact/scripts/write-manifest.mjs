@@ -8,7 +8,7 @@ if (args.length && (args.length !== 2 || args[0] !== '--root' || !isAbsolute(arg
 const root = args.length ? resolve(args[1]) : fileURLToPath(new URL('../../../src/leaflab/web/contact/', import.meta.url));
 const rootInfo = await lstat(root);
 if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) throw new Error('Build root must be a real directory.');
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png' };
 const entries = [];
 let total = 0;
 async function visit(directory) {

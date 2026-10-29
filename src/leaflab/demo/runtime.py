@@ -62,7 +62,7 @@ def _softmax(logits):
     return [x / total for x in values]
 
 
-def validate_demo_result(result, task_id, request_id, input_sha256):
+def validate_demo_result(result, task_id, request_id, input_sha256, *, flower_arm="B"):
     """Parent-side closed data/identity checks; no model or image decoder import."""
     try:
         require(task_id in assets.CHECKPOINTS and type(request_id) is str and REQUEST.fullmatch(request_id)
@@ -78,7 +78,7 @@ def validate_demo_result(result, task_id, request_id, input_sha256):
                 and min(image["width"], image["height"]) > 0
                 and image["width"] * image["height"] <= MAX_PIXELS, "Result input identity/geometry differs.")
         model = result["model"]
-        expected_model = assets.model_identity(task_id)
+        expected_model = assets.model_identity(task_id, flower_arm=flower_arm)
         extra_model_fields = {"model_state_sha256"} if task_id == "flowers" else {"checkpoint_receipt_sha256", "selection_sha256"}
         require(type(model) is dict and set(model) <= set(expected_model) | extra_model_fields
                 and all(model.get(k) == v for k, v in expected_model.items())
@@ -148,15 +148,16 @@ def validate_demo_result(result, task_id, request_id, input_sha256):
         raise DemoError("Invalid or mismatched demo result.") from error
 
 
-def predict_demo(root, task_id, raw, request_id, *, capture_tomato=False):
+def predict_demo(root, task_id, raw, request_id, *, capture_tomato=False, flower_arm="B"):
     require(task_id in assets.CHECKPOINTS and type(raw) is bytes and 0 < len(raw) <= MAX_INPUT
             and type(request_id) is str and REQUEST.fullmatch(request_id)
             and type(capture_tomato) is bool and (not capture_tomato or task_id == "tomato"),
             "Invalid demo input/task/request.")
+    assets.model_identity(task_id, flower_arm=flower_arm)
     started = time.perf_counter()
     image = None
     try:
-        document, files = assets.admit(root, task_id, verify_weights=True)
+        document, files = assets.admit(root, task_id, verify_weights=True, flower_arm=flower_arm)
         admitted = time.perf_counter()
         image = _decode(raw, task_id)
         decoded = time.perf_counter()
@@ -168,7 +169,7 @@ def predict_demo(root, task_id, raw, request_id, *, capture_tomato=False):
             torch.use_deterministic_algorithms(True)
             require(torch.get_default_dtype() == torch.float32, "Original float32 default required.")
             if task_id == "flowers":
-                detail = _flowers(torch, document, files, raw, image, request_id)
+                detail = _flowers(torch, document, files, raw, image, request_id, flower_arm=flower_arm)
             else:
                 detail = _tomato(torch, root, files, raw, capture=capture_tomato,
                                  image=image, request_id=request_id)
@@ -185,7 +186,7 @@ def predict_demo(root, task_id, raw, request_id, *, capture_tomato=False):
         result["timing"].update(total_seconds=time.perf_counter() - started,
             admission_seconds=admitted - started, decode_seconds=decoded - admitted,
             scope="Asset admission, decode, dependency/model load, preprocessing, forward and view rendering; excludes result validation, child startup and HTTP/UI.")
-        validate_demo_result(result, task_id, request_id, hashlib.sha256(raw).hexdigest())
+        validate_demo_result(result, task_id, request_id, hashlib.sha256(raw).hexdigest(), flower_arm=flower_arm)
         return result
     except DemoError:
         raise
@@ -378,18 +379,20 @@ def _render_views(torch, normalized, width, height, request_id):
     return views
 
 
-def _flowers(torch, document, files, raw, image, request_id):
+def _flowers(torch, document, files, raw, image, request_id, *, flower_arm="B"):
     started = time.perf_counter()
+    identity = assets.model_identity("flowers", flower_arm=flower_arm)
     source = _load_flower_source(files["model_source"]["raw"], files["model_source"]["path"])
     model = source.build_model(files["initializer"]["path"], condition="compact", seed=17)
     flags = document["flower_parameter_flags"]
     require(_flags(model) == flags, "Original constructor parameter flags differ.")
     state = torch.load(io.BytesIO(files["checkpoint"]["raw"]), map_location="cpu", weights_only=True)
     require(type(state) is dict and state.get("task_id") == "leaflab_flowers102_view_transfer_v1"
-            and state.get("condition") == "view_matched" and state.get("seed") == 17 and state.get("epoch") == 20
+            and state.get("condition") == identity["training_condition"] and state.get("seed") == 17
+            and state.get("epoch") == identity["selected_epoch"]
             and state.get("binding") == assets.parse_json(files["binding"]["raw"])
             and state.get("recipe") == assets.parse_json(files["recipe"]["raw"])
-            and "model_state" in state and "optimizer_state" not in state, "Selected B17 metadata differs.")
+            and "model_state" in state and "optimizer_state" not in state, "Selected Flowers arm metadata differs.")
     model.load_state_dict(state["model_state"], strict=True)
     del state
     model.eval()
@@ -419,7 +422,6 @@ def _flowers(torch, document, files, raw, image, request_id):
     views = _render_views(torch, normalized, image.width, image.height, request_id)
     rendered = time.perf_counter()
     chosen = max(range(102), key=probabilities.__getitem__)
-    identity = assets.model_identity("flowers")
     identity["model_state_sha256"] = before
     return dict(prediction=dict(class_id=chosen, label=f"class_{chosen}", display_name=assets.FLOWER_NAMES[chosen],
                                 probabilities=probabilities),
