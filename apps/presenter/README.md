@@ -1,5 +1,10 @@
 # Presenter client — real input experiments
 
+For the current connected **saved-results review**, start with
+[the teammate setup](../../docs/UNIFIED_WORKBENCH_TEAM.md). The review launcher
+deliberately refuses native commands. The integration below describes the
+optional native source and its separately provisioned prerequisites.
+
 Source-only adoption of the verified vanilla-JavaScript presenter. No private
 photograph, saved-data bundle, font binary, checkpoint or dependency is included
 here. Main stages the private assets and publishes the optional same-origin
