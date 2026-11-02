@@ -1,4 +1,18 @@
-# LeafLab — the current Claim Test demo
+# LeafLab — the image workbench
+
+**Current demo, 2 November 2026:** start with the
+[current demo setup and test guide](docs/CURRENT_DEMO_20261102.md).
+The desktop demo opens in Tomato and keeps Flowers, image experiments,
+Compare changes, Inside the answer and Response Reel connected. Models and
+execution states are labelled explicitly; selecting or editing an image does
+not run a model. The Flowers theme and earlier research views are preserved.
+
+The source is on **`codex/team-demo-2026-10-26`**. This is a source publication,
+not a hosted website or a bundled model installation. New local CPU inference
+requires the separately provisioned frozen model assets and compatible runtime.
+Large models, raw results, private session journals and caches stay out of Git.
+
+## Earlier retained-only build
 
 **Start with [the teammate setup and test guide](docs/TEAM_DEMO.md).** This
 26 October update opens in Tomato, keeps the Flowers theme, and connects saved

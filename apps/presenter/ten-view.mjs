@@ -20,6 +20,7 @@ export class TenViewInstrument {
     this.context=null;
     this.workspace=null;
     this.drag=null;
+    this.suppressClick=false;
   }
 
   render(context) {
@@ -31,19 +32,19 @@ export class TenViewInstrument {
     return `<section class="tv-photo-surface image-surface" aria-label="Ten captured views of the current photograph">
       <div class="tv-heading"><div><span class="eyebrow">Same photograph · same completed run</span><h2>Pull apart the answer.</h2></div><button type="button" class="tv-back" data-ten-close aria-label="Return to the original photograph workspace">↖ Back to photo</button></div>
       <div class="tv-tabs" role="group" aria-label="Choose one measured output">${this.renderTabs()}</div>
-      <div class="tv-stage" tabindex="0" role="group" aria-label="Drag across the photograph to select Whole, Nine details or Together. Left and right arrow keys also select a measured output.">
+      <div class="tv-stage" tabindex="0" role="button" aria-label="Click photo for the next saved view. Drag or use the named buttons to choose a view. No models running.">
         <div class="tv-board" data-ten-board>${this.renderBoard()}</div>
-        <div class="tv-gesture"><div data-ten-track aria-hidden="true">${this.renderTrack()}</div><p>↔ Drag the photograph · or use 1 / 2 / 3</p></div>
+        <div class="tv-gesture"><div data-ten-track aria-hidden="true">${this.renderTrack()}</div><p data-ten-next>${this.nextAction()}</p></div>
       </div>
       <div class="tv-source"><img src="${escapeHTML(context.image.url)}" alt="Original source photograph" draggable="false"><div><strong>${escapeHTML(context.title || 'Current photograph')}</strong><span>${context.reference?`Source label: ${escapeHTML(title(context.reference.display_name || this.classNames[context.reference.class_id]))}`:'Own photograph · source label unknown'}</span></div><span class="tv-same-pixels">Identical input<br>to A17 + B17</span></div>
       <div class="tv-receipt">${escapeHTML(context.evidenceLabel || 'Completed CPU result · no new inference')}</div>
     </section>
     <section class="tv-results result-surface" aria-label="Measured A17 and B17 branch results">
-      <div class="tv-result-heading"><span class="eyebrow" data-ten-output-label>${this.outputLabel()}</span><span class="model-chip">A17 ↔ B17</span></div>
+      <div class="tv-result-heading"><span class="eyebrow" data-ten-output-label>${this.outputLabel()}</span><span class="model-chip">Saved A17 + B17 · No models running</span></div>
       <div class="tv-cards" data-ten-cards>${this.renderCards()}</div>
       <div class="tv-takeaway" data-ten-takeaway>${this.renderTakeaway()}</div>
       <p class="tv-limit">Uncalibrated scores among 102 classes.<br>One selected photograph is not an accuracy estimate.</p>
-      <span class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-ten-announcement></span>
+      <p class="tv-action-status" role="status" aria-live="polite" aria-atomic="true" data-ten-announcement>Click the photograph to change the displayed saved output.</p>
     </section>`;
   }
 
@@ -63,6 +64,7 @@ export class TenViewInstrument {
   }
 
   renderTrack(){return `<div class="tv-drag-track" style="--stop:${MODES.indexOf(this.mode)}"><i></i><span>Whole</span><span>Nine details</span><span>Together</span></div>`;}
+  nextAction(){return `Click photo → ${LABELS[MODES[(MODES.indexOf(this.mode)+1)%3]]} · or drag to choose`;}
 
   outputLabel() {
     return {overview:'Whole-view result',detail:'Pooled detail result · all nine',fused:'Final result · fixed ½ + ½'}[this.mode];
@@ -151,8 +153,13 @@ export class TenViewInstrument {
     if(!this.hasResult()) return;
     workspace.querySelectorAll('[data-ten-mode]').forEach(button=>button.addEventListener('click',()=>this.setMode(button.dataset.tenMode)));
     const stage=workspace.querySelector('.tv-stage');
+    stage.addEventListener('click',event=>{
+      if(this.suppressClick){this.suppressClick=false;return;}
+      event.preventDefault();this.setMode(MODES[(MODES.indexOf(this.mode)+1)%3]);
+    });
     stage.addEventListener('keydown',event=>{
       const key=event.key;
+      if(key==='Enter'||key===' '){event.preventDefault();event.stopPropagation();this.setMode(MODES[(MODES.indexOf(this.mode)+1)%3]);return;}
       if(!['ArrowLeft','ArrowRight','Home','End'].includes(key)) return;
       event.preventDefault(); event.stopPropagation();
       const index=MODES.indexOf(this.mode);
@@ -163,14 +170,12 @@ export class TenViewInstrument {
       event.preventDefault();
       stage.focus({preventScroll:true});
       stage.setPointerCapture(event.pointerId);
-      this.drag={id:event.pointerId};
-      stage.classList.add('is-dragging');
-      this.selectPosition(event.clientX);
+      this.suppressClick=false;this.drag={id:event.pointerId,startX:event.clientX,moved:false};
     });
-    stage.addEventListener('pointermove',event=>{if(this.drag?.id===event.pointerId)this.selectPosition(event.clientX);});
+    stage.addEventListener('pointermove',event=>{if(this.drag?.id===event.pointerId&&(this.drag.moved||Math.abs(event.clientX-this.drag.startX)>=8)){this.drag.moved=true;stage.classList.add('is-dragging');this.selectPosition(event.clientX);}});
     const finish=event=>{
       if(this.drag?.id!==event.pointerId) return;
-      this.drag=null; stage.classList.remove('is-dragging');
+      this.suppressClick=this.drag.moved;this.drag=null; stage.classList.remove('is-dragging');
       if(stage.hasPointerCapture(event.pointerId))stage.releasePointerCapture(event.pointerId);
     };
     stage.addEventListener('pointerup',finish);
@@ -186,7 +191,8 @@ export class TenViewInstrument {
   }
 
   setMode(mode) {
-    if(!MODES.includes(mode) || mode===this.mode || !this.hasResult())return;
+    if(!MODES.includes(mode) || !this.hasResult())return;
+    if(mode===this.mode){if(this.workspace?.isConnected)this.workspace.querySelector('[data-ten-announcement]').textContent=`Already showing ${LABELS[mode]}. ${this.nextAction()}. No models ran.`;return;}
     this.mode=mode;
     const workspace=this.workspace;
     if(!workspace?.isConnected)return;
@@ -196,6 +202,7 @@ export class TenViewInstrument {
     workspace.querySelector('[data-ten-takeaway]').innerHTML=this.renderTakeaway();
     workspace.querySelector('[data-ten-output-label]').textContent=this.outputLabel();
     workspace.querySelector('[data-ten-track]').innerHTML=this.renderTrack();
+    workspace.querySelector('[data-ten-next]').textContent=this.nextAction();
     workspace.querySelectorAll('[data-ten-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tenMode===mode)));
     const a=topTwo(this.vector(this.context.result.models.A))[0], b=topTwo(this.vector(this.context.result.models.B))[0];
     workspace.querySelector('[data-ten-announcement]').textContent=`${LABELS[mode]}. A17: ${this.className(a.id)}, ${percent(a.score)}. B17: ${this.className(b.id)}, ${percent(b.score)}. No new inference.`;

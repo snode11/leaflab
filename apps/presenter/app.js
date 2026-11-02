@@ -1,14 +1,15 @@
 /* Adapted authored presenter UI. Saved evidence remains immutable; live operations
  * are explicit and share one serial NativeClient. No training runs in this app. */
 import {PresenterSession} from './presenter-session.mjs';
-import {prepareNativeImage} from './native-client.js';
+import {PresenterDisplayStore} from './presenter-display-session.mjs';
+import {prepareNativeImage,MODEL_PINS} from './native-client.js';
 import {pixelPoint,regionFromDrag,moveRegion,resizeRegion} from './crop-geometry.mjs';
-import {renderLiveImage,renderLiveTomato,renderLiveFlowers} from './presenter-view.mjs';
+import {renderLiveImage,renderLiveTomato,renderLiveFlowers,presenterNextAction} from './presenter-view.mjs';
 import {TenViewInstrument} from './ten-view.mjs';
 import {TEN_VIEW_RECEIPTS,loadTenViewReceipt,validateTenViewResult} from './ten-view-data.mjs';
 import {renderJourneyHandoff,shouldFocusBranchEntry,branchReceiptTitle} from './journey.mjs';
 import {WorkbenchNavigation,renderWorkbenchTabs,renderWorkbenchTools,acceptEvidenceMessage,evidenceRoute,sameEvidenceDestination} from './workbench.mjs';
-(() => {
+await (async() => {
   'use strict';
   const D = window.LEAFLAB_DATA;
   const root = document.getElementById('app');
@@ -48,6 +49,8 @@ import {WorkbenchNavigation,renderWorkbenchTabs,renderWorkbenchTools,acceptEvide
   let lastFocus;
   let drawerType;
   const session = new PresenterSession();
+  const nativeDisplayEntry=window.top===window&&window.location?.pathname?.startsWith('/demo-presenter/');
+  let displayStore=null,displayRestored=null,displayError=null;
   const workbench=new WorkbenchNavigation();
   const evidencePanel=document.getElementById('evidence-workspace'),evidenceFrame=document.getElementById('evidence-frame');
   let evidenceReady=false,evidenceTimer=null,evidenceRequested=null,evidenceAcknowledged=null,imageReturnFocus='tool-crop';
@@ -150,7 +153,7 @@ import {WorkbenchNavigation,renderWorkbenchTabs,renderWorkbenchTools,acceptEvide
       const current=session.getSnapshot()[task];
       if(explicitView||explicitFlower||!current.candidate||current.inputError)await prepareSupplied(task);
       if(epoch!==selectionEpoch||state.task!==task||isReplay())return;
-      if(task==='tomato'&&explicitView&&session.getSnapshot().tomato.candidate&&!session.getSnapshot().tomato.inputError){session.setDraft(view===0?null:baseVariants[view].region);}
+      if(task==='tomato'&&explicitView&&session.getSnapshot().tomato.candidate&&!session.getSnapshot().tomato.inputError){commitCropDraft(view===0?null:baseVariants[view].region);}
       announcement('Candidate selected. No inference was made; use the labelled Run or Compare action.');
     }
   }
@@ -353,6 +356,12 @@ import {WorkbenchNavigation,renderWorkbenchTabs,renderWorkbenchTools,acceptEvide
     target.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/plain')){e.preventDefault();e.dataTransfer.dropEffect='copy';target.classList.add('drag-target');}});
     target.addEventListener('drop',e=>{e.preventDefault();target.classList.remove('drag-target');const text=e.dataTransfer.getData('text/plain');if(text==='leaflab-flower'&&state.task==='flowers'){if(isReplay()){state.compared=true;render();announcement('Explicit saved comparison shown.');}else announcement('Flower candidate selected. Press Compare for actual inference.');}else if(/^leaflab-view:[012]$/.test(text)&&state.task==='tomato')choose({view:Number(text.slice(-1))});});
   }
+  function commitCropDraft(region){
+    const previous=session.getSnapshot().tomato.draft;
+    const unchanged=region===null?previous===null:Array.isArray(previous)&&Array.isArray(region)&&region.length===previous.length&&region.every((value,i)=>value===previous[i]);
+    if(unchanged)return false;
+    session.setDraft(region);return true;
+  }
   function bindCrop(){
     if(state.task!=='tomato'||isReplay())return;
     const surface=document.getElementById('photo-wrap'),row=nativeRow(),candidate=row.candidate;
@@ -364,7 +373,7 @@ import {WorkbenchNavigation,renderWorkbenchTabs,renderWorkbenchTools,acceptEvide
       pointerGesture={id:event.pointerId,surface,point,mode:moving?'move':'draw',initial:row.draft?[...row.draft]:null,current:moving?[...row.draft]:null};
       surface.setPointerCapture(event.pointerId);event.preventDefault();
       const frame=document.getElementById('free-crop-frame');if(frame&&pointerGesture.mode==='draw')frame.hidden=true;
-      session.setDraft(null);
+      // Keep the accepted rectangle until a valid gesture commits on release.
     });
     surface.addEventListener('pointermove',event=>{
       const gesture=pointerGesture;if(!gesture||gesture.id!==event.pointerId)return;
@@ -374,18 +383,20 @@ import {WorkbenchNavigation,renderWorkbenchTabs,renderWorkbenchTools,acceptEvide
       let frame=document.getElementById('free-crop-frame');
       if(!bounds){if(frame)frame.hidden=true;return;}
       if(!frame){surface.insertAdjacentHTML('beforeend','<div class="crop-frame free-crop-frame" id="free-crop-frame"><span class="crop-frame-label">DRAFT · NO PREDICTION</span></div>');frame=document.getElementById('free-crop-frame');}
+      frame.querySelector('.crop-frame-label').textContent='Draft · no prediction';
+      frame.setAttribute('aria-label','Crop preview, no prediction. Release to apply the draft.');
       frame.hidden=false;Object.assign(frame.style,{left:bounds[0]/candidate.width*100+'%',top:bounds[1]/candidate.height*100+'%',width:(bounds[2]-bounds[0])/candidate.width*100+'%',height:(bounds[3]-bounds[1])/candidate.height*100+'%'});
     });
     const finish=event=>{
       const gesture=pointerGesture;if(!gesture||gesture.id!==event.pointerId)return;pointerGesture=null;
-      try{if(gesture.current)session.setDraft(gesture.current);else toast('Crop drafts must be at least32×32 pixels. No model ran.');}finally{deferredRender=false;render();document.getElementById('free-crop-frame')?.focus({preventScroll:true});}
+      try{if(gesture.current)commitCropDraft(gesture.current);else toast('Crop drafts must be at least32×32 pixels. No model ran.');}finally{deferredRender=false;render();document.getElementById('free-crop-frame')?.focus({preventScroll:true});}
     };
-    surface.addEventListener('pointerup',finish);surface.addEventListener('pointercancel',event=>{if(pointerGesture?.id===event.pointerId){pointerGesture=null;render();}});
+    surface.addEventListener('pointerup',finish);surface.addEventListener('pointercancel',event=>{if(pointerGesture?.id===event.pointerId){pointerGesture=null;deferredRender=false;render();}});
     const frame=document.getElementById('free-crop-frame');
     frame?.addEventListener('keydown',event=>{
       const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},delta=directions[event.key];if(!delta)return;
       event.preventDefault();event.stopPropagation();const step=event.shiftKey?10:1,bounds=nativeRow().draft;
-      if(bounds){session.setDraft((event.altKey?resizeRegion:moveRegion)(bounds,delta[0]*step,delta[1]*step,candidate.width,candidate.height));document.getElementById('free-crop-frame')?.focus({preventScroll:true});}
+      if(bounds){commitCropDraft((event.altKey?resizeRegion:moveRegion)(bounds,delta[0]*step,delta[1]*step,candidate.width,candidate.height));document.getElementById('free-crop-frame')?.focus({preventScroll:true});}
     });
   }
   const sourceLink=(url,label,note='source')=>`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}<span>${esc(note)} ↗</span></a>`;
@@ -547,14 +558,14 @@ import {WorkbenchNavigation,renderWorkbenchTabs,renderWorkbenchTools,acceptEvide
     else if(act==='run-crop')return runNative('crop');
     else if(act==='check-native')void session.check(state.task);
     else if(act==='replay'){selectionEpoch++;session.setReplay(state.task,true);state.compared=false;render();announcement('Saved replay explicitly selected. No model ran.');}
-    else if(act==='native-mode'){session.setReplay(state.task,false);void choose({task:state.task,...(state.task==='tomato'?{view:state.view}:{flower:state.flower})});}
+    else if(act==='native-mode'){session.setReplay(state.task,false);if(nativeRow().candidate)render();else void choose({task:state.task});}
     else if(act==='center-crop'){
       const candidate=nativeRow().candidate;if(!candidate)return;
-      try{session.setDraft([Math.floor(candidate.width/4),Math.floor(candidate.height/4),Math.ceil(candidate.width*3/4),Math.ceil(candidate.height*3/4)]);}catch(error){toast(error.message);}
+      try{commitCropDraft([Math.floor(candidate.width/4),Math.floor(candidate.height/4),Math.ceil(candidate.width*3/4),Math.ceil(candidate.height*3/4)]);}catch(error){toast(error.message);}
     }
     else if(act==='apply-bounds'){
       const values=['left','top','right','bottom'].map(name=>{const value=document.getElementById('crop-'+name).value;return value.trim()?Number(value):NaN;});
-      try{session.setDraft(null);session.setDraft(values);announcement('Crop draft applied. No inference was made.');}catch(error){toast(error.message);}
+      try{const changed=commitCropDraft(values);announcement(changed?'Crop draft applied. No inference was made.':'Crop bounds unchanged. No inference was made.');}catch(error){toast(error.message);}
     }
     else if(act==='native-recover')void runNative('recover');
     else if(act==='native-show'){session.setReplay(state.task,false);render();closeDrawer();}
@@ -582,9 +593,35 @@ import {WorkbenchNavigation,renderWorkbenchTabs,renderWorkbenchTools,acceptEvide
     else if(key==='r'){e.preventDefault();reset();}
     else if(key==='f'){e.preventDefault();fullscreen();}
   });
+  if(nativeDisplayEntry){
+    try{
+      displayStore=new PresenterDisplayStore(window.sessionStorage);
+      const sources=D.tomato.cases.map(item=>({kind:'supplied',id:item.id,sha256:item.sourceImage.sha256,reference:item.reference}));
+      displayRestored=await displayStore.restore(session,{sources});if(displayRestored)state.view=displayRestored.view;
+    }catch(error){displayError=error.message;session.patch('tomato',{error:displayError});}
+  }
+  function preserveDisplaySession(){
+    if(!nativeDisplayEntry)return;
+    if(displayError||!displayStore)throw new Error(displayError||'Keep this page and export its source/results; native display storage is unavailable.');
+    displayStore.save(session,state.view);
+  }
+  if(nativeDisplayEntry)window.addEventListener('beforeunload',event=>{try{preserveDisplaySession();}catch(error){toast(error.message);event.preventDefault();event.returnValue='';}});
   render();
-  void session.check('tomato');void session.check('flowers');void prepareSupplied('tomato');
+  void session.check('tomato');void session.check('flowers');if(!displayRestored&&!displayError)void prepareSupplied('tomato');
   [...baseVariants.map(v=>v.input.url),...flowerCases.map(c=>c.image.url)].forEach(src=>fetchImage(src).catch(()=>{}));
+  function executionContext(){
+    const snapshot=session.getSnapshot(),task=state.task,row=snapshot[task],candidate=row.candidate,done=activeCompletion();
+    const kind=done?.capture.kind,current=done?session.isCurrent(task,kind):false;
+    const working=snapshot.working?.task===task?snapshot.working:null,pending=snapshot.pending?.task===task?snapshot.pending:null;
+    const execution=working?(working.status==='checking'?'preparing':working.status):pending?'uncertain':row.reading?'preparing':row.inputError||row.error?'failed':done?current?'completed':'previous':'idle';
+    const supplied=candidate?.source?.id,photo=task==='tomato'?D.tomato.cases.find(c=>c.id===supplied):D.flowers.cases.find(c=>c.id===supplied);
+    const image=task==='tomato'?photo?.sourceImage:photo?.image;
+    const source=candidate?Object.freeze({caseId:supplied||'upload-'+candidate.image.sha256,sourceHash:candidate.image.sha256,title:candidate.image.name,imageURL:image?.sha256===candidate.image.sha256?image.url:undefined}):null;
+    const models=(task==='tomato'?[{...MODEL_PINS.tomato,name:'Tomato Compact · three classes'}]:[{...MODEL_PINS.A,name:'A17 · Ordinary teaching'},{...MODEL_PINS.B,name:'B17 · View-matched teaching'}]).map(model=>Object.freeze({...model,available:row.ready===true}));
+    return Object.freeze({mode:row.replay?'saved':'native',execution,ready:row.ready,checking:row.checking,loading:row.reading,verified:Boolean(candidate&&!row.reading&&!row.inputError),source,models:Object.freeze(models),reason:row.reason,error:row.inputError||row.error,
+      result:done?Object.freeze({requestId:done.envelope.requestId,kind,current,inputSha256:done.capture.candidate.image.sha256,region:done.capture.region?Object.freeze([...done.capture.region]):null}):null,
+      nextAction:presenterNextAction({session,task,view:state.view,tool:workbench.current.id,inspecting:workbench.evidenceOpen||drawer.open,editing:Boolean(pointerGesture)})});
+  }
   /* Read-only inspection hook for source/data checks; it does not operate the UI. */
-  Object.defineProperty(window,'LEAFLAB_WORKBENCH',{value:Object.freeze({getState:()=>({workspace:workbench.workspace,tool:workbench.current.id,evidencePath:workbench.evidenceOpen?workbench.current.path:null,task:state.task,view:state.view,flower:state.flower,replay:isReplay(),draft:session.getSnapshot().tomato.draft,busy:session.busy,pending:session.getSnapshot().pending?.requestId||null,tenView:tenViewOpen?{mode:tenView.mode,available:Boolean(state.task==='flowers'&&tenViewContext().result)}:null,native:state.native?{task:state.native.task,requestId:state.native.requestId,previous:state.native.previous}:null}),schema:D.schema}),writable:false});
+  Object.defineProperty(window,'LEAFLAB_WORKBENCH',{value:Object.freeze({getState:()=>({workspace:workbench.workspace,tool:workbench.current.id,evidencePath:workbench.evidenceOpen?workbench.current.path:null,task:state.task,view:state.view,flower:state.flower,replay:isReplay(),draft:session.getSnapshot().tomato.draft,busy:session.busy,pending:session.getSnapshot().pending?.requestId||null,tenView:tenViewOpen?{mode:tenView.mode,available:Boolean(state.task==='flowers'&&tenViewContext().result)}:null,native:state.native?{task:state.native.task,requestId:state.native.requestId,previous:state.native.previous}:null,context:executionContext()}),preserveDisplaySession,schema:D.schema}),writable:false});
 })();

@@ -60,9 +60,12 @@ def _strict_json(raw):
 
 class DemoRecognitionService:
     def __init__(self,root,*,predictor=None,readiness_provider=None,validator=None,
-                 worker_timeout=120,flower_guide_predictor=None,flower_guide_readiness_provider=None):
+                 worker_timeout=120,flower_guide_predictor=None,flower_guide_readiness_provider=None,max_jobs=16):
         if type(worker_timeout) not in (int,float) or not math.isfinite(worker_timeout) or not 0<worker_timeout<=120:
             raise ValueError('Bounded inference timeout required')
+        if type(max_jobs) is not int or not 1<=max_jobs<=64:
+            raise ValueError('Operator max_jobs must be an integer from1 to64')
+        self._max_jobs=max_jobs
         self.root=Path(root).resolve()
         self._predictor=predictor
         self._readiness_provider=readiness_provider
@@ -168,7 +171,7 @@ class DemoRecognitionService:
                     raise RequestError('Analysis identifier is already bound to another task/photo.',409)
                 return 202,self._public(job),'application/json',{}
             if self._active:raise RequestError('One Compact request is already running.',409)
-            if len(self.jobs)>=MAX_JOBS:
+            if len(self.jobs)>=self._max_jobs:
                 raise RequestError('Demo session limit reached. Export results before reopening.',409)
             task_status=(self.flower_guide_readiness() if flower_guide else
                          next(t for t in self.readiness()['tasks'] if t['task_id']==task))

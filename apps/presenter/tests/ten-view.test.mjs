@@ -119,3 +119,10 @@ test('the photograph gesture has a labelled snapping track, not invisible thirds
   assert.match(html,/data-ten-track/);
   assert.match(html,/--stop:2/);
 });
+test('one ordinary photograph click advances exactly one saved view, while a drag does not also advance on click',async()=>{
+ const {TenViewInstrument}=await modules(),tool=new TenViewInstrument({classNames:names});tool.render({photoId:'generated',image:{url:'generated.jpg',sha256:input.sha256},result:fixture()});
+ const handlers=new Map(),node=()=>({innerHTML:'',textContent:'',setAttribute(){}}),nodes=new Map(),stage={...node(),addEventListener:(type,fn)=>handlers.set(type,fn),focus(){},setPointerCapture(){},hasPointerCapture:()=>true,releasePointerCapture(){},getBoundingClientRect:()=>({left:0,width:300}),classList:{add(){},remove(){}}},workspace={isConnected:true,querySelectorAll:()=>[],querySelector:s=>s==='.tv-stage'?stage:nodes.has(s)?nodes.get(s):(nodes.set(s,node()),nodes.get(s))};
+ tool.bind(workspace);tool.setMode('overview');handlers.get('click')({detail:1,preventDefault(){}});assert.equal(tool.mode,'detail');handlers.get('click')({detail:1,preventDefault(){}});assert.equal(tool.mode,'fused');
+ handlers.get('pointerdown')({button:0,pointerId:1,clientX:150,preventDefault(){}});handlers.get('pointermove')({pointerId:1,clientX:10});handlers.get('pointerup')({pointerId:1});assert.equal(tool.mode,'overview');handlers.get('click')({detail:1,preventDefault(){}});assert.equal(tool.mode,'overview','The synthetic click after a drag must not cycle again');
+ const html=tool.render(tool.context);assert.match(html,/Click (the )?photo/);assert.match(html,/data-ten-next/);assert.match(html,/No models running/i);
+});
