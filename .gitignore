@@ -12,6 +12,8 @@ __pycache__/
 venv/
 env/
 node_modules/
+# Also exclude machine-local dependency symlinks, not only directories.
+node_modules
 dist/
 build/
 *.egg-info/
