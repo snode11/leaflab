@@ -1,0 +1,36 @@
+import fs from 'node:fs/promises';import cp from 'node:child_process';import crypto from 'node:crypto';import assert from 'node:assert/strict';
+import {ROOT,FINAL,SPEECH,DEMO,memberMarkdown,timing} from './leaflab_demo_aligned_20261101.mjs';
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const before=JSON.parse(await fs.readFile(ROOT+'/fifty-member-scripts-20261031.json','utf8')),after=JSON.parse(await fs.readFile(ROOT+'/fifty-demo-aligned-20261101.json','utf8'));
+const get=name=>cp.execFileSync('unzip',['-p',FINAL,name],{encoding:'utf8'}),list=cp.execFileSync('unzip',['-Z1',FINAL],{encoding:'utf8'}).trim().split('\n');
+const decode=v=>v.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+const text=xml=>[...xml.matchAll(/<a:t(?:\s[^<>]*?)?(?:\/>|>([^<]*)<\/a:t>)/gu)].map(m=>decode(m[1]||''));
+assert.equal(list.filter(n=>/^ppt\/slides\/slide\d+\.xml$/u.test(n)).length,50);
+assert.equal(list.filter(n=>/^ppt\/slideMasters\/slideMaster\d+\.xml$/u.test(n)).length,2);
+assert.equal(list.filter(n=>/^ppt\/slideLayouts\/slideLayout\d+\.xml$/u.test(n)).length,11);
+const native=[],changed=[];let tables=0,connectors=0;const hidden=[];
+for(let i=0;i<50;i++){
+ const n=i+1,p=SPEECH[i],slide=get(`ppt/slides/slide${n}.xml`),notes=get(`ppt/notesSlides/notesSlide${n}.xml`);
+ if(/<p:sld\b[^>]*\bshow="(?:0|false)"/u.test(slide))hidden.push(n);
+ tables+=(slide.match(/<a:tbl>/gu)||[]).length;connectors+=(slide.match(/<p:cxnSp>/gu)||[]).length;
+ const body=text(notes).join('\n');assert.ok(body.includes(p.say),'Say '+n);assert.ok(body.includes('Remember: '+p.cue),'cue '+n);
+ assert.ok(body.endsWith(before[i].notes.text.match(/Sources \(not spoken\):[\s\S]*$/u)[0]),'sources '+n);
+ assert.deepEqual(after[i].tables.map(t=>t.cellsReadback),before[i].tables.map(t=>t.cellsReadback),'table data '+n);
+ assert.deepEqual(after[i].shapes.filter(s=>s.connector).map(s=>s.connector),before[i].shapes.filter(s=>s.connector).map(s=>s.connector),'connector '+n);
+ assert.deepEqual(after[i].images,before[i].images,'photo '+n);
+ assert.deepEqual(after[i].shapes.map(s=>[s.aid,s.frame]),before[i].shapes.map(s=>[s.aid,s.frame]),'geometry '+n);
+ assert.ok(notes.includes('cx="5943600"'),'full-width note '+n);
+ const old=await fs.readFile(ROOT+`/visual-qa-20261101/LeafLab_Source_Baseline_20261101/Slide${n}.png`),now=await fs.readFile(ROOT+`/visual-qa-20261101/LeafLab_Final_Checked_20261101/Slide${n}.png`),reviewed=await fs.readFile(ROOT+`/visual-qa-20261101/LeafLab_Final_Demo_Aligned_20261101/Slide${n}.png`);
+ assert.ok(now.equals(reviewed),'final notes repair altered native visual '+n);
+ assert.equal(now.readUInt32BE(16),1600);assert.equal(now.readUInt32BE(20),900);if(!old.equals(now))changed.push(n);native.push({slide:n,sha256:sha(now),sameAsSource:old.equals(now)});
+}
+assert.equal(tables,17);assert.equal(connectors,50);assert.deepEqual(hidden,[45,46,47,48,49,50]);
+assert.deepEqual(changed,[5,15,18,35,37,40,41,42,43,44]);
+for(const member of [1,2,3])assert.equal(await fs.readFile(`${ROOT}/output/LeafLab_Member_${member}_Demo_Aligned_Script_2026-11-01.md`,'utf8'),memberMarkdown(member));
+const charts=list.filter(n=>/^ppt\/(?:slides\/)?charts\/chart[^/]*\.xml$/u.test(n));assert.equal(charts.length,1);const chart=get(charts[0]);assert.match(chart,/>1182</u);assert.match(chart,/>417</u);assert.ok(list.some(n=>n.startsWith('ppt/embeddings/')&&n.endsWith('.xlsx')));
+assert.equal(timing().total,1380);assert.equal(DEMO.at(-1).end,300);
+const note41=text(get('ppt/notesSlides/notesSlide41.xml')).join('\n');assert.ok(note41.length<4350);for(const d of DEMO){assert.ok(note41.includes(d.action));assert.ok(note41.includes(d.say));}assert.ok(text(get('ppt/notesSlides/notesSlide42.xml')).join('\n').includes('The relative term’s pairing explanation remains unresolved.'));
+const noteScreenshot=await fs.readFile(ROOT+'/visual-qa-20261101/final-notes41-fit.png');assert.ok(noteScreenshot.length>10000);
+const data=await fs.readFile(FINAL),proof={schema:'leaflab-demo-aligned-presentation.v2',date:'2026-11-01',final:FINAL,bytes:data.length,sha256:sha(data),slides:50,main:44,hidden,tables,charts:1,connectors,masters:2,layouts:11,changedNativeSlides:changed,unchangedNativeSlides:40,native,all50FinalNativeRendersMatchReviewed:true,all50NotesMatch:true,allSourcesRetained:true,notes41Characters:note41.length,notes41NativeFitScreenshotSha256:sha(noteScreenshot),allScientificTablesAndConnectorEndpointsUnchanged:true,photoAssetsUnchanged:true,memberScripts:3,plannedSeconds:1380,limits:['Native rendering and package validation, not human/projector acceptance or timed rehearsal.','Local inference examples are exploratory and do not replace complete study evidence.']};
+await fs.writeFile(ROOT+'/final-demo-presentation-proof-20261101.json',JSON.stringify(proof,null,2),{flag:'wx'});
+console.log(JSON.stringify({file:FINAL,sha256:proof.sha256,bytes:proof.bytes,slides:50,tables,connectors,changed,unchanged:40,scripts:3}));

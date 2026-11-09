@@ -1,5 +1,20 @@
 # LeafLab — the image workbench
 
+**Current team handoff, 9 November 2026:** use the
+[Flower Lab setup and presentation guide](docs/releases/FLOWER_LAB_TEAM_20261109.md).
+The presentation is now Flowers-only: seven image tools compare the ordinary
+and view-matched A17/B17 students. Tomato and the earlier workbench remain at
+their explicit routes; they are not part of the current talk.
+
+The [private team Release](https://github.com/oba00/leaflab/releases/tag/flower-lab-team-2026-11-09)
+contains the unchanged **editable 32-slide PowerPoint**, preview PDF, Member 1/2
+scripts, team/Q&A guides, fonts/licenses and the **new images-6 Member 3 pack**.
+Use that Member 3 pack instead of the older demo script in the PowerPoint notes.
+The source branch is `codex/team-demo-2026-10-26`; model weights and private
+running-demo journals are not Git files or part of that presentation Release.
+
+The dated entries below are retained history, not a competing current setup.
+
 **Current demo, 2 November 2026:** start with the
 [current demo setup and test guide](docs/CURRENT_DEMO_20261102.md).
 The desktop demo opens in Tomato and keeps Flowers, image experiments,

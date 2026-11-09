@@ -134,6 +134,13 @@ def command(i=1, kind='control', bounds=None):
     return dict(command_id=f'{i:032x}', case_id='flowers-74', kind=kind, bounds=bounds)
 
 
+def test_closed_owner_refuses_late_source_upload(workshop):
+    w, _, m = workshop
+    assert w.close()
+    with pytest.raises(m.RequestError, match='closing'):
+        w.register_source({})
+
+
 def test_keep_uses_existing_closed_admission_fill_identity_and_no_replay_resume(workshop):
     import hashlib
     w, e, m = workshop
