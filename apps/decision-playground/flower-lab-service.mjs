@@ -2,6 +2,7 @@
 import {runDeclared, commandPlanState} from './workshop-execution.mjs';
 import {key,controlCheck} from './workshop-model.mjs';
 import {ApiError,pendingAfterError} from './workshop-transport.mjs';
+import {canRunInputs} from './workshop-capacity.mjs';
 
 const SHARED_PINS={class_map_sha256:'ab5a01c306ee34c15a8b197b40a46f3964972275aba7ec9d7ec55569d19c36a9',preprocessing_id:'flowers102_original_ten224_v1'};
 export const MODEL_PINS=Object.freeze({
@@ -84,7 +85,7 @@ export function createClient({fetcher=fetch,storage=globalThis.sessionStorage,on
    const rows=client.server.rows.filter(r=>r.source_sha256===source.image.sha256),plan=commandPlanState(requests,rows);
    if(loadOnly)verifySavedPlan();
    if(plan.blocked)throw new Error('A recorded input failed or is unresolved. No automatic retry.');
-   if(plan.cost&&(!client.server.ready?.ready||plan.cost>client.server.remaining))throw new Error('This plan exceeds the available local allowance or runtime.');
+   if(plan.cost&&(!client.server.ready?.ready||!canRunInputs(client.server,plan.cost)))throw new Error('This plan exceeds the available local allowance or runtime.');
    const result=await runDeclared(requests,{
     shouldStop:()=>client.stop,find:loadOnly?req=>verifySaved(savedRow(req)):req=>rows.find(r=>key(r.request)===key(req)),
     read:loadOnly?id=>read(id,verifySaved):read,

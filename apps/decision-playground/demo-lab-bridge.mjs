@@ -3,7 +3,7 @@ import {comparisonModels} from './workshop-reel-model.mjs';
 export function labContext(state,source,imageURL){
  const verified=Boolean(state.photo&&state.photo.sha256===source?.image?.sha256);
  const accepted=state.pending?state.records?.get(state.pending)||state.server?.rows?.find(r=>r.id===state.pending):null;
- return {task:'flowers',caseId:state.caseId,sourceHash:verified?state.photo.sha256:undefined,title:source?.title||state.caseId,imageURL:verified?imageURL:null,remaining:state.server?.remaining,limit:state.server?.limit,models:comparisonModels(state.server?.ready),execution:accepted?.status||(state.pending?'unknown':state.busy?'preparing':'idle'),verified,loading:Boolean(state.sourceLoading),locked:Boolean(state.hydrating||state.picking||state.sourceLoading||state.busy||state.pending)};
+ return {task:'flowers',caseId:state.caseId,sourceHash:verified?state.photo.sha256:undefined,title:source?.title||state.caseId,imageURL:verified?imageURL:null,run_policy:state.server?.run_policy,remaining:state.server?.remaining,limit:state.server?.limit,models:comparisonModels(state.server?.ready),execution:accepted?.status||(state.pending?'unknown':state.busy?'preparing':'idle'),verified,loading:Boolean(state.sourceLoading),locked:Boolean(state.hydrating||state.picking||state.sourceLoading||state.busy||state.pending)};
 }
 /** Displays known tools only. No inference or arbitrary transport is exposed. */
 export function createLabBridge({getContext,prepare,open,suspend=()=>{}}){

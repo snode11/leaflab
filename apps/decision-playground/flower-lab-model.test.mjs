@@ -47,8 +47,22 @@ function record(req=request('control'), status='completed', id='1') {
 const rowsFor = requests => requests.map((req, index) => record(req, 'completed', String(index+1)));
 const server = (rows=[], extra={}) => ({cases:[source], rows, remaining:25, ready:{ready:true}, ...extra});
 
-const openingSHA='4f13a6b5ebf242fd20b25157d95c0cfb0cfe5f923637614c11dbec3753a7d5e7';
-const openingPhoto=()=>({id:'upload-'+openingSHA,title:'images-4.jpeg',origin:{kind:'upload'},reference:null,image:{sha256:openingSHA,width:447,height:447}});
+test('explicit local no-cap policy admits every tool without inventing a remaining allowance',async()=>{
+ const {actionState,draftPlan}=await model();
+ const snapshot=server([],{used:160,limit:null,remaining:null,run_policy:'local_unlimited'});
+ for(const draft of [{mode:'crop',bounds},{mode:'duel',bounds},{mode:'paint',mask:paintedMask(),paintMode:'keep'},
+  {mode:'scan'},{mode:'zoom',focus:[.5,.5]},{mode:'tiles',order:[...SCATTER]},{mode:'stress',stress:'blur'}]){
+  const action=actionState(draftPlan(source,draft),snapshot);
+  assert.equal(action.disabled,false,draft.mode);assert.match(action.label,/Run/);
+ }
+ const pending={id:'f'.repeat(32),status:'running',request:request('grayscale')};
+ assert.equal(actionState(cropPlan(),{...snapshot,rows:[pending]}).disabled,true);
+ assert.equal(actionState(cropPlan(),{...snapshot,ready:{ready:false}}).disabled,true);
+ assert.equal(actionState(cropPlan(),{...snapshot,run_policy:undefined}).disabled,true,'Unknown capacity is not permission');
+});
+
+const openingSHA='e36323bbaf48d7d3cee5723ac01b4d2f225215c8e83fa6eafbd89147a58ef7d4';
+const openingPhoto=()=>({id:'upload-'+openingSHA,title:'images-6.jpeg',origin:{kind:'upload'},reference:null,image:{sha256:openingSHA,width:679,height:452}});
 const openingRow=kind=>({id:'7'.repeat(32),request:{case_id:'upload-'+openingSHA,kind,bounds:null},status:'completed',source_sha256:openingSHA});
 
 test('the selected opening requires the exact registered photograph and a completed whole-image receipt',async()=>{
@@ -59,6 +73,17 @@ test('the selected opening requires the exact registered photograph and a comple
  assert.equal(preferredOpening([photo],[original]).record,original);
  assert.equal(photo.reference,null,'A friendly title is not a verified reference label');
  assert.equal(preferredOpening([source],[control]),null);
+});
+
+test('the Desktop opening follows exact image bytes, not its filename or the former default',async()=>{
+ const {preferredOpening,openingExample}=await model(),photo=openingPhoto();
+ const oldSHA='4f13a6b5ebf242fd20b25157d95c0cfb0cfe5f923637614c11dbec3753a7d5e7';
+ const former={...openingPhoto(),id:'upload-'+oldSHA,image:{sha256:oldSHA,width:447,height:447}};
+ assert.equal(openingExample(former),null);
+ assert.equal(preferredOpening([former,photo],[openingRow('control')]).source,photo);
+ photo.title='bird-of-paradise.jpeg';
+ assert.deepEqual(openingExample(photo),{title:'Bird of Paradise',classId:7});
+ assert.equal(preferredOpening([photo],[openingRow('control')]).source,photo);
 });
 
 test('missing, failed, mismatched or ambiguous opening receipts cannot select a favourable-looking fallback',async()=>{

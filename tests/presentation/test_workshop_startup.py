@@ -88,7 +88,10 @@ def test_main_gracefully_closes_on_sigterm(tmp_path, monkeypatch):
         def close(self): events.append('packet-close')
     class Workshop:
         generation, limit, command_count = 18, 160, 132
-        def __init__(self, *args, **kwargs): events.append('workshop')
+        def __init__(self, *args, **kwargs):
+            assert kwargs['unlimited_local'] is True
+            events.append('workshop')
+        def capacity(self): return {'limit': None, 'run_policy': 'local_unlimited'}
         def start_watcher(self): events.append('watch')
         def close(self): events.append('native-close'); return True
     class Server:

@@ -5,7 +5,10 @@ import {readFileSync} from 'node:fs';
 test('the opening explains the flower comparison before presenting tools', () => {
   const html=readFileSync(new URL('./flower-lab.html',import.meta.url),'utf8');
   const heading=html.slice(html.indexOf('<section class="workspace-heading">'),html.indexOf('<div class="tool-bar'));
-  assert.match(heading,/<p id="experiment-purpose" class="experiment-purpose">Test how two differently taught flower recognizers respond to the same image\.<\/p>/);
+  assert.match(heading,/Operate the recognizers, then trace how their answers are built/);
+  assert.match(heading,/Labels \+ global teacher guidance/);
+  assert.match(heading,/Same \+ guidance for each matching view/);
+  assert.match(heading,/1 overview \+ 9 details/);
   assert.equal((html.match(/id="experiment-purpose"/g)||[]).length,1);
   assert.equal((heading.match(/<button\b/g)||[]).length,0,'Orientation is explanatory copy, not another action.');
 });

@@ -208,6 +208,57 @@ button[aria-pressed=true]{background:var(--ink);color:var(--white)}
 .branch-comparison .branch-row.a{background:var(--a-wash)}
 
 /* One selection connects the edited source rectangle to its two exact crops. */
+.answer-question{grid-column:1/-1;font-size:14px;line-height:1.45;padding:11px 12px;border-left:3px solid var(--a);background:var(--porcelain);margin:2px 0 0}
+.answer-question b{display:block;margin-bottom:3px}
+.branch-evidence{margin:4px 0 34px}
+.branch-evidence h3{font:400 clamp(30px,3vw,42px)/1.08 "Instrument Serif",Georgia,serif;margin:6px 0 8px}
+.branch-reading-rule{font-size:16px;line-height:1.5;color:var(--muted);margin-bottom:16px}
+.branch-table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.branch-evidence table{width:100%;min-width:770px;table-layout:fixed;border-collapse:collapse;text-align:left}
+.branch-evidence thead{background:var(--porcelain)}
+.branch-evidence thead th{font-size:15px;font-weight:600;color:var(--muted);padding:13px 16px;border-bottom:1px solid var(--line)}
+.branch-evidence th:first-child{width:21%}
+.branch-path{--path-wash:var(--a-wash);--path-ink:var(--a);background:var(--white)}
+.branch-path.b{--path-wash:var(--b-wash);--path-ink:var(--b)}
+.branch-path+tr{border-top:1px solid var(--line)}
+.branch-path>th{padding:16px;vertical-align:top;background:var(--path-wash);font-weight:400}
+.branch-path>th>b{display:block;font-size:14px;line-height:1.35;margin:8px 0;color:var(--path-ink)}
+.branch-agreement{display:inline-block;font-size:13px;line-height:1.3;font-weight:650;border:1px solid var(--path-ink);border-radius:5px;padding:4px 7px}
+.branch-path[data-agreement=disagree] .branch-agreement{background:#F5E5DA;color:#823E28;border-color:#AD735B}
+.branch-cell{padding:18px 16px;vertical-align:middle;border-left:1px solid var(--line)}
+.branch-cell>strong{display:block;min-height:2.2em;font:400 clamp(24px,2.4vw,34px)/1.08 "Instrument Serif",Georgia,serif;overflow-wrap:anywhere}
+.branch-cell>span{display:block;margin-top:9px;font-size:23px;font-weight:650;font-variant-numeric:tabular-nums}
+.branch-cell small{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px}
+.branch-cell.final{background:var(--path-wash)}
+.branch-fusion-math{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.branch-fusion-math p{background:var(--porcelain);border:1px solid var(--line);padding:10px 14px;border-radius:6px}
+.branch-fusion-math b{display:block;font-size:13px;line-height:1.35;font-weight:600}
+.branch-fusion-math span{display:block;font-size:20px;line-height:1.4;margin-top:4px;font-variant-numeric:tabular-nums}
+.branch-math-scope{font-size:13px;color:var(--muted);line-height:1.45;margin-top:7px}
+.branch-takeaway{font-size:17px;line-height:1.55;margin:15px 0 14px;max-width:90ch}
+.branch-takeaway>span{display:block;font-size:13px;color:var(--muted);margin-top:5px}
+.branch-evidence-actions{display:flex;gap:9px;flex-wrap:wrap}
+.branch-evidence-actions button{font-size:15px;min-height:44px;padding:10px 16px}
+.branch-evidence-actions button:first-child{background:var(--ink);color:var(--white);border-color:var(--ink)}
+.branch-evidence-actions button:first-child:hover{background:#173B30;color:var(--white)}
+.input-captures,#branch-calculator{scroll-margin-top:24px}
+.input-question{border-top:1px solid var(--line);padding-top:24px;margin-bottom:22px}
+.input-question h3{font:400 clamp(26px,2.4vw,34px)/1.15 "Instrument Serif",Georgia,serif;margin:4px 0 6px}
+.input-question>p:last-child{font-size:15px;line-height:1.5;color:var(--muted);max-width:85ch}
+.balance-instruction{font-size:16px;line-height:1.5;margin:8px 0 16px;max-width:75ch}
+.balance-presets{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+.balance-presets button{flex:1 1 160px;min-height:48px;padding:11px 16px;font-size:16px;font-weight:600}
+.balance-presets button[aria-pressed=true]{background:var(--ink);color:var(--white);border-color:var(--ink);box-shadow:inset 0 -3px var(--a)}
+.balance-presets button:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.balance-state{display:inline-block;padding:6px 11px;border-radius:5px;font-weight:600;background:var(--b-wash);margin-bottom:12px}
+.balance-state[data-recorded=false]{background:#F5E5DA;color:#823E28}
+.balance-observation{font-size:18px;line-height:1.5;border-left:3px solid var(--a);padding:9px 14px;margin-top:16px;background:var(--white)}
+.balance-next{font-size:15px;min-height:42px;margin-top:12px}
+.branch-evidence-unavailable{font-size:16px;padding:14px;background:var(--porcelain);border-left:3px solid var(--error)}
+@media(max-width:1000px){.branch-evidence th:first-child{width:24%}.branch-evidence{margin-bottom:24px}}
+@media(max-width:650px){.branch-fusion-math{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.branch-evidence *,.balance-presets *{transition:none;animation:none}}
+
 .capture-matcher{--capture-size:clamp(148px,17.5vw,255px);min-width:0}
 .capture-selector-heading,.capture-match-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px 18px;flex-wrap:wrap}
 .capture-selector-heading h3{font-size:18px;font-weight:650}
@@ -275,6 +326,20 @@ button[aria-pressed=true]{background:var(--ink);color:var(--white)}
 .lens-tracks-comparison .lens-scale span:last-child{justify-self:end}
 .lens-tracks-comparison .track-number{white-space:nowrap;font-size:14px;font-weight:600}
 .track-arrow{color:var(--muted)}
+.teaching-contrast{display:grid;grid-template-columns:1fr 1.15fr 1.2fr;gap:16px;border-block:1px solid var(--line);padding:12px 0;margin:0 0 16px}
+.teaching-contrast p{display:flex;align-items:center;gap:10px;margin:0;font-size:15px;line-height:1.35}
+.teaching-contrast b,.teaching-contrast small{display:block}
+.teaching-contrast small{font-size:13px;color:var(--muted);margin-top:2px}
+.teaching-contrast .shared-recipe{display:block;border-left:1px solid var(--line);padding-left:18px}
+.shared-recipe span{display:block;margin-top:3px}
+.experiment-question{padding:4px 0 16px}
+.experiment-question h2{font-family:"Instrument Sans",sans-serif;font-size:20px;font-weight:650;line-height:1.3;margin:0 0 4px}
+.experiment-question p{font-size:15px;color:var(--muted);margin:0;line-height:1.4;max-width:85ch}
+.response-meaning{border-left:3px solid var(--a);padding:2px 0 2px 12px;margin:14px 0}
+.response-meaning strong{font-size:17px;line-height:1.35;display:block}
+.response-meaning p{font-size:15px;line-height:1.4;margin:5px 0 0}
+@media(max-width:900px){.teaching-contrast{grid-template-columns:1fr 1fr}.teaching-contrast .shared-recipe{grid-column:1/-1;border-left:0;padding-left:0}}
+@media(max-width:550px){.teaching-contrast{grid-template-columns:1fr}}
 .track-reading-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:1001px){
  .answers[data-stage=pixels]{display:flex;flex-direction:column}

@@ -7,7 +7,7 @@ const request={case_id:source.id,kind:'original',bounds:null};
 const vector=Array(102).fill(0);vector[1]=1;
 const receipt=(id='1'.repeat(32),status='completed')=>({id,request,source_sha256:source.image.sha256,input_sha256:'b'.repeat(64),rgb_sha256:'c'.repeat(64),dimensions:[667,500],status,
  result:status==='completed'?{request_id:id,input:{sha256:'b'.repeat(64),width:667,height:500},execution:{teacher_forward_calls:0,student_forward_calls:2},models:Object.fromEntries(['A','B'].map(a=>[a,{model:MODEL_PINS[a],prediction:{class_id:1,probabilities:vector},branches:{overview_probabilities:vector,detail_probabilities:vector},views:Array.from({length:10},(_,index)=>({index,rgb_sha256:String(index).repeat(64),bounds:[0,0,667,500],width:224,height:224,mime:'image/png',data_base64:'YWJj'}))}]))}:undefined});
-function harness(rows=[],{receiptFor=row=>row,ready=true,remaining=25}={}){let saved=null,posts=0;const events=[];const fetcher=async(path,options={})=>{let body;if(path==='/workshop/state')body={cases:[source],rows,ready:{ready},remaining};
+function harness(rows=[],{receiptFor=row=>row,ready=true,remaining=25,...capacity}={}){let saved=null,posts=0;const events=[];const fetcher=async(path,options={})=>{let body;if(path==='/workshop/state')body={cases:[source],rows,ready:{ready},remaining,...capacity};
  else if(path.startsWith('/workshop/jobs/')){const row=rows.find(x=>x.id===path.split('/').at(-1));if(!row)return {ok:false,status:404,json:async()=>({error:'missing'})};body=receiptFor(row);}
  else if(path==='/workshop/jobs'){posts++;const {command_id,...req}=JSON.parse(options.body);const row={...receipt(command_id),request:req};rows.push(row);body=row;}
  else throw new Error(path);return {ok:true,status:200,json:async()=>structuredClone(body)};};
@@ -49,6 +49,12 @@ test('an unchanged saved Load works even with no inference runtime or allowance'
  assert.equal(h.posts(),0);assert.equal(h.client.pending,null);
 });
 test('explicit new request is submitted once and terminal receipt retained',async()=>{const h=harness();await h.client.refresh();await h.client.run([request],source);assert.equal(h.posts(),1);assert.equal(h.client.records.size,1);assert.equal(h.client.pending,null);});
+test('uncapped local service can run a new input and still reuses exact completed inputs',async()=>{
+ const h=harness([],{remaining:null,limit:null,used:160,run_policy:'local_unlimited'});
+ await h.client.refresh();await h.client.run([request],source);
+ assert.equal(h.posts(),1);assert.equal(h.client.records.size,1);
+ await h.client.run([request],source);assert.equal(h.posts(),1);
+});
 test('lost admission response retains ID and prevents another run',async()=>{let posts=0;const h=harness();const c=createClient({fetcher:async(p,o)=>{if(o?.method==='POST'){posts++;throw new Error('connection lost');}return {ok:true,status:200,json:async()=>({cases:[source],rows:[],ready:{ready:true},remaining:25})};},storage:{getItem:()=>null,setItem(){}},pause:async()=>{}});await assert.rejects(()=>c.run([request],source),/connection lost/);assert.match(c.pending,/^[a-f0-9]{32}$/);await assert.rejects(()=>c.run([request],source),/recover/i);assert.equal(posts,1);});
 test('global unresolved job and failed exact request prevent new work',async()=>{for(const row of [receipt('2'.repeat(32),'running'),receipt('2'.repeat(32),'failed')]){const h=harness([row]);await assert.rejects(()=>h.client.run([request],source));assert.equal(h.posts(),0);}});
 test('changed source or insufficient allowance fails before submission',async()=>{for(const state of [{cases:[{...source,image:{sha256:'e'.repeat(64)}}],rows:[],remaining:25,ready:{ready:true}},{cases:[source],rows:[],remaining:0,ready:{ready:true}}]){let posts=0;const c=createClient({fetcher:async(p,o)=>{if(o?.method==='POST')posts++;return {ok:true,json:async()=>state};},storage:{getItem:()=>null,setItem(){}}});await assert.rejects(()=>c.run([request],source));assert.equal(posts,0);}});

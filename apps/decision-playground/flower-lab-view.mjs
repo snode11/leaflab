@@ -3,17 +3,59 @@ import {commonLens,labels,branchBalance,experimentSteps,exactRow,captureComparis
 const pct=v=>(v*100).toFixed(2)+'%';
 export const inputName=row=>labels[row?.request?.kind]||row?.request?.kind||'Recorded input';
 const armName=a=>a==='A'?'Ordinary teaching':'View-matched teaching';
+
+/** Questions describe the operation, not an unmeasured outcome or a new training run. */
+export function experimentPurpose(draft,row,stage='draft',matchesDraft=false){
+ const recordedMode={original:'original',control:'original',crop:'crop',keep:'duel',cover:'duel',paint_keep:'paint',paint_hide:'paint',tiles:'tiles',blur:'stress',grayscale:'stress'}[row?.request?.kind]||'original';
+ const mode=stage==='draft'||matchesDraft?draft?.mode||'original':recordedMode;
+ const questions={
+  original:['How do the two trained students read the same image?','Same photograph, same compact architecture, separately learned weights. Establish the whole-image answer before editing.'],
+  crop:['Does a different window change the answer?','Cropping changes the image sent to both students. Each creates a new overview and nine details from that input.'],
+  duel:['Does the answer change when we keep or hide this region?','Use the same window in both edits. Compare the actual responses; a grey fill is an artificial input, not a natural absence.'],
+  paint:['What changes when image evidence is hidden or revealed?','A local edit can alter several overlapping input views. Pull apart the completed answer to see which captures changed.'],
+  scan:['Does hiding one region affect the two students differently?','Nine separate covered inputs test position sensitivity. These measured responses are not an attention map.'],
+  zoom:['Does tighter framing change either student’s answer?','One focus, five framing scales. All ten inputs are rebuilt at each scale; tighter does not necessarily mean better.'],
+  tiles:['Does the answer depend on how the image is arranged?','Compare the rearranged image with its intact tile grid. Both retain the same grid pixels; their positions change.'],
+  stress:['How does changing image quality affect the answer?','Both frozen students receive the same altered input. Compare the response with its control, not scores from different photographs.']
+ };
+ const [question,connection]=questions[mode]||questions.original;
+ return {question,connection};
+}
+
+/** This interpretation belongs only to the selected, validated completed receipt. */
+export function responseMeaningMarkup(row,names){
+ if(row?.status!=='completed')return '';
+ let e;try{e=branchEvidence(row,names);}catch{return '';}
+ let title,body;
+ if(e.A.final.ties.length>1||e.B.final.ties.length>1){
+  title='A deployed answer has tied top classes.';
+  body='Inspect the complete branches before treating either class as a unique answer.';
+ }else if(!e.sameFinal){
+  title='Same input. Different learned answers.';
+  body='The architecture and submitted pixels are shared, but the learned weights differ. Pull apart the branch outputs to see how each answer is formed.';
+ }else if(e.A.agreement===false||e.B.agreement===false){
+  title=e.A.agreement!==e.B.agreement?'Same final label, different branch behaviour.':'Same final label, but the branches disagree.';
+  const describe=arm=>`${arm}17’s branches ${e[arm].agreement===null?'have a tied top score':e[arm].agreement?'agree':'disagree'}`;
+  body=`${describe('A')}; ${describe('B')}. Pull apart the 50/50 combination to see what the final label hides.`;
+ }else{
+  title='Both students select the same category.';
+  body='The final label alone does not show how it was built. Pull apart the overview, pooled details and their 50/50 combination.';
+ }
+ return `<div class="response-meaning"><strong>${esc(title)}</strong><p>${esc(body)}</p></div>`;
+}
+
 export function resultMarkup(row,source,names,baseline){
  if(!row||row.status!=='completed'){
   const status={failed:'This recorded attempt failed.',queued:'This input is queued.',running:'This input is still processing.',admission_uncertain:'This request needs recovery.',custody_failed:'This receipt needs attention.'}[row?.status]||'No completed answer yet.';
   return `<div class="empty-answer"><h3>${row?status:'Your image is ready.'}</h3><p>${row?'No answer is substituted and no automatic retry is made. The recorded attempt remains in the Response Reel.':'Choose a tool or run the whole photo. Both students will see the same input.'}</p>${row?.error?`<p class="record-error">${esc(row.error)}</p>`:''}</div>`;
  }
  const whole=['original','control'].includes(row.request.kind);
- return ['A','B'].map(a=>{const p=row.result.models[a].prediction,base=baseline?.result.models[a].prediction;
+ const cards=['A','B'].map(a=>{const p=row.result.models[a].prediction,base=baseline?.result.models[a].prediction;
   const note=whole?(source.reference?`${p.class_id===source.reference.class_id?'Matches':'Differs from'} whole-photo reference`:'Reference label unknown'):
    base?(p.class_id===base.class_id?'Top label held':`Changed from ${names[base.class_id]}`):row.request.kind==='tiles'?'No matching intact-grid control':'No matching whole-image control';
   return `<article class="answer-card ${a.toLowerCase()}"><div class="arm-heading">${armName(a)} · ${a}17</div><h3>${esc(names[p.class_id])}</h3><div class="answer-score" aria-label="Top-class score ${(p.probabilities[p.class_id]*100).toFixed(2)} percent, not confidence">${(p.probabilities[p.class_id]*100).toFixed(2)}<span>%</span><small>Top-class score</small></div><span class="outcome-label">${esc(note)}</span></article>`;
  }).join('');
+ return cards;
 }
 export function completedMarkup(row,source,isDraft){
  if(!row)return '<p>No completed response for this photograph yet.</p>';
@@ -73,6 +115,33 @@ export function captureSelectionMarkup(row,pair,index){
  <div class="capture-match-grid">${submittedFigure(row,after,index)}<div class="capture-pair" role="group" aria-label="${name} before and after the edit">${plate(before,'before','Whole photo')}<span class="capture-arrow" aria-hidden="true">→</span>${plate(after,'after',inputName(row))}</div></div>`;
 }
 
+/** Display evidence only after the existing calculator validates its native fusion. */
+export function branchEvidence(row,names){
+ if(!Array.isArray(names)||names.length!==102||!Array.from(names).every(n=>typeof n==='string'&&n.length))throw new Error('The recorded class names are unavailable.');
+ const overview=branchBalance(row,100),detail=branchBalance(row,0),final=branchBalance(row,50),evidence={};
+ for(const arm of ['A','B'])evidence[arm]={overview:overview[arm],detail:detail[arm],final:final[arm],
+  agreement:overview[arm].winner===null||detail[arm].winner===null?null:overview[arm].winner===detail[arm].winner};
+ evidence.sameFinal=final.A.ties.length===1&&final.B.ties.length===1&&final.A.winner===final.B.winner;
+ return evidence;
+}
+
+export function branchEvidenceMarkup(row,names){
+ let e;try{e=branchEvidence(row,names);}catch(error){return `<p class="branch-evidence-unavailable">Branch comparison unavailable. ${esc(error.message)}</p>`;}
+ const agreement=arm=>`${arm}17 branches ${e[arm].agreement===null?'have a tied top score':e[arm].agreement?'agree':'disagree'}`;
+ const cell=(result,kind)=>`<td class="branch-cell ${kind}"><strong>${esc(result.winner===null?'Tied top classes':names[result.winner])}</strong><span>${pct(result.score)} <small>${result.ties.length>1?'Top score tied':'top-class score'}</small></span></td>`;
+ const finalTie=e.A.final.ties.length>1||e.B.final.ties.length>1;
+ const intro=finalTie?'At least one deployed output has tied top classes.':e.sameFinal?`Same final label: <b>${esc(names[e.A.final.winner])}</b>.`:'Different final labels on this input.';
+ return `<section class="branch-evidence" aria-labelledby="branch-evidence-title">
+  <p class="eyebrow">THE RESULT BEHIND THE RESULT · EXACT SAVED BRANCH OUTPUTS</p>
+  <h3 id="branch-evidence-title">Do the overview and details agree?</h3>
+  <p class="branch-reading-rule">Read each row: whole-image overview + pooled details <span aria-hidden="true">→</span> deployed 50/50 answer.</p>
+  <div class="branch-table-scroll"><table><thead><tr><th scope="col">Student</th><th scope="col">Overview branch</th><th scope="col">Pooled details</th><th scope="col">Deployed final</th></tr></thead><tbody>${['A','B'].map(arm=>`<tr class="branch-path ${arm.toLowerCase()}" data-agreement="${e[arm].agreement===null?'tie':e[arm].agreement?'agree':'disagree'}"><th scope="row"><span class="model-key ${arm.toLowerCase()}">${arm}</span><b>${arm}17 · ${armName(arm)}</b><span class="branch-agreement">${e[arm].agreement===null?'Tied branch output':e[arm].agreement?'Branches agree':'Branches disagree'}</span></th>${cell(e[arm].overview,'overview')}${cell(e[arm].detail,'details')}${cell(e[arm].final,'final')}</tr>`).join('')}</tbody></table></div>
+  <div class="branch-fusion-math" aria-label="Recorded fusion for each final class">${['A','B'].map(arm=>{const id=e[arm].final.winner;return `<p><b>${arm}17 · ${esc(names[id])}</b><span>(${pct(e[arm].overview.probabilities[id])} + ${pct(e[arm].detail.probabilities[id])}) ÷ 2 ≈ ${pct(e[arm].final.probabilities[id])}</span></p>`;}).join('')}</div><p class="branch-math-scope">50/50 combines the complete 102-class vectors, not the top scores of different classes. The arithmetic above follows each final class; displayed values are rounded.</p>
+  <p class="branch-takeaway">${intro} ${esc(agreement('A'))}; ${esc(agreement('B'))}. <span>Agreement is not verified correctness, and this example is not proof of the training mechanism.</span></p>
+  <div class="branch-evidence-actions"><button type="button" data-inspect-target="calculator">Try the branch balance <span aria-hidden="true">↓</span></button><button type="button" data-inspect-target="captures">Inspect the actual input views <span aria-hidden="true">↓</span></button></div>
+ </section>`;
+}
+
 export function inspectionMarkup(row,names,selectedView=0,control=null){
  if(row?.status!=='completed')return '<p>Select a completed input first.</p>';
  const a=row.result.models.A,pair=captureComparison(row,control);
@@ -93,21 +162,21 @@ export function inspectionMarkup(row,names,selectedView=0,control=null){
    <p class="inspect-caption">Actual 224 × 224 captures. Selection only highlights geometry; it does not rerun a model or explain causation.</p>
   </section>
  </div>`;
- return `${pair?paired():solo()}
+ return `${branchEvidenceMarkup(row,names)}<section id="input-captures" class="input-captures" tabindex="-1" aria-label="Actual submitted input views"><div class="input-question"><p class="eyebrow">FOLLOW THE PIXELS</p><h3>${pair?'Which inputs did the edit actually change?':'What pixels went into these branches?'}</h3><p>Select a view below. The source rectangle and captured pixels change together; the recorded model outputs stay fixed.</p></div>${pair?paired():solo()}</section>
  <div class="branch-info">
   <div class="pooling-note"><span class="pooling-symbol" aria-hidden="true">Σ</span><div><h3>Nine details, one pooled branch</h3><p>The model weights and sums the detail logits before Softmax. The overview and pooled-detail probabilities then combine 50/50. These are not nine separate predictions.</p></div></div>
-  <div class="branch-comparison">${['A','B'].map(arm=>{const model=row.result.models[arm];return `<div class="branch-row ${arm.toLowerCase()}"><b>${arm}17 · ${armName(arm)}</b><span>${['overview','detail'].map(k=>{const p=model.branches[k+'_probabilities'],id=p.indexOf(Math.max(...p));return `${k==='overview'?'Overview':'Pooled details'}: ${esc(names[id])} ${pct(p[id])}`;}).join('<br>')}</span><strong>50/50 final: ${esc(names[model.prediction.class_id])}</strong></div>`;}).join('')}</div>
  </div>
  <details class="receipt-details"><summary>Exact input and model receipt</summary><dl><dt>Request</dt><dd>${esc(row.id)}</dd><dt>Source SHA256</dt><dd>${esc(row.source_sha256)}</dd><dt>Submitted SHA256</dt><dd>${esc(row.input_sha256)}</dd><dt>A checkpoint</dt><dd>${esc(row.result.models.A.model.checkpoint_sha256)}</dd><dt>B checkpoint</dt><dd>${esc(row.result.models.B.model.checkpoint_sha256)}</dd><dt>Execution</dt><dd>2 student forwards · 0 teacher forwards · local CPU. Opening this receipt runs neither model.</dd></dl></details>`;
 }
 
 export function balanceMarkup(row,names,overviewPercent=50){
  let mixed;try{mixed=branchBalance(row,overviewPercent);}catch(error){return `<p class="calculator-unavailable">${esc(error.message)}</p>`;}
- return `<div class="balance-heading"><div><p class="eyebrow">STORED-SCORE CALCULATOR · NO MODEL RUN</p><h3>What if the overview had more say?</h3></div><button id="balance-reset">Reset to deployed 50/50</button></div><div class="balance-control"><label for="overview-weight">Overview <b id="overview-value">${overviewPercent}%</b></label><input id="overview-weight" type="range" min="0" max="100" step="1" value="${overviewPercent}" aria-label="Overview weight in stored-score calculation"><span>Pooled details <b id="detail-value">${100-overviewPercent}%</b></span></div><div id="balance-answers">${balanceAnswersMarkup(mixed,row,names)}</div><p class="calculator-scope">Only the arithmetic changes. Main model results stay fixed. A label change here is not a measured accuracy gain, new inference or training.</p>`;
+ return `<div class="balance-heading"><div><p class="eyebrow">STORED-SCORE CALCULATOR · NO MODEL RUN</p><h3>Which branch changes the calculated answer?</h3></div><button id="balance-reset">Reset to deployed 50/50</button></div><p class="balance-instruction">Move the balance, or choose a branch below. Watch whether each student's calculated label changes—not just the score.</p><div class="balance-presets" role="group" aria-label="Saved branch calculation presets">${[[100,'Overview only'],[50,'Deployed 50/50'],[0,'Details only']].map(([value,label])=>`<button type="button" data-balance-preset="${value}" aria-pressed="${overviewPercent===value}">${label}</button>`).join('')}</div><div class="balance-control"><label for="overview-weight">Overview <b id="overview-value">${overviewPercent}%</b></label><input id="overview-weight" type="range" min="0" max="100" step="1" value="${overviewPercent}" aria-label="Overview weight in stored-score calculation"><span>Pooled details <b id="detail-value">${100-overviewPercent}%</b></span></div><div id="balance-answers" aria-live="polite" aria-atomic="true">${balanceAnswersMarkup(mixed,row,names)}</div><p class="calculator-scope">Only the arithmetic changes. Main model results stay fixed. A label change here is not a measured accuracy gain, new inference or training.</p><button type="button" data-inspect-target="captures" class="balance-next">Inspect the actual input views <span aria-hidden="true">↑</span></button>`;
 }
 
 export function balanceAnswersMarkup(mixed,row,names){
- return `<p class="balance-state">${mixed.recorded?'50/50 · recorded deployment balance':'What-if calculation · not the deployed model'}</p><div class="balance-cards">${['A','B'].map(arm=>{const result=mixed[arm],label=result.winner===null?'Tied top classes':names[result.winner],original=row.result.models[arm].prediction;return `<article class="balance-card ${arm.toLowerCase()}"><span class="model-key ${arm.toLowerCase()}">${arm}</span><div><h4>${esc(label)}</h4><p>Recorded: ${esc(names[original.class_id])} · ${pct(original.probabilities[original.class_id])}</p></div><strong>${pct(result.score)}</strong></article>`;}).join('')}</div>`;
+ const observation=mixed.recorded?'Deployed 50/50 restored. These are the recorded final outputs.':['A','B'].map(arm=>`${arm}17 ${mixed[arm].winner===null?'has tied top classes':mixed[arm].winner===row.result.models[arm].prediction.class_id?'keeps '+names[mixed[arm].winner]:'changes label to '+names[mixed[arm].winner]}`).join('; ')+'.';
+ return `<p class="balance-state" data-recorded="${mixed.recorded}">${mixed.recorded?'50/50 · recorded deployment balance':'What-if calculation · not the deployed model'}</p><div class="balance-cards">${['A','B'].map(arm=>{const result=mixed[arm],label=result.winner===null?'Tied top classes':names[result.winner],original=row.result.models[arm].prediction;return `<article class="balance-card ${arm.toLowerCase()}"><span class="model-key ${arm.toLowerCase()}">${arm}</span><div><h4>${esc(label)}</h4><p>Recorded: ${esc(names[original.class_id])} · ${pct(original.probabilities[original.class_id])}</p></div><strong>${pct(result.score)}</strong></article>`;}).join('')}</div><p class="balance-observation">${esc(observation)}</p>`;
 }
 
 function studyContrastsMarkup(study,full,means,seedRows){

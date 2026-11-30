@@ -10,6 +10,7 @@ import * as picker from './workshop-picker.mjs';
 import {modelDraft} from './flower-lab-editor.mjs';
 import * as tiles from './workshop-tiles-model.mjs';
 import {createClient, MODEL_PINS} from './flower-lab-service.mjs';
+import {capacityLabel} from './workshop-capacity.mjs';
 
 // Execute the actual page functions, replacing only browser/device boundaries.
 // There is no browser, external fetch, model request or private-image fixture.
@@ -97,7 +98,7 @@ function harness({failControl=false, failImageDecode=false,failSourceId=null,stu
     removeEventListener(name,listener){windowEvents.get(name)?.delete(listener);}};
   let client, editorOptions;
   const context = {
-    ...model, ...view, ...paint, ...workshop, ...picker, ...tiles, esc:workshop.escape, modelDraft,
+    ...model, ...view, ...paint, ...workshop, ...picker, ...tiles, esc:workshop.escape, modelDraft, capacityLabel,
     uploadPayload:file=>picker.uploadPayload(file,{decode:uploadDecode}),
     createClient(options) {
       client = createClient({...options, storage, pause:async()=>{},
@@ -146,6 +147,20 @@ function harness({failControl=false, failImageDecode=false,failSourceId=null,stu
 
 const uploadFile=(type='image/png')=>({name:type==='image/png'?'my flower.png':'my flower.jpg',type,size:4,arrayBuffer:async()=>Uint8Array.of(1,2,3,4).buffer});
 const uploadedPhoto=type=>({...source('upload-synthetic','e'),origin:{kind:'upload',split:null,scope:'Local upload; label unknown'},image:{...source('upload-synthetic','e').image,mime:type,bytes:4}});
+
+test('tool questions follow the draft while result interpretation stays with the completed input, without running models',async()=>{
+ const h=harness();await h.openRecord(h.edited.id);
+ const recorded=h.node('#response-meaning').innerHTML;
+ assert.match(recorded,/same category/i);
+ h.setMode('zoom');
+ assert.match(h.node('#experiment-purpose').textContent,/tighter framing/);
+ assert.equal(h.node('#response-meaning').innerHTML,recorded);
+ assert.equal(h.state.selected,h.edited.id);
+ assert.equal(h.requests.some(r=>r.method==='POST'),false);
+ h.node('#show-saved').onclick();
+ assert.match(h.node('#experiment-purpose').textContent,/different window/);
+ assert.doesNotMatch(h.node('#experiment-purpose').textContent,/tighter framing/);
+});
 
 test('clicking the rendered Load action cannot dispatch Run when refresh loses a saved input',async()=>{
  const h=harness({stateRows:rows=>rows.filter(row=>row.request.kind!=='control')});
@@ -379,6 +394,48 @@ test('branch slider updates calculated cards only and resets on a different reco
  assert.equal(h.requests.some(r=>r.method==='POST'),false);
 });
 
+test('branch endpoint presets change only saved-score arithmetic, preserve draft and focus, and reset on another record',async()=>{
+ const h=harness();await h.openRecord(h.control.id);
+ h.node('#inspection').hidden=false;h.renderResult();
+ const cards=h.node('#model-cards').innerHTML,draft=structuredClone(h.state.draft),saved=structuredClone(h.client.records.get(h.control.id)),count=h.requests.length;
+ for(const value of [100,0,50]){
+  const button={dataset:{balancePreset:String(value)}};
+  h.node('#branch-calculator').onclick({target:{closest:selector=>selector==='[data-balance-preset]'?button:null}});
+  assert.equal(h.state.overviewWeight,value);
+  assert.match(h.node('#branch-calculator').innerHTML,new RegExp('data-balance-preset="'+value+'" aria-pressed="true"'));
+  assert.ok(h.node('#branch-calculator [data-balance-preset="'+value+'"]').focuses.length);
+  assert.equal(h.node('#model-cards').innerHTML,cards);
+  assert.deepEqual(structuredClone(h.state.draft),draft);
+  assert.deepEqual(h.client.records.get(h.control.id),saved);
+  assert.equal(h.requests.length,count,'A preset must make no service request');
+ }
+ const invalid={dataset:{balancePreset:'101'}};
+ h.node('#branch-calculator').onclick({target:{closest:selector=>selector==='[data-balance-preset]'?invalid:null}});
+ assert.equal(h.state.overviewWeight,50);
+ await h.openRecord(h.edited.id);assert.equal(h.state.overviewWeight,50);
+});
+
+test('inspection jumps focus the intended evidence section without any request or draft change',()=>{
+ const h=harness(),before=structuredClone(h.state.draft),count=h.requests.length;
+ for(const [handler,choice,target] of [['#inspection-content','calculator','#branch-calculator'],['#inspection-content','captures','#input-captures'],['#branch-calculator','captures','#input-captures']]){
+  const jump={dataset:{inspectTarget:choice}};
+  h.node(handler).onclick({target:{closest:selector=>selector==='[data-inspect-target]'?jump:null}});
+  assert.equal(h.activeElement,h.node(target));assert.ok(h.node(target).scrolls.length);
+  assert.deepEqual(structuredClone(h.state.draft),before);assert.equal(h.requests.length,count);
+ }
+});
+
+test('moving the branch slider synchronises all preset selected states without a request',async()=>{
+ const h=harness();await h.openRecord(h.control.id);const count=h.requests.length;
+ const buttons=[100,50,0].map(value=>Object.assign(element(),{dataset:{balancePreset:String(value)}}));
+ h.node('#branch-calculator').querySelectorAll=()=>buttons;
+ for(const value of [0,55,100,50]){
+  h.node('#branch-calculator').oninput({target:{id:'overview-weight',value:String(value)}});
+  assert.deepEqual(buttons.map(b=>b.getAttribute('aria-pressed')),[100,50,0].map(v=>String(v===value)));
+  assert.equal(h.requests.length,count);
+ }
+});
+
 test('new saved images are hidden until their own decode completes, and stale completions cannot reveal another record',async()=>{
  const h=harness();let releaseFirst,releaseSecond;
  const image=h.node('#saved-photo');
@@ -595,8 +652,8 @@ test('the followed class survives reopening the same source and a fresh tab rest
 });
 
 function openingFixture(h){
- const sha='4f13a6b5ebf242fd20b25157d95c0cfb0cfe5f923637614c11dbec3753a7d5e7';
- const photo={...source('upload-'+sha,'7'),title:'images-4.jpeg',origin:{kind:'upload'},reference:null};photo.image.sha256=sha;photo.image.bytes=4;
+ const sha='e36323bbaf48d7d3cee5723ac01b4d2f225215c8e83fa6eafbd89147a58ef7d4';
+ const photo={...source('upload-'+sha,'7'),title:'bird-of-paradise.jpeg',origin:{kind:'upload'},reference:null};photo.image.sha256=sha;photo.image.bytes=4;
  const row=receipt(photo,'7','control',7);h.client.server.cases.push(photo);h.client.server.rows.push(row);
  return {photo,row};
 }
@@ -644,7 +701,7 @@ test('a fresh machine without the selected private upload keeps the existing saf
 
 test('unreadable opening pixels or an invalid saved receipt fall back to the verified existing source',async()=>{
  for(const failure of ['image','receipt']){
-  const h=harness(failure==='image'?{failSourceId:'upload-4f13a6b5ebf242fd20b25157d95c0cfb0cfe5f923637614c11dbec3753a7d5e7'}:{receiptGate:row=>{if(row.id==='7'.repeat(32))throw new Error('Saved receipt failed validation');}});
+  const h=harness(failure==='image'?{failSourceId:'upload-e36323bbaf48d7d3cee5723ac01b4d2f225215c8e83fa6eafbd89147a58ef7d4'}:{receiptGate:row=>{if(row.id==='7'.repeat(32))throw new Error('Saved receipt failed validation');}});
   openingFixture(h);h.state.source=null;h.state.draft=null;h.browserLocation.hash='#opening';await h.initialize();
   assert.equal(h.state.source.id,h.photo.id,failure);assert.equal(h.state.selected,h.control.id,failure);
   assert.match(h.node('#run-status').textContent,/opening example.*unavailable.*fallback/i);

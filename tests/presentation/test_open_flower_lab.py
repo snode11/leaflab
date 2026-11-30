@@ -102,3 +102,15 @@ def test_similar_workspace_prefix_is_not_the_same_registered_journal(tmp_path):
     with pytest.raises(RuntimeError,match='different service'):
         m.ensure_running(config,run=lambda args,**kw:subprocess.CompletedProcess(args,0,stdout=wrong,stderr=''),
             probe=lambda port:{'schema':'leaflab.workshop.v1'},owns_port=lambda loaded,port:True)
+
+
+def test_opener_describes_no_cap_without_printing_none_as_an_allowance(tmp_path, monkeypatch, capsys):
+    m = module()
+    monkeypatch.setattr(m.sys, 'argv', ['opener', '--plist', str(tmp_path/'service.plist'), '--no-open'])
+    monkeypatch.setattr(m, 'load_config', lambda path: {'port': 53800})
+    monkeypatch.setattr(m, 'ensure_running', lambda config: {'action': 'reused', 'state': {
+        'used': 160, 'run_policy': 'local_unlimited', 'limit': None, 'remaining': None}})
+    m.main()
+    output = capsys.readouterr().out
+    assert '160 saved attempts' in output and 'no cumulative run cap' in output
+    assert 'None' not in output

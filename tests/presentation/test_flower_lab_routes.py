@@ -10,7 +10,8 @@ def test_new_flower_lab_static_files_are_admitted_without_removing_current_demo(
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     for name in ('flower-lab.html', 'flower-lab.css', 'flower-lab.mjs', 'flower-lab-model.mjs',
-                 'flower-lab-service.mjs', 'flower-lab-view.mjs', 'flower-lab-editor.mjs'):
+                 'flower-lab-service.mjs', 'flower-lab-view.mjs', 'flower-lab-editor.mjs',
+                 'workshop-capacity.mjs'):
         assert name in module.FILES
         assert (module.SOURCE / name).is_file()
     assert 'demo.html' in module.FILES and 'workshop.html' in module.FILES

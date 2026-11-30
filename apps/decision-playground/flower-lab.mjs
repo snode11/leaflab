@@ -1,11 +1,12 @@
 import {draftPlan,actionState,sourceRows,exactRow,compactJournalExport,pixelComparison,captureComparison,branchBalance,draftFromRequest,experimentSteps,openingExample,preferredOpening} from './flower-lab-model.mjs';
 import {createClient} from './flower-lab-service.mjs';
 import {createEditor,modelDraft} from './flower-lab-editor.mjs';
-import {resultMarkup,completedMarkup,lensMarkup,reelMarkup,historyMarkup,inspectionMarkup,captureSelectionMarkup,studyMarkup,inputName,balanceMarkup,balanceAnswersMarkup,batchMarkup} from './flower-lab-view.mjs';
+import {resultMarkup,completedMarkup,lensMarkup,reelMarkup,historyMarkup,inspectionMarkup,captureSelectionMarkup,studyMarkup,inputName,balanceMarkup,balanceAnswersMarkup,batchMarkup,experimentPurpose,responseMeaningMarkup} from './flower-lab-view.mjs';
 import {checkedSource,loadSourcePhoto,libraryItems,searchLibrary,surprisePhoto,sourceURL,uploadPayload} from './workshop-picker.mjs';
 import {emptyMask,encodeMask,decodeMask} from './workshop-paint-model.mjs';
 import {rectangle,key,measurementControlFor,escape as esc} from './workshop-model.mjs';
 import {IDENTITY,SCATTER,tileOrder,tileGeometry} from './workshop-tiles-model.mjs';
+import {capacityLabel} from './workshop-capacity.mjs';
 
 const $=s=>document.querySelector(s),sessionKey='leaflab.flower-lab.workspace.'+location.port;
 const state={names:[],fullStudy:null,source:null,photo:null,draft:null,selected:null,classId:76,loading:true,gesture:false,library:[],drafts:{},view:0,stage:'draft',stageImageKey:null,stageImageVersion:0,overviewWeight:50,playing:false,playTimer:null,playVersion:0,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,generation:0,reading:false,exporting:false};
@@ -92,7 +93,7 @@ function update(){
  runButton.textContent=state.gesture?'Finish the edit':client.busy?loadingSaved?'Loading saved responses…':'Following this request…':act.phase==='new'&&toolRun?toolRun+' · A + B':act.label;
  const planCount=act.cost?`${act.cost} new paired input${act.cost===1?'':'s'} · ${act.reused} saved input${act.reused===1?'':'s'} reused`:'0 new inputs · exact saved responses';
  $('#plan-detail').textContent=act.disabled?act.detail:planCount;
- $('#allowance').textContent=`${client.server.remaining} paired inputs available · CPU float32`;
+ $('#allowance').textContent=`${capacityLabel(client.server)} · CPU float32`;
  $('.runtime').dataset.busy=client.busy;
  $('.runtime').dataset.state=client.pending?'pending':client.server.ready?.ready?'ready':'unavailable';
  $('#runtime-state').textContent=client.busy?(phase==='running'?'Running A17 + B17':loadingSaved?'Loading exact saved answers':'Preparing / following request'):client.pending?'Existing request needs recovery':client.server.ready?.ready?'Local models ready · idle':'Local models unavailable';
@@ -103,6 +104,8 @@ function update(){
   const d=state.draft;$('#draft-title').textContent={duel:'Keep / Remove · same window',scan:`Region Scanner · preview ${(d.scanIndex||0)+1} of 9`,zoom:d.mode==='zoom'?`Zoom Ladder · ${experimentSteps(state.source,modelDraft(d)).length} scales`:'',tiles:'Tile Lab · intact + edited grid'}[d.mode]|| (d.mode==='original'?'Whole photograph':d.mode==='crop'?`Crop · ${d.bounds[2]-d.bounds[0]} × ${d.bounds[3]-d.bounds[1]} px`:d.mode==='paint'?`${d.paintMode==='keep'?'Keep':'Hide'} painted pixels`:d.stress==='sweep'?'Crop-position experiment':d.stress==='blur'?'Blur · radius 4 px':'Black-and-white');
  }
  const row=selected();$('#inspect').disabled=state.reading||client.busy||row?.status!=='completed';$('#completed-input').innerHTML=completedMarkup(row,state.source||{},state.stage==='draft'&&!matchesDraft());
+ const purpose=experimentPurpose(state.draft,row,state.stage,matchesDraft());
+ $('#experiment-purpose').textContent=purpose.question;$('#experiment-connection').textContent=purpose.connection;
  $('#edit-saved').hidden=!row||!['original','control','crop','keep','cover','tiles','paint_keep','paint_hide','blur','grayscale'].includes(row.request.kind);$('#edit-saved').disabled=disabled||row?.status!=='completed';
  if(client.busy)say(phase==='running'?'Accepted input is processing. Both model answers appear when the paired response completes.':phase==='queued'?'Input accepted and queued. Do not run it again.':loadingSaved?'Checking exact saved responses. No model is requested for this input.':'Checking and following the declared inputs. Previous answers stay attached to their recorded image.');
  const count=sourceRecords().length;$('#reel-count').textContent=`${count} records`;$('#reel-play').disabled=interactionBusy()||count<2;$('#export-records').disabled=client.busy||state.exporting;$('#export-records').textContent=state.exporting?'Exporting…':'Export scores ↓';
@@ -129,7 +132,7 @@ function renderOptions({draw=true}={}){
  $('#edit-canvas').setAttribute('aria-label',hint[d.mode]||'Image stress preview');
  if(draw)editor.render();update();
 }
-function renderResult(){const row=selected();$('#model-cards').innerHTML=resultMarkup(row,state.source,state.names,baseline());$('#lens').innerHTML=lensMarkup(row,baseline(),state.names,state.classId);$('#result-origin').textContent=row?.status==='completed'?'Recorded CPU result':row?'Recorded attempt':'No result yet';
+function renderResult(){const row=selected();$('#model-cards').innerHTML=resultMarkup(row,state.source,state.names,baseline());$('#response-meaning').innerHTML=responseMeaningMarkup(row,state.names);$('#lens').innerHTML=lensMarkup(row,baseline(),state.names,state.classId);$('#result-origin').textContent=row?.status==='completed'?'Recorded CPU result':row?'Recorded attempt':'No result yet';
  renderInspection();update();}
 function renderReel(){const rows=sourceRecords();$('#reel-strip').innerHTML=reelMarkup(rows,state.selected);if(!$('#history').hidden)$('#history').innerHTML=historyMarkup(rows);update();}
 function announceRecord(row){say(row.status==='completed'?'Saved input and both measured answers loaded. No model ran.':`Recorded attempt: ${row.status}. No completed answers or new model submission.${row.error?' '+row.error:''}`,['failed','custody_failed'].includes(row.status));}
@@ -205,6 +208,8 @@ $('#inspect').onclick=()=>{
 };
 $('#close-inspection').onclick=()=>{$('#inspection').hidden=true;$('#inspect').focus();};
 $('#inspection-content').onclick=e=>{
+ const jump=e.target.closest('[data-inspect-target]');
+ if(jump){const target=jump.dataset.inspectTarget==='calculator'?$('#branch-calculator'):$('#input-captures');target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});return;}
  const b=e.target.closest('[data-capture]'),index=Number(b?.dataset.capture);
  if(!b||!Number.isInteger(index)||index<0||index>9||index===state.view)return;
  state.view=index;
@@ -218,8 +223,15 @@ $('#inspection-content').onclick=e=>{
   $('#inspection-content [data-capture="'+index+'"]').focus({preventScroll:true});
  }
 };
-$('#branch-calculator').oninput=e=>{if(e.target.id!=='overview-weight')return;state.overviewWeight=Number(e.target.value);try{const mixed=branchBalance(selected(),state.overviewWeight);$('#overview-value').textContent=state.overviewWeight+'%';$('#detail-value').textContent=(100-state.overviewWeight)+'%';$('#balance-answers').innerHTML=balanceAnswersMarkup(mixed,selected(),state.names);}catch(error){say(error.message,true);}};
-$('#branch-calculator').onclick=e=>{if(e.target.closest('#balance-reset')){state.overviewWeight=50;$('#branch-calculator').innerHTML=balanceMarkup(selected(),state.names,50);$('#balance-reset').focus();}};
+$('#branch-calculator').oninput=e=>{if(e.target.id!=='overview-weight')return;state.overviewWeight=Number(e.target.value);try{const mixed=branchBalance(selected(),state.overviewWeight);$('#overview-value').textContent=state.overviewWeight+'%';$('#detail-value').textContent=(100-state.overviewWeight)+'%';$('#balance-answers').innerHTML=balanceAnswersMarkup(mixed,selected(),state.names);$('#branch-calculator').querySelectorAll('[data-balance-preset]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.balancePreset)===state.overviewWeight)));}catch(error){say(error.message,true);}};
+$('#branch-calculator').onclick=e=>{
+ if(e.target.closest('[data-inspect-target]')){const target=$('#input-captures');target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'instant'});return;}
+ const preset=e.target.closest('[data-balance-preset]'),reset=e.target.closest('#balance-reset');
+ const value=reset?50:Number(preset?.dataset.balancePreset);
+ if(!preset&&!reset||![0,50,100].includes(value))return;
+ state.overviewWeight=value;$('#branch-calculator').innerHTML=balanceMarkup(selected(),state.names,value);
+ $(reset?'#balance-reset':'#branch-calculator [data-balance-preset="'+value+'"]').focus();
+};
 $('#reel-strip').onclick=e=>{const b=e.target.closest('[data-record]');if(b)openRecord(b.dataset.record);};$('#history').onclick=e=>{const b=e.target.closest('[data-record]');if(b)openRecord(b.dataset.record);};
 $('#reel-play').onclick=()=>{if(state.playing){stopPlayback();return;}state.playing=true;$('#reel-play').textContent='Pause saved';playNext(0,++state.playVersion);};$('#history-toggle').onclick=()=>{$('#history').hidden=!$('#history').hidden;if(!$('#history').hidden)$('#history').innerHTML=historyMarkup(sourceRecords());$('#history-toggle').textContent=$('#history').hidden?'All records':'Close records';};
 $('#export-records').onclick=async()=>{if(state.exporting||client.busy)return;state.exporting=true;update();say('Preparing all recorded scores and traces; capture image bytes stay in the local journal.');try{const data=compactJournalExport(await client.api('/workshop/export')),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='LeafLab-all-scores-and-traces.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('Exported all scores, requests and outcomes. Capture image bytes are not duplicated; originals remain in the local journal.');}catch(error){say(error.message,true);}finally{state.exporting=false;update();}};

@@ -131,7 +131,10 @@ def main():
     result=ensure_running(config)
     url=f"http://127.0.0.1:{config['port']}/flower-lab"
     state=result['state']
-    print(f"Ready ({result['action']}): {state['used']} saved attempts; {state['remaining']} paired inputs available.\n{url}")
+    capacity = ('no cumulative run cap' if state.get('run_policy') == 'local_unlimited'
+                and state.get('limit') is None and state.get('remaining') is None
+                else f"{state['remaining']} paired inputs available")
+    print(f"Ready ({result['action']}): {state['used']} saved attempts; {capacity}.\n{url}")
     if not args.no_open:
         subprocess.run(['open',url],check=True)
 

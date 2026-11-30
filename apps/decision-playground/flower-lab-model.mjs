@@ -4,6 +4,7 @@ import {commandPlanState} from './workshop-execution.mjs';
 import {comparisonMix} from './workshop-reel-model.mjs';
 import {createProtocol} from './workshop-protocols.mjs';
 import {tilePlan} from './workshop-tiles-model.mjs';
+import {canRunInputs} from './workshop-capacity.mjs';
 
 /** Pure journal/draft helpers only: no I/O, inference, persistence or state writes.
  * Source: {id, image:{sha256, width, height}} from the native cases registry.
@@ -24,7 +25,7 @@ const MODEL_IDS = {A:'flowers_fixed:ordinary:17', B:'flowers_fixed:view_matched:
 // Presentation choice only. The name is not a verified reference label and
 // neither scores nor image bytes are embedded here. Other installations fall
 // back normally when this private upload or its saved whole-image run is absent.
-const OPENING_SHA='4f13a6b5ebf242fd20b25157d95c0cfb0cfe5f923637614c11dbec3753a7d5e7';
+const OPENING_SHA='e36323bbaf48d7d3cee5723ac01b4d2f225215c8e83fa6eafbd89147a58ef7d4';
 const OPENING_LABEL=Object.freeze({title:'Bird of Paradise',classId:7});
 export function openingExample(source){
  return source?.id==='upload-'+OPENING_SHA&&source.image?.sha256===OPENING_SHA&&source.origin?.kind==='upload'&&source.reference===null?OPENING_LABEL:null;
@@ -296,7 +297,7 @@ export function actionState(requests, server, {busy=false,pending=null}={}) {
   if (command.phase === 'completed') {
     return state('completed','Load saved result',`0 new inputs · ${reused} recorded input${reused === 1 ? '' : 's'} · no models run.`,false);
   }
-  if (!Number.isSafeInteger(server.remaining) || server.remaining < cost) {
+  if (!canRunInputs(server,cost)) {
     return state('blocked','Not enough paired tests','This exact plan exceeds the verified remaining allowance. Existing results are preserved; the limit is not extended.');
   }
   if (server.ready?.ready !== true) {

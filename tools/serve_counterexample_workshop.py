@@ -33,6 +33,7 @@ spec.loader.exec_module(retained)
 SOURCE = ROOT / 'apps/decision-playground'
 FILES = {'workshop.html': 'text/html', 'workshop.mjs': 'text/javascript',
          'workshop-model.mjs': 'text/javascript', 'workshop-transport.mjs': 'text/javascript',
+         'workshop-capacity.mjs': 'text/javascript',
          'workshop-picker.mjs': 'text/javascript',
          'workshop-protocols.mjs': 'text/javascript', 'workshop-execution.mjs': 'text/javascript',
          'workshop-experiments.mjs': 'text/javascript', 'workshop-experiment-view.mjs': 'text/javascript',
@@ -216,7 +217,9 @@ def _publish_upload_grant(workspace, grant):
 
 class Workshop:
     def __init__(self, packet, root, workspace, *, engine=None, reserve=True, resume=False, extend_limit=None,
-                 grant_upload_capacity=False):
+                 grant_upload_capacity=False, unlimited_local=False):
+        if type(unlimited_local) is not bool:
+            raise ValueError('The local run policy must be explicit')
         if (extend_limit is not None
                 and (type(extend_limit) is not int
                      or extend_limit not in (FIRST_EXTENDED_PAIRS, MAINTENANCE_EXTENDED_PAIRS)
@@ -230,6 +233,7 @@ class Workshop:
         self.packet = packet
         self.reserve = reserve
         self.limit = MAX_PAIRS
+        self.unlimited_local = unlimited_local
         self.lock = threading.RLock()
         self.rows = {}
         self.condition_ids = {}
@@ -254,17 +258,23 @@ class Workshop:
         else:
             write_once(self.workspace / 'session.json', dict(schema='leaflab.workshop-session.v1',
                        max_pairs=MAX_PAIRS, started=time.time(), training=False, teacher=False,
+                       run_policy='local_unlimited' if self.unlimited_local else 'bounded',
                        source_root=str(ROOT), assets_root=str(root),
                        scope='Open-image workshop: reviewed, training-reference and unknown-upload photographs; no benchmark claim'))
-        # The native service remains independently bounded to64 jobs. A closed
-        # maintenance owner supplies only its remaining cumulative slice to the
-        # fresh service; prior attempts are receipts, never replayed jobs.
-        native_jobs = max(1, min(FIRST_EXTENDED_PAIRS, self.limit - self.command_count))
+        # Local practice has no lifetime quota. Native concurrency and timeout
+        # guards still apply; historical attempts remain receipts, never replayed.
+        native_jobs = None if self.unlimited_local else max(1, min(FIRST_EXTENDED_PAIRS, self.limit - self.command_count))
         self.engine = engine if engine is not None else DemoRecognitionService(root, max_jobs=native_jobs)
 
     @property
     def command_count(self):
         return len(self.rows) + len(self.tomato.rows)
+
+    def capacity(self):
+        return dict(used=self.command_count,
+                    run_policy='local_unlimited' if self.unlimited_local else 'bounded',
+                    limit=None if self.unlimited_local else self.limit,
+                    remaining=None if self.unlimited_local else self.limit-self.command_count)
 
     def _pending(self):
         return any(row['status'] in UNRESOLVED for row in (*self.rows.values(), *self.tomato.rows.values()))
@@ -274,7 +284,7 @@ class Workshop:
             raise RequestError('Workshop owner is closing; recover existing commands only', 503)
         if self._pending():
             raise RequestError('Finish or recover the existing command first', 409)
-        if self.command_count >= self.limit:
+        if not self.unlimited_local and self.command_count >= self.limit:
             raise RequestError(f'{self.limit}-pair/input cumulative task limit reached; export results, do not reset this owner', 409)
         try:
             admit_workspace(self.workspace, 17 * 1024**2, self.reserve)
@@ -377,7 +387,7 @@ class Workshop:
         flower_ids = {p.name[:32] for p in intents}
         total_commands = len(intents) + len(self.tomato.rows)
         if (closure.get('native_closed') is not True or closure.get('commands') != total_commands
-                or total_commands > self.limit or finals != flower_ids
+                or (not self.unlimited_local and total_commands > self.limit) or finals != flower_ids
                 or flower_ids.intersection(self.tomato.rows)):
             raise ValueError('Native closure and complete terminal custody are required')
         if extend_limit is not None and self.tomato.rows:
@@ -470,7 +480,8 @@ class Workshop:
             self.limit = MAINTENANCE_EXTENDED_PAIRS
         write_once(self.workspace / f'resume-{self.generation}.json',
                    dict(schema='leaflab.workshop-maintenance.v1', resumed=time.time(),
-                        commands_preserved=self.command_count, remaining=self.limit-self.command_count,
+                        commands_preserved=self.command_count,
+                        run_policy=self.capacity()['run_policy'], remaining=self.capacity()['remaining'],
                         flower_commands=len(self.rows), tomato_commands=len(self.tomato.rows), native_replay=False))
 
     def _save_terminal(self, identifier, row):
@@ -509,8 +520,7 @@ class Workshop:
             tomato_rows = copy.deepcopy([{k: v for k, v in row.items() if k != 'result'}
                                          for row in self.tomato.rows.values()])
             return dict(schema='leaflab.workshop.v1', rows=rows, tomato_rows=tomato_rows,
-                        used=self.command_count, limit=self.limit,
-                        remaining=self.limit-self.command_count, ready=self.engine.flower_guide_readiness(),
+                        **self.capacity(), ready=self.engine.flower_guide_readiness(),
                         cases=copy.deepcopy(list(self.cases.values())))
 
     def export_snapshot(self):
@@ -522,7 +532,7 @@ class Workshop:
             state = dict(schema='leaflab.workshop.v1',
                          rows=[{k: v for k, v in row.items() if k != 'result'} for row in results],
                          tomato_rows=[{k: v for k, v in row.items() if k != 'result'} for row in tomato_results],
-                         used=self.command_count, limit=self.limit, remaining=self.limit-self.command_count,
+                         **self.capacity(),
                          ready=copy.deepcopy(self.engine.flower_guide_readiness()),
                          cases=copy.deepcopy(list(self.cases.values())))
             return dict(schema='leaflab.workshop-export.v1', state=state, results=results, tomato_results=tomato_results,
@@ -868,7 +878,7 @@ def main():
     parser.add_argument('--assets-root', type=Path, required=True)
     parser.add_argument('--workspace', type=Path, required=True)
     parser.add_argument('--port', type=int, default=0)
-    parser.add_argument('--resume-closed', action='store_true', help='Preserve a fully closed journal and its remaining budget; no replay')
+    parser.add_argument('--resume-closed', action='store_true', help='Preserve a fully closed journal; no replay or history reset')
     parser.add_argument('--extend-limit', type=int, choices=[64, 128],
                         help='Once-only cumulative64 or closed-terminal64-to128 extension')
     parser.add_argument('--grant-upload-capacity', action='store_true',
@@ -897,14 +907,15 @@ def main():
             # it must not leave a newly written resume marker without closure.
             with graceful_termination(defer_initial=True) as termination:
                 workshop = Workshop(packet, args.assets_root.resolve(), args.workspace, resume=args.resume_closed,
-                                    extend_limit=args.extend_limit)
+                                    extend_limit=args.extend_limit, unlimited_local=True)
                 server.RequestHandlerClass = handler(workshop, secrets.token_urlsafe(32))
                 try:
                     if not termination.requested:
                         workshop.start_watcher()
                     termination.activate()
                     print(json.dumps(dict(url=f'http://127.0.0.1:{server.server_port}/flower-lab',
-                        workspace=str(args.workspace), max_pairs=workshop.limit, models_loaded=False)), flush=True)
+                        workspace=str(args.workspace), max_pairs=workshop.capacity()['limit'],
+                        run_policy=workshop.capacity()['run_policy'], models_loaded=False)), flush=True)
                     server.serve_forever()
                 except KeyboardInterrupt:
                     pass
