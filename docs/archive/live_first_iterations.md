@@ -21,7 +21,7 @@ Merged from **7** original documents (verbatim full text preserved under each or
 
 **COMPLETE — current local demo and editable presentation delivered.**
 
-[Final handoff, exact files, verification and remaining human checks](LIVE_FIRST_COMPLETION_HANDOFF_20261101.md).
+[Final handoff, exact files, verification and remaining human checks](live_first_iterations.md#docslive_first_completion_handoff_20261101md).
 Final ready deck and19-member sharing pack are in Downloads. Actual browser
 Tomato whole/two crops and Flowers paint/tile pairs completed on CPU. All prior74
 Flowers conditions/222files are byte-identical. Current local generation12,
@@ -455,7 +455,7 @@ an honest 2 MiB additional-write bound; no package or bulk artifact was created.
 
 ## Bounded P2 correction and closure request
 
-Member C's [final review](LIVE_FIRST_FINAL_REVIEW_20261101.md) correctly identified
+Member C's [final review](live_first_iterations.md#docslive_first_final_review_20261101md) correctly identified
 that SHA/count alone did not authenticate a selected-but-unrun input's stored
 geometry. The correction touches only presenter-session.mjs, its display-session
 test, the regenerated entry, and this handoff. No other frontend behavior changed.
@@ -507,8 +507,8 @@ only presenter-view's hash changed from the preceding bundle. Main preserves
 its current display before any refresh. No browser, transport, native run, state
 arithmetic, service deployment or Git mutation was performed by B.
 
-Sources: approved [design](superpowers/specs/2026-11-01-live-first-completion-design.md),
-[plan](superpowers/plans/2026-11-01-live-first-completion.md), current presenter
+Sources: approved [design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-01-live-first-completion-designmd),
+[plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-01-live-first-completionmd), current presenter
 session/client contracts and generated tests. Main's 69-complete / 59-left /
 cap-128 runtime inventory is supplied context, not queried or reverified by B.
 

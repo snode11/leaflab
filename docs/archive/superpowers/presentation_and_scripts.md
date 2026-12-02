@@ -92,7 +92,7 @@ pages and all later affected refinements; seven native/data/identity/layout
 checks pass. The existing Presentation owner completed one combined review,
 ACCEPT C0/I0/M2 at40. Main resolved both minor spacing items at41, re-rendered
 and checked those pages. No new training/inference/app/browser/Git action.
-[Final editable handoff](../../NATIVE_EDITABLE_PRESENTATION_QA_20261029.md).
+[Final editable handoff](../presentation_reviews_and_qa.md#docsnative_editable_presentation_qa_20261029md).
 
 ## docs/superpowers/plans/2026-10-29-exact-expert-slide-fidelity.md
 
@@ -131,7 +131,7 @@ and checked those pages. No new training/inference/app/browser/Git action.
 
 - [x] Render every final slide. All forty final1280×720 PNGs individually inspected against all forty originals. Frame mismatch≤0.0002pixels; original extraction RGBs identical. Independent preview resampling MAE max2.076535/255, RMS max5.304269/255, with no crop, missing image or draft overlay.
 - [x] Verify forty slide IDs/notes, thirty-four visible slides, six hidden backups and current demo guide survived. Original23-minute/three-member budget retained; source/narration/export limitations recorded.
-- [x] Record the correction and limitations, then deliver the same updated deck. [Final handoff](../../EXACT_EXPERT_PRESENTATION_QA_20261029.md). No PowerPoint/projector or human rehearsal verification claimed; no unrequested PPTX export or new deck.
+- [x] Record the correction and limitations, then deliver the same updated deck. [Final handoff](../presentation_reviews_and_qa.md#docsexact_expert_presentation_qa_20261029md). No PowerPoint/projector or human rehearsal verification claimed; no unrequested PPTX export or new deck.
 
 ## docs/superpowers/specs/2026-10-29-presentation-final-polish-design.md
 
@@ -376,7 +376,7 @@ PPTX/POTX assets, bounded XML/source extraction and Node verification helpers.
 - [x] Open the finished presentation and hand it off; leave demo unchanged.
 
 Final scope, checks, native-application boundary and human follow-up are in
-[the completed QA/handoff](../../TEMPLATE_COMPLETE_PRESENTATION_QA_20261029.md).
+[the completed QA/handoff](../template_deck_reviews.md#docstemplate_complete_presentation_qa_20261029md).
 
 ## User-reported diagram correction
 
@@ -422,7 +422,7 @@ Authority: docs/presentation/LEAFLAB_FINAL_STORYLINE_20261030.md. Timing: 17 min
 # Match the finished presentation in the existing demo
 
 User approval: “Now make the demo match this presentation.” This executes the
-already agreed [alignment contract](../../presentation/DEMO_ALIGNMENT_AFTER_PRESENTATION_20261029.md)
+already agreed [alignment contract](../presentation/defense_alignment_and_handoffs.md#docspresentationdemo_alignment_after_presentation_20261029md)
 and the completed fifty-slide deck, rather than commissioning a new design.
 
 ## Scope and choice
@@ -579,7 +579,7 @@ dirty files, old preview, canonical assets and final presentation stay intact.
 
 ## Completed checkpoint
 
-[Final verification and URL](../../PRESENTATION_DEMO_QA_20261030.md).
+[Final verification and URL](../presentation_reviews_and_qa.md#docspresentation_demo_qa_20261030md).
 91 presenter / 91 affected Python / six preservation-export checks passed.
 Five small source-only candidates were sealed separately while actual browser
 findings were corrected; no source candidate was overwritten and no canonical
@@ -622,7 +622,7 @@ Main is executing inline under the user's existing instruction to proceed withou
 
 # Finished demo and editable presentation alignment
 
-**Complete:** [Final delivery and verification](../../PRESENTATION_DEMO_ALIGNED_20261101.md).
+**Complete:** [Final delivery and verification](../presentation_reviews_and_qa.md#docspresentation_demo_aligned_20261101md).
 All 50 final native slide renders checked, 30 presentation tests pass, final
 Notes41 overflow fixed, existing Presentation owner accepted/frozen. The live
 artifact was reused as instructed by the tool, rather than creating another
@@ -1049,7 +1049,7 @@ Approved by the user's final-refinement acceptance and explicit request for an i
 
 ## Verified outcome
 
-[Natural speaking edition handoff](../../FLOWER_LAB_NATURAL_SPEAKING_HANDOFF_20261104.md).
+[Natural speaking edition handoff](../flower_lab_iterations.md#docsflower_lab_natural_speaking_handoff_20261104md).
 All 32 note bodies match the revised scripts; all other PPTX package parts are
 byte-identical. Five reading PDFs / 29 pages were rendered and visually reviewed.
 Verified 52-member pack / 51 manifested payloads. The calculated default is

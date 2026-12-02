@@ -128,7 +128,7 @@ before and after the release; no native service restart or allowance reset.
 
 ### Review closeout and clean page
 
-Existing C returned [ACCEPT C0/I0/M2](CONNECTED_DEMO_REVIEW_20261029.md), with the
+Existing C returned [ACCEPT C0/I0/M2](2026-10-29_connected_demo_and_unified_workbench.md#connected_demo_review_20261029md--connected-demo--combined-member-c-review), with the
 publisher-parent issue already closed. Main then fixed both Minor notes:
 focus transfers on receipt completion only while the loading workspace still
 owns it, and the receipt drawer distinguishes reading from absence. Stable
@@ -247,7 +247,7 @@ held-receipt browser check the drawer heading was “Reading the saved branch
 receipt”; focusBefore/focusAfter were both the receipt trigger, while uninterrupted
 direct entry still focused the stage. Regression outputs remained91.71/53.70%,
 with0POSTs/0page errors. `minor-closeout-v4.json` and final handoff are linked from
-[Main QA](CONNECTED_DEMO_QA_20261029.md). This appendix is Main's observed closure,
+[Main QA](2026-10-29_connected_demo_and_unified_workbench.md#connected_demo_qa_20261029md--connected-tomato--flowers--pull-apart-demo). This appendix is Main's observed closure,
 not a new reviewer verdict or human/accessibility/scientific approval.
 
 ---
@@ -367,8 +367,8 @@ upstream archive custody. The expert's reviewed preview is preserved separately.
 No training, extraction, new weights/dependencies, GPU/provider action, external
 upload or Git publication occurred in this implementation.
 
-Use the [operated presenter script](presenter-live/PRESENTER_SCRIPT.md) and
-[presentation slot](presenter-live/PRESENTATION_RUN_OF_SHOW.md). Five minutes is
+Use the [operated presenter script](../../presenter-live/PRESENTER_SCRIPT.md) and
+[presentation slot](../../presenter-live/PRESENTATION_RUN_OF_SHOW.md). Five minutes is
 a rehearsal budget for genuine actions/explanation, not a measured human run
 or forced delay. Next: the user's desktop tryout, then align the agreed demo
 with the34-main/six-backup slide concepts. Tomato's public-photo limitations and
@@ -427,9 +427,9 @@ members are usable, but full upstream archive custody is not claimed. The new
 bundle receives its own complete manifest and source hashes. Original assets
 and complete-study numbers are not altered.
 
-The [approved design](superpowers/specs/2026-10-28-presenter-live-experiments-design.md),
-[implementation plan](superpowers/plans/2026-10-28-presenter-live-experiments.md)
-and [operated presenter script](presenter-live/PRESENTER_SCRIPT.md) govern this
+The [approved design](../superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-10-28-presenter-live-experiments-designmd),
+[implementation plan](../superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-10-28-presenter-live-experimentsmd)
+and [operated presenter script](../../presenter-live/PRESENTER_SCRIPT.md) govern this
 change. The five-minute route is a rehearsal budget, not enforced idle time.
 Physical projection and human acceptance remain separate.
 
@@ -442,14 +442,14 @@ Physical projection and human acceptance remain separate.
 ## Pull apart the answer: verified native/browser handoff
 
 **29 October later — connected journey/effects completion supersedes this UI
-entry, not its native scientific receipts.** [Latest demo/verification](CONNECTED_DEMO_QA_20261029.md)
+entry, not its native scientific receipts.** [Latest demo/verification](2026-10-29_connected_demo_and_unified_workbench.md#connected_demo_qa_20261029md--connected-tomato--flowers--pull-apart-demo)
 preserves the original server/results, adds no training or inference and leaves
 PPT work on hold. Earlier completion records below remain attributed history.
 
 ### Completed addition and matched presentation
 
 The presentation continuation is also finished: [forty-page expert-artwork
-handoff](EXACT_EXPERT_PRESENTATION_QA_20261029.md), same saved Page, all original
+handoff](../presentation_reviews_and_qa.md#docsexact_expert_presentation_qa_20261029md), same saved Page, all original
 IDs/notes/34+6 retained, every source/output inspected. Slide32 now contains the
 current branch-instrument guide. The earlier active-follow-up checkpoint below
 is historical; do not repeat the app work or create another slide draft.
@@ -630,10 +630,10 @@ Entry: <http://127.0.0.1:55374/presenter/>. Tomato opens first. The existing
 Flowers theme and image workbench now connect the retained tools in one product.
 This is an additive integration, not a new design, research result or model.
 The integration was verified before publication; the subsequent user-authorized
-[source push and private saved-asset release](UNIFIED_WORKBENCH_PUBLICATION_20261029.md)
+[source push and private saved-asset release](2026-10-29_connected_demo_and_unified_workbench.md#unified_workbench_publication_20261029md--unified-workbench--source-and-saved-asset-release)
 are now recorded separately. No PPT, training, inference or provider action was
 taken. The older demos, canonical assets and user browser work were not
-overwritten, navigated or restarted. [Teammate setup](UNIFIED_WORKBENCH_TEAM.md).
+overwritten, navigated or restarted. [Teammate setup](../../UNIFIED_WORKBENCH_TEAM.md).
 
 | Workspace | Connected capabilities |
 | --- | --- |
@@ -658,7 +658,7 @@ commands. Native work and saved replay never silently substitute for each other.
   files and authenticated server. Contact HTML/JS refuse manifest drift; native
   GETs cannot construct services; write paths refuse before inherited dispatch.
 - Existing C's combined review is ACCEPT C0/I0/M0 after five narrow closure
-  cases. Its [report](UNIFIED_WORKBENCH_REVIEW_20261029.md) separates generated
+  cases. Its [report](2026-10-29_connected_demo_and_unified_workbench.md#unified_workbench_review_20261029md--unified-desktop-workbench--combined-member-c-review) separates generated
   checks from Main's actual browser work. The later one-entry Decision lab
   toolbar restoration was verified by Main's fresh 67 tests and actual browser.
 - Scoped whitespace checks passed. Storage admission passed before writes with
@@ -898,7 +898,7 @@ internal owner/reviewer evidence remain in the source and QA documents.
   packaging tests and the full 304-test selected suite then passed. No app/model
   behavior changed for this fix. Teammate dependency remains pytest 8.4.1.
 - Browser interaction/visual checks were completed in the immediately preceding
-  integration milestone, recorded in [the QA report](UNIFIED_WORKBENCH_QA_20261029.md).
+  integration milestone, recorded in [the QA report](2026-10-29_connected_demo_and_unified_workbench.md#unified_workbench_qa_20261029md--unified-leaflab-workbench).
   Publication changes only test naming and handoff documentation, not UI bytes.
 - The new archive was read back member-by-member against all 285 verified source
   payloads. No user workspace/session directory was traversed into the archive.
@@ -942,7 +942,7 @@ canonical useful assets and current running preview must remain untouched.
 
 ### Handoff
 
-Follow [UNIFIED_WORKBENCH_TEAM.md](UNIFIED_WORKBENCH_TEAM.md). Team review should
+Follow [UNIFIED_WORKBENCH_TEAM.md](../../UNIFIED_WORKBENCH_TEAM.md). Team review should
 cover the connected saved flow, understandable labels and visual hierarchy,
 exact return, keyboard/motion behavior, and errors that retain prior work.
 Human rehearsal and physical projection remain open acceptance checks. The

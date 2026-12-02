@@ -145,7 +145,7 @@ Reviewer: [Support Supervisor] — Presentation, Demo and Viva. One combined int
 
 Workspace: `/Users/virayatta/.codex/worktrees/team-demo-publish/vlm_vs_specialized_image_classification`.
 
-Read the canonical project `AGENTS.md` (none is present in this publisher checkout), role contract, presentation/rubric checklists, and the [approved A-089 design](superpowers/specs/2026-10-28-teaching-trial-design.md). Used the existing-UI guidance for this desktop review, without generating a new design system. The completed ZIP intake and Main-reported C source ACCEPT C0/I0/M0 are prior evidence, not repeated or independently certified here; P did not open, extract or copy the archive.
+Read the canonical project `AGENTS.md` (none is present in this publisher checkout), role contract, presentation/rubric checklists, and the [approved A-089 design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-10-28-teaching-trial-designmd). Used the existing-UI guidance for this desktop review, without generating a new design system. The completed ZIP intake and Main-reported C source ACCEPT C0/I0/M0 are prior evidence, not repeated or independently certified here; P did not open, extract or copy the archive.
 
 Actually viewed these supplied browser PNGs under `/Users/virayatta/Library/Application Support/LeafLab-TeachingTrial-20261028/qa/`:
 
@@ -379,7 +379,7 @@ No agent was woken, and no browser, service, inference, training, GPU/provider a
 # FYP-1 Rubric Matrix
 
 **2 November — shared understanding across the team and deliverables.**
-[Aligned whole-project pack](ALIGNED_TEAM_PACK_HANDOFF_20261102.md) connects
+[Aligned whole-project pack](presentation_reviews_and_qa.md#docsaligned_team_pack_handoff_20261102md) connects
 purpose,model,controlled teaching,results,decisions and actual demo operation.
 Short scripts,illustrated explanation,complete separate Q&A and source/coverage
 maps support understandable presentation and critical analysis. Positive and
@@ -387,14 +387,14 @@ negative evidence stay scoped. Tests/rendering/internal review are not measured
 rehearsal,independent scientific approval or guaranteed marks. Human checks remain.
 
 **2 November — main talk and viva preparation separated.**
-[44-slide deck and complete Q&A guide](MAIN_DECK_QA_HANDOFF_20261102.md) support
+[44-slide deck and complete Q&A guide](presentation_reviews_and_qa.md#docsmain_deck_qa_handoff_20261102md) support
 presentation clarity, method explanation, reproducibility and critical analysis.
 Short answers retain controls, populations, uncertainty, failure cases and
 attribution. Verified files and internal review do not establish human readiness,
 new scientific evidence or a guaranteed grade. Human rehearsal remains.
 
 **2 November — clearer spoken explanation with unchanged evidence.**
-[Simple scripts and verification](SIMPLE_SCRIPTS_HANDOFF_20261102.md) support
+[Simple scripts and verification](presentation_reviews_and_qa.md#docssimple_scripts_handoff_20261102md) support
 presentation/demo-viva clarity, method explanation and critical interpretation.
 Short cues and sentences preserve populations, teaching controls, uncertainty,
 harms and actual Run/Load distinctions. Editable notes and handouts agree;
@@ -402,7 +402,7 @@ native note inspection supports readability, not measured rehearsal, scientific
 gain, independent human approval or a guaranteed score.
 
 **2 November — source-bound operation and matched presentation verified.**
-[Whole demo/PPT audit](WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md) supports
+[Whole demo/PPT audit](../WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md) supports
 implementation effort, reproducibility, demonstration operation, presentation
 clarity and critical interpretation. Actual browser/model paths,607frontend/
 201backend checks and native editable50-slide inspection support engineering
@@ -411,7 +411,7 @@ causal interpretation, human/projector approval, novelty or any guaranteed grade
 Existing scientific gains/harms and attribution remain unchanged.
 
 **2 November — control clarity corrected after user feedback.**
-[Real-controls update](DEMO_REAL_CONTROLS_20261102.md) supports Demo and
+[Real-controls update](demo_controls_and_meaning.md#docsdemo_real_controls_20261102md) supports Demo and
 Implementation Efforts: genuine controls, clear model effects, saved/draft
 distinction and accessible non-button help.576checks plus actual desktop flow
 and bounded internal review support implementation only. The preceding guide
@@ -419,7 +419,7 @@ was rejected despite passing tests; no human/projector acceptance, scientific
 gain, diagnostic claim or guaranteed grade is inferred. Models/PPT unchanged.
 
 **2 November — clear operation, not another empirical gain.**
-[Action guide and evidence](DEMO_NEXT_ACTIONS_20261101.md) supports Prototype
+[Action guide and evidence](demo_controls_and_meaning.md#docsdemo_next_actions_20261101md) supports Prototype
 Demo, Implementation Efforts, reproducible operation and method communication.
 552software checks, actual browser interactions and bounded internal review
 support the engineering claim. They do not establish higher recognition,
@@ -427,7 +427,7 @@ diagnostic rejection, causal explanations, human/projector approval or a grade.
 No new training was needed; fixed models/study values/PPT remain unchanged.
 
 **1 November — result interpretation and inspectable pixel provenance.**
-[Verified focused update](DEMO_RESULT_MEANING_AND_SPATIAL_EVIDENCE_20261101.md)
+[Verified focused update](demo_controls_and_meaning.md#docsdemo_result_meaning_and_spatial_evidence_20261101md)
 supports Prototype Demo, Implementation Efforts, reproducibility and method
 communication.505software checks, actual browser flow and bounded internal
 review establish usable engineering, not a new accuracy/diagnostic/causal claim,
@@ -435,7 +435,7 @@ human/projector acceptance, novelty or guaranteed grade. Training was not needed
 to improve this interface; Tomato's model-quality limits remain visible.
 
 **1 November — live-first implementation and presentation delivered.**
-[Verified handoff](LIVE_FIRST_COMPLETION_HANDOFF_20261101.md) supports Prototype
+[Verified handoff](live_first_iterations.md#docslive_first_completion_handoff_20261101md) supports Prototype
 Demo, Implementation Efforts, reproducibility and clear communication: actual
 Tomato/Flowers outputs, exact input bindings, useful image interaction, truthful
 Run/reuse/calculation states and editable source-backed50-slide narrative.
@@ -443,21 +443,21 @@ Browser/native checks and internal AI reviews do not establish a new model gain,
 human/projector/scientific approval or any guaranteed grade. Rehearsal remains.
 
 **1 November — complete, source-bound model responses.**
-[Response repair](WORKSHOP_COMPLETED_RESPONSE_20261101.md) supplies actual A17/
+[Response repair](workshop_iterations.md#docsworkshop_completed_response_20261101md) supplies actual A17/
 B17 outputs for both complementary inputs, clear execution states and preserved
 native provenance.365 software checks and actual native/browser proof support
 operability and reproducibility, not accuracy gains, novelty or human acceptance.
 Grey-masked inputs remain exploratory; failures and unfavorable labels stay.
 
 **1 November — readable controls and coherent native demo styling.**
-[Theme refinement](DEMO_THEME_REFINEMENT_20261101.md) supports usable technical
+[Theme refinement](demo_controls_and_meaning.md#docsdemo_theme_refinement_20261101md) supports usable technical
 implementation and presentation clarity through verified source/result framing,
 selection, keyboard focus and reduced motion. Actual browser and software checks
 are implementation evidence, not new model gains, human/projector acceptance,
 novelty, institutional approval or a grade.
 
 **1 November — operated implementation and a coherent, source-bound explanation.**
-[Finished demo and presentation](PRESENTATION_DEMO_ALIGNED_20261101.md) supports
+[Finished demo and presentation](presentation_reviews_and_qa.md#docspresentation_demo_aligned_20261101md) supports
 technical implementation, fair evaluation, reproducibility, critical discussion
 and presentation clarity. Actual input edits, both fixed students, exact captures
 and complete gains/harms connect to the editable 50-slide story. Browser/native
@@ -465,7 +465,7 @@ checks and internal reviews are evidence of engineering, not a new model gain,
 mechanism, novelty, human/projector approval, institutional acceptance or a grade.
 
 **1 November — connected, inspectable image experimentation.**
-[Experiment workbench](WORKSHOP_EXPERIMENT_WORKBENCH_20261101.md) supports useful
+[Experiment workbench](workshop_iterations.md#docsworkshop_experiment_workbench_20261101md) supports useful
 technical implementation and clear method communication: actual before/after
 pixels, both named students, exact branch inputs/outputs and complete outcome
 history. Saved arithmetic, new inference and aggregate study evidence stay
@@ -473,14 +473,14 @@ distinct. Software/browser checks are not a new accuracy gain, causal mechanism,
 novelty, human/projector acceptance, institutional approval or a grade.
 
 **1 November — observable operation and clear model ownership.**
-[Clear model actions](WORKSHOP_CLEAR_ACTIONS_20261101.md) supports usable technical
+[Clear model actions](workshop_iterations.md#docsworkshop_clear_actions_20261101md) supports usable technical
 implementation, method communication and reproducibility. Saved replay, new
 inference and arithmetic are distinguished; stale clicks/recovery have tested
 boundaries. Software/browser checks are not new recognition evidence, human
 acceptance, originality, institutional approval or a grade.
 
 **1 November — inspectable implementation, not a new scientific claim.**
-[Model Duel](WORKSHOP_MODEL_DUEL_20261101.md) supports clear method communication,
+[Model Duel](workshop_iterations.md#docsworkshop_model_duel_20261101md) supports clear method communication,
 image-operated implementation, exact comparison and reproducibility. It makes
 model identity, actual inputs, all class scores and recorded/what-if differences
 inspectable. Software/browser evidence does not establish new accuracy, novel
@@ -500,27 +500,27 @@ falsifiable multi-stage gates, all-cost comparisons and verified preservation
 support methodology/technical depth/critical evaluation. 125 generated checks,
 portable source and retained negative fixture outcomes are evidence of behavior,
 not real recognition, originality, independent acceptance or a grade.
-[Evidence](research/PHASE_II_TEACHING_POLICY_PILOT_READINESS.md).
+[Evidence](../research/archive/PHASE_II_TEACHING_PILOT_AND_PROFILE.md#phase_ii_teaching_policy_pilot_readinessmd--phase-ii-teaching-policy-pilot--implementation-and-readiness).
 
 **17 October — v2 source repairs strengthen falsifiable controls and reproducibility.**
 91 generated checks establish nested comparison, early-float64 measurement,
 state/feedback isolation and explicit costs. Complete generated outcomes and
 rank limitations are reported, with prospective pilot hurdles before outcomes.
 This supports technical depth and critical evaluation, not recognition, originality,
-independent acceptance or a grade. [Evidence](research/PHASE_II_TEACHING_POLICY_V2_READINESS.md).
+independent acceptance or a grade. [Evidence](../research/archive/PHASE_II_TEACHING_SPECS_AND_REVIEW.md#phase_ii_teaching_policy_v2_readinessmd--the-controller-and-measurement-repairs-are-verified-the-image-pilot-is-not-released).
 
 **17 October — measured native profile supports engineering and critical evaluation.**
 Actual optimizer-state isolation, complete-path work/memory/timing, native tensor
 readback, all-member Mac custody and verifiedStop support implementation depth,
 controlled methodology and reproducibility. Neutral online and unfavorable
 offline outcomes are explicit; no recognition gain,novelty,grade or independent
-acceptance follows. [Evidence](research/PHASE_II_TEACHING_POLICY_PROFILE_FINDINGS.md).
+acceptance follows. [Evidence](../research/archive/PHASE_II_TEACHING_PILOT_AND_PROFILE.md#phase_ii_teaching_policy_profile_findingsmd--phase-ii-teaching-policy-profile--findings).
 
 **17 October — final evaluation and consolidated review now supply result evidence.**
 The frozen twelve-checkpoint/73,788-prediction test, three population analyses,
 complete class/paired reporting, numerical reproduction and verified preservation
 support evaluation, implementation, reproducibility and critical discussion.
-The [consolidated review](research/FLOWERS102_RESEARCH_REVIEW.md) maps unresolved
+The [consolidated review](../research/FLOWERS102_RESEARCH_REVIEW.md) maps unresolved
 mechanism/originality and comparator gaps without claiming a grade, institutional
 acceptance or independent-person review. Earlier no-test-result entries below
 remain historical.
@@ -530,28 +530,28 @@ All12native selected-checkpoint loads,12,240matching labels,3,745,440exact scala
 comparisons, named-map/state/fusion/provenance checks, clean exit, destination
 byte verification and independently observed Stop support implementation and
 reproducibility. No held-test result, novel learning method, independent-person
-acceptance or grade is implied. [Findings](research/FLOWERS102_VALIDATION_REPLAY_V2_FINDINGS.md) · [Methods](research/FLOWERS102_VALIDATION_REPLAY_V2_METHODS.md).
+acceptance or grade is implied. [Findings](../research/FLOWERS102_VALIDATION_REPLAY_V2_FINDINGS.md) · [Methods](../research/archive/FLOWERS102_METHODS_AND_SPECS.md#flowers102_validation_replay_v2_methodsmd--flowers-102-corrected-validation-replay-methods-and-execution-record).
 
 **16 October — diagnosed evaluator correction with regression evidence.**
 Exact named-flag preservation, retained inference/math/tolerance, 47 generated
 checks and sealed-byte readback support implementation correctness,
 reproducibility and methodological validity. No full native-gate/test result,
 new learned contribution, independent-person acceptance or grade follows.
-[Evidence](research/FLOWERS102_EVALUATOR_V2_READINESS.md).
+[Evidence](../research/archive/FLOWERS102_READINESS_AND_PARITY.md#flowers102_evaluator_v2_readinessmd--flowers-102-evaluator-v2--minimal-flag-repair-ready).
 
 **16 October — evidence-backed failure closeout, not final-test success.**
 Complete twelve-checkpoint replay, all-class/paired JSON reconstruction, honest
 two-scalar failure reporting, full byte custody and independently confirmed Stop
 support reproducibility, implementation integrity and critical discussion.
 No held-test inference, new contribution, independent-person acceptance or grade
-is claimed. [Findings](research/FLOWERS102_FINAL_EVALUATION_FINDINGS.md).
+is claimed. [Findings](../research/FLOWERS102_FINAL_EVALUATION_FINDINGS.md).
 
 **16 October — frozen-checkpoint evaluation engineering verified.**
 46generated checks, complete byte custody, label-blind prediction sealing,
 independent literal count reconstruction and fixed conditional uncertainty support
 methodology, implementation depth and reproducibility. This is Main self-review,
 not final-test success, novelty, independent-person acceptance or a grade.
-[Evidence](research/FLOWERS102_FINAL_EVALUATION_READINESS.md).
+[Evidence](../research/archive/FLOWERS102_READINESS_AND_PARITY.md#flowers102_final_evaluation_readinessmd--flowers-102-final-evaluation--package-readiness).
 
 **16 October — source-verified view-transfer experiment preparation.**
 The approved four-arm implementation and104generated/affected checks support
@@ -559,7 +559,7 @@ controlled design, implementation depth and reproducibility. Full paired/class
 reporting and same-information/validation/crop-quality caveats support critical
 discussion and attribution. No actual new training result, empirical contribution,
 independent-person acceptance, authorship, grade or institutional claim follows.
-[Prepared evidence and scope](research/FLOWERS102_VIEW_TRANSFER_READINESS.md).
+[Prepared evidence and scope](../research/archive/FLOWERS102_READINESS_AND_PARITY.md#flowers102_view_transfer_readinessmd--flowers-102-view-conditioned-transfer--source-readiness).
 
 **12 October — A-044 spatial research implementation:** Approved local-region
 correspondence/student, explicit three-teacher target controls and generated
@@ -665,7 +665,7 @@ approval follows; current app and production admission remain unchanged.
 
 **2026-10-07 A-041 — Accepted input-control evidence mapping.** [Main accepted readout](../outputs/research_notes/2026-10-07_qwen_input_control_readout.md) and sole B ACCEPT C0/I0/M0 support controlled Results/Discussion, reproducibility and defensible Q&A: six selected exposed cases/24 calls, six gray and twelve shared-baseline order pairs show answer invariance despite recorded input changes. No novelty/score/population-accuracy/vision-ignore/causal claim; OOD/exposure/dependence/one-pass limits retained. AI-role contributions require deferred human academic review/adaptation. RESULTS/ACADEMIC_HANDOFF integration complete; prior entries are history.
 
-**2026-10-05 A-041 — Accepted bounded empirical evidence mapping.** [Main accepted readout](../outputs/research_notes/2026-10-05_second_opinion_source_readout.md) and sole [Statistics review](../outputs/research_notes/2026-10-05_second_opinion_source_readout_review.md) ACCEPT C0/I0/M0 support Experimental Results & Discussion, controlled technical implementation and reproducibility through complete frozen-arm reporting, corrections-versus-harms accounting and honest negative findings. Acceptance is descriptive/source-only, not a score, novel algorithm, generalization, student-authorship or deployment approval. Cached ancestry exposure, absent bootstrap and incomplete costs/no routed latency or numerical cost-success gate remain explicit. Main already updated RESULTS/ACADEMIC_HANDOFF; Coordinator does not alter those entrypoints or claim a new result.
+**2026-10-05 A-041 — Accepted bounded empirical evidence mapping.** [Main accepted readout](../../outputs/research_notes/2026-10-05_second_opinion_source_readout.md) and sole [Statistics review](../outputs/research_notes/2026-10-05_second_opinion_source_readout_review.md) ACCEPT C0/I0/M0 support Experimental Results & Discussion, controlled technical implementation and reproducibility through complete frozen-arm reporting, corrections-versus-harms accounting and honest negative findings. Acceptance is descriptive/source-only, not a score, novel algorithm, generalization, student-authorship or deployment approval. Cached ancestry exposure, absent bootstrap and incomplete costs/no routed latency or numerical cost-success gate remain explicit. Main already updated RESULTS/ACADEMIC_HANDOFF; Coordinator does not alter those entrypoints or claim a new result.
 
 **2026-10-03 A-041 — Current LOCAL delivery accepted.** [Main final local handoff](../outputs/research_notes/2026-10-03_local_project_completion.md), [Presentation combined ACCEPT](../outputs/research_notes/2026-10-03_local_completion_combined_review.md); [academic evidence/viva handoff](ACADEMIC_HANDOFF.md), [Inspector accepted engineering](../outputs/research_notes/2026-10-03_model_change_inspector_implementation.md) and [browser](../outputs/model_change_inspector/completion_20261003/browser_acceptance.json)/[restart](../outputs/model_change_inspector/completion_20261003/restart_acceptance.json). Prototype Demo/Implementation: delivered bounded local workflow/recovery/narrow-browser/restart; Results/Discussion/Writing/Reproducibility: source-backed institution-neutral narrative with populations/negative findings/attribution. No score, signed thesis, finished slide deck, human usability, algorithm novelty or institutional acceptance. Student citation/applicable AI-disclosure/format/rehearsal and final human walkthrough remain.
 
@@ -679,9 +679,9 @@ not a grade or institutional approval.
 
 | Criterion / section | Weight recorded in rubric mapping | Current evidence / remaining gap | Owner |
 |---|---|---|---|
-| Attitude — Supervisor | 10% section | [Weekly records](weekly_reports.md); human participation/teacher communication cannot be inferred from agent activity | Shared / Coordinator |
+| Attitude — Supervisor | 10% section | [Weekly records](../project-logs/weekly_reports.md); human participation/teacher communication cannot be inferred from agent activity | Shared / Coordinator |
 | Literature Report — Supervisor | 10% section | [Evidence register](evidence_register.md) and [academic attribution/synthesis](ACADEMIC_HANDOFF.md); human bibliography/style and institutional review remain | B / Literature |
-| Prototype Presentation — Supervisor | 10% section | [Current comparison](../outputs/reports/2026-09-27_leaf_core_comparison.md) and accepted source-backed narrative; no final slide deck or human delivery acceptance claimed | C / Shared |
+| Prototype Presentation — Supervisor | 10% section | [Current comparison](../../outputs/reports/2026-09-27_leaf_core_comparison.md) and accepted source-backed narrative; no final slide deck or human delivery acceptance claimed | C / Shared |
 | Prototype Demo — Supervisor | 10% section | [Accepted local Inspector](../outputs/research_notes/2026-10-03_local_project_completion.md): source/outcome/case, save/reopen/export and recovery; final human walkthrough remains, no real-phone or usability certification | A/B/C / Main |
 | Thesis Draft — Supervisor | 10% section | [Institution-neutral methods/results/discussion handoff](ACADEMIC_HANDOFF.md) delivered; full institution-formatted thesis and human acceptance remain separate | Shared |
 | Literature — Thesis 45% | 10% | Established methods versus project contribution synthesized with retained primary-source attribution; no worldwide novelty assessment or final human bibliography review claimed | B / Literature |

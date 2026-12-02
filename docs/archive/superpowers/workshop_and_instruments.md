@@ -166,7 +166,7 @@ Files: `apps/decision-playground/workshop{.html,.css,.mjs,-model.mjs,.test.mjs}`
 
 ## Final evidence
 
-[Actual capabilities, native/browser QA and limits](../../COUNTEREXAMPLE_WORKSHOP_20261030.md).
+[Actual capabilities, native/browser QA and limits](../workshop_iterations.md#docscounterexample_workshop_20261030md).
 53 Node/68 Python pass.10 pairs/20 student forwards/zero teacher; both control
 pairs exactly agree. Both Important review findings closed by Main; verdict
 remains REVISE C0/I2/M0, not a fabricated second ACCEPT. Explicit closed-journal
@@ -711,7 +711,7 @@ stale-state risk. All58 earlier receipts and input hashes verified unchanged;
 58 complete/6 left/cap64; zero new native pairs or checkpoint loads for QA.
 Actual empty/invalid/missing/source-hash rejection is covered by generated
 fixtures; real browser source switching used two existing registered photos.
-See [release and honest boundaries](../../WORKSHOP_CONNECTED_INVESTIGATION_20261031.md).
+See [release and honest boundaries](../workshop_iterations.md#docsworkshop_connected_investigation_20261031md).
 Human rehearsal/projector checks remain. No commit/push or PPT changes.
 
 ## docs/superpowers/specs/2026-10-31-continuous-demo-design.md
@@ -907,7 +907,7 @@ lab `open({caseId,tool})` permits existing source IDs/seven tools and never runs
 
 ## Completion evidence
 
-[Final operation handoff](../../WORKSHOP_CONTINUOUS_DEMO_20261031.md).
+[Final operation handoff](../workshop_iterations.md#docsworkshop_continuous_demo_20261031md).
 313 Node/141 generated Python checks pass; actual full-route desktop browser
 and two native tile pairs verified. Prior58 receipt/input bytes unchanged;
 60 complete/4 remaining/cap64. Native output/display pixel mismatch was found
@@ -1262,7 +1262,7 @@ Files: `apps/decision-playground/demo-embedded.css`, new
 - [x] Update operation/status/next/weekly/contribution/registry and preserve
   browser result for user. Leave standalone demos, PPT and user work untouched.
 
-Final: [Operation and verification](../../WORKSHOP_PROPORTIONS_20261031.md).
+Final: [Operation and verification](../workshop_iterations.md#docsworkshop_proportions_20261031md).
 208 actual layout assertions,322 Node/141 Python checks pass. Two internal
 review findings closed. Trial IDs/60 complete/4 left unchanged; no model run.
 Human projection/rehearsal remain; no new training or publication needed.
@@ -2206,7 +2206,7 @@ and the view are companions in already-served reel modules; no service restart.
 image/class/branch/rack/source/draft/task-return and reduced-motion checks.
 Existing review's four important findings closed. All62 IDs/2 slots unchanged;
 no native Test, training, GPU, restart, cap extension, PPT edit or publication.
-[Handoff and remaining human checks](../../WORKSHOP_MODEL_DUEL_20261101.md).
+[Handoff and remaining human checks](../workshop_iterations.md#docsworkshop_model_duel_20261101md).
 
 ## Global Constraints
 

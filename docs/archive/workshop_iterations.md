@@ -29,13 +29,13 @@ Merged from **13** original documents (verbatim full text preserved under each o
 
 **Open:** http://127.0.0.1:53800/workshop
 
-**Later same-day update:** [Three additive instruments and current verification](WORKSHOP_INSTRUMENTS_20261030.md).
+**Later same-day update:** [Three additive instruments and current verification](workshop_iterations.md#docsworkshop_instruments_20261030md).
 The current readback is 15 completed / 1 remaining. This supersedes the earlier
 ten/six checkpoint below; the instrument pass made no new native request.
 
 The preserved Decision Playground is available at the same service's `/studio`.
 The previously requested v2 source/release was pushed separately: see
-[published handoff](DECISION_PLAYGROUND_RELEASE.md). This new native workshop
+[published handoff](demo-iterations/2026-10-30_decision_playground.md#decision_playground_releasemd--leaflab-decision-playground--team-review). This new native workshop
 is local and has not been pushed. Existing Tomato/Flowers workbenches, the
 original v2 source, expert material and the fifty-slide PPT remain unchanged.
 
@@ -468,7 +468,7 @@ No new training is genuinely required for these demo capabilities.
 # One continuous demo and Tile Lab — 31 October 2026
 
 > Navigation superseded by the user's later clarification: see
-> [two task workspaces](WORKSHOP_TASK_WORKSPACES_20261031.md). The numbered
+> [two task workspaces](workshop_iterations.md#docsworkshop_task_workspaces_20261031md). The numbered
 > four-chapter tour below is historical; all tools, results and Tile evidence stay.
 
 [Open the connected demo](http://127.0.0.1:53800/demo).
@@ -775,7 +775,7 @@ credits remain; no student authorship or human acceptance is inferred.
 # Image Lab proportion repair — 31 October 2026
 
 [Open the connected demo](http://127.0.0.1:53800/demo), then Flowers → Image workshop.
-Navigation now follows [two task workspaces](WORKSHOP_TASK_WORKSPACES_20261031.md).
+Navigation now follows [two task workspaces](workshop_iterations.md#docsworkshop_task_workspaces_20261031md).
 The original sizing review's
 review tab is left on the corrected lab. Earlier user tabs were not refreshed;
 they retain their work and need a deliberate refresh to load the changed CSS.
@@ -893,7 +893,7 @@ full accessibility certification or physical-projection pass is claimed.
 
 # Two workspaces, not a four-chapter tour — 31 October 2026
 
-**Superseded construction,1 November:** [Native tool pages](WORKSHOP_NATIVE_PAGES_20261101.md)
+**Superseded construction,1 November:** [Native tool pages](workshop_iterations.md#docsworkshop_native_pages_20261101md)
 replace this pass's application iframes and principal-tool dialogs with real
 pages/sections. The two-task structure, source ownership, tools and results
 remain. The verification below is historical evidence for this earlier pass.
@@ -1019,7 +1019,7 @@ human acceptance, new diagnosis, attention explanation or research gain is made.
 
 # Clear model actions — 1 November 2026
 
-**Superseding live checkpoint:** [Demo completion](WORKSHOP_LIVE_COMPLETION_20261101.md)
+**Superseding live checkpoint:** [Demo completion](workshop_iterations.md#docsworkshop_live_completion_20261101md)
 records current68complete/60left/cap128 and generation10 after approved bounded
 maintenance. Earlier cap64/PID59641 statements below are historical snapshots.
 
@@ -1236,7 +1236,7 @@ Run; earlier completed inputs load without another model call.
 
 # LeafLab experiment workbench — 1 November 2026
 
-**Superseding live checkpoint:** [Demo completion](WORKSHOP_LIVE_COMPLETION_20261101.md)
+**Superseding live checkpoint:** [Demo completion](workshop_iterations.md#docsworkshop_live_completion_20261101md)
 records the approved cumulative cap128 and four actual new paired CPU conditions.
 Current68complete/60left; the cap64/no-new-inference descriptions below preserve
 the earlier restructure checkpoint, not the current runtime.
@@ -1439,7 +1439,7 @@ updated comparison; prior cap64/no-inference snapshots are historical, not curre
 
 ## Presentation handoff
 
-**Completed:** [Matched editable deck, scripts and actual verification](PRESENTATION_DEMO_ALIGNED_20261101.md).
+**Completed:** [Matched editable deck, scripts and actual verification](presentation_reviews_and_qa.md#docspresentation_demo_aligned_20261101md).
 The earlier instruction below is now fulfilled; no demo source/result changed
 during the presentation pass.
 

@@ -236,7 +236,7 @@ Each instrument exports a typed selection, default selection and component. Prop
 - [x] Integrate instruments and verify all current tests plus backend additions.
 - [x] Build a bounded isolated preview and a new test workspace; preserve old served assets/user work.
 - [x] Actual browser: all 12 surroundings, microscope captures/precision/E01, 102-class map/contrast/zero/control, slips/return/reload/export, keyboard/reduced motion/rapid selection/failure recovery.
-- [x] Combined review, fix findings, final fresh verification. Acceptance: [LIGHT_TABLE_QA_20261027.md](../../LIGHT_TABLE_QA_20261027.md); Main retains the final user handback.
+- [x] Combined review, fix findings, final fresh verification. Acceptance: [LIGHT_TABLE_QA_20261027.md](../demo-iterations/2026-10-26_27_team_demo_and_light_table.md#light_table_qa_20261027md--connected-desktop-light-table--implementation-acceptance); Main retains the final user handback.
 
 Storage preflight approved 128 MiB for source/build/limited QA; no model or scientific-data duplication. Current baseline is restored Flowers UI at bf5a857d, not rejected ed0f70f.
 
@@ -293,7 +293,7 @@ Files: `apps/contact/src/light-table/DecisionMicroscope.tsx`, `microscope.css`, 
 - [x] Inspect screenshots, fix any layout defect, and record exact test/build/browser findings and remaining limits. Preserve user demo and PR preview; clear task-created dependency links and redundant diagnostic artifacts.
 - [x] Update concise project/demo handoff records. Leave this mixed work uncommitted and the PR unmerged unless separately requested.
 
-Completed: [919 frontend passes, actual desktop checks, internal review and handoff](../../CLEAR_RESULTS_QA_20261028.md).
+Completed: [919 frontend passes, actual desktop checks, internal review and handoff](../demo-iterations/2026-10-28_teaching_and_field_guide.md#clear_results_qa_20261028md--a-088--clear-result-summaries-in-the-connected-desktop-demo).
 
 ## Review boundary
 
@@ -842,7 +842,7 @@ Exact loss notation remains available in method/source details:
 A `0.75 H + 0.25 K(global → fused)`; B adds `0.25 V` across all ten views.
 Both keep supervised learning and global distillation; B adds matched-view
 distillation. No new difference in student deployment architecture is claimed.
-The [bounded method note](../../TEACHING_CONNECTIONS_METHOD_20261028.md)
+The [bounded method note](../demo-iterations/2026-10-28_teaching_and_field_guide.md#teaching_connections_method_20261028md--a-090--teaching-connections-method-and-claim-boundary)
 clarifies that V is averaged over ten individual-view logits, not ten separate
 unaveraged 0.25 additions. Global-target preprocessing was historical center
 crop: no verified full-frame teacher photograph or equality with aligned view0
@@ -1612,7 +1612,7 @@ script by replacing the second Tomato crop iteration, not expanding the talk.
 ## Task4 Presentation continuation
 
 - [x] Update the demo script/slide32 notes with the verified instrument and keep the23-minute budget.439spoken demo words,300-second budget including operations, not a measured rehearsal.
-- [x] Complete `2026-10-29-exact-expert-slide-fidelity.md` in the same saved Page. All forty original/output pages individually inspected; IDs/notes/34+6 and original artwork verified. [Final presentation handoff](../../EXACT_EXPERT_PRESENTATION_QA_20261029.md). Retire the task follow-up only after verified final delivery, not at the first draft.
+- [x] Complete `2026-10-29-exact-expert-slide-fidelity.md` in the same saved Page. All forty original/output pages individually inspected; IDs/notes/34+6 and original artwork verified. [Final presentation handoff](../presentation_reviews_and_qa.md#docsexact_expert_presentation_qa_20261029md). Retire the task follow-up only after verified final delivery, not at the first draft.
 
 ## docs/superpowers/plans/2026-10-30-ambitious-demo-expert-pack.md
 
@@ -1662,7 +1662,7 @@ GPU, product redesign, PPT mutation, commit or push. Reuse current sources.
 The expert chooses/prototypes a concept. This packet does not approve product
 replacement, new training, external distribution or any future spending.
 
-Final handoff: [OPEN_DEMO_EXPERT_PACK_20261030.md](../../OPEN_DEMO_EXPERT_PACK_20261030.md).
+Final handoff: [OPEN_DEMO_EXPERT_PACK_20261030.md](../expert_commission_summaries.md#docsopen_demo_expert_pack_20261030md).
 18 final focused tests pass; final ZIP44,740,109 bytes /576 payload files. The
 first unshared route-validation failure was repaired/tested; its task-created
 failed archive was removed after verified final custody. No expanded payload
@@ -1921,7 +1921,7 @@ and new scientific gains are not inferred.
 
 **Tech Stack:** Existing vanilla JS/CSS, Node tests, deterministic presenter builder and Ego browser. No install/server change.
 
-**Completed2 November2026.** All tasks below are verified in [the final handoff](../../DEMO_NEXT_ACTIONS_20261101.md). Main552frontend tests; C196distinct focused checks; actual all-tool/two-size/keyboard/replay/source/task flow;81used/47left unchanged; PPT/ZIP unchanged; browser15finished once with resultp1kept. No new native inference/training.
+**Completed2 November2026.** All tasks below are verified in [the final handoff](../demo_controls_and_meaning.md#docsdemo_next_actions_20261101md). Main552frontend tests; C196distinct focused checks; actual all-tool/two-size/keyboard/replay/source/task flow;81used/47left unchanged; PPT/ZIP unchanged; browser15finished once with resultp1kept. No new native inference/training.
 
 ## Constraints
 
@@ -2469,7 +2469,7 @@ changed files; human rehearsal/projector approval remains separate.
 
 **Tech Stack:** Existing vanillaJS/CSS, Node tests, deterministic presenter bundle, existing local Python service and Ego browser. No install.
 
-**Final status:** COMPLETE. [Actual checks, attribution and limits](../../DEMO_RESULT_MEANING_AND_SPATIAL_EVIDENCE_20261101.md).
+**Final status:** COMPLETE. [Actual checks, attribution and limits](../demo_controls_and_meaning.md#docsdemo_result_meaning_and_spatial_evidence_20261101md).
 505 combined frontend checks; bounded C source review accepted; real two-size
 browser flow, PPT/ZIP identity and unchanged77used/51left runtime verified.
 No new model run. Space14 finished once with the result page retained.
@@ -2556,7 +2556,7 @@ Files: `apps/decision-playground/workshop-reel-model.mjs`,
 # Real controls, not another instruction panel
 
 Status: implementation/browser verification complete with the existing team on
-GPT-6-Astra; [final evidence](../../DEMO_REAL_CONTROLS_20261102.md). Human visual
+GPT-6-Astra; [final evidence](../demo_controls_and_meaning.md#docsdemo_real_controls_20261102md). Human visual
 acceptance remains open. This supersedes the 1 November guide's usability claim, not its
 scientific/runtime safeguards. The user rejected the guide as confusing and
 button-like. Standing direction permits a scoped correction without another

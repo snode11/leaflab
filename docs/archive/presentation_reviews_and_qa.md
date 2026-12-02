@@ -35,7 +35,7 @@ Merged from **17** original documents (verbatim full text preserved under each o
 
 **ACCEPT within this internal presentation-review scope: Critical 0 / Important 0 / Minor 2.** The reconstruction is suitable for the user's further editing. This is an AI review, not independent human, institutional, projector or rehearsal approval.
 
-Reviewed the same Spaces Page `page_46316f3b9d8c819193df74874139f705`, using Main's sequence 40 update and refreshed saved snapshot. The sequence 36/pending-page statements in [the QA checkpoint](NATIVE_EDITABLE_PRESENTATION_QA_20261029.md) are historical; Main's later completed-state evidence supersedes them. The [execution plan](superpowers/plans/2026-10-29-editable-leaflab-slides.md) and the user's permission for similarity, rather than exact fidelity, govern this review.
+Reviewed the same Spaces Page `page_46316f3b9d8c819193df74874139f705`, using Main's sequence 40 update and refreshed saved snapshot. The sequence 36/pending-page statements in [the QA checkpoint](presentation_reviews_and_qa.md#docsnative_editable_presentation_qa_20261029md) are historical; Main's later completed-state evidence supersedes them. The [execution plan](superpowers/presentation_and_scripts.md#docssuperpowersplans2026-10-29-editable-leaflab-slidesmd) and the user's permission for similarity, rather than exact fidelity, govern this review.
 
 ## Evidence and verification status
 
@@ -183,7 +183,7 @@ accepted demo until the presentation is settled.
 
 > **Format superseded by the user's editable-component correction.** This file
 > records the earlier raster-fidelity milestone, not the current deck format.
-> See [the native editable reconstruction](NATIVE_EDITABLE_PRESENTATION_QA_20261029.md)
+> See [the native editable reconstruction](presentation_reviews_and_qa.md#docsnative_editable_presentation_qa_20261029md)
 > for the current saved presentation and its component/visual checks.
 
 ## Completed saved presentation
@@ -285,7 +285,7 @@ dragging. Show correction74, regression4 and the complete-study result. The
 quoted guide has439words, about239.5seconds at110wpm, leaving roughly one minute
 for actual operation/pauses; no decorative waiting is required.
 
-[Native/browser handoff](PULL_APART_ANSWER_QA_20261029.md) retains the completed
+[Native/browser handoff](demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md#pull_apart_answer_qa_20261029md--pull-apart-the-answer-verified-nativebrowser-handoff) retains the completed
 five commands/eight student forwards,48Node/62affected Python passes, all259
 served members,80 input captures, same-ID recovery and own-photo unknown truth.
 Do not repeat them to manufacture more evidence. Eleven commands remain in the
@@ -327,7 +327,7 @@ pages10,17,18,19,23,29,36 and the two final spacing refinements6/35. Seven fresh
 native/data/identity/clarity/layout checks pass. All567 rendered element frames
 are within the canvas. Final forty-page PNG set totals approximately6.58MB.
 The existing Presentation owner completed the combined internal review:
-[ACCEPT C0/I0/M2 at sequence40](EDITABLE_PRESENTATION_REVIEW_20261029.md).
+[ACCEPT C0/I0/M2 at sequence40](presentation_reviews_and_qa.md#docseditable_presentation_review_20261029md).
 Main then closed both minor items at41: comfortable title6 margin and a wider
 interval column on hidden35. Both affected renders were re-viewed, exact table
 cells preserved and all seven checks re-run. No further owner work is required.
@@ -352,7 +352,7 @@ Only obsolete generated raster-format provenance is removed from notes.
 - Original preservation snapshot: `pre-native-components-20261029.json`.
 - Native builder: `tools/leaflab_editable_components_20261029.mjs`.
 - Acceptance check: `tests/presentation/test_editable_leaflab.mjs`.
-- [Execution plan](superpowers/plans/2026-10-29-editable-leaflab-slides.md).
+- [Execution plan](superpowers/presentation_and_scripts.md#docssuperpowersplans2026-10-29-editable-leaflab-slidesmd).
 
 Initial acceptance checks failed for the correct reason: the old deck had no
 native text, tables or diagrams. Identity/notes preservation passed. All seven
@@ -410,7 +410,7 @@ After this handoff, the user rejected the appearance: loose objects on plain
 paper, no coherent PPT template, and poor similarity to the already supplied
 visuals. The technical/clarity completion below must not be cited as visual or
 human acceptance. Main compared actual/reference1/11/23 and read the generic
-ChatGPT/Aptos theme at unchanged47. The [real-template expert commission](presentation/template-expert-20261029/01_TEMPLATE_BRIEF.md)
+ChatGPT/Aptos theme at unchanged47. The [real-template expert commission](presentation/template_and_theme_expert_briefs.md#docspresentationtemplate-expert-2026102901_template_briefmd)
 is now the next handoff. No current deck or demo is being silently replaced.
 
 ## Completed checkpoint
@@ -484,7 +484,7 @@ refinement without changing the app in this turn.
   in smaller batches. No uncertain edit was replayed.
 
 The registered Presentation owner completed the one combined read-only review:
-[ACCEPT C0/I0/M0](PRESENTATION_REFINEMENT_REVIEW_20261029.md), current turn
+[ACCEPT C0/I0/M0](presentation_reviews_and_qa.md#docspresentation_refinement_review_20261029md), current turn
 `01a1861e-0e1c-73c2-aa75-66e9961d5cef`. Main read the full report, confirmed the
 same saved Page at sequence47 without mutation, and re-ran the eight targeted
 checks:8passed/0failed. Forty IDs,40 notes,hidden35-40 and the actual editable
@@ -500,7 +500,7 @@ The existing live presentation and its native notes are the deliverable, not
 another basic draft or a flattened artwork replacement. The separate readable
 guide is available in the private build root if requested. No automatic demo
 continuation, training, model action, rental or redesign is queued. The user's
-next demo stage has its [alignment contract](presentation/DEMO_ALIGNMENT_AFTER_PRESENTATION_20261029.md)
+next demo stage has its [alignment contract](presentation/defense_alignment_and_handoffs.md#docspresentationdemo_alignment_after_presentation_20261029md)
 without changing the app in this task.
 
 Rubric: method communication, critical interpretation, member ownership,
@@ -522,7 +522,7 @@ Reviewed the same Page `page_46316f3b9d8c819193df74874139f705` at Main's stated 
 
 ## Inputs and direct checks
 
-Read [Main's QA record](PRESENTATION_FINAL_POLISH_20261029.md), its [design](superpowers/specs/2026-10-29-presentation-final-polish-design.md), [plan](superpowers/plans/2026-10-29-presentation-final-polish.md), and [content overrides](presentation/refinement-20261029.json). Read the complete `LEAFLAB_PRESENTER_GUIDE_20261029.md` and exact `presentation-refined-saved.json` under `/Users/virayatta/Library/Application Support/LeafLab-Presentation-20261029/`.
+Read [Main's QA record](presentation_reviews_and_qa.md#docspresentation_final_polish_20261029md), its [design](superpowers/presentation_and_scripts.md#docssuperpowersspecs2026-10-29-presentation-final-polish-designmd), [plan](superpowers/presentation_and_scripts.md#docssuperpowersplans2026-10-29-presentation-final-polishmd), and [content overrides](../presentation/refinement-20261029.json). Read the complete `LEAFLAB_PRESENTER_GUIDE_20261029.md` and exact `presentation-refined-saved.json` under `/Users/virayatta/Library/Application Support/LeafLab-Presentation-20261029/`.
 
 Individually inspected all 40 appearances using the QA mapping: `refined-NN.png` for pages 4,5,6,13,15–20,22,23,25,28–34,37,40; `slide-N.png` for the other 18. Render directory: `/Users/virayatta/Library/Application Support/Codex/artifact-sessions/exports/latest/b3e1fdaee68782c8ebc21100d7bd1d2bab484cebe8a7df5751204db09d4e6301/`. No source extraction or fresh rendering was performed.
 
@@ -580,7 +580,7 @@ The six manual stops match slide 41 and return to slide 42:
 | Counterexample | Photograph 4 and both outputs | The better average does not improve every photograph. |
 | Complete study | Full A/B result, then return to the same photograph | The gain comes from all 6,149 photographs and three fitted seeds. |
 
-[Short operator script and five-minute route](PRESENTATION_DEMO_RUN_20261030.md).
+[Short operator script and five-minute route](../PRESENTATION_DEMO_RUN_20261030.md).
 Speaking cues are optional and manual, not a countdown or forced padding.
 Explore retains all original Tomato, Flowers and Research tools. Returning to
 the presentation deliberately rejoins its named stop; a research detour's own
@@ -629,7 +629,7 @@ evidence binding was patched to make the demonstration succeed.
 Existing A authored staging; B authored the additive route/bridge/styles; Main
 integrated and corrected the actual browser issues. Existing C performed one
 combined engineering review, closed its interruption finding and froze
-[ACCEPT C0/I0/M0](PRESENTATION_DEMO_REVIEW_20261030.md). That verdict covers its
+[ACCEPT C0/I0/M0](presentation_reviews_and_qa.md#docspresentation_demo_review_20261030md). That verdict covers its
 specified snapshot. Main's subsequent results-group sizing and image-load fixes
 have fresh generated/browser evidence, not a claimed second C approval. No new
 or replacement agent or scientific owner was started.
@@ -911,7 +911,7 @@ cut, not an already timed route. A longer 8–10-minute showcase needs a separat
 time allocation; it cannot be added inside the unchanged 23-minute plan.
 
 Current workshop entry is 53800/workshop, with exact cached-window links in
-[the latest handoff](WORKSHOP_KEEP_REMOVE_20261031.md). Preserve the saved
+[the latest handoff](../WORKSHOP_KEEP_REMOVE_20261031.md). Preserve the saved
 presenter path as a fallback. Check the actual laptop entry during rehearsal,
 not by changing or restarting the user's open demo in this review.
 
@@ -1023,15 +1023,15 @@ Inspected sources:
 
 - [Delivered PowerPoint](</Users/virayatta/Library/Application Support/LeafLab-Presentation-20261029/output/LeafLab_Complete_Editable_50_Slides_2026-10-30.pptx>) and
   [companion scripts](</Users/virayatta/Library/Application Support/LeafLab-Presentation-20261029/output/LeafLab_50_Slides_Scripts_and_Run_Sheet_2026-10-30.md>).
-- [Final-test findings](research/FLOWERS102_FINAL_TEST_FINDINGS.md),
-  [methods](research/FLOWERS102_FINAL_TEST_METHODS.md),
-  [original view-transfer methods](research/FLOWERS102_VIEW_TRANSFER_METHODS.md),
-  [Bridge](research/FLOWERS_BRIDGE_VM_REL_RESULTS_20261021.md) and
-  [feature-transfer closeout](research/FLOWERS_FEATURE_TRANSFER_FINAL_HANDOFF_20261027.md).
+- [Final-test findings](../research/FLOWERS102_FINAL_TEST_FINDINGS.md),
+  [methods](../research/FLOWERS102_FINAL_TEST_METHODS.md),
+  [original view-transfer methods](../research/FLOWERS102_VIEW_TRANSFER_METHODS.md),
+  [Bridge](../research/FLOWERS_BRIDGE_VM_REL_RESULTS_20261021.md) and
+  [feature-transfer closeout](../research/FLOWERS_FEATURE_TRANSFER_FINAL_HANDOFF_20261027.md).
 - Preserved workshop source `apps/decision-playground/app.mjs`, which labels
   recorded 50/50 results separately from counterfactual mixes, and the latest
-  [Keep/Remove handoff](WORKSHOP_KEEP_REMOVE_20261031.md).
-- [Rubric mapping](rubric_matrix.md) for presentation, Q&A and implementation
+  [Keep/Remove handoff](../WORKSHOP_KEEP_REMOVE_20261031.md).
+- [Rubric mapping](teaching_and_project_reviews.md#docsrubric_matrixmd) for presentation, Q&A and implementation
   relevance. No marks or institutional approval are predicted.
 
 Main performed the actual PPTX/notes/companion/timing/source cross-check and
@@ -1098,7 +1098,7 @@ The existing Presentation owner on requested6.1 Sol Max completed one read-only 
 
 The Presentations skill required actual-template reuse, editable-object maintenance and rendered inspection; debugging/regression checks kept corrections limited to demonstrated issues. Expert visual authorship and prior scientific/source/photographer attribution remain. Internal AI review is not human acceptance or scientific approval.
 
-This task changes only appearance/diagram clarity. The separate [storyline review](PRESENTATION_STORYLINE_AUDIT_20261031.md) remains a proposed wording/run-sheet pass: its slide41 current-workshop alignment and slide15 fusion clarification are **not claimed as applied** here. No demo source, service, user browser tab, result, inference, training, GPU/provider state, Git commit or publication changed.
+This task changes only appearance/diagram clarity. The separate [storyline review](presentation_reviews_and_qa.md#docspresentation_storyline_audit_20261031md) remains a proposed wording/run-sheet pass: its slide41 current-workshop alignment and slide15 fusion clarification are **not claimed as applied** here. No demo source, service, user browser tab, result, inference, training, GPU/provider state, Git commit or publication changed.
 
 Before material writes, the256MiB storage preflight passed. After verification, Main removed92 task-created redundant PNGs and identical unfinalized candidate copies, **28,319,444 bytes**. These can be regenerated from the retained deck/source. Original user files, template, existing decks and unique current proofs were not deleted. Generated artifacts remain outside Git.
 
@@ -1108,7 +1108,7 @@ Physical-projector readability, human rehearsal and presenter names still need t
 
 # LeafLab — completed demo and editable presentation alignment
 
-1 November 2026. Current handoff superseding the 31 October speaking route and the earlier “PPT next” checkpoints. The [completed demo](WORKSHOP_LIVE_COMPLETION_20261101.md) was frozen during this presentation pass.
+1 November 2026. Current handoff superseding the 31 October speaking route and the earlier “PPT next” checkpoints. The [completed demo](workshop_iterations.md#docsworkshop_live_completion_20261101md) was frozen during this presentation pass.
 
 ## Deliverables
 
@@ -1458,11 +1458,11 @@ demo/browser navigation, Git commit or push was performed for this request.
 **Main integration addendum:** the downstream checks below are now completed:
 actual browser flow, desktop PowerPoint, all50 native render comparison,
 slide41 Notes Page and verified final delivery. See
-[Main's final handoff](WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md). The owner-stage
+[Main's final handoff](../WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md). The owner-stage
 status and limits below are retained as history; human/projector/rehearsal
 acceptance remains open.
 
-**Outcome: presentation-owner checks PASS; Main’s browser/native PowerPoint integration remains required.** This is the presentation part of Main’s [whole-demo/PPT milestone](superpowers/plans/2026-11-02-whole-demo-presentation-audit.md), not a new scientific review, result or institutional approval. Main approved the bounded content corrections before export and retained all app, runtime and final-distribution ownership.
+**Outcome: presentation-owner checks PASS; Main’s browser/native PowerPoint integration remains required.** This is the presentation part of Main’s [whole-demo/PPT milestone](superpowers/presentation_and_scripts.md#docssuperpowersplans2026-11-02-whole-demo-presentation-auditmd), not a new scientific review, result or institutional approval. Main approved the bounded content corrections before export and retained all app, runtime and final-distribution ownership.
 
 ## Deliverables and custody
 
@@ -1574,7 +1574,7 @@ Self-review: approved content scope met; all 50 pages covered; no result/model/p
 
 The deck retains 44 main slides and six hidden Q&A pages. Every page has a 2–5 word **Remember** cue, 2–4 short **Say** sentences and one **Point** action. Optional answers are separate. The two handovers and six demo steps use the same language as the PowerPoint notes. Technical terms are explained simply without changing the research claims.
 
-The complete narrative source is [LEAFLAB_SIMPLE_NARRATION_20261102.md](presentation/LEAFLAB_SIMPLE_NARRATION_20261102.md); the shared guide is [SIMPLE_SCRIPTS_README_20261102.md](SIMPLE_SCRIPTS_README_20261102.md). Source citations remain in the notes, not in the spoken text.
+The complete narrative source is [LEAFLAB_SIMPLE_NARRATION_20261102.md](../presentation/LEAFLAB_SIMPLE_NARRATION_20261102.md); the shared guide is [SIMPLE_SCRIPTS_README_20261102.md](../SIMPLE_SCRIPTS_README_20261102.md). Source citations remain in the notes, not in the spoken text.
 
 ## Timing and rehearsal
 

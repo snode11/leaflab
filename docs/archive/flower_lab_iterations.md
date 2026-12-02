@@ -100,9 +100,9 @@ The proposed identity is neutral photographic instrumentation rather than the mi
 
 ## Deliverables
 
-- [Canonical proposed design](superpowers/specs/2026-11-03-flowers-final-demo-design.md)
-- [Expert commission](expert_demo_handoff/2026-11-03-flowers-final-refinement/00_EXPERT_PROMPT.md)
-- [Reading guide](expert_demo_handoff/2026-11-03-flowers-final-refinement/01_READ_ME_FIRST.md)
+- [Canonical proposed design](superpowers/flower_lab_application.md#docssuperpowersspecs2026-11-03-flowers-final-demo-designmd)
+- [Expert commission](expert-handoffs/flowers_final_refinement_commission.md#docsexpert_demo_handoff2026-11-03-flowers-final-refinement00_expert_promptmd)
+- [Reading guide](expert-handoffs/flowers_final_refinement_commission.md#docsexpert_demo_handoff2026-11-03-flowers-final-refinement01_read_me_firstmd)
 - Download: `/Users/virayatta/Downloads/LeafLab_Flowers_Final_Demo_Refinement_and_Expert_Pack_2026-11-03.zip`
 - Readback receipt: `/Users/virayatta/Downloads/LeafLab_Flowers_Final_Demo_Refinement_2026-11-03_Verification.json`
 

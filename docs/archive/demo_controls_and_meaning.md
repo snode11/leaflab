@@ -181,11 +181,11 @@ human/projector, scientific-result or submission acceptance.
 
 Reviewed the current uncommitted implementation, not merely a baseline diff, in
 `/Users/virayatta/.codex/worktrees/team-demo-publish/vlm_vs_specialized_image_classification`.
-Authority: the approved [design](superpowers/specs/2026-11-01-clear-demo-actions-design.md),
-[plan](superpowers/plans/2026-11-01-clear-demo-actions.md),
-[integrated handoff](DEMO_NEXT_ACTIONS_20261101.md), and frozen
-[native](CLEAR_ACTIONS_NATIVE_20261101.md) /
-[workshop](CLEAR_ACTIONS_WORKSHOP_20261101.md) handoffs.
+Authority: the approved [design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-01-clear-demo-actions-designmd),
+[plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-01-clear-demo-actionsmd),
+[integrated handoff](demo_controls_and_meaning.md#docsdemo_next_actions_20261101md), and frozen
+[native](demo_controls_and_meaning.md#docsclear_actions_native_20261101md) /
+[workshop](demo_controls_and_meaning.md#docsclear_actions_workshop_20261101md) handoffs.
 Included Main's final coalesced animation-frame refresh correction and chooser rule.
 The preceding milestone's 505 tests are not evidence of this milestone passing.
 
@@ -318,8 +318,8 @@ notification loop, native Run or Initiator approval is requested.
 Owner: [Member B] — Vision-Language Models and Prompting. Milestone: 2026-11-01.
 **DONE — native slice frozen for Main integration and the one combined C review.**
 
-Authority: [approved design](superpowers/specs/2026-11-01-clear-demo-actions-design.md)
-and [Task 1 plan](superpowers/plans/2026-11-01-clear-demo-actions.md), plus Main's
+Authority: [approved design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-01-clear-demo-actions-designmd)
+and [Task 1 plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-01-clear-demo-actionsmd), plus Main's
 later explicit choose-source addendum. Main owns the shared guide/adapter/CSS;
 CV owns workshop descriptors. No scientific or runtime authority was changed.
 
@@ -487,8 +487,8 @@ bounded implementation assignment. Status: source slice frozen for Main/C
 verification, not final demo acceptance.
 
 Worktree: `/Users/virayatta/.codex/worktrees/team-demo-publish/vlm_vs_specialized_image_classification`.
-Requirements: [approved design](superpowers/specs/2026-11-01-clear-demo-actions-design.md)
-and [plan Task2](superpowers/plans/2026-11-01-clear-demo-actions.md).
+Requirements: [approved design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-01-clear-demo-actions-designmd)
+and [plan Task2](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-01-clear-demo-actionsmd).
 
 ## Delivered interface
 
@@ -642,7 +642,7 @@ checks. No later scientific/native/resource action is authorized by this handoff
 # Clear next actions in the demo
 
 **Superseded on 2 November:** the user found the guide button-like and confusing.
-The [real-controls correction](DEMO_REAL_CONTROLS_20261102.md) removes it and
+The [real-controls correction](demo_controls_and_meaning.md#docsdemo_real_controls_20261102md) removes it and
 returns emphasis to the original controls. This document preserves historical
 engineering evidence, not current usability acceptance.
 
@@ -669,8 +669,8 @@ Tomato default, Flowers theme and all scientific results remain.
   presenter bundle. Existing CV: workshop action facts and focus targets.
 - Main: closed action adapter, bar styling, integration and the only browser
   operator. Existing C will review one stable combined source slice.
-- Design and checklist: [spec](superpowers/specs/2026-11-01-clear-demo-actions-design.md)
-  / [plan](superpowers/plans/2026-11-01-clear-demo-actions.md).
+- Design and checklist: [spec](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-01-clear-demo-actions-designmd)
+  / [plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-01-clear-demo-actionsmd).
 - Generated RED→GREEN tests cover missing feature, changed source/stamp/action,
   disabled/hidden/inert controls, no action on rendering, exact one-click
   delegation, manual focus and optional navigation. Runtime states are not
@@ -727,9 +727,9 @@ all12embedded authored-source hashes current. No Python/backend code changed
 for this milestone, so backend/model runs were not used as a substitute for
 appropriate frontend/browser verification.
 
-Existing [B native handoff](CLEAR_ACTIONS_NATIVE_20261101.md) records48focused
-checks. Existing [CV workshop handoff](CLEAR_ACTIONS_WORKSHOP_20261101.md)
-records116focused checks. The [same C combined source review](CLEAR_ACTIONS_COMBINED_REVIEW_20261101.md)
+Existing [B native handoff](demo_controls_and_meaning.md#docsclear_actions_native_20261101md) records48focused
+checks. Existing [CV workshop handoff](demo_controls_and_meaning.md#docsclear_actions_workshop_20261101md)
+records116focused checks. The [same C combined source review](demo_controls_and_meaning.md#docsclear_actions_combined_review_20261101md)
 accepted with196distinct independent generated checks, no remainingP1/P2,
 and an installed-handler probe for single dispatch/stale/unavailable refusal.
 C also closed the final animation-frame scheduling clarification with21affected
@@ -924,7 +924,7 @@ all12 embedded authored-source hashes match. No Python/server/native/transport,
 session-authority or scientific code was changed, so no new backend run or
 training was used as a substitute for the focused frontend/browser checks.
 
-The existing [Member C combined review](RESULT_MEANING_COMBINED_REVIEW_20261101.md)
+The existing [Member C combined review](demo_controls_and_meaning.md#docsresult_meaning_combined_review_20261101md)
 accepted the source/claims slice, with149 independent focused generated checks
 and no remaining P1/P2. Its single P2—valid capture → unavailable record → same
 valid capture leaving the SVG hidden—was reproduced and closed. Three actual
@@ -991,8 +991,8 @@ No Git staging/commit/push, archive rebuild, public upload or worktree cleanup.
 
 ## Ownership, files and limitations
 
-User approved points1–3 in the [design](superpowers/specs/2026-11-01-result-meaning-spatial-evidence-design.md)
-and [plan](superpowers/plans/2026-11-01-result-meaning-spatial-evidence.md).
+User approved points1–3 in the [design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-01-result-meaning-spatial-evidence-designmd)
+and [plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-01-result-meaning-spatial-evidencemd).
 Existing B delivered Tomato renderer/tests/scoped CSS/generated entry; existing
 CV delivered context protocol/view/controller/CSS and their three test files.
 Main delivered Reel geometry/map/CSS, capture-link/clarity tests, integration,
@@ -1000,8 +1000,8 @@ actual browser acceptance and compact records. Existing C wrote only its
 bounded review. Presentation and scientific owners stayed frozen.
 
 Changed implementation paths are recorded in the
-[B handoff](RESULT_MEANING_TOMATO_20261101.md),
-[CV handoff](RESULT_MEANING_CONTEXT_20261101.md), and Main's
+[B handoff](demo_controls_and_meaning.md#docsresult_meaning_tomato_20261101md),
+[CV handoff](demo_controls_and_meaning.md#docsresult_meaning_context_20261101md), and Main's
 `workshop-reel-model.mjs`, `workshop-reel.mjs`, `workshop-reel.css`,
 `workshop-capture-link.test.mjs`, `workshop-clarity.test.mjs`.
 Main's final two-rule table CSS/test refinement is additionally attributed above.
@@ -1114,10 +1114,10 @@ Main retains final integration and actual-browser acceptance.
 Reviewed worktree:
 `/Users/virayatta/.codex/worktrees/team-demo-publish/vlm_vs_specialized_image_classification`.
 Authority: the approved result-meaning/spatial-evidence
-[design](superpowers/specs/2026-11-01-result-meaning-spatial-evidence-design.md)
-and [plan](superpowers/plans/2026-11-01-result-meaning-spatial-evidence.md), plus
-the current [Tomato](RESULT_MEANING_TOMATO_20261101.md) and
-[context](RESULT_MEANING_CONTEXT_20261101.md) owner handoffs. B's final compact
+[design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-01-result-meaning-spatial-evidence-designmd)
+and [plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-01-result-meaning-spatial-evidencemd), plus
+the current [Tomato](demo_controls_and_meaning.md#docsresult_meaning_tomato_20261101md) and
+[context](demo_controls_and_meaning.md#docsresult_meaning_context_20261101md) owner handoffs. B's final compact
 layout/copy delta and Main's three lifecycle regressions are included.
 
 ## Evidence and findings
@@ -1405,8 +1405,8 @@ combined review and browser acceptance.** No new empirical result is claimed.
 ## Authority and rubric impact
 
 Implemented only Task 1 of the approved
-[plan](superpowers/plans/2026-11-01-result-meaning-spatial-evidence.md), against
-the [design](superpowers/specs/2026-11-01-result-meaning-spatial-evidence-design.md).
+[plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-01-result-meaning-spatial-evidencemd), against
+the [design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-01-result-meaning-spatial-evidence-designmd).
 Main/CV own the context and spatial-evidence slices. The PPT, native service,
 scientific protocol and shared project records are outside this delivery.
 
@@ -1578,7 +1578,7 @@ Pixel Reveal, Keep / Remove, Region Scanner, Zoom Ladder, Tile Lab, Response
 Reel, Compare changes and Inside the answer. This pass reviewed source binding,
 saved-input selection, Run/Load guards, recovery, source-switch persistence and
 keyboard paths. The current real-controls record remains
-[DEMO_REAL_CONTROLS_20261102.md](DEMO_REAL_CONTROLS_20261102.md).
+[DEMO_REAL_CONTROLS_20261102.md](demo_controls_and_meaning.md#docsdemo_real_controls_20261102md).
 
 Main alone operates the browser and native runtime. Main's shared `demo.mjs`,
 `demo.css` and aggregate-study navigation correction are outside this delta.
@@ -1697,7 +1697,7 @@ runtime restart, historical-study work or package rebuild is queued.
 # Tomato full-demo audit — Member B, 2 November 2026
 
 **DONE: bounded code audit and corrections verified; browser acceptance remains
-with Main.** Baseline: [current real-controls record](DEMO_REAL_CONTROLS_20261102.md).
+with Main.** Baseline: [current real-controls record](demo_controls_and_meaning.md#docsdemo_real_controls_20261102md).
 Worktree: `/Users/virayatta/.codex/worktrees/team-demo-publish/vlm_vs_specialized_image_classification`.
 
 ## Concrete defects and user-visible fixes
@@ -1826,14 +1826,14 @@ branch calculations do not request model inference.
 
 ## Ownership and provenance
 
-Design and checklist: [spec](superpowers/specs/2026-11-02-real-controls-design.md)
-and [plan](superpowers/plans/2026-11-02-real-controls.md).
+Design and checklist: [spec](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-02-real-controls-designmd)
+and [plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-02-real-controlsmd).
 
 - Main: shared `demo.mjs` / `demo.css`, navigation/theme regressions,
   integration, actual browser checks and records.
-- B: [native Tomato rendering and deterministic entry](REAL_CONTROLS_NATIVE_20261102.md).
-- CV: [workshop rendering and status](REAL_CONTROLS_WORKSHOP_20261102.md).
-- C: [one combined, bounded internal source/visual review](REAL_CONTROLS_COMBINED_REVIEW_20261102.md),
+- B: [native Tomato rendering and deterministic entry](demo_controls_and_meaning.md#docsreal_controls_native_20261102md).
+- CV: [workshop rendering and status](demo_controls_and_meaning.md#docsreal_controls_workshop_20261102md).
+- C: [one combined, bounded internal source/visual review](demo_controls_and_meaning.md#docsreal_controls_combined_review_20261102md),
   ACCEPT with no remaining P1/P2. The empty-mask P2 and its closure are retained.
 
 Installed UI styling and UX skills informed semantic controls, visible state,
@@ -1953,10 +1953,10 @@ the browser.
 
 ## Authority and reviewed scope
 
-Read the [design](superpowers/specs/2026-11-02-real-controls-design.md),
-[plan](superpowers/plans/2026-11-02-real-controls.md),
-[native handoff](REAL_CONTROLS_NATIVE_20261102.md) and
-[workshop handoff](REAL_CONTROLS_WORKSHOP_20261102.md), including the final
+Read the [design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-02-real-controls-designmd),
+[plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-02-real-controlsmd),
+[native handoff](demo_controls_and_meaning.md#docsreal_controls_native_20261102md) and
+[workshop handoff](demo_controls_and_meaning.md#docsreal_controls_workshop_20261102md), including the final
 Paint stale-status repair. Reviewed current shared navigation/CSS and changed
 tests; native presenter rendering/tests/served entry; workshop HTML/CSS,
 Bench presentation, Paint, Tiles and experiment rendering, with their focused
@@ -2105,8 +2105,8 @@ No extra reviewer, owner wake, new experiment or routine approval is requested.
 # Real native controls — Member B handoff, 2 November 2026
 
 Status: **DONE; native slice verified and frozen for Main integration.**
-Authority: [design](superpowers/specs/2026-11-02-real-controls-design.md) and
-[plan](superpowers/plans/2026-11-02-real-controls.md), native Tomato task only.
+Authority: [design](superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-11-02-real-controls-designmd) and
+[plan](superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-11-02-real-controlsmd), native Tomato task only.
 Workspace: `/Users/virayatta/.codex/worktrees/team-demo-publish/vlm_vs_specialized_image_classification`.
 
 ## Change and boundaries

@@ -340,7 +340,7 @@ Requirements: `../specs/2026-11-03-flowers-coherent-release.md`.
 - [x] Record browser outcomes, timing estimates and limits. Task-owned browser workspace 10 closed; user tabs untouched. Private PowerPoint validation copy closed after native PDF export.
 - [x] Prepare one verified package, editable deck, slide preview and separate sharing PDFs. Human rehearsal and projector checking remain explicitly outstanding.
 
-Final handoff: [rehearsal edition](../../FLOWER_LAB_REHEARSAL_HANDOFF_20261104.md).
+Final handoff: [rehearsal edition](../flower_lab_iterations.md#docsflower_lab_rehearsal_handoff_20261104md).
 
 ## docs/superpowers/specs/2026-11-05-flower-lab-capture-comparison-design.md
 

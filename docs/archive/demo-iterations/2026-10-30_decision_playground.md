@@ -175,7 +175,7 @@ animated score counting, fabricated attention or idle waits.
 ### Review, attribution and remaining limits
 
 The existing Presentation owner completed the one bounded combined review:
-[REVISE C0/I1/M1](DECISION_PLAYGROUND_REVIEW_20261030.md), frozen to its inspected
+[REVISE C0/I1/M1](2026-10-30_decision_playground.md#decision_playground_review_20261030md--decision-playground-combined-independent-review), frozen to its inspected
 snapshot. Main closed I1 with source-photo hash/dimension/decode admission,
 latest-generation publication and separately gated capture previews, plus the
 slow/failure/stale browser proof above. Main closed M1 by reserving the exact
@@ -196,7 +196,7 @@ The original PPTX, scripts and final expert ZIP hashes remain unchanged. Existin
 on the existing isolated branch: no merge, commit, push or worktree cleanup.
 
 This is a working **candidate**, not a completed 10–12-minute final demonstration.
-The short operator route is in [the comparison guide](DECISION_PLAYGROUND_COMPARE_20261030.md).
+The short operator route is in [the comparison guide](2026-10-30_decision_playground.md#decision_playground_compare_20261030md--comparing-mains-candidate-with-the-external-expert).
 No long functional-duration claim is inferred from a script or fast automated
 walkthrough. The external expert's concept has not arrived, so no comparison
 winner is declared. Preserve both alternatives for actual user assessment.
@@ -647,7 +647,7 @@ post-hoc descriptive views, not new benchmarks; repeated fits are not extra
 independent photos. The complete study remains86.82%→91.21% mean macro recall,
 independently rounded+4.40pp, with1,182 corrections AND417 regressions.
 
-[Implementation / actual browser checks / limitations](CHALLENGE_EXTENSION_20261030.md).
+[Implementation / actual browser checks / limitations](2026-10-30_decision_playground.md#challenge_extension_20261030md--decision-playground--keep-and-extend).
 No new training is required for these tools. Fresh arbitrary-crop predictions
 still require separately verified existing-runtime integration. Human rehearsal,
 projector readability and a completed10-minute native demonstration are not claimed.

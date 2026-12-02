@@ -41,7 +41,7 @@ and40 notes. Both expert masters and eleven child layouts remain intact.
   logits before branch probabilities. Training-only KL and the actual
   nine-detail permutation are explicit on14–18. No model was loaded or run.
 - The existing CV/PyTorch owner performed one combined source/topology/render
-  review, [ACCEPT C0/I0/M0 remaining](TEMPLATE_DIAGRAM_ACCURACY_REVIEW_20261029.md),
+  review, [ACCEPT C0/I0/M0 remaining](template_deck_reviews.md#docstemplate_diagram_accuracy_review_20261029md),
   on state12. Main closed its glyph-word-wrapping finding in that same review.
   All44 real connector endpoints/targets/sites were independently inspected.
 - Main inspected the corrected6/10/11/19 in actual PowerPoint slideshow. The
@@ -119,7 +119,7 @@ menu. Fonts follow the reference and are not embedded; the user installed them.
   checked the eight anchor proofs. Overlaps involving connectors/dividers,
   numeric spacing and a diagram label were repaired and re-rendered.
 - The registered Presentation owner independently inspected all40 renders,
-  notes, source-bound values and proof anchors. [Single combined review](TEMPLATE_FULL_DECK_REVIEW_20261029.md):
+  notes, source-bound values and proof anchors. [Single combined review](template_deck_reviews.md#docstemplate_full_deck_review_20261029md):
   internal ACCEPT C0/I0/M0 for state9's rendered-content/template scope. Owner
   is finished/frozen, not a replacement agent or human/scientific approver.
 - Main's finalizer passes package integrity,40-slide geometry/count, both

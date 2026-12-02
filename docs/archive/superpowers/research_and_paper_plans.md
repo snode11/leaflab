@@ -183,7 +183,7 @@ spending remain unperformed; the GPU recommendation is a planning estimate.
 
 **Goal:** Turn the existing official-test experiment into a focused empirical research manuscript and reproducible supplement fit for human submission review.
 
-**Architecture:** Follow the [nine-part editorial plan](../../research/FLOWERS102_FINAL_PAPER_PLAN_20261119.md). Generate all primary exhibits from the retained test results, keep published reference scores and development studies separate, and preserve the historical October manuscript.
+**Architecture:** Follow the [nine-part editorial plan](../../research/archive/FLOWERS102_PAPER_PREPARATION.md). Generate all primary exhibits from the retained test results, keep published reference scores and development studies separate, and preserve the historical October manuscript.
 
 **Tech stack:** Editable LaTeX and textual references; standard-library Python for JSON/CSV arithmetic; vector figures with their data; a local TeX engine and PDF text/render checks. Publication does not depend on the demo, GPU, weights or a running server.
 
@@ -193,7 +193,7 @@ No fitting, inference, new dataset, test-based tuning, paid work, remote push, d
 
 ## Task 1: Lock the claim and the numbers
 
-- [ ] Inputs: [scope and sources](../../research/FLOWERS102_PUBLICATION_COMPARISON_20261119.md), [statistical specifications](../../research/FLOWERS102_FINAL_TEST_METHODS.md) and the retained `canonical.json`, `exact_sensitivity.json`, `candidate_sensitivity.json`, `predictions/seal.json` and `decisions.json`. Find these under the original project's `outputs/preservation/flowers102_final_test_56274021_20261017/retained/test/run/`.
+- [ ] Inputs: [scope and sources](../../research/archive/FLOWERS102_PAPER_PREPARATION.md#docsresearchflowers102_publication_comparison_20261119md), [statistical specifications](../../research/FLOWERS102_FINAL_TEST_METHODS.md) and the retained `canonical.json`, `exact_sensitivity.json`, `candidate_sensitivity.json`, `predictions/seal.json` and `decisions.json`. Find these under the original project's `outputs/preservation/flowers102_final_test_56274021_20261017/retained/test/run/`.
 - [ ] Create `evidence/claims.csv`: claim, population, arm(s), metric, unit, point, interval type, source and field, limitation, checker. Use fractional source values times 100; round only for the final table. The following command reads **one** small summary; run it from the retained test/run directory:
 
 ~~~sh

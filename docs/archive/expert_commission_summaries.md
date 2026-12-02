@@ -31,7 +31,7 @@ A-093 is not product-accepted. Preserve previous capabilities and user work.
 - [Complete ZIP,44.98MB](/Users/virayatta/Downloads/LeafLab_Final_Demo_Expert_Pack_2026-10-28.zip)
 - [Short ready-to-send prompt](/Users/virayatta/Downloads/LeafLab_Final_Demo_Expert_Prompt_2026-10-28.md)
 - [Verification](/Users/virayatta/Downloads/LeafLab_Final_Demo_Expert_Pack_2026-10-28.verification.json)
-- [Main suggested direction and presentation integration](expert_final_demo/2026-10-28/01_SUGGESTED_DEMO_AND_PRESENTATION.md)
+- [Main suggested direction and presentation integration](expert-handoffs/final_demo_and_additions_commissions.md#docsexpert_final_demo2026-10-2801_suggested_demo_and_presentationmd)
 
 Start with `START_HERE.html`, then00/01/02. The suggested direction is an image
 workbench: Tomato input experiment → actual Flowers student comparison → exact
@@ -120,7 +120,7 @@ The user explicitly permits experts to propose new tools/models/data/training an
 - [Latest complete ZIP — 16.88 MB](/Users/virayatta/Downloads/LeafLab_Image_First_Expert_Commission_2026-10-28.zip)
 - [Ready-to-send expert prompt](/Users/virayatta/Downloads/LeafLab_Image_First_Expert_Prompt_2026-10-28.md)
 - [Verification receipt](/Users/virayatta/Downloads/LeafLab_Image_First_Expert_Commission_2026-10-28.verification.json)
-- [Editable video critique](expert_demo_handoff/2026-10-28-playable-product/08_VIDEO_REVIEW_AND_RESET.md)
+- [Editable video critique](expert-handoffs/playable_product_commission.md#docsexpert_demo_handoff2026-10-28-playable-product08_video_review_and_resetmd)
 
 This replaces earlier playable-product/presenter commissions. Read START_HERE.html and00_EXPERT_PROMPT.md first. Nine briefs, both unchanged source videos, authentic assets, labelled screenshots, compact scientific evidence and selected code references. The expert should return three capability concepts, recommend one, and prototype the first30seconds with a second image/reset. Existing controls and saved results are not a creative ceiling; new training is proposal-only until a concrete data/control/resource plan is approved.
 
@@ -140,7 +140,7 @@ Main authored the capability reset, simplified brief, video critique and package
 
 # Playable product commission — 28 October 2026
 
-**Superseded by the [image-first capability commission](IMAGE_FIRST_EXPERT_COMMISSION_20261028.md).** The owner rejected the resulting review-heavy workflows in two MP4s. Use the latest packet; current features/training restrictions are not creative ceilings, and reviews/handovers are no longer mandatory outputs.
+**Superseded by the [image-first capability commission](expert_commission_summaries.md#docsimage_first_expert_commission_20261028md).** The owner rejected the resulting review-heavy workflows in two MP4s. Use the latest packet; current features/training restrictions are not creative ceilings, and reviews/handovers are no longer mandatory outputs.
 
 ## Latest correction: presenter operates, audience watches
 
@@ -161,7 +161,7 @@ The owner rejected the slide-like interaction despite A-092's technical checks. 
 - [Complete ZIP — 14.53 MB](/Users/virayatta/Downloads/LeafLab_Playable_Demo_Expert_Commission_2026-10-28.zip)
 - [Standalone expert prompt](/Users/virayatta/Downloads/LeafLab_Playable_Demo_Expert_Prompt_2026-10-28.md)
 - [Saved-archive verification](/Users/virayatta/Downloads/LeafLab_Playable_Demo_Expert_Commission_2026-10-28.verification.json)
-- [Editable commission and ideas](expert_demo_handoff/2026-10-28-playable-product/00_EXPERT_PROMPT.md)
+- [Editable commission and ideas](expert-handoffs/playable_product_commission.md#docsexpert_demo_handoff2026-10-28-playable-product00_expert_promptmd)
 
 Open `START_HERE.html` after extraction. The packet asks for three materially different concepts, one beyond Main's suggestions, then a connected playable prototype of the chosen concept. One principal activity plus at most two support tools; not six independent attractions. The test is meaningful choice, visible consequence and useful output without a continuous lecture.
 
@@ -198,7 +198,7 @@ Assessment relevance: implementation/demo/viva usefulness, critical evaluation a
 - [Complete expert pack, 11.21 MB](/Users/virayatta/Downloads/LeafLab_Slide_Design_Expert_Pack_2026-10-28.zip)
 - [Ready-to-send prompt](/Users/virayatta/Downloads/LeafLab_Slide_Design_Expert_Prompt_2026-10-28.md)
 - [Verification receipt](/Users/virayatta/Downloads/LeafLab_Slide_Design_Expert_Pack_2026-10-28.verification.json)
-- [Editable brief](expert_slides_handoff/2026-10-28-image-concepts/00_EXPERT_PROMPT.md)
+- [Editable brief](expert-handoffs/slide_concepts_commission.md#docsexpert_slides_handoff2026-10-28-image-concepts00_expert_promptmd)
 
 This is a separate presentation commission, not a replacement demo or a completed slide deck. The expert must use image generation for approximately 30 slide concepts and supply detailed specifications, exact data/asset bindings, narration, generation prompts and a timed speaker run sheet. No PPTX, Google Slides or other editable deck is requested yet.
 
@@ -234,7 +234,7 @@ new design. The A-090 app and all protected demo tabs/unsaved work are unchanged
 - [Complete ZIP](/Users/virayatta/Downloads/LeafLab_Whole_Demo_Expert_Pack_2026-10-28.zip)
 - [Standalone expert request](/Users/virayatta/Downloads/LeafLab_Expert_Request_2026-10-28.md)
 - [Archive verification receipt](/Users/virayatta/Downloads/LeafLab_Whole_Demo_Expert_Pack_2026-10-28.verification.json)
-- [Editable brief](expert_demo_handoff/2026-10-28-whole-demo/00_EXPERT_PROMPT.md)
+- [Editable brief](expert-handoffs/whole_demo_review_commission.md#docsexpert_demo_handoff2026-10-28-whole-demo00_expert_promptmd)
 
 Archive28,382,136bytes; SHA-256
 `731bf00667c5a011bd11c0ac6d10181d0e4204c69b733096475523c5fa027b72`.
@@ -465,7 +465,7 @@ GPU/provider action, external upload, commit or push occurred.
 ## Independent review and honest handoff
 
 Existing Presentation owner supplied one combined brief review on requested
-6.1SolMax/default tier: [REVISE C0/I1/M0](AMBITIOUS_DEMO_EXPERT_BRIEF_REVIEW_20261030.md).
+6.1SolMax/default tier: [REVISE C0/I1/M0](../AMBITIOUS_DEMO_EXPERT_BRIEF_REVIEW_20261030.md).
 Main closed its execution-wording/delivery-proof gap: reference and non-model
 prototype operation are allowed, while estimated scripts or simulations cannot
 prove a completed functional10–12-minute demo. The later human freedom

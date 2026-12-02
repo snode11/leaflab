@@ -128,7 +128,7 @@ No new training is needed for these presentation improvements.
 Main changed `FlowersMap.tsx`, added `FlowersStudyResult.tsx`, updated
 `flowers-map.css`, `DecisionMicroscope.tsx`, `microscope.css`, and the two focused
 test files under `apps/contact/`. The approved implementation plan is
-[here](superpowers/plans/2026-10-28-clear-study-results.md).
+[here](../superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-10-28-clear-study-resultsmd).
 
 Next: the user tries the retained Tomato-first preview and its Flowers tab.
 All mixed source remains local/uncommitted; PR #1 remains unmerged. A subsequent
@@ -284,11 +284,11 @@ Sources inspected read-only in the publisher checkout:
 
 | ID | Source | SHA-256 of inspected text |
 | --- | --- | --- |
-| M1 | [Completed view-transfer methods](research/FLOWERS102_VIEW_TRANSFER_METHODS.md), sections 1, 3–5 | `9e347194aee588d9ec5648b19eda6d4990949a4f9b029be256c949983ea66697` |
-| M2 | [Final-test findings](research/FLOWERS102_FINAL_TEST_FINDINGS.md), sections 1–3 | `1c48a7f76755d2ab157452c02c79c9d20ba976f582036c62ac1d240339d635b4` |
-| M3 | [Retained example pins](../apps/contact/src/walk/data/pins.json), `examples.flowers` | `2a14986e52df15fae0992a77a1e01bad59dd117db356879f9d77623df4c02f68` |
-| M4 | [Retained-source reader](../apps/contact/src/walk/assets.ts) | `139c7e308c03960b8112ad820212175ea6dbd94a010900fa55a911b1f3d25205` |
-| M5 | [Private teaching reader](../apps/contact/src/light-table/teaching-data.ts) | `57e898cdb1ace9e8bc437b79d72c344b013a35f4be83f889a3062c91e3d13794` |
+| M1 | [Completed view-transfer methods](../../research/FLOWERS102_VIEW_TRANSFER_METHODS.md), sections 1, 3–5 | `9e347194aee588d9ec5648b19eda6d4990949a4f9b029be256c949983ea66697` |
+| M2 | [Final-test findings](../../research/FLOWERS102_FINAL_TEST_FINDINGS.md), sections 1–3 | `1c48a7f76755d2ab157452c02c79c9d20ba976f582036c62ac1d240339d635b4` |
+| M3 | [Retained example pins](../../../apps/contact/src/walk/data/pins.json), `examples.flowers` | `2a14986e52df15fae0992a77a1e01bad59dd117db356879f9d77623df4c02f68` |
+| M4 | [Retained-source reader](../../../apps/contact/src/walk/assets.ts) | `139c7e308c03960b8112ad820212175ea6dbd94a010900fa55a911b1f3d25205` |
+| M5 | [Private teaching reader](../../../apps/contact/src/light-table/teaching-data.ts) | `57e898cdb1ace9e8bc437b79d72c344b013a35f4be83f889a3062c91e3d13794` |
 
 Verification status: source text and metadata inspection only. No image,
 model, tensor/feature array, teacher-target cache or native run was opened;
@@ -335,9 +335,9 @@ results, private retained-source admission and schema-1 observation recovery.
 No training, inference, asset/dependency download, GPU/provider action or Git
 publication is authorized or performed for this repair.
 
-The [design](superpowers/specs/2026-10-28-teaching-connections-design.md),
-[implementation plan](superpowers/plans/2026-10-28-teaching-connections.md) and
-[method boundary](TEACHING_CONNECTIONS_METHOD_20261028.md) govern the work.
+The [design](../superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-10-28-teaching-connections-designmd),
+[implementation plan](../superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-10-28-teaching-connectionsmd) and
+[method boundary](2026-10-28_teaching_and_field_guide.md#teaching_connections_method_20261028md--a-090--teaching-connections-method-and-claim-boundary) govern the work.
 
 ### Final verification
 
@@ -366,8 +366,8 @@ The [design](superpowers/specs/2026-10-28-teaching-connections-design.md),
 - The downloaded notebook contains all four QA observations unchanged,
   `scientific_record:false` and `new_inference:false`:5,624bytes, SHA-256
   `43cfcf70404317ff32c7785ff1d2ca3150bfedb926442229c1c1706428628466`.
-- [C source/state review](TEACHING_CONNECTIONS_REVIEW_20261028.md) and
-  [Presentation actual-render review](TEACHING_CONNECTIONS_PRESENTATION_REVIEW_20261028.md)
+- [C source/state review](2026-10-28_teaching_and_field_guide.md#teaching_connections_review_20261028md--a-090--teaching-connections-combined-review) and
+  [Presentation actual-render review](../../TEACHING_CONNECTIONS_PRESENTATION_REVIEW_20261028.md)
   both ACCEPT C0/I0/M0. They are scoped internal AI reviews, not human approval.
 
 ### Regression history and attribution
@@ -402,7 +402,7 @@ weakening app behavior or changing results. Overlapping baseline, focused and
 browser counts are not added to the final948-test total.
 
 A implemented the controlled graph/CSS/tests and its same-assignment correction;
-B supplied [bounded method support](TEACHING_CONNECTIONS_METHOD_20261028.md).
+B supplied [bounded method support](2026-10-28_teaching_and_field_guide.md#teaching_connections_method_20261028md--a-090--teaching-connections-method-and-claim-boundary).
 Main owns binding, integration corrections, full verification and handback.
 C and Presentation each wrote only their assigned review. Existing owners used
 requested6.1 Sol Max and are finished/frozen; no new/replacement team was created.
@@ -678,7 +678,7 @@ The hierarchy uses the design skill's comparison/focus guidance, not a new theme
   593.609px, below the 809px workspace boundary. The expanded talk track is
   ordinary scrollable detail, not claimed entirely above the fold.
 - Existing Member C, requested **6.1 Sol Max**, provided one combined
-  [review](RESULT_FIRST_TEACHING_REVIEW_20261028.md). Its sole I1 finding was
+  [review](2026-10-28_teaching_and_field_guide.md#result_first_teaching_review_20261028md--a-091--result-first-teaching-combined-review). Its sole I1 finding was
   corrected and rechecked within that review: cached interval refresh failure
   is now visibly labelled “previously verified” with a same-source retry;
   initial failure never invents an interval. Final internal ACCEPT C0/I0/M0.
@@ -706,7 +706,7 @@ dependencies; no package install or cache duplication was needed.
 
 Main changed `FlowersTeaching.tsx`, `teaching.css`, the teaching scope copy in
 `LightTable.tsx`, the focused outcome tests and the compact-photo test expectation.
-The [plan](superpowers/plans/2026-10-28-result-first-teaching.md), this handoff and
+The [plan](../superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-10-28-result-first-teachingmd), this handoff and
 compact status/next/contribution/weekly/registry entries record the work. C only
 authored its review. Existing mixed/uncommitted changes are preserved; no Git
 commit, push, PR merge, training, native inference, provider action or publication
@@ -999,7 +999,7 @@ Existing-owner combined review and final browser handback are recorded at closeo
 
 ### Closeout
 
-Existing Member C, on requested 6.1 Sol Max, completed the [single combined review](VISIBLE_TEACHING_SELECTION_REVIEW_20261028.md): **ACCEPT C0/I0/M0**, including the final Tab handler and four fresh inspector checks. C is idle/frozen. Main's final suite/build/served/browser figures above supersede interim figures attributed in that review; they are not presented as C's independently rerun checks.
+Existing Member C, on requested 6.1 Sol Max, completed the [single combined review](2026-10-28_teaching_and_field_guide.md#visible_teaching_selection_review_20261028md--a-092--visible-teaching-selection-combined-review): **ACCEPT C0/I0/M0**, including the final Tab handler and four fresh inspector checks. C is idle/frozen. Main's final suite/build/served/browser figures above supersede interim figures attributed in that review; they are not presented as C's independently rerun checks.
 
 Browser space19 finished once, keeping only clean result-p2 and closing QA-p1 after its notebook was exported. The clean page first verified Tomato/microscope with zero notes, then opened Flowers Teach, B/view5 and its input viewer for the user to try. `qa/clean-handback.json` records that sequence. No previously user-owned page was claimed, reloaded, closed or changed. The temporary canonical dependency symlink was removed after review/testing; no dependency files were deleted. Mixed source work is preserved uncommitted. No routine implementation/review wake remains for this repair.
 
