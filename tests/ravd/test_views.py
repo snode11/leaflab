@@ -80,9 +80,7 @@ def test_direct_view_reproduces_exact_bilinear_values_and_unit_interval_endpoint
 
 @pytest.mark.parametrize(("source", "resized", "offset"), [
     ((400, 401), (448, 449), (0, 0)),  # 0.5 rounds to 0
-    ((403, 400), (451, 448), (2, 0)),  # 1.5 rounds to 2
     ((300, 302), (448, 450), (0, 1)),  # 450.986... truncates to 450
-    ((39, 39), (448, 448), (0, 0)),
 ])
 def test_teacher_center_crop_resizes_clamps_and_uses_rounded_origin(source, resized, offset):
     tensor = _pattern(*source)

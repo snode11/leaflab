@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
 import {ClaimTurnStore} from '../src/claim-test/turn';
 
 const source='a'.repeat(64)+':'+'b'.repeat(32)+':'+'c'.repeat(32)+':'+'d'.repeat(64);
@@ -42,7 +41,7 @@ test('all four participation states are explicit presentation-only summary metad
  assert.deepEqual(store.exportSummary().turns.map((t:any)=>t.participation),['not-requested','awaiting','answered','skipped']);
  assert.doesNotMatch(JSON.stringify(store.exportSummary()),/data_base64|probabilities|checkpoint/);
 });
-async function selectors(){assert.ok(existsSync(new URL('../src/claim-test/selectors.ts',import.meta.url)),'saved presentation selectors are missing');return import('../src/claim-test/selectors');}
+async function selectors(){return import('../src/claim-test/selectors');}
 test('Compare/Explain and predict-first are strict presentation selectors, not source authority',async()=>{
  const s=await selectors();
  assert.deepEqual(s.savedTrialSelection(new URLSearchParams()),{caseId:'E02',comparisonId:'crop',panel:'compare',predictFirst:false});

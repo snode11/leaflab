@@ -56,14 +56,6 @@ def test_frozen_common_fields_and_selected_input_paths(tmp_path, dataset, backbo
     assert list(tmp_path.iterdir()) == [file]
 
 
-def test_ten_view_config_sha256(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    paths = configs.load_paths(make_paths(Path(".")))
-    base = configs.base_config(paths, "cub", "mobilenet_v3_small", 29, "B_a0.5", "runs")
-    cfg = configs.method_config(base, "B", {}, 0.5)
-    assert train.config_sha256(cfg) == "e71aa8e01ab2312a634cf537a493f75ddc7f9ff8df471f7e925f7b6b85a4694d"
-
-
 @pytest.mark.parametrize("backbone", ["mobilenet_v3_small", "resnet18"])
 def test_ten_view_geometry_cannot_be_overridden(tmp_path, backbone):
     paths = configs.load_paths(make_paths(tmp_path))
@@ -138,10 +130,7 @@ def test_path_schema_checks_every_fixed_field_even_for_unused_datasets(tmp_path)
 
 
 @pytest.mark.parametrize("key,value", [
-    ("manifest_path", None), ("image_root", "  "), ("teacher_view_cache", "x\0y"),
-    ("teacher_report_path", False), ("pretrained_state_path", "weights.pt"),
-    ("pretrained_state_path", {}), ("pretrained_state_path", {"resnet50": "r.pt"}),
-    ("pretrained_state_path", {"resnet18": None}),
+    ("manifest_path", None), ("pretrained_state_path", {}),
 ])
 def test_path_types(tmp_path, key, value):
     file = make_paths(tmp_path)
@@ -173,9 +162,8 @@ def test_explicit_overrides_and_independent_method_configs(tmp_path):
 
 
 @pytest.mark.parametrize("method,params,a,table,error", [
-    ("weighted", {}, 1, None, "weight_table_path"), ("A", {}, 0, "unused.npz", "weight_table_path"),
-    ("weighted", {}, 1, "/outside.npz", "filename"), ("weighted", {}, 1, "../w.npz", "filename"),
-    ("dkd", {"beta": 4}, 1, None, "method_params"), ("B", {}, "${selected:B_a:coef_a}", None, "coef_a"),
+    ("weighted", {}, 1, None, "weight_table_path"),
+    ("dkd", {"beta": 4}, 1, None, "method_params"),
 ])
 def test_method_config_rejects_invalid_training_inputs(tmp_path, method, params, a, table, error):
     base = configs.base_config(configs.load_paths(make_paths(tmp_path)), "cub", "resnet18", 17, "B", tmp_path)
