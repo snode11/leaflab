@@ -165,7 +165,7 @@ INVESTIGATOR_VAL=/Users/virayatta/Atlas/projects/vlm_vs_specialized_image_classi
 
 Repeat in distinct output directories for `random`, `fixed` and `preview_contrast`. `--adaptive` is optional exploratory early stopping, not a replacement for the fixed-budget comparison. Add `--synthetic` only for generated fixtures.
 
-`python -m experiments.leaf_reference.investigator_check NEW_DIRECTORY` runs the generated end-to-end check. Focused tests live under `tests/leaf_reference/test_investigator*.py`.
+`python -m experiments.leaf_reference.investigator_check NEW_DIRECTORY` runs the generated end-to-end check.
 
 ### Evidence and limits
 
