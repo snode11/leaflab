@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
 from types import SimpleNamespace
+from unittest.mock import Mock
 from zipfile import ZIP_STORED, ZipFile
 
 import numpy as np
@@ -284,6 +287,61 @@ def test_extraction_preserves_cls_values_batch_order_and_dtype():
         teacher.extract_cls_features(encoder, iter(()), "cpu")
 
 
+def test_torchvision_cls_uses_first_encoded_token_and_bypasses_heads():
+    x = torch.arange(24, dtype=torch.float32).reshape(2, 3, 2, 2)
+    patches = x.flatten(2).transpose(1, 2)
+    encoded = 100 + torch.arange(30, dtype=torch.float32).reshape(2, 5, 3)
+    model = torch.nn.Module()
+    model._process_input = Mock(return_value=patches)
+    model.class_token = torch.nn.Parameter(torch.tensor([[[4., 7., -2.]]]))
+    model.encoder = Mock(return_value=encoded)
+    model.heads = Mock(side_effect=AssertionError("classification head called"))
+
+    result = teacher.TorchvisionViTCLS(model).forward_features(x)
+
+    model._process_input.assert_called_once_with(x)
+    model.encoder.assert_called_once()
+    tokens, = model.encoder.call_args.args
+    assert torch.equal(tokens[:, :1], model.class_token.expand(2, -1, -1))
+    assert torch.equal(tokens[:, 1:], patches)
+    assert result.keys() == {"x_norm_clstoken"}
+    assert torch.equal(result["x_norm_clstoken"], encoded[:, 0])
+    model.heads.assert_not_called()
+
+
+def test_tv_loader_uses_local_cpu_state_dict_and_checks_image_size(tmp_path, monkeypatch):
+    path = tmp_path / "vit_b_16-c867db91.pth"
+    state = {"weight": torch.tensor([[4., 3.]]), "bias": torch.tensor([2.])}
+    torch.save(state, path)
+    model = torch.nn.Linear(2, 1)
+    model.image_size = 224
+    build = Mock(return_value=model)
+    read = Mock(wraps=torch.load)
+    restore = Mock(wraps=model.load_state_dict)
+    monkeypatch.setitem(sys.modules, "torchvision", SimpleNamespace(models=SimpleNamespace(vit_b_16=build)))
+    monkeypatch.setattr(torch, "load", read)
+    monkeypatch.setattr(model, "load_state_dict", restore)
+
+    encoder = teacher.load_tv_vit_b16(path)
+    assert isinstance(encoder, teacher.TorchvisionViTCLS) and encoder.model is model
+    build.assert_called_once_with(weights=None)
+    read.assert_called_once_with(path, map_location="cpu")
+    restore.assert_called_once()
+    assert restore.call_args.kwargs == {"strict": True}
+    assert all(torch.equal(model.state_dict()[name], tensor) for name, tensor in state.items())
+
+    model.image_size = 384
+    with pytest.raises(AssertionError, match="224"):
+        teacher.load_tv_vit_b16(path)
+
+
+def test_only_tv_loader_requires_torchvision(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "torchvision", None)
+    offline_teacher = importlib.reload(teacher)
+    with pytest.raises(ImportError, match="tv_vit_b16 requires torchvision"):
+        offline_teacher.load_tv_vit_b16(tmp_path / "weights.pth")
+
+
 def test_encoder_sees_distinct_center_crop_and_aligned_overview(tmp_path):
     path = tmp_path / "border.png"
     image = Image.new("RGB", (448, 112), "black")
@@ -337,6 +395,18 @@ def test_cache_roundtrip_includes_provenance_and_uncompressed_arrays(tmp_path, c
     with ZipFile(path) as archive:
         assert all(member.compress_type == ZIP_STORED for member in archive.infolist())
     assert set(path.parent.iterdir()) == {path, path.with_suffix(".json")}
+
+
+def test_cache_accepts_only_registered_preprocessing_strings(tmp_path, cache_data):
+    path = tmp_path / "features.npz"
+    arrays, meta = cache_data
+    recipe = views.preprocessing_id(224)
+    teacher.save_cache(path, arrays, {**meta, "preprocessing_id": recipe})
+    _, restored = teacher.load_cache(path)
+    assert restored["preprocessing_id"] == recipe
+    for invalid in (views.preprocessing_id(384), np.asarray([recipe])):
+        with pytest.raises(ValueError, match="preprocessing_id"):
+            teacher.save_cache(path, arrays, {**meta, "preprocessing_id": invalid})
 
 
 def test_cache_rejects_wrong_image_order_and_one_byte_corruption(tmp_path, cache_data):

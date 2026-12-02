@@ -9,6 +9,7 @@ import shlex
 import pytest
 
 from experiments.ravd import calibration, configs, jobs, train
+from tests.ravd.test_configs import published_config_digest
 
 
 def write(path, data):
@@ -49,7 +50,7 @@ def test_generate_all_configs_and_serial_queue_commands(tmp_path, capsys):
     out = tmp_path / "calibration queues"
     lines = [line for line in capsys.readouterr().out.splitlines() if "python -m" in line]
     ks = (1, 2, 4, 6)
-    expected = {"smoke": 14, "flowers_b": 1, **{f"throughput_{ds}_k{k}": k
+    expected = {"smoke": 15, "flowers_b": 1, **{f"throughput_{ds}_k{k}": k
                 for ds in ("flowers", "cub") for k in ks}}
     new_queues = {
         f"throughput_cub_{short}_k{k}": (k, backbone, method, resolution, stages)
@@ -82,16 +83,18 @@ def test_generate_all_configs_and_serial_queue_commands(tmp_path, capsys):
             assert cfg["dataset"] == ("cub" if name.startswith("throughput_cub_") else "flowers")
             assert cfg["drop_last"] is False and cfg["batch_size"] == 12
         if name == "smoke":
-            tables = ["bw_tc_g1.npz", "wraw_g1.npz", "wm_tc_g1.npz", "ws_tc_g1.npz"]
+            tables = ["bw_tc_g1.npz", "wraw_match_g1.npz", "wm_tc_g1.npz", "ws_tc_g1.npz"]
             assert [c["method"] for c in configs] == [
-                "L", "A", "B", "Vmean", "Vfixed", *(["weighted"] * 4), "dkd", "ls", "sdd", "ferkd", "B"]
+                "L", "A", "B", "Vmean", "Vfixed", *(["weighted"] * 4), "dkd", "ls", "sdd", "ferkd", "B", "B"]
             weights = tmp_path / "training inputs" / "flowers" / "weights"
             assert [c["run_name"] for c in configs[5:9]] == [
                 f"flowers_mnv3s_smoke_{label}_s17" for label in ("B_w", "Wraw", "Wm", "Ws")]
             assert [c["weight_table_path"] for c in configs] == [*([None] * 5), *(str(weights / t) for t in tables),
-                                                                 *([None] * 5)]
-            assert all(c["student_backbone"] == "mobilenet_v3_small" and c["trainable_stages"] is None for c in configs[:-1])
-            assert (configs[-1]["student_backbone"], configs[-1]["trainable_stages"]) == ("resnet18", ["layer4"])
+                                                                 *([None] * 6)]
+            assert all(c["student_backbone"] == "mobilenet_v3_small" and c["trainable_stages"] is None for c in configs[:-2])
+            assert (configs[-2]["student_backbone"], configs[-2]["trainable_stages"]) == ("resnet18", ["layer4"])
+            assert configs[-1] == {**configs[2], "run_name": "flowers_mnv3s_smoke_B_oof_s17",
+                                   "view_target_logits_path": str(Path(configs[2]["formal_head_path"]).with_name("oof_view_logits.npz"))}
             assert [c["method_params"] for c in configs[9:13]] == [
                 {"alpha": 1, "beta": 1, "target_mode": "image_label", "warmup_epochs": 1},
                 {"kd_weight": 1}, {"weight_mode": "label"},
@@ -113,7 +116,7 @@ def test_generate_all_configs_and_serial_queue_commands(tmp_path, capsys):
                 for i, cfg in enumerate(configs, 1):
                     assert cfg["run_name"].endswith(f"_rep{i}")
                     assert {k: v for k, v in cfg.items() if k != "run_name"} == base
-    assert len(seen) == 80
+    assert len(seen) == 81
     template = json.loads((out / "workload.template.json").read_bytes())
     assert [(s["dataset"], s["backbone"], s["jobs"], s["epochs"]) for s in template["segments"]] == [
         ("cub", "mobilenet_v3_small", 93, 20), ("cub", "mobilenet_v3_large", 14, 20),
@@ -121,6 +124,23 @@ def test_generate_all_configs_and_serial_queue_commands(tmp_path, capsys):
         ("aircraft", "mobilenet_v3_small", 65, 20), ("cub", "resnet18", 65, 20),
         ("flowers", "mobilenet_v3_small", 1, 20)]
     assert not (out / "runs").exists()
+
+
+def test_job_hashes_for_smoke_control_and_throughput(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(jobs, "REPO_ROOT", tmp_path)
+    inventory = write(Path("paths.json"), path_inventory(Path(".")))
+    out = Path("calibration")
+    calibration.generate(inventory, out, gpu=3, num_workers=0, gpu_hour_budget=7.5, ferkd_score_T=2.75)
+    published = {p.name: p for p in out.glob("*.json") if "run_name" in json.loads(p.read_bytes())}
+    published.pop("flowers_mnv3s_smoke_B_oof_s17.json")
+    wraw = json.loads(published.pop("flowers_mnv3s_smoke_Wraw_s17.json").read_bytes())
+    assert len(published) == 79
+    assert published_config_digest(published.values()) == "ffd19e6407406c56c07ea6c4389872514d8241ad0caf955fb29283118a970e1e"
+    original_hash = "29995844697566992f7b0ab6812df5d41c523abd302286efeee881fa937d34e1"
+    assert train.config_sha256(wraw) != original_hash
+    original_table = str(Path(wraw["weight_table_path"]).with_name("wraw_g1.npz"))
+    assert train.config_sha256({**wraw, "weight_table_path": original_table}) == original_hash
 
 
 def test_require_explicit_budget_and_temperature_source(tmp_path, capsys):

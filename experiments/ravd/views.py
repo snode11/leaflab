@@ -11,13 +11,19 @@ import torch.nn.functional as F
 
 _MEAN = (0.485, 0.456, 0.406)
 _STD = (0.229, 0.224, 0.225)
-PREPROCESSING_ID = (
-    "ravd-exif-transpose-rgb-uint8/255-float32;overview+row-major-3x3;"
-    "origins=0,1/4,1/2;extent=1/2;left,top=floor;right,bottom=ceil;"
-    "direct-square-bilinear-student224-teacher448;"
-    "global-bicubic-short448-long=floor-clamp[0,1]-center=round-half-even;"
-    f"align_corners=False;antialias=True;mean={_MEAN};std={_STD}"
-)
+
+
+def preprocessing_id(teacher_size: int) -> str:
+    return (
+        "ravd-exif-transpose-rgb-uint8/255-float32;overview+row-major-3x3;"
+        "origins=0,1/4,1/2;extent=1/2;left,top=floor;right,bottom=ceil;"
+        f"direct-square-bilinear-student224-teacher{teacher_size};"
+        f"global-bicubic-short{teacher_size}-long=floor-clamp[0,1]-center=round-half-even;"
+        f"align_corners=False;antialias=True;mean={_MEAN};std={_STD}"
+    )
+
+
+PREPROCESSING_ID = preprocessing_id(448)
 
 
 def load_oriented_rgb(path: str | Path) -> Image.Image:
@@ -87,6 +93,6 @@ def student_views(img: Image.Image) -> torch.Tensor:
     return _aligned_views(img, 224)
 
 
-def teacher_views(img: Image.Image) -> torch.Tensor:
+def teacher_views(img: Image.Image, size: int = 448) -> torch.Tensor:
     """Return ten normalized, aligned views of an oriented Pillow image."""
-    return _aligned_views(img, 448)
+    return _aligned_views(img, size)
