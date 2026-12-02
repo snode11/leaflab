@@ -102,11 +102,3 @@ Only generated numeric/metadata fixtures currently exist. No actual gallery,
 anchor, rater, panel, feature smoke, study result, usability or novelty is claimed.
 The image-only auxiliary is not included in these primary coverage metrics; its
 original-view whole-gallery precision/descriptive analysis is a later runner seam.
-
-Focused verification from W (P is the existing approved Python3.11 interpreter):
-
-```sh
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:src P -B -m pytest tests/experiments/test_visual_collection_selection.py -q -p no:cacheprovider
-```
-
-No installs, model calls, new images, user study or full-suite replay are required.

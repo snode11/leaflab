@@ -72,15 +72,6 @@ capture actual installed package versions (`pip freeze`) for the run. A missing
 Python version/driver or install failure is a setup blocker, not permission to
 silently change the model/training recipe. No live install has run during prep.
 
-Before any CUDA profile, run the shipped generated process-tree check on the
-actual Linux host. It creates only short-lived generated Python processes, no
-model/image work. Both cases must pass, with zero skips, while the unrelated
-sibling remains alive. Failure blocks launch; do not bypass it.
-
-```sh
-.venv/bin/python -B -m pytest tests/leaf_adaptation_rental/test_operator.py -k linux_subreaper_session_escape_cleanup -q -p no:cacheprovider
-```
-
 ## Configure without inventing budget or time
 
 Copy `resource-input.template.json` to a NEW `resource-input.json` and explicitly

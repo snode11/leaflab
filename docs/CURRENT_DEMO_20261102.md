@@ -118,19 +118,8 @@ Tomato evidence. No teacher, GPU rental or new training is needed for the demo.
 ## Reproduce source checks without running models
 
 ```sh
-node --test apps/presenter/tests/*.test.mjs apps/decision-playground/tests/*.test.mjs
+node --test apps/decision-playground/tests/*.test.mjs
 node tools/build_presenter_entry.mjs --check
-
-PYTHONPATH=src:tools:tests/leaflab:tests/presentation \
-PYTHONDONTWRITEBYTECODE=1 python -B -m pytest \
-  tests/presentation/test_counterexample_workshop.py \
-  tests/presentation/test_workshop_sources.py \
-  tests/presentation/test_workshop_paint.py \
-  tests/presentation/test_workshop_tiles.py \
-  tests/presentation/test_workshop_tomato.py \
-  tests/leaflab/demo/test_demo_service.py \
-  tests/leaflab/demo/test_demo_http.py \
-  tests/leaflab/presenter/test_presentation_workbench.py -q -p no:cacheprovider
 ```
 
 The generated entry is checked in to match the served demo. When deliberately

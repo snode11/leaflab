@@ -169,7 +169,6 @@ has already been run for the current project. Do not rerun into the same destina
 
 ## Verification / handoff
 
-Generated tests: `tests/leaflab/audit/test_evidence_audit.py` and `tests/leaflab/web/test_audit_web.mjs`.
 Acceptance covers source immutability, mask geometry, fixed schedule, missing and
 invalid outputs, exact parsing, paired denominators, failure/capacity stop, byte
 corruption, authenticated GET-only routes, escaping and no heavy model import.

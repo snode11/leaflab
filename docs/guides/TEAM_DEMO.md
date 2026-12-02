@@ -119,12 +119,7 @@ npm run typecheck
 npm test
 cd ../..
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$LEAF_PYTHON" -B -m pytest -q -p no:cacheprovider \
-  tests/leaflab/presenter/test_team_demo_assets.py \
-  tests/leaflab/demo/test_saved_tomato_trials.py \
-  tests/leaflab/demo/test_tomato_review.py \
-  tests/leaflab/demo/test_context_demo.py \
-  tests/leaflab/research/test_teaching_cases.py \
-  tests/leaflab/presenter/test_contact_static.py
+  tests/leaflab/app/test_app_server.py
 ```
 
 The complete frontend suite reads real pinned evidence, so provision the

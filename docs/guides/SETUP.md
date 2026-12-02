@@ -14,10 +14,10 @@ certificate for other machines. Use real non-symlink directories and preserve
 accepted source/JSON bytes. Each collaborator uses their own private workspace
 outside this folder (0700, unchanged 2 GiB quota and 15 GiB free-disk floor).
 
-The browser UI has no npm build or downloaded frontend dependency. Node is only
-needed for JavaScript developer tests. Standard-library Python is sufficient
-for the read-only Research view and retained Inspector metadata; Pillow enables
-optional image decoding. Neither metadata workflow needs model weights.
+The browser UI has no npm build or downloaded frontend dependency. Standard-library
+Python is sufficient for the read-only Research view and retained Inspector
+metadata; Pillow enables optional image decoding. Neither metadata workflow
+needs model weights.
 
 ```bash
 cd /absolute/path/to/leaflab
@@ -123,32 +123,15 @@ offline wheels are supplied independently. It is not an automatic installer or
 authorization to download models. These direct pins are not a complete historical
 ML environment lock. Torch/Transformers are unnecessary for the commands below.
 
-The fake Qwen tests reuse a NumPy-backed `Tensor` helper, hence the third dependency;
-they do not load a real Torch model. This is the focused generated app selection:
+This is the focused generated app selection (see [tests/leaflab/README.md](../../tests/leaflab/README.md)):
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD:$PWD/src" "$LEAF_PYTHON" -B -m pytest -q \
-  tests/leaflab/testbench/test_testbench_runtime.py \
-  tests/leaflab/testbench/test_testbench_qwen.py \
-  tests/leaflab/testbench/test_testbench_api.py \
-  tests/leaflab/testbench/test_testbench_lifecycle.py \
-  tests/leaflab/testbench/test_testbench_records.py \
-  tests/leaflab/testbench/test_testbench_backup.py \
-  tests/leaflab/testbench/test_testbench_exports.py \
-  tests/leaflab/testbench/test_testbench_acceptance.py \
-  tests/leaflab/inspector/test_inspector_evidence.py \
-  tests/leaflab/inspector/test_inspector_records.py \
-  tests/leaflab/inspector/test_inspector_exports.py \
-  tests/leaflab/inspector/test_inspector_previews.py \
-  tests/leaflab/inspector/test_inspector_api.py \
-  tests/leaflab/descriptions/test_descriptions_runtime.py \
-  tests/leaflab/descriptions/test_descriptions_records.py \
-  tests/leaflab/descriptions/test_descriptions_lifecycle.py \
-  tests/leaflab/descriptions/test_descriptions_api.py \
-  tests/leaflab/descriptions/test_descriptions_backup.py \
-  tests/leaflab/descriptions/test_upload_description_acceptance.py \
-  tests/leaflab/research/test_research_snapshot.py \
-  tests/leaflab/research/test_research_api.py \
+  tests/leaflab/app/test_app_server.py \
+  tests/leaflab/app/test_app_storage.py \
+  tests/leaflab/app/test_app_jobs.py \
+  tests/leaflab/recognition/test_recognition_core.py \
+  tests/leaflab/recognition/test_prediction_contract.py \
   -p no:cacheprovider
 ```
 
@@ -157,20 +140,6 @@ some use loopback HTTP. They do not load real models or certify native timing.
 Generated fixture disk thresholds may differ from unchanged production limits.
 Keep sibling test helpers together. Do not run the entire historical test tree as
 a setup requirement: it includes omitted assets/platform-specific research work.
-
-## JavaScript checks
-
-Use a Node release supporting built-in `node:test`; no npm packages are required:
-
-```bash
-node --test tests/leaflab/web/test_testbench_view.mjs \
-  tests/leaflab/web/test_testbench_controller.mjs \
-  tests/leaflab/web/test_inspector_web.mjs \
-  tests/leaflab/web/test_descriptions_view.mjs \
-  tests/leaflab/web/test_descriptions_controller.mjs \
-  tests/leaflab/web/test_research_view.mjs \
-  tests/leaflab/web/test_research_controller.mjs
-```
 
 The original `VERIFICATION.json` records dated relocated results and runtime
 versions, not results for today's edited checkout. No pass count or fresh-machine

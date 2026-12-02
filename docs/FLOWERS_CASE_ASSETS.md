@@ -57,4 +57,4 @@
 - 图片只能通过受限、鉴权、校验过的端点读取，不能开放任意文件路径。原图、完整预测归档及模型保持在 Git 外。
 - 当前前端分页读取上限为 256 KiB，完整导出为 2 MiB。增加向量后需要核算响应大小；单例详情按需加载是可选实现方式，尚未实现。
 
-相关验证入口：后端 [test_teaching_cases.py](../tests/leaflab/test_teaching_cases.py)，前端 `teaching-comparison.test.tsx`、`teaching-related.test.tsx`、`claim-teaching.test.tsx` 及导航/焦点测试。接入后需要覆盖错误 ID、种子/方案错配、坏指纹、缺失素材、分页/导出一致性，以及图片与分数实际显示。
+接入后需要覆盖错误 ID、种子/方案错配、坏指纹、缺失素材、分页/导出一致性，以及图片与分数实际显示。

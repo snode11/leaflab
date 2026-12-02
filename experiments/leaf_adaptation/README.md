@@ -36,15 +36,7 @@ are reused, not copied or modified. There is no new architecture download.
 | `campaign.py`, `runner.py` | Explicitly authorized finite fresh-only queue and deadline |
 | `export.py` | Selected results and reproduction records, no redundant base assets |
 
-Local validation command (from the project root):
-
-```sh
-PYTHONDONTWRITEBYTECODE=1 .worktrees/qwen-paired/.venv/bin/python -m pytest tests/leaf_adaptation -q -p no:cacheprovider
-```
-
-Tests use generated networks/images for optimization; they are not real disease
-fits. Metadata admission tests can read the already retained seven small source
-records. No model/data download is needed. No actual execution authorization or
+No model/data download is needed. No actual execution authorization or
 scientific results are supplied by this package's existence.
 
 ## Before a real run

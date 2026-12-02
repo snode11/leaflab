@@ -162,9 +162,7 @@ unsafe sources and changed pins; inspect an existing destination rather than
 overwriting it. A new checkout's17-source base manifest and an older14-source
 manifest are both supported, without editing either one.
 
-Additional checks are the presenter `presentation-*.test.mjs` tests and
-`tests/leaflab/test_presentation_workbench.py`. The original commands below
-remain the route for the full retained workbench.
+The original commands below remain the route for the full retained workbench.
 
 ## 1. Source, dependencies and existing evidence
 
@@ -263,17 +261,12 @@ The standalone older Contact routes remain available for regression checks.
 ## 5. Automated checks
 
 ```sh
-node --test apps/presenter/tests/*.test.mjs
 cd apps/contact
 npm test
 npm run typecheck
 cd ../..
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -B -m pytest -q \
-  tests/leaflab/presenter/test_unified_workbench.py \
-  tests/leaflab/presenter/test_presenter_assets.py \
-  tests/leaflab/presenter/test_contact_static.py tests/leaflab/app/test_app_server.py \
-  tests/leaflab/presenter/test_presenter_bundle.py tests/leaflab/presenter/test_presenter_extension.py \
-  tests/leaflab/presenter/test_presenter_journey.py -p no:cacheprovider
+  tests/leaflab/app/test_app_server.py -p no:cacheprovider
 ```
 
 Fresh inference on arbitrary uploads needs separately admitted trained weights
