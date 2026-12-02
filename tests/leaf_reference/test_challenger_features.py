@@ -3,22 +3,17 @@ import hashlib
 import importlib
 import importlib.util
 import json
-from pathlib import Path
-import runpy
 
 import pytest
 import torch
+
+from tests.leaf_reference._support.investigator_train import fixture
 
 
 def module():
     name = 'experiments.leaf_reference.challenger_features'
     assert importlib.util.find_spec(name), 'challenger feature module not implemented'
     return importlib.import_module(name)
-
-
-def fixture(tmp_path):
-    make = runpy.run_path(str(Path(__file__).with_name('test_investigator_train.py')))['fixture']
-    return make(tmp_path)
 
 
 def payload(tmp_path):

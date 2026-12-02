@@ -2,7 +2,8 @@ from pathlib import Path
 from types import MappingProxyType
 import hashlib
 import pytest
-from test_analysis_admission import trusted_native_exchange
+
+from tests.leaf_second_opinion._support import trusted_native_exchange
 
 
 class TrustedContext:

@@ -12,7 +12,8 @@ import pytest
 
 from experiments.leaf_second_opinion import source_campaign as c
 from experiments.leaf_second_opinion.contracts import CollectionError, LABELS, TIMING_FIELDS
-from test_source_campaign import authority_files, FakeMonitor, writer_context
+
+from tests.leaf_second_opinion._support import FakeMonitor
 
 
 def closing_worker(sock, case, deadline, result=None):

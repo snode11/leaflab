@@ -3,7 +3,6 @@ import base64
 import importlib
 import json
 from http.client import HTTPConnection
-import runpy
 import threading
 
 import pytest
@@ -13,9 +12,9 @@ import pytest
 def checkpoint(tmp_path_factory):
     from experiments.leaf_reference.investigator_train import fit_investigator
     root = tmp_path_factory.mktemp('investigator-integration')
-    helpers = runpy.run_path('tests/leaf_reference/test_investigator_train.py')
-    source = helpers['fixture'](root)
-    fit_investigator(source, root/'fit', **helpers['config']())
+    from tests.leaf_reference._support.investigator_train import config, fixture
+    source = fixture(root)
+    fit_investigator(source, root/'fit', **config())
     doc = json.loads(source.read_text())
     doc['items'] = [r for r in doc['items'] if r['split']=='validation']
     validation = root/'validation.json'

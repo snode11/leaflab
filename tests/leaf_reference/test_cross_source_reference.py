@@ -6,8 +6,8 @@ import tarfile
 
 import pytest
 
-from test_cross_source_campaign_evaluate import authority,mod as campaign_mod
-from test_cross_source_evaluate import save,sha,LABELS
+from tests.leaf_reference._support.cross_source_campaign_evaluate import authority, mod as campaign_mod
+from tests.leaf_reference._support.cross_source_evaluate import LABELS, save, sha
 
 
 def mod():return importlib.import_module('experiments.leaf_reference.cross_source_reference')

@@ -4,24 +4,15 @@ The finite runner/export use separate generated tests. This test specifically
 checks real serializers, strict receipts and the real six-state seal together.
 """
 import hashlib
-import importlib.util
 import json
-from pathlib import Path
 
 from experiments.leaf_refinement.assets import digest, json_bytes
-
-
-def helper(name,relative):
-    path=Path(__file__).parents[1]/relative
-    spec=importlib.util.spec_from_file_location(name,path)
-    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    return module
 
 
 def test_tiny_actual_fold_final_seal_prediction_cpu_evaluation(tmp_path,monkeypatch):
     from experiments.leaf_dino_followup import campaign,train,protocol,cpu,evaluate
     from experiments.leaf_refinement import assets
-    tiny=helper('tiny_full_followup','leaf_adaptation/adaptation_fixtures.py')
+    from tests.leaf_adaptation import adaptation_fixtures as tiny
     a,admission,images=tiny.generated_authority(tmp_path)
     a['records'].sort(key=lambda r:r['image_id'])
     admission.write_bytes(json_bytes(dict(schema_version=1,architecture='dinov2_vits14',
@@ -30,7 +21,8 @@ def test_tiny_actual_fold_final_seal_prediction_cpu_evaluation(tmp_path,monkeypa
         source_root=str(tmp_path/'absent-author'),weights_path=str(tmp_path/'absent-weights'))))
     identity=campaign.encoder_identity(json.loads(admission.read_bytes()))
     monkeypatch.setattr(assets,'load_encoder',lambda _: (tiny.encoder(),identity))
-    target=helper('target_generated','leaf_dino_followup/test_train.py').comparison_fixture(images)
+    from tests.leaf_dino_followup._support.train import comparison_fixture
+    target=comparison_fixture(images)
     root=tmp_path/'run';(root/'inputs').mkdir(parents=True);(root/'jobs').mkdir()
     config=dict(admission_sha256=hashlib.sha256(admission.read_bytes()).hexdigest(),
         device='cpu',producer_sha256=digest(campaign.code_hashes()))
@@ -41,8 +33,8 @@ def test_tiny_actual_fold_final_seal_prediction_cpu_evaluation(tmp_path,monkeypa
     # This metadata seam replaces no serializer/receipt/seal/model operation;
     # the 23-member real admission path is independently covered in test_admission.
     monkeypatch.setattr(campaign,'load_inputs',lambda _:dict(authority=a,comparison=target))
-    source_helper=helper('history_generated','leaf_dino_followup/test_protocol.py')
-    history,pins=source_helper.historical_fixture(a,source_helper.streams_fixture(a))
+    from tests.leaf_dino_followup._support.protocol import historical_fixture, streams_fixture
+    history,pins=historical_fixture(a,streams_fixture(a))
     historical=protocol.load_historical(history,pins,a)
     streams=dict(historical['streams']);comparisons={};reads=[]
     original_read=train.read_image

@@ -7,20 +7,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.leaf_reference._support.challenger_train import cache, items
+
 
 def trainer():
     name='experiments.leaf_reference.challenger_train'
     assert importlib.util.find_spec(name), 'challenger trainer missing'
     return importlib.import_module(name)
-
-
-def items():
-    from experiments.leaf_reference.data import LABELS,SOURCES
-    return [dict(image_id=f'{s}-{c}-{g}-{j}',dataset_id=s,label_id=c,
-                 group_id=f'{s}-{c}-{g}',split='train' if g<3 else 'validation',
-                 image_path=f'{s}-{c}-{g}-{j}.png',
-                 image_sha256=hashlib.sha256(f'{s}-{c}-{g}-{j}'.encode()).hexdigest(),eligibility='leaf')
-            for s in SOURCES for c in LABELS for g in range(4) for j in range(2)]
 
 
 def test_folds_stable_group_atomic_complete_and_no_validation():
@@ -57,21 +50,6 @@ def test_gain_target_detached_exact_and_no_truth_in_features():
     assert not features.requires_grad and not targets.requires_grad
     other,_=m.gate_examples(outputs,torch.tensor([0,1,2]))
     assert torch.equal(features,other)
-
-
-def cache(tmp_path):
-    import torch
-    from experiments.leaf_reference.challenger_features import save_feature_cache
-    from experiments.leaf_reference.data import LABELS
-    from experiments.leaf_reference.relative_train import _items_sha
-    rows=items();generator=torch.Generator().manual_seed(9)
-    payload=dict(schema_version=1,method_id='leaf_challenger_features_v1',synthetic=True,
-                 labels=list(LABELS),image_size=224,feature_dim=576,encoder_sha256=None,
-                 source_manifest_sha256='a'*64,source_items_sha256=_items_sha(rows),items=rows,
-                 overview=torch.randn(len(rows),576,generator=generator),
-                 regions=torch.randn(len(rows),9,576,generator=generator))
-    path=tmp_path/'features.pt';save_feature_cache(payload,path)
-    return path
 
 
 def test_generated_fit_reload_oof_complete_and_heads_only(tmp_path):

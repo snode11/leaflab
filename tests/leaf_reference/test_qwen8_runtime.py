@@ -1,27 +1,12 @@
 """Tiny generated boundaries only; never load a model or disease image."""
-import hashlib
 import importlib
-import json
 import subprocess
 import sys
 from types import SimpleNamespace
 
 import pytest
 
-REVISION = "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"
-
-
-def snapshot(root):
-    path = root / REVISION
-    path.mkdir()
-    raw = json.dumps(dict(model_type="qwen3_vl", text_config=dict(hidden_size=4096,
-                        num_hidden_layers=36))).encode()
-    (path / "config.json").write_bytes(raw)
-    receipt = path / ".cache/huggingface/download/config.json.metadata"
-    receipt.parent.mkdir(parents=True)
-    blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
-    receipt.write_text(f"{REVISION}\n{blob}\n1700000000.0\n")
-    return path
+from tests.leaf_reference._support.qwen8_runtime import snapshot
 
 
 def mod():
@@ -36,7 +21,7 @@ def test_snapshot_pin_and_tamper(tmp_path):
 
 
 def test_four_b_snapshot_is_not_an_eight_b_identity(tmp_path):
-    from test_qwen_runtime import snapshot as four_b_snapshot
+    from tests.leaf_reference._support.qwen_runtime import snapshot as four_b_snapshot
     with pytest.raises(ValueError): mod().validate_snapshot(four_b_snapshot(tmp_path))
 
 

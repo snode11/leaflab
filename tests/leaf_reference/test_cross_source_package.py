@@ -2,7 +2,6 @@ import importlib
 import importlib.util
 import json
 from pathlib import Path
-import runpy
 import tarfile
 
 import pytest
@@ -15,8 +14,8 @@ def module():
 
 
 def test_code_only_archive_exact_members_checksums_and_no_overwrite(tmp_path):
-    factory = runpy.run_path(str(Path(__file__).with_name('test_challenger_run.py')))['source_fixture']
-    source = factory(tmp_path/'images'); archive = tmp_path/'kit.tar.gz'
+    from tests.leaf_reference._support.challenger_run import source_fixture
+    source = source_fixture(tmp_path/'images'); archive = tmp_path/'kit.tar.gz'
     root = Path(__file__).resolve().parents[2]
     receipt = module().build_package(root, source, archive)
     verified = module().verify_package(archive)

@@ -70,8 +70,9 @@ wandb/
 # 2026-10-21: working research storage is not a Git backup. Explicitly promote
 # reviewed compact evidence through explicit file exceptions; once tracked it
 # stays versioned. Keep canonical archives, model assets and raw results on disk, not
-# in automatic whole-workspace snapshots. See docs/GIT_STORAGE.md.
+# in automatic whole-workspace snapshots. See docs/guides/GIT_STORAGE.md.
 /outputs/**
+!/outputs/README.md
 # Exact, reviewed source receipts used by the 38-stage demo catalog. Opening
 # these parent directories does not admit their other children or raw payloads.
 !/outputs/analysis/

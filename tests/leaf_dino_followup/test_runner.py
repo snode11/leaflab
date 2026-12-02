@@ -4,17 +4,11 @@ import math
 
 import pytest
 
+from tests.leaf_dino_followup._support.runner import resource
+
 
 def api():
     return importlib.import_module('experiments.leaf_dino_followup.runner')
-
-
-def resource():
-    return dict(started_at=1000,deadline=10000,max_campaign_seconds=9000,
-        preservation_seconds=100,fit_seconds=100,profile_seconds=100,
-        prediction_seconds=50,cpu_seconds=100,evaluation_seconds=100,
-        cumulative_ceiling='300',observed_spend='20',outstanding='0',reserve='120',
-        hourly_rate='1',storage_transfer='1')
 
 
 def test_exact_queue_duration_and_original_resource_clock():

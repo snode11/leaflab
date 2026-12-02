@@ -122,7 +122,7 @@ def test_commission_is_ambitious_not_one_click_or_a_five_minute_ceiling():
 
 
 def test_builder_refuses_bulk_private_payloads_and_deduplicates_shared_blobs(tmp_path):
-    path = ROOT / 'tools/package_ambitious_demo_expert_20261030.py'
+    path = ROOT / 'tools/packaging/package_ambitious_demo_expert_20261030.py'
     assert path.is_file(), 'The bounded direct-to-ZIP builder is not present yet'
     spec = importlib.util.spec_from_file_location('ambitious_builder', path)
     api = importlib.util.module_from_spec(spec)
@@ -162,7 +162,7 @@ def test_latest_brief_does_not_limit_creativity_to_current_features_models_or_tw
 
 
 def test_route_rebinding_reuses_exact_bytes_and_rejects_recovery_substitution():
-    path = ROOT / 'tools/package_ambitious_demo_expert_20261030.py'
+    path = ROOT / 'tools/packaging/package_ambitious_demo_expert_20261030.py'
     spec = importlib.util.spec_from_file_location('ambitious_bindings', path)
     api = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(api)

@@ -1,9 +1,14 @@
 """Generated-only collector fixtures; no retained image or model inputs."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import platform
+import uuid
 
 import pytest
 
+from experiments.leaf_second_opinion.contracts import canonical_bytes, historical_profile, sha
 
 LABELS = ("early_blight", "late_blight", "leaf_mold")
 
@@ -81,3 +86,54 @@ def response_row(admitted):
             parser_version=PARSER if key.model == "qwen" else None,
             timing={k: (0.01 if k == "total" else None) for k in TIMING_FIELDS}, worker_reaped=True)
     return make
+
+
+@pytest.fixture
+def authority_files(tmp_path, admitted, monkeypatch):
+    from experiments.leaf_second_opinion import source_campaign as campaign
+    package = tmp_path / 'package'
+    package.mkdir()
+    (package / 'entry.py').write_text('# generated\n')
+    monkeypatch.setattr(campaign, '_package_names', lambda: ('entry.py',))
+    monkeypatch.setattr(campaign, '_executing_root', lambda: package)
+    native = replace(admitted, synthetic=False, admission_sha256='')
+    native = replace(native, admission_sha256=sha(canonical_bytes(native)))
+    # Only independent metadata admission is substituted; manifest/approval gate is real.
+    monkeypatch.setattr(campaign, '_admit_manifest', lambda manifest: native)
+    now = datetime.now(timezone.utc)
+    stamp = lambda value: value.strftime('%Y-%m-%dT%H:%M:%SZ')
+    paths = {name: str(tmp_path) for name in (
+        'repository_root', 'source_root', 'specialist_root', 'qwen_root')}
+    manifest = dict(schema_version=1, purpose=campaign.PURPOSE, run_id=str(uuid.uuid4()),
+        package_sha256s={'entry.py': sha((package/'entry.py').read_bytes())},
+        admission_sha256=native.admission_sha256,
+        profile_sha256=sha(canonical_bytes(historical_profile())),
+        output_root=str(tmp_path/'run'), host_id=platform.node(),
+        gpu_uuid='GPU-00000000-0000-0000-0000-000000000001', pci_bus_id='00000000:01:00.0',
+        limits=campaign.CAMPAIGN_LIMITS, **paths)
+    approval = dict(schema_version=1, manifest_sha256=sha(canonical_bytes(manifest)),
+        run_id=manifest['run_id'], purpose=campaign.PURPOSE, operator='generated-test',
+        host_id=manifest['host_id'], gpu_uuid=manifest['gpu_uuid'],
+        not_before_utc=stamp(now-timedelta(seconds=20)),
+        expires_at_utc=stamp(now+timedelta(hours=5)), allowance=campaign.ALLOWANCE)
+    mp, ap = tmp_path/'manifest.json', tmp_path/'approval.json'
+    def save():
+        mp.write_bytes(canonical_bytes(manifest))
+        approval['manifest_sha256'] = sha(mp.read_bytes())
+        ap.write_bytes(canonical_bytes(approval))
+        return sha(ap.read_bytes())
+    return campaign, package, mp, ap, manifest, approval, save, native
+
+
+@pytest.fixture
+def writer_context(authority_files):
+    c, package, mp, ap, _, _, save, _ = authority_files
+    context = c.verify_source_run(mp, ap, save(), package_root=package)
+    writer = c._CampaignWriter(context)
+    # This unit fixture isolates accounting after an acknowledged generated phase.
+    writer.collection_phase = {'generated_test_phase': True}
+    c._state(context)['rpc'] = writer.request
+    try:
+        yield c, context, writer
+    finally:
+        writer.close()

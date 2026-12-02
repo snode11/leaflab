@@ -3,20 +3,16 @@ import hashlib
 import importlib
 import importlib.util
 import json
-from pathlib import Path
-import runpy
 
 import pytest
+
+from tests.leaf_reference._support.investigator_train import fixture
 
 
 def mod():
     name='experiments.leaf_reference.investigator_gpu_train'
     assert importlib.util.find_spec(name), 'GPU-capable investigator trainer missing'
     return importlib.import_module(name)
-
-
-def fixture(root):
-    return runpy.run_path(str(Path(__file__).with_name('test_investigator_train.py')))['fixture'](root)
 
 
 def config():

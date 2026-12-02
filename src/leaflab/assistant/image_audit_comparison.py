@@ -162,7 +162,7 @@ def _sources():
     # Freeze the whole small local LeafLab package, including restoration imports.
     # This is code, not an asset scan or full historical archive extraction.
     paths = sorted((root/'src/leaflab').rglob('*.py'))
-    paths += [root/f'tests/leaflab/test_{name}.py' for name in OWNED]
+    paths += [root/f'tests/leaflab/assistant/test_{name}.py' for name in OWNED]
     return {str(path.relative_to(root)):hashlib.sha256(read_bytes(path, 1024**2)).hexdigest()
             for path in paths}
 

@@ -4,7 +4,6 @@ import importlib.util
 import json
 import math
 from pathlib import Path
-import runpy
 import time
 import os
 import subprocess
@@ -126,7 +125,8 @@ def synthetic_inputs(root):
     """Synthetic random checkpoint fixture, not a trained/effectiveness result."""
     import torch
     from experiments.leaf_reference import investigator_gpu_train as t
-    source=runpy.run_path(str(Path(__file__).with_name('test_investigator_train.py')))['fixture'](root)
+    from tests.leaf_reference._support.investigator_train import fixture
+    source=fixture(root)
     doc=json.loads(source.read_text());model=t.build_investigator_model()
     cfg=t._config(epochs=1,policy_epochs=1,batch_size=6,image_size=64,learning_rate=.001,threads=2,seed=20260924,device='cpu')
     with t._precision_policy(torch.device('cpu')):env=t._environment(torch.device('cpu'))

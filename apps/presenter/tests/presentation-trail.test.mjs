@@ -20,7 +20,7 @@ test('the trail states the real scientific boundaries, not crop diagnoses or con
  assert.deepEqual(METHOD_LABELS,{A:'Ordinary teaching',B:'View-matched teaching'});
  for(const phrase of ['three-category','crop truth is unknown','lower top score','uncalibrated','Whole','Nine details','Together','½ + ½','102 classes','6,149','three separately fitted','86.82','91.21','4.40','not an ensemble','regression'])assert.ok(all.includes(phrase),phrase);
  assert.doesNotMatch(all,/attention map|diagnosis confirmed|countdown|live training/);
- const manifest=readFileSync(new URL('../../../tools/leaflab_fifty_manifest_20261030.mjs',import.meta.url),'utf8');
+ const manifest=readFileSync(new URL('../../../tools/presenter/leaflab_fifty_manifest_20261030.mjs',import.meta.url),'utf8');
  for(const stop of PRESENTATION_STOPS)assert.ok(manifest.includes(stop.time),stop.time);
 });
 test('one image-operated rail has manual stops, one primary next, speaking notes and full-workbench exploration',async()=>{

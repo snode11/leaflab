@@ -1,7 +1,6 @@
 import io
 from pathlib import Path
 import pytest
-from test_source_campaign import authority_files
 
 
 def test_completed_export_has_read_only_independent_transfer_context(tmp_path):
@@ -80,11 +79,11 @@ def test_empty_complete_claim_is_not_semantic_verification(tmp_path):
 
 
 def test_actual_spawned_campaign_export_semantics(authority_files,monkeypatch):
-    from test_source_campaign import test_generated_full_campaign_real_supervisor_writer_and_analysis as run_generated
+    from tests.leaf_second_opinion._support import run_generated_campaign
     from experiments.leaf_second_opinion.source_export import (open_read_only_export_context,
         build_selected_export,write_export_stream,verify_export_stream)
     from experiments.leaf_second_opinion.contracts import canonical_bytes,decode_json,sha
-    run_generated(authority_files,monkeypatch)
+    run_generated_campaign(authority_files,monkeypatch)
     root=Path(authority_files[4]['output_root'])
     def transfer():
         context=open_read_only_export_context(root,sha((root/'campaign.json').read_bytes()),transfer_seconds=600)

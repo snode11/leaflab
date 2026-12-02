@@ -1,7 +1,6 @@
 """Tiny generated selected archives, never real weights/images/transfers."""
 import hashlib
 import importlib
-import importlib.util
 import io
 import json
 from pathlib import Path
@@ -16,19 +15,11 @@ def api():
     return importlib.import_module('experiments.leaf_adaptation_rental.backup')
 
 
-def helper():
-    path = Path(__file__).parents[1]/'leaf_adaptation/test_campaign.py'
-    spec = importlib.util.spec_from_file_location('backup_fixture_campaign', path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 def generated(tmp_path):
     from experiments.leaf_adaptation import campaign, export
     from experiments.leaf_adaptation.evaluate import evaluate
     from experiments.leaf_refinement.evaluate import prepare_incumbent
-    h = helper()
+    from tests.leaf_adaptation import _support as h
     population = h.population()
     records = population['records']
     raw = {'inputs/source.json': json_bytes(dict(schema_version=1, synthetic=True,

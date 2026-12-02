@@ -8,15 +8,13 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageOps
 
+from tests.presentation import _support as fixtures
+
 ROOT = Path(__file__).resolve().parents[2]
-fixture_spec = importlib.util.spec_from_file_location('paint_fixtures', Path(__file__).with_name('test_counterexample_workshop.py'))
-fixtures = importlib.util.module_from_spec(fixture_spec)
-fixture_spec.loader.exec_module(fixtures)
-workshop = fixtures.workshop
 
 
 def paint_module():
-    path = ROOT / 'tools/workshop_paint.py'
+    path = ROOT / 'tools/workshop/workshop_paint.py'
     assert path.is_file(), 'Pixel Reveal exact mask implementation is missing'
     spec = importlib.util.spec_from_file_location('paint_transform', path)
     value = importlib.util.module_from_spec(spec)

@@ -2,7 +2,6 @@
 import copy
 import hashlib
 import importlib
-import importlib.util
 import json
 from pathlib import Path
 import tarfile
@@ -10,17 +9,8 @@ import tarfile
 import pytest
 
 from experiments.leaf_refinement.assets import digest, json_bytes
-from experiments.leaf_adaptation.protocol import BASE_SEED, FIELDS, LABELS, RECIPE
 
-def _fixture_module(name):
-    spec=importlib.util.spec_from_file_location(name,Path(__file__).with_name(name+'.py'))
-    module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    return module
-
-
-population, predictions = (_fixture_module('test_admission').population,
-                           _fixture_module('test_admission').predictions)
-config = _fixture_module('test_runner').config
+from tests.leaf_adaptation._support import config, population, predictions, stub
 
 
 def api():
@@ -57,30 +47,6 @@ def setup(tmp_path, monkeypatch):
     path = tmp_path/'config.json'; path.write_bytes(json_bytes(c))
     sha = hashlib.sha256(path.read_bytes()).hexdigest()
     return module.preflight(path, sha, now=1000)
-
-
-def stub(job, directory, context):
-    directory.mkdir()
-    a = context['authority']; fold, arm = job
-    fit = sorted((r for r in a['records'] if r['fold'] != fold), key=lambda r:r['image_id'])
-    held = sorted((r for r in a['records'] if r['fold'] == fold), key=lambda r:r['image_id'])
-    raw = b''.join(json_bytes(r)+b'\n' for r in predictions(dict(a, records=held)))
-    (directory/'adapted.pt').write_bytes(b'generated-state-not-a-model')
-    (directory/'held_predictions.jsonl').write_bytes(raw)
-    r = dict(schema_version=1, method='leaf_dino_adaptation_v1', arm=arm, fold=fold,
-        base_seed=BASE_SEED, actual_seed=BASE_SEED+fold, epochs=50, optimizer_steps=50,
-        labels=list(LABELS), engineering=True, recipe=RECIPE, authority_sha256=digest(a),
-        fit_image_ids=[r['image_id'] for r in fit], held_image_ids=[r['image_id'] for r in held],
-        fit_items_sha256=digest([{k:r[k] for k in FIELDS} for r in fit]),
-        held_items_sha256=digest([{k:r[k] for k in FIELDS} for r in held]),
-        trainable_encoder_names=['norm.weight'], initialization_sha256=digest(fold),
-        batch_schedule_sha256=digest(fold), anchor_sha256='a'*64, frozen_prefix_sha256='b'*64,
-        encoder_identity=context['encoder_identity'], admission_sha256=context['config']['admission_sha256'],
-        preprocess_identity=context['preprocess_identity'], producer_sha256=context['trainer_hashes'],
-        device='cpu', training_losses=[1.]*50, outputs={name:hashlib.sha256((directory/name).read_bytes()).hexdigest()
-            for name in ('adapted.pt','held_predictions.jsonl')}, adapted_bytes=27, complete=True)
-    r['adapted_bytes'] = (directory/'adapted.pt').stat().st_size
-    (directory/'receipt.json').write_bytes(json_bytes(r))
 
 
 def fake_evaluate(authority, streams, *, incumbent):

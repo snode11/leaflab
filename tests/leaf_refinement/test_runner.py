@@ -30,13 +30,13 @@ def test_wrong_config_hash_and_unclosed_config_refuse_before_output(tmp_path):
 @pytest.mark.parametrize('change',[{'reserve':'119'},{'prior_obligation':'0'}, {'started_at':None},
                                     {'deadline':0}, {'outstanding':None}, {'outstanding':'-1'}])
 def test_runner_preserves_explicit_original_budget(change):
-    from test_campaign import budget
+    from tests.leaf_refinement._support import budget
     value=dict(budget(),prior_obligation='20');value.update(change)
     with pytest.raises(ValueError):api().effective_budget(value,now=1.)
 
 
 def test_prior_obligation_added_once_without_new_clock():
-    from test_campaign import budget
+    from tests.leaf_refinement._support import budget
     original=dict(budget(),prior_obligation='20')
     effective=api().effective_budget(original,now=1.)
     assert effective['outstanding']=='20' and original['outstanding']=='0'
@@ -91,7 +91,7 @@ def test_worker_composition_releases_source_encoder_before_target_and_exports_la
 
 
 def test_run_preserves_failed_ownership_marker_and_never_launches_twice(tmp_path,monkeypatch):
-    from test_campaign import budget
+    from tests.leaf_refinement._support import budget
     mod=api();calls=[]
     monkeypatch.setattr(mod,'check',lambda *args:dict(budget=budget(),config={'campaign_root':str(tmp_path/'run')}))
     def timeout(command,**kwargs):
@@ -107,7 +107,7 @@ def test_run_preserves_failed_ownership_marker_and_never_launches_twice(tmp_path
 @pytest.mark.parametrize('fault',[None,'archive_parent','campaign_file'])
 def test_closed_config_delegates_authority_checks_and_existing_run_skips_full_reservation(tmp_path,monkeypatch,fault):
     import hashlib
-    from test_campaign import budget
+    from tests.leaf_refinement._support import budget
     from experiments.leaf_refinement import evaluate,assets
     from experiments.leaf_reference import cross_source_campaign_evaluate as accepted
     mod=api();events=[];prepared_root=tmp_path/'prepared';prepared_root.mkdir()

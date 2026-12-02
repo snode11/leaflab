@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from test_counterexample_workshop import command, module, pixels
+from tests.presentation._support import command, module, pixels
 
 
 class FakeEngine:

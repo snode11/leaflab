@@ -5,7 +5,13 @@ import importlib
 import pytest
 
 from experiments.leaf_refinement.assets import digest
-from test_protocol import source_fixture, streams_fixture, historical_fixture, LABELS
+from experiments.leaf_adaptation.protocol import LABELS
+
+from tests.leaf_dino_followup._support.protocol import (
+    historical_fixture,
+    source_fixture,
+    streams_fixture,
+)
 
 
 def evaluator():

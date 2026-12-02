@@ -7,32 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.leaf_adaptation._support import population, predictions
+
 
 def api():
     return importlib.import_module('experiments.leaf_adaptation.protocol')
-
-
-def population():
-    records = []
-    for fold in range(3):
-        for source in ('plantvillage', 'plantseg'):
-            for label in ('early_blight', 'late_blight', 'leaf_mold'):
-                key = f'{fold}-{source}-{label}'
-                records.append(dict(image_id=key, dataset_id=source, label_id=label,
-                    group_id=key, image_sha256=hashlib.sha256(key.encode()).hexdigest(),
-                    split='train', fold=fold))
-    from experiments.leaf_refinement.assets import digest
-    return dict(schema_version=1, synthetic=True,
-        labels=['early_blight','late_blight','leaf_mold'],
-        source_manifest_sha256='f'*64,
-        fold_map_sha256=digest({r['image_id']:r['fold'] for r in records}), records=records)
-
-
-def predictions(authority):
-    return [dict(r, labels=authority['labels'], status='valid',
-        predicted_label=r['label_id'],
-        probabilities=[float(label == r['label_id']) for label in authority['labels']])
-        for r in authority['records']]
 
 
 def test_fold_digest_bound_to_records_and_canonical_membership():

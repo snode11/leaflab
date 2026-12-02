@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from test_investigator_gpu_evaluate import authority,canonical,sha
-from test_investigator_evaluate import trace,BOXES
+from tests.leaf_reference._support.investigator_evaluate import BOXES, canonical, sha, trace
+from tests.leaf_reference._support.investigator_gpu_evaluate import authority
 
 
 def module():return importlib.import_module('experiments.leaf_reference.investigator_gpu_predict')
@@ -96,7 +96,7 @@ def test_decode_errors_are_retained_without_dropping_images(tmp_path,monkeypatch
     d=json.loads(paths['external'].read_text())
     for item in d['items']:
         p=Path(d['image_root'])/item['image_path'];p.write_bytes(item['image_id'].encode());item['image_sha256']=sha(p.read_bytes())
-    from test_investigator_gpu_evaluate import save
+    from tests.leaf_reference._support.investigator_evaluate import save
     save(paths['external'],d)
     r=module().predict_investigator(paths['external'],tmp_path/'fake.pt',tmp_path/'run',scope='external',
         source_manifest_path=paths['source'],synthetic=True)

@@ -6,29 +6,7 @@ from PIL import Image
 
 from experiments.leaf_interactive.adapter import decode_image, crop_image, model_preview
 
-
-class FakePredictor:
-    """Generated boundary only; not a trained model or performance evidence."""
-    def __init__(self, engineering_only=False):
-        self.calls = []
-        self.engineering_only = engineering_only
-
-    def describe(self):
-        return dict(schema_version=1, model_identity=dict(schema_version=1,
-                    encoder={'sha256': 'a' * 64}, head={'status': 'trained', 'arm': 'P'},
-                    labels=['early_blight', 'late_blight', 'leaf_mold']),
-                    preprocess_identity={'schema_version': 1, 'recipe': 'leaf_dino280_v1', 'image_size': 280},
-                    labels=['early_blight', 'late_blight', 'leaf_mold'],
-                    device='cpu', dtype='float32', engineering_only=self.engineering_only)
-
-    def predict(self, image, *, mode='automatic', focus_box=None):
-        self.calls.append((image.size, mode, focus_box))
-        scores = [0.7, 0.2, 0.1] if mode == 'automatic' else [0.1, 0.8, 0.1]
-        return dict(self.describe(), scores=scores, predicted_label=('early_blight' if mode == 'automatic' else 'late_blight'),
-                    mode=mode, timing_ms=1.0)
-
-    def reference_features(self, image):
-        return [1.0] + [0.0] * 767
+from tests.leaf_interactive._support import FakePredictor, encoded
 
 
 def test_adapter_parity_and_focus_coordinates():
@@ -61,12 +39,6 @@ def test_invalid_runtime_result_refused(field, value):
     adapter = ModelAdapter(predictor)
     with pytest.raises(ValueError):
         adapter.predict(Image.new('RGB', (50, 50)))
-
-
-def encoded(image, format='PNG'):
-    output = io.BytesIO()
-    image.save(output, format=format)
-    return base64.b64encode(output.getvalue()).decode('ascii')
 
 
 def test_decode_rgb_and_exact_crop_preview():

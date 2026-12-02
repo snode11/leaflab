@@ -39,11 +39,8 @@ def test_launch_refuses_without_execute_before_detach(tmp_path,monkeypatch):
 
 
 def test_persistent_claim_blocks_second_launch_before_profile(tmp_path,monkeypatch):
-    import importlib.util
-    path=Path(__file__).with_name('test_runtime.py')
-    spec=importlib.util.spec_from_file_location('operator_fixture',path)
-    helpers=importlib.util.module_from_spec(spec);spec.loader.exec_module(helpers)
-    p,_,_=helpers.prepared(tmp_path);m=api();records=[]
+    from tests.leaf_dino_followup._support.runtime import prepared
+    p,_,_=prepared(tmp_path);m=api();records=[]
     monkeypatch.setattr(m,'require_linux',lambda:None)
     monkeypatch.setattr(m,'check_disk',lambda *a:None)
     monkeypatch.setattr(m.time,'time',lambda:1002)
@@ -95,10 +92,8 @@ def test_completed_archive_uses_separate_large_bound_not_checkpoint_limit(tmp_pa
     record=dict(profile_path=str(profile_path),profile_sha256='c'*64,config_sha256='a'*64,
         absolute_deadline=10000,commands={'campaign':['generated-only']})
     # Resource arithmetic and file-size paths are real; process/model work is not.
-    import importlib.util
-    spec=importlib.util.spec_from_file_location('archive_bound_resources',Path(__file__).with_name('test_runner.py'))
-    helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
-    p={'config':{'resource':helper.resource(),'output_root':str(output)}}
+    from tests.leaf_dino_followup._support.runner import resource
+    p={'config':{'resource':resource(),'output_root':str(output)}}
     monkeypatch.setattr(m,'reload',lambda *a:p);monkeypatch.setattr(m,'check_disk',lambda *a:None)
     monkeypatch.setattr(m.time,'time',lambda:1002);monkeypatch.setattr(m.time,'monotonic',lambda:1002)
     monkeypatch.setattr(profile,'validate_profile',lambda *a,**k:None)

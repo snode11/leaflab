@@ -11,7 +11,6 @@ import pytest
 from experiments.leaf_second_opinion import source_campaign as campaign
 from experiments.leaf_second_opinion import cuda_monitor
 from experiments.leaf_second_opinion.contracts import CollectionError
-from test_source_campaign import authority_files
 
 
 def slow_value():
