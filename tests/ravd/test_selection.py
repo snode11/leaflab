@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -27,6 +28,10 @@ def put(path, value):
 
 def get(path):
     return json.loads(path.read_bytes())
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def make_spec(root, masks=None, *, labels=(0, 0, 1, 1), order=None):
@@ -206,13 +211,15 @@ def test_spec_requires_exact_fields_and_unambiguous_names(tmp_path):
             selection.load_runs(path)
 
 
-@pytest.mark.parametrize("missing", [None, "run_record.json"])
-def test_nan_or_missing_run_excludes_whole_candidate(tmp_path, missing):
+@pytest.mark.parametrize("missing", [None, "run_record.json", "config.json", NPZ, "directory"])
+def test_nan_or_missing_run_excludes_whole_candidate_and_keeps_available_hashes(tmp_path, missing):
     path = make_spec(tmp_path)
     run = tmp_path / "runs/late-29"
     record = run / "run_record.json"
     if missing is None:
         put(record, {**get(record), "status": "nan"})
+    elif missing == "directory":
+        shutil.rmtree(run)
     else:
         (run / missing).unlink()
     report = selection.select(path)
@@ -222,9 +229,13 @@ def test_nan_or_missing_run_excludes_whole_candidate(tmp_path, missing):
     reasons = report["ineligible"]["late"]["late-29"]
     if missing is None:
         assert reasons == ["status=nan"]
+    elif missing == "directory":
+        assert set(reasons) == {f"missing {f}" for f in ("run_record.json", "config.json", NPZ)}
     else:
         assert reasons == [f"missing {missing}"]
     assert len(report["runs"]) == 6
+    assert report["runs"][run.name]["run_record_sha256"] == (sha(record) if record.exists() else None)
+    assert report["runs"][run.name]["predictions_sha256"] == (sha(run / NPZ) if (run / NPZ).exists() else None)
 
 
 def test_all_ineligible_and_unknown_status_fail(tmp_path):
@@ -240,6 +251,15 @@ def test_all_ineligible_and_unknown_status_fail(tmp_path):
         selection.select(path)
     assert all(s in str(error.value) for s in ("early-17", "late-43", "status=nan", NPZ, "run_record.json"))
     assert not (tmp_path / "runs/_selection/ls_a.json").exists()
+
+
+def test_bad_hash_is_fatal_even_with_a_missing_seed_in_same_candidate(tmp_path):
+    path = make_spec(tmp_path)
+    (tmp_path / "runs/early-17" / NPZ).unlink()
+    record = tmp_path / "runs/early-29/run_record.json"
+    put(record, {**get(record), "config_sha256": "0" * 64})
+    with pytest.raises(ValueError, match="early-29.*config_sha256"):
+        selection.select(path)
 
 
 @pytest.mark.parametrize("changes, message", [

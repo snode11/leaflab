@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -7,7 +8,7 @@ import numpy as np
 import pytest
 import torch
 
-from experiments.ravd import evaluate, freeze, views
+from experiments.ravd import evaluate, freeze, train, views
 from tests.ravd._support import make_job, write_spec
 from tests.ravd.test_train import StubStudent
 
@@ -90,6 +91,92 @@ def test_unregistered_inputs_deny_access_before_parsing_manifest(tmp_path, monke
     if fault == "run":
         config["run_name"] = "unregistered"
     _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, reason)
+
+
+def test_checkpoint_digest_registered_only_for_another_job_is_denied(tmp_path, monkeypatch):
+    config = make_job(tmp_path)
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    expected = tmp_path / "trial" / checkpoint.name
+    expected.parent.mkdir()
+    expected.write_bytes(b"trial checkpoint")
+    spec_path = write_spec(tmp_path, config, expected)
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps({**config, "run_name": "other"}))
+    spec = json.loads(spec_path.read_bytes())
+    spec["job_configs"].append(other.name)
+    spec["test_checkpoints"].append({"config": other.name, "checkpoint": checkpoint.name})
+    spec_path.write_text(json.dumps(spec))
+    frozen, unlock = tmp_path / "frozen.json", tmp_path / "TEST_UNLOCK.sha256"
+    freeze.build_frozen(spec_path, frozen)
+    freeze.write_unlock(frozen, unlock)
+    _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, "checkpoint SHA256")
+
+
+@pytest.mark.parametrize(("fault", "reason"), [
+    ("format", "canonical"), ("schema", "schema"), ("dataset", "dataset"),
+    ("ids", "test_ids_sha256"), ("code", "code SHA256"),
+])
+def test_matching_unlock_still_requires_registered_evidence(tmp_path, monkeypatch, fault, reason):
+    config = make_job(tmp_path)
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    frozen, unlock = _build_lock(tmp_path, config, checkpoint)
+    obj, _ = freeze.load_frozen(frozen)
+    if fault == "schema":
+        obj.pop("schema")
+    elif fault == "dataset":
+        obj["datasets"].pop(config["dataset"])
+    elif fault == "ids":
+        obj["datasets"][config["dataset"]]["test_ids_sha256"] = hashlib.sha256(b"test-01\ntest-00\n").hexdigest()
+    elif fault == "code":
+        obj["code"]["files"]["evaluate.py"] = hashlib.sha256(b"other code").hexdigest()
+        obj["code"]["sha256"] = train._json_sha256(obj["code"]["files"])
+    raw = json.dumps(obj).encode() if fault == "format" else freeze.canonical_bytes(obj)
+    frozen.write_bytes(raw)
+    unlock.write_text(hashlib.sha256(raw).hexdigest() + "\n")
+    _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, reason, parse_manifest=fault == "ids")
+
+
+def test_code_verification_uses_the_unlocked_frozen_file(tmp_path, monkeypatch):
+    config = make_job(tmp_path)
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    frozen, unlock = _build_lock(tmp_path, config, checkpoint)
+    replacement, _ = freeze.load_frozen(frozen)
+    replacement["selection_rules"] = {"other": True}
+    verify = freeze.verify_frozen
+
+    def replace_before_verify(path, **kwargs):
+        frozen.write_bytes(freeze.canonical_bytes(replacement))
+        return verify(path, **kwargs)
+
+    monkeypatch.setattr(freeze, "verify_frozen", replace_before_verify)
+    _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, "frozen config SHA256")
+
+
+def test_evaluation_consumes_the_checkpoint_and_manifest_bytes_it_hashed(tmp_path, monkeypatch):
+    config = make_job(tmp_path)
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    frozen, unlock = _build_lock(tmp_path, config, checkpoint)
+    checkpoint_digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+    verify = freeze.verify_frozen
+
+    def replace_inputs_after_verify(path, **kwargs):
+        report = verify(path, **kwargs)
+        assert report["ok"]
+        checkpoint.write_bytes(b"replacement")
+        Path(config["manifest_path"]).write_bytes(b"{}")
+        return report
+
+    monkeypatch.setattr(freeze, "verify_frozen", replace_inputs_after_verify)
+    metrics = evaluate.evaluate_checkpoint(config, checkpoint, "test", frozen, unlock,
+                                           device="cpu", num_workers=0, student_factory=StubStudent)
+    assert metrics["checkpoint_sha256"] == checkpoint_digest
+    path = Path(config["output_dir"]) / config["run_name"] / "test_predictions_selected.npz"
+    with np.load(path, allow_pickle=False) as predictions:
+        np.testing.assert_array_equal(predictions["image_ids"], ["test-00", "test-01"])
 
 
 @pytest.mark.parametrize("split", ["val", "test"])
