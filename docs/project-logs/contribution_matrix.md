@@ -532,7 +532,7 @@ optional image-workbench/presentation proposal, assembled one44.98MB source/
 evidence/asset ZIP without an expanded duplicate, and verified all members and
 portable previews. Existing Presentation owner6.1SolMax supplied one read-only
 five-brief review, ACCEPT C0/I0/M0, no file/operational changes. [Delivery and
-limits](FINAL_DEMO_EXPERT_PACK_20261028.md). Demo/viva preparation and accurate
+limits](../archive/expert_commission_summaries.md#docsfinal_demo_expert_pack_20261028md). Demo/viva preparation and accurate
 handoff only; no new model gain, human acceptance or student-authorship claim.
 
 **28 October — A-093 / Main + existing A/B/C:** A implemented the bounded,

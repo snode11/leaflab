@@ -20,7 +20,7 @@ next milestone is a human-checked results table and separate editable article,
 not more training or automatic public release.
 
 **19 November — preparation for the final paper.** The [Flowers102 publication
-comparison](research/FLOWERS102_PUBLICATION_COMPARISON_20261119.md) identifies
+comparison](../research/archive/FLOWERS102_PAPER_PREPARATION.md#docsresearchflowers102_publication_comparison_20261119md) identifies
 prior work on matched views and cached crop targets, separates published context
 from the audited A–D comparison, and proposes a focused manuscript revision.
 The existing draft, demonstration and measurements are unchanged. No new fits

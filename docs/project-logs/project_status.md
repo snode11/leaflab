@@ -682,7 +682,7 @@ approval. No inference, training, provider, app or Git publication action.
 first; Flowers remains visible in the same image workspace. Own-file/supplied
 photo → real existing CPU model(s) → actual labels/0–1 scores → training-class
 reference comparison replaces the illustration-only opening. [QA and presenter
-route](FIELD_GUIDE_QA_20261028.md):982 frontend/176 affected backend passes,
+route](../archive/demo-iterations/2026-10-28_teaching_and_field_guide.md#field_guide_qa_20261028md--a-093--tomato--flowers-field-guide):982 frontend/176 affected backend passes,
 typecheck/build,18 served byte/SHA/MIME matches, actual A/B retained-output
 parity, successes/regressions, upload/recovery/export/focus/reduced-motion and
 desktop checks. Existing A/B finished; C combined review had no blockers, its

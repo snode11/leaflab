@@ -499,7 +499,7 @@ template commission remains the separate unresolved design stage.
 
 **29 October — obtain a real visual template before claiming slide completion.**
 The user rejected the current deck's style. Main is preparing the [focused
-template commission](presentation/template-expert-20261029/01_TEMPLATE_BRIEF.md)
+template commission](../archive/presentation/template_and_theme_expert_briefs.md#docspresentationtemplate-expert-2026102901_template_briefmd)
 for the user's external expert, with all40 original visuals, rejected current
 renders and exact content/notes. Request actual editable .potx/.pptx masters and
 eight proof pages before rolling out40. [Packet/readback](../archive/presentation/template_and_theme_expert_briefs.md#docspresentationtemplate-expert-20261029handoffmd)

@@ -578,7 +578,7 @@ frozen. C `019fd56a-5ddb-7562-9ddc-51accdb4b410` closed the one combined review
 and targeted ownership/cache/receipt corrections ACCEPT C0/I0/M0; finished/
 frozen, no routine wake. Main alone staged assets and executed six real CPU
 commands, browser/recovery/layout/export and254 serving checks. [Final QA and
-limits](PRESENTER_LIVE_QA_20261029.md). New own browser space25 keeps the final
+limits](../archive/demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md#presenter_live_qa_20261029md--live-presenter-workbench--verified-local-handoff). New own browser space25 keeps the final
 60896 presenter; earlier user spaces/apps/results remain protected. No training,
 provider or publication action. Human acceptance and slide alignment are next.
 
