@@ -39,7 +39,7 @@ This directory contains the Python research packages and experiment producers ba
 
 | Package / Script | Files | Role & Key Consumers |
 |---|---:|---|
-| `teaching_bridge/` | 5 | Additive missing-only Flowers102 teaching bridge (view-matched & relative teaching targets/analysis). Referenced by `tools/packaging/package_ambitious_demo_expert_20261030.py`. |
+| `teaching_bridge/` | 5 | Additive missing-only Flowers102 teaching bridge (view-matched & relative teaching targets/analysis). |
 | `context_trial.py` | 1 | Twelve-photo frozen-CPU background-sensitivity screen; tested by `tests/leaflab/demo/test_context_trial.py`. |
 | `tomato_unseen.py` | 1 | Bounded full-frame public-photo evaluation of the frozen demo; tested by `tests/leaflab/demo/test_tomato_unseen.py`. |
 | `tomato_overlap.py` | 1 | Standalone utility reading prior fingerprint metadata in place without copying datasets. |

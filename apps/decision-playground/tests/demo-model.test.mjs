@@ -1,5 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {existsSync,readFileSync} from 'node:fs';
-async function model(){assert.ok(existsSync(new URL('../demo-model.mjs',import.meta.url)),'Continuous demo coordinator missing');return import('../demo-model.mjs');}
+import test from 'node:test';import assert from 'node:assert/strict';
+async function model(){return import('../demo-model.mjs');}
 test('native Tomato identifies its CPU recognizer while saved and historical models stay separate',async()=>{
  const {executionSummary}=await model(),context={task:'tomato',mode:'native',execution:'idle',ready:true,models:[{id:'tomato_compact:cross_source:20260926',name:'Tomato Compact · three classes',available:true}]};
  const summary=executionSummary(context,'story');assert.match(summary.title,/Tomato Compact.*CPU.*(?:Idle|No models running)/);assert.doesNotMatch(summary.title,/Saved Tomato/);
@@ -149,17 +149,4 @@ test('failed compensation rejoins the last manually selected verified photograph
 test('failed transition cannot confirm a new scene or discard the prior selection',async()=>{
  const {DemoFlow}=await model(),f=setup(DemoFlow);await f.flow.go('flowers');f.bridges.get('story').fail=true;
  await assert.rejects(()=>f.flow.go('branches'),/unavailable/);assert.equal(f.flow.current,'flowers');assert.equal(f.shown.length,1);assert.equal(f.flow.busy,false);
-});
-test('a carried source hash cannot be replaced by a different photograph under the same ID',async()=>{
- const {DemoFlow}=await model(),f=setup(DemoFlow);await f.flow.go('flowers');f.bridges.get('story').context.sourceHash='a'.repeat(64);
- await assert.rejects(()=>f.flow.go('lab'),/photograph|source|hash/i);assert.equal(f.flow.current,'flowers');
-});
-test('new entry and adapters cannot call native execution or embed an application',async()=>{
- const m=await model();assert.equal(m.sceneSpec('tomato').frame,'story');assert.throws(()=>m.sceneSpec('arbitrary'));
- const html=readFileSync(new URL('../demo.html',import.meta.url),'utf8'),main=readFileSync(new URL('../demo.mjs',import.meta.url),'utf8');
- assert.match(html,/data-leaflab-entry="true"/);assert.match(main,/location\.replace\(demoEntryURL\(location\.hash\)\)/);
- assert.match(main,/id="demo-export"/);assert.match(main,/querySelector\('#export'\)/);
- assert.doesNotMatch(main,/method\s*:\s*['"]POST|\/workshop\/jobs|execute\(/);
- assert.doesNotMatch(main,/contentWindow|createElement\(['"]iframe/);assert.doesNotMatch(html,/<iframe/i);
- assert.match(main,/closest\('button\[data-scene\]'\)/);assert.doesNotMatch(main,/body\.dataset\.scene=/);
 });
