@@ -268,3 +268,42 @@ def test_zero_fused_true_class_probability_reports_nonfinite_nll():
     assert (out["s_over"].softmax(-1) + out["pooled"].softmax(-1))[0, 1] == 0
     with pytest.raises(FloatingPointError, match="NLL"):
         evaluate.evaluate_model(model, [batch], "cpu")
+
+
+def _cli_with_stub(monkeypatch):
+    real = evaluate.evaluate_checkpoint
+
+    def stubbed(*args, **kwargs):
+        return real(*args, student_factory=StubStudent, **kwargs)
+
+    monkeypatch.setattr(evaluate, "evaluate_checkpoint", stubbed)
+
+
+def test_cli_evaluates_validation_and_prints_the_written_metrics(tmp_path, monkeypatch, capsys):
+    config = make_job(tmp_path, n_val=4, n_test=2)
+    config_path = tmp_path / "job.json"
+    config_path.write_text(json.dumps(config))
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    _cli_with_stub(monkeypatch)
+    evaluate.main(["--config", str(config_path), "--checkpoint", str(checkpoint), "--split", "val",
+                   "--device", "cpu", "--num-workers", "0"])
+    printed = json.loads(capsys.readouterr().out)
+    directory = Path(config["output_dir"]) / config["run_name"]
+    assert json.loads((directory / "val_metrics_selected.json").read_text()) == printed
+
+
+def test_cli_refuses_test_without_unlock_and_writes_nothing(tmp_path, monkeypatch, capsys):
+    config = make_job(tmp_path, n_val=4, n_test=2)
+    config_path = tmp_path / "job.json"
+    config_path.write_text(json.dumps(config))
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    _cli_with_stub(monkeypatch)
+    with pytest.raises(SystemExit) as exit_info:
+        evaluate.main(["--config", str(config_path), "--checkpoint", str(checkpoint), "--split", "test",
+                       "--device", "cpu", "--num-workers", "0"])
+    assert exit_info.value.code == 1
+    assert "test evaluation requires a frozen config and an unlock file" in capsys.readouterr().err
+    directory = Path(config["output_dir"]) / config["run_name"]
+    assert not list(directory.glob("test_*")) if directory.exists() else True

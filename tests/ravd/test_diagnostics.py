@@ -6,8 +6,11 @@ import sys
 
 import numpy as np
 import pytest
+import torch
 
+from experiments.ravd import baselines
 from experiments.ravd import diagnostics, losses, perms, views, weight_tables
+from experiments.ravd.data.dataset import RAVDDataset
 from test_weight_tables import make_teacher, replace_arrays
 
 
@@ -48,7 +51,7 @@ def test_cli_scores_cvs_and_validation(prepared, tmp_path):
     raw = out.read_text(encoding="utf-8")
     report = json.loads(raw)
     assert raw == json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-    assert set(report) == {"caches_and_scores", "within_between", "mismatch"}
+    assert set(report) == {"caches_and_scores", "within_between", "mismatch", "ferkd"}
     assert report["mismatch"]["epochs"] == 20
     section = report["caches_and_scores"]
     assert section["image_ids_match_manifest"] == {name + ".npz": True for name in
@@ -261,3 +264,145 @@ def test_saturated_targets_retain_finite_logit_kl_and_histogram_tail():
     assert np.isfinite(ret).all()
     tail = diagnostics._distribution(kl[0, :1, 1], diagnostics.MAGNITUDE_EDGES)
     assert tail["histogram"]["edges"][-1] is None and tail["histogram"]["counts"][-1] == 1
+
+
+def ferkd_test_logits(true_probability):
+    other = (1 - true_probability) / 2
+    probs = np.stack((true_probability, other, other), axis=-1)
+    return np.log(probs / probs.max(axis=-1, keepdims=True))
+
+
+def test_ferkd_threshold_endpoints_and_score_types():
+    thresholds = np.array([0.15, 0.30, 0.95])
+    # Each row has three crops below, three at, and three above its threshold.
+    local = np.repeat(thresholds[:, None] + [-0.001, 0, 0.001], 3, axis=1)
+    logits = ferkd_test_logits(np.column_stack((np.full(3, 0.999), local)))
+    labels = torch.zeros(3, dtype=torch.long)
+    scores = baselines.ferkd_scores(torch.as_tensor(logits, dtype=torch.float32), labels, "true")
+    assert torch.equal(scores[:, 4], torch.tensor(thresholds, dtype=torch.float32))
+    assert (scores[:, 1] < scores[:, 4]).all() and (scores[:, 4] < scores[:, 7]).all()
+
+    section = diagnostics.ferkd_diagnostics(logits, labels, 1.0)
+    assert section["degenerate_thresholds"] == {"near_A": 0.01, "near_B": 0.99}
+    assert [(r["score_type"], r["epsilon"]) for r in section["configs"]] == [
+        ("true", 0.1), ("max", 0.1), ("true", 0.2), ("max", 0.2)]
+    for row in section["configs"]:
+        assert (row["lower"], row["calib_upper"], row["upper"]) == (0.15, 0.30, 0.95)
+        assert (row["apply_to"], row["denominator"], row["overview_always_kept"]) == ("local", "kept", True)
+        if row["score_type"] == "true":
+            counts = {"dropped": 6, "calibrated": 12, "kept": 9}
+            kept_per_image = [0, 3, 6]
+        else:
+            counts = {"dropped": 3, "calibrated": 0, "kept": 24}
+            kept_per_image = [9, 9, 6]
+        assert row["all_counts"] == {**counts, "kept": counts["kept"] + 3}
+        assert row["local_counts"] == counts
+        assert row["local_fractions"] == {name: count / 27 for name, count in counts.items()}
+        assert row["local_kept_plus_calibrated_fraction"] == (counts["calibrated"] + counts["kept"]) / 27
+        assert row["kept_locals_per_image_histogram"] == np.bincount(kept_per_image, minlength=10).tolist()
+        assert row["degenerate"] is None
+
+
+def test_ferkd_uses_training_precision_when_rounding_changes_plan():
+    logits = ferkd_test_logits(np.full((1, 10), 0.30 + 1e-9))
+    labels = torch.tensor([0])
+    teacher64 = torch.from_numpy(logits)
+    for teacher_logits, expected_state in ((teacher64, 2), (teacher64.float(), 1)):
+        scores = baselines.ferkd_scores(teacher_logits, labels, "true")
+        assert baselines.ferkd_plan(scores)[0, 1:].tolist() == [expected_state] * 9
+
+    section = diagnostics.ferkd_diagnostics(logits, labels, 1.0, configs=diagnostics.FERKD_CONFIGS[:1])
+    assert section["logits_dtype"] == "float32"
+    row, = section["configs"]
+    assert row["local_counts"] == {"dropped": 0, "calibrated": 9, "kept": 0}
+
+
+@pytest.mark.parametrize(("kept", "flag"), [
+    (8, "near_A"), (9, None), (10, None), (890, None), (891, None), (892, "near_B"),
+])
+def test_ferkd_strict_local_kept_fraction(kept, flag):
+    # Uniform probabilities calibrate all four-class targets. Triple the true-class
+    # mass on exactly the selected crops to give them a teacher probability of 0.5.
+    logits = np.zeros((100, 10, 4))
+    images, crops = np.divmod(np.arange(kept), 9)
+    logits[images, crops + 1, 0] = np.log(3)
+    labels = np.zeros(100, dtype=np.int64)
+    section = diagnostics.ferkd_diagnostics(logits, labels, 1.0, configs=diagnostics.FERKD_CONFIGS[:1])
+    row, = section["configs"]
+    assert row["local_fractions"]["kept"] == kept / 900
+    assert row["local_kept_plus_calibrated_fraction"] == 1.0
+    assert row["degenerate"] == flag
+
+
+def assert_matches_ferkd_plan(row, plan):
+    local = plan[:, 1:]
+    counts = baselines.ferkd_stats(local)
+    assert row["all_counts"] == baselines.ferkd_stats(plan)
+    assert row["local_counts"] == counts
+    assert row["local_fractions"] == {name: count / local.numel() for name, count in counts.items()}
+    assert row["local_kept_plus_calibrated_fraction"] == (counts["kept"] + counts["calibrated"]) / local.numel()
+    kept_per_image = (local.numpy() == 2).sum(axis=1)
+    assert row["kept_locals_per_image_histogram"] == np.bincount(kept_per_image, minlength=10).tolist()
+
+
+def test_ferkd_batches_match_single_training_plan(monkeypatch):
+    rng = np.random.default_rng(1301)
+    logits = rng.normal(scale=3, size=(131, 10, 7))
+    labels = rng.integers(7, size=131)
+    score_T = 1.7
+    score_fn = baselines.ferkd_scores
+    batch_sizes = set()
+
+    def record_scores(block, y, score_type, score_T):
+        assert block.dtype == torch.float32
+        batch_sizes.add(len(block))
+        return score_fn(block, y, score_type, score_T)
+
+    monkeypatch.setattr(baselines, "ferkd_scores", record_scores)
+    section = diagnostics.ferkd_diagnostics(logits, labels, score_T)
+    assert batch_sizes == {64, 3}
+    teacher_logits = torch.as_tensor(logits, dtype=torch.float32)
+    for row in section["configs"]:
+        scores = score_fn(teacher_logits, torch.from_numpy(labels), row["score_type"], score_T)
+        assert_matches_ferkd_plan(row, baselines.ferkd_plan(scores))
+
+
+def test_ferkd_report_matches_dataset_and_cli_temperature(prepared, tmp_path):
+    directory, manifest, tables = prepared
+    dataset = RAVDDataset({
+        "dataset": "synthetic", "manifest_path": manifest, "image_root": tmp_path,
+        "formal_head_path": directory / "formal_head.npz", "weight_table_path": None,
+        "teacher_global_cache": directory / "train_global.npz", "teacher_view_cache": directory / "train_views.npz",
+    }, "train")
+    data = weight_tables.load_training_inputs(directory, manifest)
+    np.testing.assert_array_equal(dataset.t_views.numpy(), data.formal_logits.astype(np.float32))
+    labels = torch.tensor([row["label"] for _, row in dataset.rows])
+    default_path, explicit_path = tmp_path / "default.json", tmp_path / "explicit.json"
+    default = diagnostics.run_diagnostics(*prepared, default_path, epochs=1)
+    assert json.loads(default_path.read_text()) == default
+    diagnostics.main(["--teacher-dir", str(directory), "--manifest", str(manifest), "--weights-dir", str(tables),
+                      "--epochs", "1", "--out", str(explicit_path), "--ferkd-score-T", "4.0"])
+    explicit = json.loads(explicit_path.read_text())
+    for key in ("caches_and_scores", "within_between", "mismatch"):
+        assert default[key] == explicit[key]
+    tau = json.loads((directory / "teacher_report.json").read_text())["formal_raw_temperature"]
+    for report, temperature, source in ((default, tau, "formal_raw_temperature"), (explicit, 4.0, "explicit")):
+        section = report["ferkd"]
+        assert (section["score_T"], section["score_T_source"], section["logits_dtype"]) == (
+            temperature, source, "float32")
+        for row in section["configs"]:
+            scores = baselines.ferkd_scores(dataset.t_views, labels, row["score_type"], temperature)
+            assert_matches_ferkd_plan(row, baselines.ferkd_plan(scores))
+
+
+@pytest.mark.parametrize("temperature", [0, -1, np.nan, np.inf])
+def test_ferkd_rejects_invalid_score_temperature(temperature):
+    with pytest.raises(ValueError, match="score_T"):
+        diagnostics.ferkd_diagnostics(np.zeros((1, 10, 2)), [0], temperature)
+
+
+def test_ferkd_nonfinite_training_scores_cannot_count_as_dropped():
+    logits = np.zeros((1, 10, 2))
+    logits[..., 0] = 1e40
+    with pytest.raises(ValueError, match="non-finite FerKD scores"):
+        diagnostics.ferkd_diagnostics(logits, [0], 1.0)
