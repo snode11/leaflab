@@ -1,11 +1,13 @@
 """Fused student predictions and checkpoint evaluation under the RAVD test lock."""
 from __future__ import annotations
 
+import argparse
 from contextlib import contextmanager
 from fractions import Fraction
 import hashlib
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -124,14 +126,14 @@ def _load_test_images(config, checkpoint, frozen_config_path, unlock_path):
         rows = [(i, row) for i, row in enumerate(manifest["records"]) if row["split"] == "test"]
         if freeze.test_ids_sha256(row["image_id"] for _, row in rows) != dataset["test_ids_sha256"]:
             raise ValueError("test_ids_sha256 does not match the frozen dataset")
-        data = _ImageRows(manifest, config["image_root"], rows)
+        data = _ImageRows(manifest, config["image_root"], rows, input_resolution=config.get("input_resolution"))
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
         raise PermissionError(f"test evaluation denied: {error}") from error
     return config, data, source, {"frozen_config_sha256": digest, "checkpoint_sha256": checkpoint_digest}
 
 
 def evaluate_checkpoint(config, checkpoint, split, frozen_config_path=None, unlock_path=None,
-                        device="cuda:0", *, num_workers=4, student_factory=students.ViewStudent) -> dict:
+                        device="cuda:0", *, num_workers=4, student_factory=students.build_student) -> dict:
     """Write <split>_{predictions,metrics}_<checkpoint stem> in the run directory and return metrics."""
     from .train import apply_determinism, validate_config
 
@@ -160,3 +162,28 @@ def evaluate_checkpoint(config, checkpoint, split, frozen_config_path=None, unlo
     write_predictions(directory / f"{split}_predictions_{checkpoint.stem}.npz", predictions)
     write_json(directory / f"{split}_metrics_{checkpoint.stem}.json", metrics)
     return metrics
+
+
+def main(argv=None):
+    """Evaluate one checkpoint; split test requires the frozen v2 config and its unlock file."""
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--checkpoint", type=Path, required=True)
+    parser.add_argument("--split", choices=("val", "test"), required=True)
+    parser.add_argument("--frozen-config", type=Path)
+    parser.add_argument("--unlock", type=Path)
+    parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--num-workers", type=int, default=4)
+    args = parser.parse_args(argv)
+    if torch.device(args.device).type == "cuda":
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    try:
+        metrics = evaluate_checkpoint(args.config, args.checkpoint, args.split, args.frozen_config, args.unlock,
+                                      args.device, num_workers=args.num_workers)
+    except (PermissionError, ValueError, OSError) as error:
+        parser.exit(1, f"{error}\n")
+    print(json.dumps(metrics, sort_keys=True, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -11,6 +11,7 @@ from torch.utils.data import DataLoader, Dataset, default_collate
 
 from .. import teacher, views
 from ..losses import N_LOCAL, N_VIEWS
+from ..students import SINGLE_VIEW_BLOCKS
 
 
 def _file_digest(stream, digest):
@@ -37,9 +38,23 @@ def _read_manifest(config):
     return manifest
 
 
+def student_input_resolution(config: dict) -> int | None:
+    """Return the single-view side length or None for the fixed ten-view geometry."""
+    backbone = config.get("student_backbone")
+    if isinstance(backbone, str) and backbone in SINGLE_VIEW_BLOCKS:
+        size = config.get("input_resolution")
+        if type(size) is not int or size < 1:
+            raise ValueError("input_resolution must be a positive integer for a single-view student")
+        return size
+    if "input_resolution" in config:
+        raise ValueError("input_resolution is only valid for a single-view student")
+    return None
+
+
 class _ImageRows(Dataset):
-    def __init__(self, manifest, image_root, rows):
+    def __init__(self, manifest, image_root, rows, *, input_resolution=None):
         self.image_root = Path(image_root)
+        self.input_resolution = input_resolution
         self.num_classes = len(manifest["class_names"])
         self.rows = list(rows)
         self.image_ids = [row["image_id"] for _, row in self.rows]
@@ -57,7 +72,12 @@ class _ImageRows(Dataset):
     def __getitem__(self, index):
         row_index, row = self.rows[index]
         with views.load_oriented_rgb(self.image_root / row["path"]) as image:
-            pixels = views.student_views(image)
+            if self.input_resolution is None:
+                pixels = views.student_views(image)
+            else:
+                box = (0, 0, image.width, image.height)
+                overview = views.direct_view(views.to_float_tensor(image), box, self.input_resolution)
+                pixels = views.normalize(overview).unsqueeze(0)
         return {"views": pixels, "y": row["label"], "row_index": row_index,
                 "image_id": row["image_id"]}
 
@@ -80,7 +100,7 @@ class RAVDDataset(_ImageRows):
             raise ValueError("RAVDDataset accepts only train or val")
         manifest = _read_manifest(config)
         rows = ((i, r) for i, r in enumerate(manifest["records"]) if r["split"] == split)
-        super().__init__(manifest, config["image_root"], rows)
+        super().__init__(manifest, config["image_root"], rows, input_resolution=student_input_resolution(config))
         self.t_glob = self.t_views = self.weights = None
         if split == "val":
             return

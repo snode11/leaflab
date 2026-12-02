@@ -16,7 +16,8 @@ import numpy as np
 import torch
 
 from . import students
-from .data.dataset import RAVDDataset, epoch_order, file_sha256, make_loader, order_sha256
+from .data.dataset import (RAVDDataset, epoch_order, file_sha256, make_loader, order_sha256,
+                           student_input_resolution)
 from .evaluate import atomic_output, evaluate_model, write_json, write_predictions
 from .objectives import FERKD_COUNTS, build_objective, validate_method
 
@@ -45,9 +46,12 @@ def validate_config(config: dict | str | Path) -> dict:
         config = json.loads(Path(config).read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise ValueError("config must be a JSON object")
-    missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS
+    missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - {"input_resolution"}
     if missing or unknown:
         raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
+    resolution = student_input_resolution(config)
+    if resolution is not None and config["method"] not in ("L", "A"):
+        raise ValueError("single-view method must be L or A")
     validate_method(config["method"], config["method_params"])
     weighted = config["method"] in ("weighted", "C_w")
     if weighted != (config["weight_table_path"] is not None):
@@ -68,6 +72,8 @@ def validate_config(config: dict | str | Path) -> dict:
         if not isinstance(stages, list) or any(s not in ("layer1", "layer2", "layer3", "layer4")
                                                for s in stages):
             raise ValueError("ResNet trainable_stages must be a list of residual stage names")
+    elif resolution is not None:
+        students.validate_single_view_stages(backbone, stages)
     else:
         raise ValueError(f"unsupported student_backbone {backbone!r}")
     if config["selection_metric"] not in ("accuracy", "macro_recall"):
@@ -106,7 +112,8 @@ def _state_sha256(model):
 
 
 def _optimizer(model, config):
-    head = [p for name in _HEADS for p in getattr(model, name).parameters() if p.requires_grad]
+    heads = ("overview_head",) if config["student_backbone"] in students.SINGLE_VIEW_BLOCKS else _HEADS
+    head = [p for name in heads for p in getattr(model, name).parameters() if p.requires_grad]
     encoder = [p for p in model.encoder.parameters() if p.requires_grad]
     return torch.optim.AdamW([{"params": head, "lr": config["lr_head"]},
                               {"params": encoder, "lr": config["lr_encoder"]}],
@@ -203,13 +210,20 @@ def _run(config, directory, student_factory, num_workers, device):
         order = epoch_order(len(train_data), seed, epoch)
         loader = make_loader(train_data, config["batch_size"], order=order, drop_last=config["drop_last"],
                              num_workers=num_workers)
+        train_start = perf_counter()
         entry = _train_epoch(model, optimizer, objective, loader, device, epoch)
-        entry.update(order_sha256=order_sha256(order), val_metrics=None)
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        train_seconds = perf_counter() - train_start
+        entry.update(order_sha256=order_sha256(order), val_metrics=None,
+                     train_seconds=train_seconds, val_seconds=None)
         if "nonfinite" not in entry:
+            val_start = perf_counter()
             try:
                 predictions, entry["val_metrics"] = evaluate_model(model, val_loader, device)
             except FloatingPointError:
                 entry["nonfinite"] = ["val_fused_probs_or_nll"]
+            entry["val_seconds"] = perf_counter() - val_start
         entry["wall_seconds"] = perf_counter() - epoch_start
         history.append(entry)
         if "nonfinite" in entry:
@@ -233,7 +247,7 @@ def _run(config, directory, student_factory, num_workers, device):
 
 
 def run_training(config, *, num_workers: int = 4, device="cuda:0",
-                 student_factory=students.ViewStudent) -> dict:
+                 student_factory=students.build_student) -> dict:
     """Run a job and return its terminal record. Concurrent calls serialize per run name."""
     config = validate_config(config)
     digest = config_sha256(config)
