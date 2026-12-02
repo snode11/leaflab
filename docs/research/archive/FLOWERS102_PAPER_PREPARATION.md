@@ -1,3 +1,19 @@
+# Flowers102 — Final Paper Planning and Manuscript Revision Notes Archive
+
+Dated paper planning, publication comparison, and internal manuscript delivery notes from `docs/research/` (`docs/research/FINAL_THESIS_FILES.md` remains in place).
+
+Merged from **4** original documents (verbatim full text preserved under each original path).
+
+## Contents
+
+- [`docs/research/FLOWERS102_FINAL_PAPER_PLAN_20261119.md`](#docsresearchflowers102_final_paper_plan_20261119md)
+- [`docs/research/FLOWERS102_PUBLICATION_COMPARISON_20261119.md`](#docsresearchflowers102_publication_comparison_20261119md)
+- [`docs/research/FLOWERS102_SUPERVISOR_MANUSCRIPT_20261119.md`](#docsresearchflowers102_supervisor_manuscript_20261119md)
+- [`docs/research/FLOWERS102_TEACHER_STUDENT_PAPER_20261120.md`](#docsresearchflowers102_teacher_student_paper_20261120md)
+
+---
+## docs/research/FLOWERS102_FINAL_PAPER_PLAN_20261119.md
+
 # LeafLab final research paper plan
 
 ## 1. The paper worth writing
@@ -183,3 +199,101 @@ Use the original project's `output/pdf/leaflab_paper_draft_2026-10-21/main.tex` 
 **Decision rule:** advance to submission only when the central result can be reproduced and the team can answer “what does this establish beyond prior work?” without claiming a new distillation principle. Otherwise revise the framing or seek approval for one targeted experiment. Keep the old manuscript, demo and scientific records unmodified while planning.
 
 **Record:** 19 November 2026. Scope: literature, methods, results, reproducibility and scientific writing. This plan and its PDF are preparation, not a journal submission, a human sign-off or a new model run.
+
+## docs/research/FLOWERS102_PUBLICATION_COMPARISON_20261119.md
+
+# Publication comparison for compact flower recognition
+
+19 November 2026 · Preparation for the final paper
+
+Lead with the **controlled Flowers102 result**: adding teacher guidance for corresponding image regions raised mean macro recall from **86.82% to 91.21%** (+4.40 percentage points) for the same compact student architecture. The teacher is not needed at inference. Prior work already studied view consistency and cached crop targets; the contribution here is the controlled evaluation of this recipe in a fixed ten-view flower recognizer, including where the more elaborate objectives did not establish the intended benefit.
+
+Suggested title: *View-Matched Distillation for Compact Flower Recognition: A Controlled Study on Oxford Flowers102*.
+
+The [October working manuscript](</Users/virayatta/Atlas/projects/vlm_vs_specialized_image_classification/output/pdf/leaflab_paper_draft_2026-10-21/main.tex>) covers Tomato, fixed teaching, adaptive teaching, and the bridge. For a focused publication, make Flowers Study 1 the principal result, give follow-ups a short separate section, and retain Tomato as project motivation or an appendix if the authors want the broader story. This is a recommendation for a new manuscript version, not a change to the original draft or to how the full project is documented.
+
+## Closest work on teaching methods
+
+| Published work | What it establishes | How to use it |
+| --- | --- | --- |
+| [Beyer et al., *A Good Teacher Is Patient and Consistent* (CVPR 2022)](https://openaccess.thecvf.com/content/CVPR2022/papers/Beyer_Knowledge_Distillation_A_Good_Teacher_Is_Patient_and_Consistent_CVPR_2022_paper.pdf) · `beyer2022patient` | Compares fixed, independently augmented, and shared teacher/student views, including on Flowers102. FunMatch combines shared augmentations with mixup. | **Closest prior work.** Cite it before introducing B. Our main study keeps labels and global distillation, adds fixed region targets from DINOv2 to a MobileNetV3-Small student, and controls the ten-view inference architecture across A–D. It is not a reproduction of FunMatch. See §3.1, Fig. 3, [author appendix Tables 4–5](https://arxiv.org/pdf/2106.05237#page=13), and [author configurations](https://google-research.github.io/big_vision/big_vision/configs/proj/distill/). |
+| [Shen and Xing, *A Fast Knowledge Distillation Framework for Visual Recognition* (ECCV 2022)](https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136840663.pdf) · `shen2022fkd` | Precomputes soft labels for multiple crop augmentations so the large teacher need not run repeatedly during student training. | Cite as precedent for **cached crop-level supervision**. FKD stores and replays sampled augmentation recipes; ours uses a fixed overview and nine regions, with a deployed student that combines those views. No Flowers102 score from FKD is used here. [Author code](https://github.com/szq0214/FKD). |
+| [Wei et al., *Scale Decoupled Distillation* (CVPR 2024)](https://openaccess.thecvf.com/content/CVPR2024/papers/Wei_Scaled_Decoupled_Distillation_CVPR_2024_paper.pdf) · `wei2024sdd` | Transfers local and global class scores produced by multi-scale pooling of spatial logit maps. | A close comparison for **regional logits**. LeafLab independently encodes corresponding image regions; it does not pool a teacher logit map. Cite for design, not a Flowers102 result. [Author code](https://github.com/shicaiwei123/SDD-CVPR2024). |
+| [Zhang et al., *Cross-View Consistency Regularisation for Knowledge Distillation* (ACM MM 2024)](https://arxiv.org/html/2412.16493) · `zhang2024crld` | Adds within-view and cross-view logit targets across weak/strong augmentations, with confidence-based selection. | Distinguish its cross-view objectives from LeafLab's overview-to-detail **within-image logit differences**. Its reported CIFAR-100, Tiny-ImageNet and ImageNet results are not Flowers comparisons. [Author code and publication record](https://github.com/arcanienz/CRLD). |
+| [Bi et al., *Cross-Level Multi-Instance Distillation for Self-Supervised Fine-Grained Visual Categorization* (IEEE TIP 2025)](https://arxiv.org/abs/2401.08860) · `bi2025cmd` | Distills across image and region crops and across teacher/student levels in self-supervised representation learning. | A recent fine-grained local/global precedent. It evaluates other fine-grained datasets, not the LeafLab supervised compact-student protocol. [Journal metadata](https://pubmed.ncbi.nlm.nih.gov/40366827/). |
+
+Retain the original [output distillation](https://arxiv.org/abs/1503.02531), [MobileNetV3](https://openaccess.thecvf.com/content_ICCV_2019/html/Howard_Searching_for_MobileNetV3_ICCV_2019_paper.html), and [Oxford Flowers102](https://www.robots.ox.ac.uk/~vgg/data/flowers/102/) citations. For the teacher, cite the [published DINOv2 paper](https://openreview.net/forum?id=a68SUt6zFt) (TMLR 2024; originally a 2023 preprint). In its [data-source appendix](https://openreview.net/pdf/e00d5b694b7463511c0c840099de47596874ff2d.pdf), Flowers102 training images are a retrieval source. Ten labeled examples per class describes **downstream fitting**, not all data available through pretraining. Continue citing [Park et al.'s Relational Knowledge Distillation](https://openaccess.thecvf.com/content_CVPR_2019/html/Park_Relational_Knowledge_Distillation_CVPR_2019_paper.html) for the general idea of transferring relations; its sample distances/angles are not our R term.
+
+## Results to put in the paper
+
+### Controlled LeafLab experiment
+
+Use [the audited test results](FLOWERS102_FINAL_TEST_FINDINGS.md) as the main table. Same 1,020 training, 1,020 validation and 6,149 official test images; 20 epochs per fit; three matched seeds (17, 29, 43); one overview plus nine crop views; unchanged 1,114,194-parameter student. Checkpoints were selected on validation before official-test scoring. Macro recall weights classes equally; top-1 accuracy weights photographs equally.
+
+| Recipe | Training change | Mean macro recall | Mean top-1 accuracy |
+| --- | --- | ---: | ---: |
+| A | Labels and global teacher guidance | 86.82% | 84.83% |
+| B | A plus corresponding-view teacher guidance | 91.21% | 88.98% |
+| C | B plus relative overview-to-detail transfer | 91.69% | 89.43% |
+| D | C with pairing disrupted **only** in the relative term | 91.51% | 89.38% |
+
+Report **B−A +4.40 pp** macro recall (adjusted 98.75% conditional interval **[+3.68, +5.10]**), **C−A +4.87 pp** ([+4.16, +5.58]), **C−B +0.48 pp** ([+0.10, +0.84]), and **C−D +0.18 pp** ([−0.07, +0.42]). The means and contrasts are rounded independently. The image-based intervals condition on the three fitted seeds; they do not estimate uncertainty across future retrainings. B−A corrected 1,182 seed–photo decisions and regressed 417. The two fixed overlap exclusions leave B−A positive in every seed; they are not proof of complete independence or absence of pretraining overlap.
+
+### Published Flowers102 reference results
+
+Use a separate table titled **Published reference results under different training protocols**. These are authors' reported test accuracies, not macro recall, LeafLab reproductions, or matched-cost experiments. The shared benchmark gives context; a higher score does not identify which training component caused it.
+
+| Published system | Flowers102 result | Scope and comparison limit |
+| --- | ---: | --- |
+| Beyer et al., FunMatch / ResNet-50 student | **92.83%** at 10,000 epochs; **96.93%** at 1,000,000 epochs | Official train/validation/test splits; BiT teacher, ResNet student, heavy augmentation and much longer schedules. [Author appendix, Tables 4–5](https://arxiv.org/pdf/2106.05237#page=13). The paper's MobileNet experiment is on ImageNet, not this Flowers result. |
+| [Peng, iterative self-distillation / ShuffleNet v2 ×1.0 (ICASSP 2022)](https://arxiv.org/pdf/2202.02265#page=3) · `peng2022iskd` | **98.41%** | §3 says official train/test split; Table 1's equal-total-epoch supervised baseline for this backbone also reports 98.41%. Different compact backbone, supervision and schedule; do not infer a matched validation-selection procedure. [Venue and citation](https://www.merl.com/publications/TR2022-020). |
+| [Huang et al., AMR-VMamba (Journal of Imaging 2026)](https://www.mdpi.com/2313-433x/12/10/465) · `huang2026amrvmamba` | **96.32% ± 0.23 pp** | Same official 1,020/1,020/6,149 split; five-run mean ± SD, 30.1M reported model parameters. Different architecture and training question. Its EfficientNet-B0 reference is **90.53% ± 0.15 pp** under that study's procedure, not a baseline run by LeafLab. See §4 and Table 6. |
+| [Dong et al., RLRR / ViT-B/16 (CVPR 2024)](https://openaccess.thecvf.com/content/CVPR2024/papers/Dong_Low-Rank_Rescaled_Vision_Transformer_Fine-Tuning_A_Residual_Design_Approach_CVPR_2024_paper.pdf) · `dong2024rlrr` | **99.5%** | Unstarred RLRR, fine-grained Table 3, not the VTAB-1k row. [Supplement Table 1](https://openaccess.thecvf.com/content/CVPR2024/supplemental/Dong_Low-Rank_Rescaled_Vision_CVPR_2024_supplemental.pdf) gives the official split sizes. It adapts an ImageNet-21k-pretrained ViT; adaptation parameter count is not the full deployed model size. |
+
+[Kornblith et al. (CVPR 2019)](https://openaccess.thecvf.com/content_CVPR_2019/supplemental/Kornblith_Do_Better_ImageNet_CVPR_2019_supplemental.pdf) (`kornblith2019transfer`) is useful transfer-learning context, but its headline results refit on combined training and validation data (§A.2). Exclude Internet leaderboard numbers, Kaggle/random splits, 5-way few-shot episodes, Oxford 17 Flowers, and validation-only numbers from this official-test comparison. Do not list the in-project DINOv2 teacher's **99.61% exposed-validation accuracy** as test accuracy. Likewise, 1.11M parameters does not establish faster end-to-end inference: Compact still processes ten views.
+
+## Draft related work and contribution
+
+Prior work has shown that matching teacher and student image views can improve distillation on Flowers102 (Beyer et al., 2022). Precomputed crop supervision and transfer of local class scores have also been studied (Shen and Xing, 2022; Wei et al., 2024). We examine a compact recognizer that combines the full image with nine overlapping detail views. We train separate students with the ordinary distillation objective and variants that add teacher targets for corresponding image regions, keeping the architecture and inference procedure fixed. On Oxford Flowers102, the added corresponding-view guidance increased mean macro recall by 4.40 percentage points across three matched seeds. An additional overview-to-detail objective yielded a smaller improvement, but the disrupted-pairing control did not establish that the improvement depended on correct pairing in that objective.
+
+The results support **a recipe improvement**, not the claim that matching alone caused the entire B−A gain. B retains A's objective and adds a weighted average of ten view-level losses, with additional teacher targets. The student update budgets were matched; total teacher and training compute need not be equal. D disrupts **the relative term**, not the added view guidance in B. That distinction belongs in Methods and Discussion.
+
+## Before submission
+
+1. **Revise Results first.** Carry over all seeds, both metrics, paired differences and gains/harms. Put published scores in context, and state which runs used the official test versus exposed validation. Do not give the demo an accuracy row; it illustrates how the fitted recognizers respond to edited inputs.
+2. **Include the follow-ups honestly.** [Adaptive teaching](PHASE_II_TEACHING_NORMALIZED_STUDY_RESULTS_20261020.md) did not meet its overall benefit criteria; [VM/REL bridge](FLOWERS_BRIDGE_VM_REL_RESULTS_20261021.md) is a separate exposed-validation comparison; [feature transfer](FLOWERS_FEATURE_TRANSFER_FINAL_HANDOFF_20261027.md), completed after the October draft, did not justify replacing C (F−C **−0.46 pp**, 95% paired interval **[−1.11, +0.20]** on exposed validation). Do not fold those numbers into the A–D official-test table. If Tomato remains in the paper, its retrospective pipeline comparison does not show disease field accuracy or improvements from the Flowers training.
+3. **If extending the claim, run one informative control before a broad sweep.** Propose B with the same number, weighting and cached set of teacher targets, but permute the nine detail targets within each photo while keeping global and overview guidance correct. Match initialization, schedule and seeds. This would help distinguish spatial correspondence from simply adding auxiliary supervision. It is not measured; following up on the now-inspected official test would be exploratory unless separately confirmed on untouched data. Existing checkpoints and predictions should be reused wherever compatible. Do not run this or a full FunMatch reproduction just to draft the paper.
+4. **Substantiate any efficiency or generalization claim separately.** For an inference-speed claim, time preprocessing and all model views at batch one, with the same hardware, precision, and warmup; for training cost, include target extraction and cache cost. For cross-dataset generalization, require another predeclared dataset evaluation. Neither is implied by the current size or recall numbers.
+5. **Close the human submission checks.** Agree on the manuscript scope, venue, actual authorship and contributions, AI-use disclosure, and rights to share examples, predictions, code or checkpoints. Use the [supplemental BibTeX shortlist](FLOWERS102_PUBLICATION_REFERENCES_20261119.bib) alongside existing citations; merge the existing SDD entry rather than citing it twice.
+
+## Evidence and handoff
+
+Targeted search through 19 November 2026: Flowers102 official-split classifiers, view-consistent distillation, cached crop targets, and local/global transfer. External numbers are tied to the original papers' tables and protocol descriptions; no benchmark repository was run. Internal evidence: [view-transfer methods](FLOWERS102_VIEW_TRANSFER_METHODS.md), [frozen test methods](FLOWERS102_FINAL_TEST_METHODS.md), [all-class results](FLOWERS102_FINAL_TEST_CLASSES.md) and [teacher development evaluation](FLOWERS102_DINOV2_FINDINGS.md). This is a bounded literature scan, not an originality certificate or submission review.
+
+Rubric coverage: literature and attribution, controlled methods, Results/Discussion, and reproducibility. Handoff: use this note and the bibliography to revise the manuscript for supervisor and co-author review. The existing draft, demo and experimental records are unchanged; only the comparison note, reference list and compact project-log entries were added or updated. No new model run, data acquisition, or public submission.
+
+## docs/research/FLOWERS102_SUPERVISOR_MANUSCRIPT_20261119.md
+
+# Flowers102 manuscript delivered for internal supervisor review
+
+19 November 2026 · Main integration · Actual outcomes, no new fitting, inference or submission.
+
+The approved [publication plan](FLOWERS102_FINAL_PAPER_PLAN_20261119.md) now has a separate [manuscript and editable sources](/Users/virayatta/Atlas/projects/vlm_vs_specialized_image_classification/output/pdf/leaflab_flowers102_submission_v1/README.md). The report uses the [frozen official-test methods](FLOWERS102_FINAL_TEST_METHODS.md) and [all-class outcomes](FLOWERS102_FINAL_TEST_CLASSES.md). The article, supplement and Word draft were rendered and rebuilt from a clean directory; the [verification record](/Users/virayatta/Atlas/projects/vlm_vs_specialized_image_classification/output/pdf/leaflab_flowers102_submission_v1/review-checks.md) specifies tests, scope and limits. The historical October manuscript and the presentation/demo were left intact.
+
+**Scientific scope and rubric:** task/recognizer design, mathematical objectives, official partitions, fair endpoints, complete results with harms, attribution against primary literature, validity limits, reproducibility and scholarly communication. The main recipe gain is +4.40 pp; C−B is +0.48 pp, while C−D crosses zero. Development follow-ups use examined validation only. The internal second numerical reader was GPT-6.2 Astra, not a human reviewer or author. Human authorship, release permissions and any journal submission remain open.
+
+**Handoff:** human supervisor and prospective coauthors review the claim in Table 3, Table 1's control, the external context and the reproducibility statement. A future absolute-view permutation control is a proposal, not completed work.
+
+## docs/research/FLOWERS102_TEACHER_STUDENT_PAPER_20261120.md
+
+# Flowers102 paper revision: DINOv2 teacher and MobileNetV3 student
+
+20 November 2026 · Main integration · private manuscript revision for supervisor review.
+
+**Post-review edition (revision 3).** [Current article, editable source and change note](/Users/virayatta/Atlas/projects/vlm_vs_specialized_image_classification/output/pdf/leaflab_flowers102_teacher_student_v3/README.md). Three internal AI reviewers evaluated the preceding edition for methods, statistics and prior work. This revision incorporates their wording and citation recommendations; they did not reapprove the new edition. All five tables, thirty native Word equations, four figure assets, the numerical inputs and the nine-page supplement are unchanged. No new experiment or external submission. Rubric relevance: method definition, fair evidence, limitations, academic attribution and reproducibility. Human supervisor review is next.
+
+Question: given a multi-view student, should the transformer supervise only the fused answer, or also the source regions that produce it? The [canonical review source](/Users/virayatta/Atlas/projects/vlm_vs_specialized_image_classification/output/pdf/leaflab_flowers102_teacher_student_v2/README.md) contains the Word manuscript, vector-typeset article and supplement, and executable checks. Earlier editions are unchanged.
+
+The readback uses development JSON only, not new native computation. Each development study's validation ID, label and file-hash manifest matched the same 1,020 photos. In fresh ordinary (A) versus region-matched (B) students, mean winning-label agreement with the global teacher rose from 88.46% to 92.42%, mean JS divergence fell from 0.1300 to 0.0956 bits, pooled-detail accuracy rose 81.63% to 90.82%, and overview accuracy rose 86.27% to 87.29%. On jointly correct inputs, runner-up agreement was 397/2,655 versus 457/2,655 seed–image decisions. These are post hoc diagnostics of the selected fits on an exposed validation set. They are not per-crop correctness, evidence about the biological acceptability of runner-up labels, or an independently confirmed mechanism.
+
+The frozen official-test recognition gain remains +4.3956 pp macro recall (adjusted +3.6805 to +5.1030). No labels-only or teacher official-test score exists. D tests disrupted *relative* pairing, not shuffled *absolute* supervision. No fresh training, dataset, target extraction, evaluation or GPU action. Human authorship, release and submission decisions are outstanding.
