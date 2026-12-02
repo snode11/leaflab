@@ -24,7 +24,3 @@
 - Stages the presentation workbench from its source files and composition manifest. [stage_presentation_workbench.py](presenter/stage_presentation_workbench.py)
 - Prepares and serves a workbench preview from presenter and Contact assets. [serve_unified_workbench.py](presenter/serve_unified_workbench.py)
 - Exports slide order, timings, speaker notes and the demo route. [leaflab_fifty_manifest_20261030.mjs](presenter/leaflab_fifty_manifest_20261030.mjs)
-
-## `packaging/`
-
-- Builds the expert handoff ZIP from source files, evidence and preview assets. [package_ambitious_demo_expert_20261030.py](packaging/package_ambitious_demo_expert_20261030.py)
