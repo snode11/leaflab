@@ -5,6 +5,8 @@ import {useBoundVisual} from './result-effects/motion';
 import {useResultPresentation} from './result-effects/context';
 import {OPENING_CASE_REFERENCE,OPENING_PREDICT_REFERENCE} from './claim-test/question-selection';
 import {savedTrialPath,savedTrialReturn} from './claim-test/selectors';
+import type {StudiesEnvelope} from './evidence/data';
+import {ProjectResultsOpening} from './studies/FlowersResults';
 
 function useReview(initial?:TomatoReviewData){
  const [data,setData]=useState(initial),[error,setError]=useState(''),[retry,setRetry]=useState(0);
@@ -12,7 +14,7 @@ function useReview(initial?:TomatoReviewData){
  return {data,error,retry:()=>setRetry(n=>n+1)};
 }
 
-type OpeningProps={navigate:Navigate;choose:()=>void;retained:()=>void;openingExample:boolean;data?:TomatoReviewData};
+type OpeningProps={navigate:Navigate;choose:()=>void;retained:()=>void;openingExample:boolean;data?:TomatoReviewData;studies?:StudiesEnvelope|null};
 export function TomatoComparisonJudgments({photo,revealed,onReveal,onChallenge,canChallenge=true,hideAction=false,compact=false}:{photo?:HistoricalPhoto;revealed:boolean;onReveal:()=>void;onChallenge:()=>void;canChallenge?:boolean;hideAction?:boolean;compact?:boolean}){
  const referenceRef=useBoundVisual<HTMLParagraphElement>(revealed&&photo?'reference:'+photo.image_id+':'+photo.sha256:'','panel');
  return <section className="tomato-opening-decision experiment-judgments" aria-label="Two recorded pipeline judgments">
@@ -22,25 +24,26 @@ export function TomatoComparisonJudgments({photo,revealed,onReveal,onChallenge,c
   {compact?<p className="review-opening-limit">Historical · different input pipelines. Qwen has no cropped result or confidence vector here.</p>:<p className="review-opening-limit">Historical Compact used a prepared JPEG and ten views; Qwen used its recorded crop pipeline. Same photograph, different pipeline inputs—not identical pixels or architecture-only causality. No cropped Qwen result exists.</p>}
  </section>;
 }
-export function TomatoOpening({navigate,choose,retained,openingExample,data:initial}:OpeningProps){
+export function TomatoOpening({navigate,choose,retained,openingExample,data:initial,studies}:OpeningProps){
  const {data,error,retry}=useReview(initial),[imageFailed,setImageFailed]=useState(false),{store,state}=useResultPresentation();
  const chosen=state.references[OPENING_CASE_REFERENCE]==='E01'?'E01':'E02',predictFirst=state.references[OPENING_PREDICT_REFERENCE]==='predict';
  const photo=data?.historical.photos.find(item=>item.case_id==='E02'&&item.alias==='T013'&&item.compact!==item.qwen43);
  const identity=photo?photo.image_id+':'+photo.sha256:'';
  useEffect(()=>setImageFailed(false),[identity]);
  const comparison='/tomato/chapters/application-comparison/outcomes';
- return <section className="tomato-question-opening experiment-compare claim-opening" aria-label="Tomato research opening">
+ const exploreTomato=()=>{const section=document.getElementById('tomato-saved-examples');section?.scrollIntoView({block:'start'});section?.querySelector<HTMLElement>('h2')?.focus({preventScroll:true});};
+ return <><ProjectResultsOpening navigate={navigate} onTomato={exploreTomato} envelope={studies}/><section id="tomato-saved-examples" className="tomato-question-opening experiment-compare claim-opening" aria-label="Tomato research opening">
   <div className="tomato-opening-stage">
    <figure className="review-observation">{photo&&!imageFailed?<img src={photo.image_url} alt="Original E02 / T013 tomato photograph; two recorded pipeline judgments" onError={()=>setImageFailed(true)}/>:<div className="review-photo-unavailable" role="status">{imageFailed?'Original photograph unavailable. Saved facts remain accessible.':error||'Checking the exact retained photograph…'}{(error||imageFailed)&&<button onClick={()=>{setImageFailed(false);retry();}}>Check saved source</button>}</div>}<figcaption><span>E02 / T013 · historical photograph</span><span>Exposed development evidence</span></figcaption></figure>
-   <div className="claim-opening-reading"><header className="review-question"><p className="eyebrow">Historical comparison</p><h1 tabIndex={-1}>Will changing what the model sees make its answer better?</h1><p>What evidence would make this answer trustworthy?</p></header>
-    <TomatoComparisonJudgments photo={photo} revealed={Boolean(photo)} onReveal={()=>{}} onChallenge={()=>{}} hideAction compact/>
+   <div className="claim-opening-reading"><header className="review-question"><p className="eyebrow">Tomato · explore saved recognition evidence</p><h2 tabIndex={-1}>Will changing what the model sees make its answer better?</h2><p>Choose a photograph, compare its saved answers, then inspect the exact inputs. No upload or model run needed.</p></header>
     <fieldset className="claim-opening-choices"><legend>The complete exposed crop-test set · choose either</legend>{(['E01','E02'] as const).map(id=>{const p=data?.historical.photos.find(p=>p.case_id===id);return <label key={id} data-saved-test-choice={id}><input type="radio" name="saved-test-case" value={id} checked={chosen===id} disabled={!p} onChange={()=>store.selectReference(OPENING_CASE_REFERENCE,id)}/>{p&&<img src={p.image_url} alt=""/>}<span>{id+' / '+(id==='E01'?'T007':'T013')}<small>Whole-photo reference: {p?reviewLabel(p.reference):'awaiting source check'}</small></span></label>;})}</fieldset>
     <div className="claim-opening-actions"><label className="claim-opening-predict"><input type="checkbox" checked={predictFirst} onChange={e=>store.selectReference(OPENING_PREDICT_REFERENCE,e.currentTarget.checked?'predict':'direct')}/>Predict first <span>Optional; no guess required.</span></label><button className="primary review-main-action" disabled={!data?.historical.photos.some(p=>p.case_id===chosen)} onClick={()=>navigate(savedTrialPath({caseId:chosen,comparisonId:'crop',panel:'compare',predictFirst}))}>Compare saved views →</button></div>
+    <section className="claim-opening-history"><h3>E02 / T013 · two historical answers</h3><p>What evidence would make this answer trustworthy?</p><TomatoComparisonJudgments photo={photo} revealed={Boolean(photo)} onReveal={()=>{}} onChallenge={()=>{}} hideAction compact/></section>
    </div>
   </div>
   <p className="experiment-panel-context">Two exposed cases from the historical 138-photograph comparison, not an independent field test. Saved trials use their own native baselines and need no new inference. <button disabled={!photo} onClick={()=>navigate(comparison+'?view=ledger&inspect=open&outcome=qwen-only&record='+photo!.image_id)}>Follow the saved evidence →</button></p>
   <details className="review-opening-more"><summary>Other tools and study context</summary><div className="review-tools"><button onClick={choose}>Start with Tomato ↗</button><button onClick={()=>navigate(PUBLIC_CHECK_PATH)}>See the public-photo check ↗</button><button disabled={openingExample} onClick={retained}>{openingExample?'Checking recorded example…':'Open retained example'}</button><button onClick={()=>navigate('/tomato/context-trial?case=05&background=original')}>Open Context Trial →</button><button onClick={()=>navigate('/flowers/phases/fixed')}>Explore Flowers teaching →</button><button onClick={()=>navigate('/flowers/phases/adaptive')}>Inspect the adaptive finding →</button><button onClick={()=>navigate('/system')}>Local model readiness</button></div><p>Historical Compact used a prepared JPEG and ten views; Qwen used its recorded crop pipeline. Same photograph, different pipeline inputs—not identical pixels or architecture-only causality. No cropped Qwen result exists.</p><p>One upload illustrates operation, not the research conclusion. Choosing an image does not run the model. The three-class specialist has no healthy or unknown class. Context Trial is a separate, saved 12-photo synthetic-background screen; it is not a new physical view or a late-blight remedy.</p><p>Extra-photo and underside acquisition remain a proposal until genuine paired observations and a controlled check exist.</p></details>
- </section>;
+ </section></>;
 }
 
 function ScoreRows({item}:{item:PublicPhoto}){

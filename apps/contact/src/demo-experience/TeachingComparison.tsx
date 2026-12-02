@@ -2,6 +2,7 @@ import type {Arm,Contrast,FixedStudy} from '../evidence/data';
 
 export type TeachingContrast=Lowercase<Contrast>;
 export type TeachingOutcome='correction'|'regression';
+export const TEACHING_RECIPE_NAMES:Record<Arm,string>={A:'Ordinary distillation',B:'View-matched teaching',C:'Relative transfer',D:'Disrupted relative pairing'};
 export const TEACHING_COMPARISONS:ReadonlyArray<{id:TeachingContrast;title:string;question:string;finding:string;limitation:string;candidate:Arm;reference:Arm}>=[
  {id:'b-a',title:'Matched views',question:'Did matched views improve the student?',finding:'View teaching helped.',limitation:'Supported under this controlled recipe, not a Tomato reliability claim.',candidate:'B',reference:'A'},
  {id:'c-a',title:'Combined recipe',question:'What did the combined recipe change?',finding:'The combined recipe helped.',limitation:'Its whole gain cannot be assigned to the relative term; compare C−B.',candidate:'C',reference:'A'},
@@ -29,7 +30,7 @@ export function TeachingContrastSelector({selected,onSelect}:{selected:string;on
  return <div className="teaching-comparison-controls">
   <div role="radiogroup" aria-label="Saved teaching comparisons" className="teaching-contrast-selector">
    {TEACHING_COMPARISONS.map(item=><button type="button" role="radio" key={item.id} data-teaching-contrast-choice={item.id} aria-checked={selected===item.id} tabIndex={selected===item.id?0:-1} disabled={!onSelect} onClick={()=>onSelect?.(item.id)} onKeyDown={event=>{const next=teachingContrastForKey(item.id,event.key);if(next&&onSelect){event.preventDefault();onSelect(next);event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[data-teaching-contrast-choice="'+next+'"]')?.focus();}}}>
-    <strong>{item.candidate}−{item.reference}</strong><span>{item.title}</span>
+    <span>{item.title}</span><strong>{item.candidate}−{item.reference}</strong>
    </button>)}
   </div>
   <div className="teaching-comparison-reading" data-teaching-interpretation={selected}><p className="teaching-comparison-question" role="status" aria-live="polite" aria-atomic="true"><strong>{active.finding}</strong> {active.limitation}</p></div>

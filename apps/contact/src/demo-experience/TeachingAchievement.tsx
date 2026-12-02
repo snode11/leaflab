@@ -1,9 +1,9 @@
 import type {FixedStudy,Arm,EffectRow} from '../evidence/data';
 import {EffectPlot} from '../evidence/components';
+import {FlowersResultHeadline,FlowersRecipeResults,FlowersGainSummary} from '../studies/FlowersResults';
 import {useBoundVisual} from '../result-effects/motion';
-import {TeachingContrastSelector,TeachingRecordBalance,teachingComparison,type TeachingOutcome} from './TeachingComparison';
+import {TeachingContrastSelector,TeachingRecordBalance,teachingComparison,TEACHING_RECIPE_NAMES as names,type TeachingOutcome} from './TeachingComparison';
 
-const names:Record<Arm,string>={A:'Ordinary distillation',B:'View-matched teaching',C:'Relative transfer',D:'Disrupted relative pairing'};
 const recipes:Record<Arm,{formula:string;meaning:string}>={
  A:{formula:'A = G',meaning:'Teacher-output distillation: the ordinary global-target reference.'},
  B:{formula:'B = G + 0.25V',meaning:'Add corresponding-view supervision: match the teacher target to the student view.'},
@@ -24,9 +24,13 @@ export function TeachingAchievement({study,sourceBinding,restoreFocus=false,onIn
    confidence:interval.confidence,role:'Primary 98.75% two-sided basic bootstrap',unit:'pp'};
  });
  return <section className="teaching-achievement pinned-achievement" data-teaching-achievement data-teaching-comparison={selected} data-polish-instrument="focus" aria-label="Final-test teaching achievement">
+  <FlowersResultHeadline study={study} compact/>
+  <FlowersRecipeResults study={study}/>
+  <FlowersGainSummary study={study} selected={selected} onSelect={onSelect}/>
+  <h3 className="flowers-inspection-heading">Inspect a comparison</h3>
   <TeachingContrastSelector selected={selected} onSelect={onSelect}/>
   <div className="achievement-heading"><div className="claim-fold-lead">
-   <div className="claim-recipe-names" aria-label="Four saved training recipe names">{(['A','B','C','D'] as Arm[]).map(arm=><article className="claim-recipe-name" data-claim-recipe={arm} data-comparison-role={arm===comparison.candidate?'candidate':arm===comparison.reference?'reference':'inactive'} aria-label={names[arm]+' ('+arm+')'+(arm===comparison.candidate?', selected candidate':arm===comparison.reference?', selected reference':'')} key={arm}><h3>{names[arm]}</h3><span aria-hidden="true">{arm}</span></article>)}</div>
+   <div className="claim-recipe-names" aria-label="Reference and candidate in the selected comparison">{(['reference','candidate'] as const).map(role=>{const arm=comparison[role];return <article className="claim-recipe-name" data-claim-recipe={arm} data-comparison-role={role} aria-label={names[arm]+' ('+arm+'), selected '+role} key={role}><p>{role==='reference'?'Reference':'Candidate'}</p><h3>{names[arm]}</h3><span aria-hidden="true">{arm}</span></article>;})}</div>
    <p className="claim-training-compact" data-training-deployment>Saved completed training: <strong>vision-only DINOv2 teacher</strong> <span aria-hidden="true">→</span> <strong>Student only at inference</strong>.</p>
   </div>{selected==='b-a'&&onInspectHarm?<button className="primary" data-claim-harm={harmPath} onClick={onInspectHarm}>What did this gain cost individual cases? →</button>:selected==='c-a'?<button className="primary" data-teaching-next="c-b" disabled={!onSelect} onClick={()=>onSelect?.('c-b')}>Inspect the relative increment →</button>:<button className="primary" data-teaching-control onClick={onInspectControl}>Inspect pairing control →</button>}</div>
   <p className="claim-paired-caption">Paired macro-recall differences · primary 98.75% basic intervals · shared −1 to +6 pp scale</p>
@@ -43,15 +47,6 @@ export function TeachingAchievement({study,sourceBinding,restoreFocus=false,onIn
     <section className="claim-training-deployment" data-training-deployment-detail aria-label="Full training and deployment explanation"><h3>Training → deployment</h3><p>All four recipes use the vision-only DINOv2 teacher during training.</p><div className="claim-training-lanes"><div><span>Saved training</span><strong>DINOv2 teacher → Compact student</strong></div><div><span>Deployment</span><strong>Student only at inference</strong></div></div><p>No teacher at inference. The same Compact student and ten deterministic views are retained.</p><small>12 saved fixed fits · 20 epochs · 1,700 updates each · seeds 17 / 29 / 43, not an ensemble.</small></section>
    </div>
   </details>
-  <details data-achievement-endpoints className="achievement-endpoints"><summary>Four endpoint means · final-test macro recall (%)</summary>
-   <p>Mean final-test <strong>macro recall</strong> across three fitted seeds. Endpoint bars have no intervals; paired uncertainty belongs to the differences above.</p>
-   <div className="achievement-axis" aria-hidden="true"><span/><div>{[0,25,50,75,100].map(value=><span key={value} style={{left:value+'%'}}>{value}{value===100?'%':''}</span>)}</div><span/></div>
-   {(['A','B','C','D'] as Arm[]).map(arm=>{const value=p.arms[arm].macro_recall.mean*100;return <div className={'achievement-row achievement-'+arm.toLowerCase()} data-achievement-arm={arm} data-value={value} key={arm}>
-    <div><span>{arm}</span><strong>{names[arm]}</strong></div>
-    <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect className="achievement-track" width="100" height="6" rx=".7"/><rect className="achievement-measure" width={value} height="6" rx=".7"/></svg>
-    <strong className="achievement-value" title={String(value)+'%'}>{value.toFixed(4)}%</strong>
-   </div>;})}
-   <p className="achievement-scope">Shared 0–100% scale. Class-balanced recall, not overall accuracy; three separate fitted models per arm, not an ensemble. No teacher is used in student inference.</p>
-  </details>
+
  </section>;
 }

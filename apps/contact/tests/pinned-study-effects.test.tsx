@@ -30,13 +30,13 @@ function cases():TeachingCasesData{
   records:ids.map(id=>({id:'b-a:17:'+id,image_id:id,seed:17,outcome:'regression',reference_class:labels.get(id)!,reference_name:FIXED_CLASSES.names[labels.get(id)!],reference_match:{baseline:true,candidate:false},image_status:'not_attached'})),sources:[c.source,l.source],limitations:['Saved final-test IDs only; photograph/wrong-class detail not attached.']};
 }
 
-test('Pinned Flowers puts actual paired effects first and keeps all four endpoint means on request',()=>{
+test('Pinned Flowers exposes all four endpoint means before paired-comparison inspection',()=>{
  const html=teaching(),m=fixedModel(evidence(),fixedSelectors(new URLSearchParams()));
  assert.match(html,/data-achievement-effects/);
- assert.ok(html.indexOf('data-achievement-effects')<html.indexOf('data-achievement-endpoints'));
+ assert.ok(html.indexOf('data-achievement-endpoints')<html.indexOf('data-achievement-effects'));
  assert.match(html,/shared axis -1 to 6 pp/);assert.match(html,/View teaching and pairing control/);
- const endpoints=html.match(/<details[^>]*data-achievement-endpoints[^>]*>/)?.[0];
- assert.ok(endpoints);assert.doesNotMatch(endpoints,/\bopen/);
+ const endpoints=html.match(/<section[^>]*data-achievement-endpoints[^>]*>/)?.[0];
+ assert.ok(endpoints);assert.doesNotMatch(html,/<details[^>]*data-achievement-endpoints/);
  for(const arm of ['A','B','C','D'] as const){const mean=m.study.populations.canonical.arms[arm].macro_recall.mean*100;assert.ok(html.includes(mean.toFixed(4)+'%'));}
  assert.match(html,/98\.75%/);assert.match(html,/6,149/);assert.match(html,/conditional on three fitted seeds/);
  assert.equal((html.match(/class="primary"/g)||[]).length,1);

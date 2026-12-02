@@ -71,6 +71,8 @@ def project_pairs(document, label_document):
                 sets[name] = set(ids)
                 for image_id in ids:
                     label = labels[image_id]
+                    # Final-test images and prediction vectors are absent from this projection.
+                    # Source locations and attachment constraints: docs/FLOWERS_CASE_ASSETS.md.
                     rows.append(dict(id=f"{contrast}:{seed['seed']}:{image_id}", image_id=image_id,
                         seed=seed["seed"], outcome=name, reference_class=label,
                         reference_name=FLOWER_NAMES[label],

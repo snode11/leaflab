@@ -16,35 +16,37 @@
 .teaching-contrast-selector{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #acbcae;background:#f4f2e9}
 .evidence-table .teaching-contrast-selector>button{display:flex;align-items:center;gap:12px;min-height:54px;min-width:0;border:0;border-right:1px solid #acbcae;border-radius:0;padding:9px 14px;text-align:left;color:#294f43;background:transparent;transition:background 160ms ease,color 160ms ease}
 .teaching-contrast-selector>button:last-child{border-right:0}
-.teaching-contrast-selector strong{font:25px/1 var(--serif);white-space:nowrap}
+.teaching-contrast-selector strong{font:16px/1.3 var(--sans);white-space:nowrap;margin-left:auto}
 .teaching-contrast-selector span{font-size:16px;line-height:1.25}
 .evidence-table .teaching-contrast-selector>button[aria-checked=true]{background:#294f43;color:#faf9f1;box-shadow:inset 0 -4px #9eb59b}
 .evidence-table .teaching-contrast-selector>button[data-teaching-contrast-choice=c-d][aria-checked=true]{background:#705782;box-shadow:inset 0 -4px #bfa9ce}
 .teaching-contrast-selector>button:focus-visible,.teaching-record-link:focus-visible{outline:3px solid #b65037;outline-offset:3px}
 .evidence-table .claim-teaching .teaching-comparison-question{font-size:16px;line-height:1.4;margin:8px 0 0;color:#4c6256;white-space:normal;overflow-wrap:anywhere}
 .teaching-comparison-question strong{margin-right:8px;color:#294f43}
-.claim-recipe-names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
-.claim-recipe-name{display:flex;align-items:center;gap:8px;min-width:0;margin:0;padding:0;border:0;background:transparent}
+.claim-recipe-names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.claim-recipe-name{display:grid;grid-template-columns:minmax(0,1fr) 28px;align-items:center;gap:7px 10px;min-width:0;margin:0;padding:12px 14px;border:1px solid var(--rule);background:transparent}
+.claim-recipe-name>p{grid-column:1/-1;margin:0!important;font-size:14px!important;color:var(--muted)}
 .claim-recipe-name>span{display:grid;place-items:center;flex:0 0 24px;height:24px;border:1px solid #a4b6a6;border-radius:50%;font:18px var(--serif)}
 .evidence-table .claim-recipe-name h3{font-size:18px;line-height:1.25;margin:0}
 .claim-recipe-name[data-claim-recipe=D]>span{border-color:#b9a5c9;color:#705782}
 .claim-recipe-name[data-comparison-role=candidate]>span{background:#294f43;color:#faf9f1;border-color:#294f43}
 .claim-recipe-name[data-comparison-role=reference]>span{background:#ede6f1;border:2px dashed #89649f;color:#624876}
-.claim-recipe-name[data-comparison-role=candidate] h3,.claim-recipe-name[data-comparison-role=reference] h3{text-decoration:underline;text-decoration-color:#a3b69f;text-underline-offset:4px}
+.claim-recipe-name[data-comparison-role=candidate]{border-color:#8fa995;background:#edf2e9}.claim-recipe-name[data-comparison-role=reference]{background:#f6f2f8}
 .evidence-table .claim-teaching [data-teaching-comparison=c-d] .ev-effect-row.is-selected{background:#f1edf4;box-shadow:inset 3px 0 #89649f}
-.teaching-record-balance{border-block:1px solid #bccbbb;margin:12px 0;min-width:0}
+.teaching-record-balance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;border-block:1px solid #bccbbb;margin:12px 0;min-width:0}
+.teaching-record-balance>header,.teaching-record-balance>p{grid-column:1/-1}
 .teaching-record-balance>header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0 8px}
 .evidence-table .teaching-record-balance h3{font:23px/1.2 var(--serif);margin:0}
 .teaching-record-balance>header>span{font-size:15px;color:#4c6256}
-.teaching-record-link{display:grid;grid-template-columns:190px minmax(0,1fr) 96px;align-items:center;gap:18px;min-height:76px;padding:10px 12px;border-top:1px solid #d3dccd;color:#294f43;text-decoration:none;background:transparent}
+.teaching-record-link{display:grid;grid-template-columns:minmax(0,1fr) 80px;align-items:center;gap:12px;min-height:110px;padding:10px 12px;border-top:1px solid #d3dccd;color:#294f43;text-decoration:none;background:transparent}
 .teaching-record-link:hover{background:#eaf0e5}
 .teaching-record-link.is-regression{color:#a74732}
 .teaching-record-link.is-regression:hover{background:#f6ece5}
 .teaching-record-label{font-size:17px;line-height:1.3}
 .teaching-record-label>small{display:block;font-size:14px;margin-top:4px;color:#4c6256}
-.teaching-record-link>strong{font:27px/1.1 var(--serif);text-align:right;white-space:nowrap}
+.teaching-record-link>strong{grid-column:2;grid-row:1;font:27px/1.1 var(--serif);text-align:right;white-space:nowrap}
 .teaching-record-link>strong>span{font:16px var(--sans)}
-.teaching-record-track{display:block;min-width:0;height:24px;background:#e2e9dc;border-left:1px solid #97ac99;overflow:hidden}
+.teaching-record-track{grid-column:1/-1;grid-row:2;display:block;min-width:0;height:24px;background:#e2e9dc;border-left:1px solid #97ac99;overflow:hidden}
 .teaching-record-track>i{display:block;height:100%;background:#426456}
 .is-regression .teaching-record-track{background:#eee4da;border-color:#c79886}
 .is-regression .teaching-record-track>i{background:#b65037}
@@ -112,16 +114,6 @@
 }
 .claim-gain-harm{padding:10px 0;border-block:1px solid #cbd5c7;margin-bottom:12px}
 .claim-gain-harm>summary{font-size:16px;line-height:1.4;cursor:pointer}
-.claim-gain-harm[open]>.claim-count-pair{margin-top:14px}
-.evidence-table .claim-gain-harm h2{font-size:32px;margin:0 0 18px}
-.claim-count-pair{display:grid;gap:14px;max-width:1000px}
-.claim-count-pair>div{display:grid;grid-template-columns:130px minmax(0,1fr) 90px;gap:16px;align-items:center;font-size:18px}
-.claim-count-pair strong{font-size:28px;font-weight:500;color:#294f43}
-.claim-count-track{height:28px;min-width:0;border-left:1px solid #7a8e80;background:#e9eee3}
-.claim-count-track>i{height:100%;display:block;background:#294f43}
-.claim-count-pair>div+div .claim-count-track>i{background:#b65037}
-.claim-count-pair>div+div strong{color:#a74732}
-.evidence-table .claim-gain-harm>p{font-size:16px;margin:16px 0 0}
 .evidence-table .claim-teaching .teaching-case-layout{grid-template-columns:minmax(0,1fr)}
 .evidence-table .claim-teaching .teaching-case-layout.has-selected{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
 .evidence-table .claim-teaching .teaching-case-layout.has-selected>.ev-table-scroll{display:block}
@@ -202,6 +194,7 @@
  .evidence-table .teaching-contrast-selector>button{padding:10px;gap:8px;min-height:58px;border-bottom:1px solid #acbcae}
  .teaching-contrast-selector>button:nth-child(2n){border-right:0}
  .teaching-contrast-selector span{font-size:15px;overflow-wrap:anywhere}
+ .teaching-record-balance{grid-template-columns:minmax(0,1fr)}
  .teaching-record-balance>header{display:block}
  .teaching-record-balance>header>span{display:block;margin-top:5px}
  .teaching-record-link{grid-template-columns:minmax(0,1fr) 72px;gap:8px;padding:12px 0}
@@ -257,3 +250,22 @@
 @media(prefers-reduced-motion:reduce){
  .claim-teaching *,.claim-adaptive *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+.evidence-table .claim-teaching[data-teaching-view=cases] .et-teaching-heading{display:block;margin-bottom:16px}
+.evidence-table .claim-teaching[data-teaching-view=cases] .et-teaching-heading h1{font-size:clamp(32px,3vw,42px);margin:0 0 8px}
+.evidence-table .claim-teaching[data-teaching-view=cases] .et-teaching-deck{font-size:17px;line-height:1.5;max-width:none;margin:0}
+.evidence-table .claim-teaching[data-teaching-view=cases] .teaching-case-ledger{padding:16px 0;margin:0;border:0;border-top:1px solid var(--rule)}
+.evidence-table .claim-teaching .teaching-case-ledger>header{margin-bottom:12px}
+.evidence-table .claim-teaching .teaching-case-ledger h2{font-size:26px;margin:0}
+.evidence-table .claim-teaching .teaching-case-controls{margin-bottom:10px;gap:10px}
+.evidence-table .claim-teaching .teaching-case-ledger>p{margin:8px 0;font-size:14px;line-height:1.5}
+.claim-teaching .teaching-selected-case:not([data-case-selected]){padding:0;border:0}
+.claim-teaching .teaching-selected-case:not([data-case-selected])>p{margin:0;font-size:14px;line-height:1.5}
+.claim-teaching .teaching-case-layout:not(.has-selected){gap:8px}
+.claim-teaching .teaching-case-layout td>small,.claim-teaching .teaching-case-layout caption{font-size:13px}
+.claim-teaching .teaching-reference-label{color:var(--muted);font-size:14px!important}
+.claim-teaching .teaching-case-ledger .study-evidence-trail{margin:10px 0;padding:8px 0;font-size:14px;line-height:1.5;flex-wrap:wrap}
+
+.evidence-table .claim-teaching .teaching-case-layout table{font:15px/1.5 var(--sans)}
+.evidence-table .claim-teaching .teaching-case-layout th>button{font:15px/1.4 var(--font-mono,monospace)}
+.evidence-table .claim-teaching .teaching-case-layout caption:not(.ev-sr-only){padding:8px 0;font:13px/1.5 var(--sans)}

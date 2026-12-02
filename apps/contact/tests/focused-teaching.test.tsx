@@ -25,7 +25,8 @@ test('Every selected teaching contrast owns its first-fold question, interpretat
   const primary=html.match(/<button class="primary"[^>]*>[\s\S]*?<\/button>/)?.[0];assert.ok(primary?.includes(next));
   assert.match(html,/Same student architecture and inference path; different trained checkpoints/);
   assert.doesNotMatch(html,/Same deployed student/);
-  for(const arm of ['A','B','C','D']){const name=html.match(new RegExp('<article[^>]*data-claim-recipe="'+arm+'"[^>]*>(.*?)<\/article>'))?.[1];assert.ok(name);assert.ok(name.indexOf('<h3>')<name.indexOf('<span'),'Human names precede recipe letters');}
+  assert.equal((html.match(/data-claim-recipe=/g)||[]).length,2);
+  for(const arm of [id[2].toUpperCase(),id[0].toUpperCase()]){const name=html.match(new RegExp('<article[^>]*data-claim-recipe="'+arm+'"[^>]*>(.*?)<\/article>'))?.[1];assert.ok(name);assert.ok(name.indexOf('<h3>')<name.indexOf('<span'),'Human names precede recipe letters');}
  }
 });
 
@@ -46,16 +47,16 @@ test('Static plots expose text, not inert buttons, while selectable plots keep t
  assert.deepEqual(svgs(staticPlot),svgs(interactive));
 });
 
-test('The selected record leads the harm fold; the unchanged paired-count plot is optional native depth, not clipped or discarded',()=>{
+test('The selected record leads the case view and source-owned paired counts remain optional depth',()=>{
  const html=render('contrast=b-a&case_outcome=regression&case_seed=17&case_record=b-a%3A17%3A4');
  const counts=html.match(/<details[^>]*class="claim-gain-harm"[^>]*>[\s\S]*?<\/details>/)?.[0];assert.ok(counts);
- assert.doesNotMatch(counts.split('>')[0],/\bopen/);assert.match(counts,/Shared display scale: 0–1,200/);assert.match(counts,/18,447/);assert.match(counts,/1,182/);assert.match(counts,/417/);
- assert.match(html,/<h1[^>]*>An overall gain can contain a loss\./);
+ assert.doesNotMatch(counts.split('>')[0],/\bopen/);assert.match(counts,/Shared count scale 0–1,250/);assert.match(counts,/18,447/);assert.match(counts,/1,182/);assert.match(counts,/417/);
+ assert.match(html,/<h1[^>]*>Inspect regressed decisions\./);
 });
 
 test('A B-A correction slice asks about corrections rather than presenting it as a selected loss',()=>{
  const html=render('contrast=b-a&case_outcome=correction&case_seed=17');
- assert.match(html,/<h1[^>]*>Which decisions did view teaching correct\?/);assert.doesNotMatch(html,/<h1[^>]*>An overall gain can contain a loss/);
+ assert.match(html,/<h1[^>]*>Inspect corrected decisions\./);assert.doesNotMatch(html,/<h1[^>]*>Inspect regressed decisions/);
 });
 
 test('Adaptive requirements form a compact parallel rail beside their selected evidence, with no progress-sequence metaphor',()=>{

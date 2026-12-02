@@ -125,3 +125,14 @@ test('retrying an unselected failed thumbnail is outside the roving capture grou
  assert.ok(after.includes('data:'+failed.mime+';base64,'+failed.data_base64));assert.doesNotMatch(after,/data-retry-capture=/);
  assert.equal((after.match(/tabindex="0"/g)||[]).length,1);
 });
+
+test('Pixel disclosure follows the exact input identity without changing saved scores or captures',async()=>{
+ const {ModelInputInspector,inspectorBinding}=await module_(),store=new ResultPresentationStore(),a=results[0],b=results[1];
+ const render=(result:ExperimentResult)=>html(<ResultPresentationProvider store={store}><ModelInputInspector result={result} viewIndex={4} onView={()=>{}}/></ResultPresentationProvider>);
+ const closed=render(a);assert.match(closed,/<details class="mii-input-detail">/);
+ assert.ok(closed.indexOf('data-aggregate-summary')<closed.indexOf('class="mii-input-detail"'));
+ store.setPanel(inspectorBinding(a),'pixels',true);
+ const opened=render(a);assert.match(opened,/<details class="mii-input-detail" open="">/);
+ assert.match(render(b),/<details class="mii-input-detail">/);
+ for(const markup of [closed,opened]){assert.equal((markup.match(/data-captured-view-id=/g)||[]).length,10);assert.equal((markup.match(/data-branch-score=/g)||[]).length,9);assert.match(markup,/data-selected-capture="4"/);}
+});

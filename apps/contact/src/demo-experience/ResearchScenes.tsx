@@ -8,7 +8,7 @@ import {ResearchAccess,FixedClassPanel} from '../studies/StudyPages';
 import {fixedStudyQuery,fixedViewPath} from '../walk/fixed-classes';
 import {Botanical} from '../walk/Botanical';
 import {TeachingAchievement} from './TeachingAchievement';
-import {teachingComparison} from './TeachingComparison';
+import {teachingComparison,TeachingRecordBalance,TEACHING_RECIPE_NAMES} from './TeachingComparison';
 import {TeachingCases,teachingCasePath,teachingCaseSelection} from './TeachingCases';
 import {useBoundVisual} from '../result-effects/motion';
 import {AdaptiveWorkbench} from './AdaptiveWorkbench';
@@ -41,7 +41,7 @@ export function TeachingScene(props:Props){
  const canonical=s.population==='canonical'&&s.score==='macro_recall';
  const caseOutcome=teachingCaseSelection(props.query).outcome;
  const control=s.mode==='control'&&s.contrast==='c-d',scoreMode=s.mode==='scores';
- const caseView=canonical&&!control&&!scoreMode&&s.seed==='mean'&&s.contrast==='b-a'&&teachingCaseSelection(props.query).open;
+ const caseView=canonical&&!control&&!scoreMode&&s.seed==='mean'&&teachingCaseSelection(props.query).open;
  const achievement=canonical&&!control&&!scoreMode&&!caseView&&s.seed==='mean';
  const harmBase=fixedViewPath(fixedPath(s,{population:'canonical',contrast:'b-a',score:'macro_recall',seed:'mean',mode:'effects',scale:'overview'}),props.query);
  const harmPath=teachingCasePath(props.route,new URLSearchParams(harmBase.split('?')[1]),'b-a',{case_outcome:'regression',case_seed:'17',case_page:'0',case_record:'b-a:17:4'});
@@ -61,18 +61,18 @@ export function TeachingScene(props:Props){
  const family=canonical?'Primary 98.75% basic intervals · four prespecified contrasts · conditional on three fitted seeds.':'Descriptive 95% basic intervals · conditional on three fitted seeds; not a new replication.';
  const receipt={...props,query:new URLSearchParams(fixedViewPath(fixedPath(s,{}),props.query).split('?')[1])};
  useEffect(()=>props.onWorkingObject?.(savedWorkingObject(props,{id:'study:flowers_fixed',title:'Fixed teaching',task:'flowers102',population:m.scope,selection:names[s.contrast],source:props.envelope.source})),[current,props.onWorkingObject,props.envelope]);
- return <section className="et-research et-teaching pinned-study-fixed claim-teaching" data-claim-frame={control?'control':caseView?'harm':'teaching'} data-teaching-view={control?'control':scoreMode?'scores':'overview'} data-source-version={props.envelope.source.sha256}>
+ return <section className="et-research et-teaching pinned-study-fixed claim-teaching" data-claim-frame={control?'control':caseView?'harm':'teaching'} data-teaching-view={control?'control':caseView?'cases':scoreMode?'scores':'overview'} data-source-version={props.envelope.source.sha256}>
   <Notice>{s.notice}</Notice>
   <header className="et-teaching-heading">
    <div>
     <p className="eyebrow">Flowers · separate controlled benchmark · Saved research</p>
-    <h1 className="editorial-question" tabIndex={-1}>{control?'Did the intended relative pairing explain the benefit?':caseView?(caseOutcome==='regression'?'An overall gain can contain a loss.':'Which decisions did view teaching correct?'):scoreMode?'What were the saved endpoint scores?':teachingComparison(s.contrast).question}</h1>
-    <p className="et-teaching-deck">{control?'Training: vision-only DINOv2 teacher. Deployment: student only.':scoreMode?'The retained endpoint scores, separate from the paired differences.':caseView?(caseOutcome==='regression'?'A positive net gain does not erase regressed decisions. Follow one exact retained record.':'View-matched versus ordinary distillation. Follow an exact corrected seed–photograph record.'):'Same student architecture and inference path; different trained checkpoints.'}</p>
-    <p className="et-teacher-line">DINOv2 is a vision-only training teacher.</p>
+    <h1 className="editorial-question" tabIndex={-1}>{control?'Did the intended relative pairing explain the benefit?':caseView?(caseOutcome==='regression'?'Inspect regressed decisions.':'Inspect corrected decisions.'):scoreMode?'What were the saved endpoint scores?':teachingComparison(s.contrast).question}</h1>
+    <p className="et-teaching-deck">{control?'Training: vision-only DINOv2 teacher. Deployment: student only.':scoreMode?'The retained endpoint scores, separate from the paired differences.':caseView?TEACHING_RECIPE_NAMES[teachingComparison(s.contrast).reference]+' → '+TEACHING_RECIPE_NAMES[teachingComparison(s.contrast).candidate]+'.':'Same student architecture and inference path; different trained checkpoints.'}</p>
+    {!caseView&&<p className="et-teacher-line">DINOv2 is a vision-only training teacher.</p>}
    </div>
-   <Botanical kind="flowers" className="et-teaching-art"/>
+   {!caseView&&<Botanical kind="flowers" className="et-teaching-art"/>}
   </header>
-  {caseView&&<><details className="claim-gain-harm" data-restore-key="teaching-harm-counts"><summary>B−A includes {number(m.paired!.regressions,0)} regressed records · inspect the paired counts</summary><div className="claim-count-pair">{[['Corrections',m.paired!.corrections],['Regressions',m.paired!.regressions]].map(([label,count])=><div key={label}><span>{label}</span><div className="claim-count-track" aria-hidden="true"><i style={{width:Number(count)/1200*100+'%'}}/></div><strong>{number(Number(count),0)}</strong></div>)}</div><p>Shared display scale: 0–1,200 seed–photograph records. Net {signed(m.paired!.net_correct,0)} · 18,447 paired records on 6,149 photographs across three seeds; not a macro-recall denominator.</p></details><TeachingCases {...props} contrast={s.contrast} onInspectControl={inspectControl}/></>}
+  {caseView&&<><TeachingCases compact {...props} contrast={s.contrast} onInspectControl={inspectControl}/><details className="claim-gain-harm" data-restore-key="teaching-harm-counts"><summary>Paired counts for {teachingComparison(s.contrast).candidate}−{teachingComparison(s.contrast).reference} · all three fitted seeds</summary><TeachingRecordBalance study={m.study} selected={s.contrast} paths={comparisonCasePaths} onInspect={openCases}/></details></>}
   <section className="et-flowers-instrument" aria-label="Fixed teaching evidence">
    <p className="et-scientific-scope">{achievement||control?<>{number(m.images,0)} official-test photographs · 102 classes · 3 fitted seeds · {s.population==='canonical'?'canonical population':'same-prediction sensitivity'} · {s.score==='macro_recall'?'Macro-recall':'Accuracy'} difference (pp)</>:<>{number(m.images,0)} official-test photographs · 102 classes · 3 fitted seeds · {s.population==='canonical'?'canonical population':'same-prediction sensitivity'}<br/>{s.score==='macro_recall'?'Macro-recall':'Accuracy'} {scoreMode?'endpoint scores in percent':'difference in percentage points'}</>}</p>
    {achievement&&<TeachingAchievement study={m.study} sourceBinding={props.envelope.source.sha256} restoreFocus={props.restoreFocus} rows={rows} selected={s.contrast} onSelect={id=>change({contrast:id as typeof s.contrast,mode:'effects'})} onInspectControl={inspectControl} harmPath={harmPath} onInspectHarm={()=>props.navigate(harmPath)} casePaths={comparisonCasePaths} onInspectCases={outcome=>props.navigate(comparisonCasePaths[outcome],{depth:true})}/>}

@@ -22,12 +22,12 @@ function cases():TeachingCasesData{
  return {schema:'leaflab_teaching_cases_v1',status:'complete',origin:'saved',live_inference:false,population:{id:'canonical',photographs:6149,seeds:[17,29,43],classes:102,paired_records:18447},selection:{contrast:'b-a',outcome:'regression',seed:'17',page:0},counts:{corrections:1182,regressions:417,net:765},total_selected:146,pages:6,page_size:25,records:c.raw.metrics.contrasts['B-A'].seeds[0].regression_ids.slice(0,25).map((id:number)=>({id:'b-a:17:'+id,image_id:id,seed:17,outcome:'regression',reference_class:labels.get(id)!,reference_name:FIXED_CLASSES.names[labels.get(id)!],reference_match:{baseline:true,candidate:false},image_status:'not_attached'})),sources:[c.source,l.source],limitations:['Saved final-test metadata, no test photograph/wrong-class vector attached.']};
 }
 
-test('Claim teaching names all four source recipes before effects and shows the training-only teacher',()=>{
+test('Claim teaching names the active reference and candidate before effects and retains all four recipes',()=>{
  const html=teaching(),m=fixedModel(envelope,fixedSelectors(new URLSearchParams()));
  assert.match(html,/Flowers · separate controlled benchmark/);assert.match(html,/Saved completed training/);
  for(const arm of ['A','B','C','D'] as const){
-  assert.ok(html.indexOf('data-claim-recipe="'+arm+'"')<html.indexOf('data-achievement-effects'));
-  assert.match(html,new RegExp('data-claim-recipe="'+arm+'"'));
+  assert.match(html,new RegExp('data-claim-recipe-detail="'+arm+'"'));
+  if(arm==='A'||arm==='B')assert.ok(html.indexOf('data-claim-recipe="'+arm+'"')<html.indexOf('data-achievement-effects'));
   assert.ok(html.includes((m.study.populations.canonical.arms[arm].macro_recall.mean*100).toFixed(4)+'%'));
  }
  for(const name of ['Ordinary distillation','View-matched teaching','Relative transfer','Disrupted relative pairing'])assert.ok(html.includes(name));
@@ -40,7 +40,8 @@ test('F04 leads with compact named recipes and training boundary, then the graph
  const html=teaching(),effect=html.indexOf('data-achievement-effects');
  const compact=html.match(/<div class="claim-recipe-names"[^>]*>[\s\S]*?<\/div>/)?.[0];
  assert.ok(compact,'Names must not require four expanded protocol cards before the graph');
- for(const arm of ['A','B','C','D'])assert.ok(compact.includes('data-claim-recipe="'+arm+'"'));
+ for(const arm of ['A','B'])assert.ok(compact.includes('data-claim-recipe="'+arm+'"'));
+ assert.equal((compact.match(/data-claim-recipe=/g)||[]).length,2);assert.match(compact,/>Reference<\/p>/);assert.match(compact,/>Candidate<\/p>/);
  assert.doesNotMatch(compact,/Mean macro recall|<code>|Teacher-output distillation/);
  const training=html.match(/<p[^>]*data-training-deployment[^>]*>[\s\S]*?<\/p>/)?.[0];assert.ok(training);
  assert.match(training,/vision-only DINOv2/);assert.match(training,/Student only at inference/);
@@ -76,11 +77,19 @@ test('The gain leads to the exact seed-17 regression instead of a generic favour
  assert.match(html,/1,182/);assert.match(html,/417/);assert.match(html,/18,447/);
 });
 
-test('The core 0–1,200 count plot is explicitly canonical B−A only, never borrowed by advanced selectors',()=>{
- const core=teaching('contrast=b-a&case_outcome=regression&case_seed=17&case_record=b-a%3A17%3A4');
- assert.match(core,/claim-gain-harm/);assert.match(core,/Shared display scale: 0–1,200/);
- for(const width of [...core.matchAll(/class="claim-count-track"[^>]*><i style="width:([\d.]+)%"/g)].map(m=>Number(m[1])))assert.ok(width<=100);
- for(const query of ['contrast=c-a&case_outcome=regression','contrast=c-b&case_outcome=regression','contrast=c-d&case_outcome=regression','population=exact&case_outcome=regression','population=candidate&case_outcome=regression','score=accuracy&case_outcome=regression'])assert.doesNotMatch(teaching(query),/claim-gain-harm/);
+test('Every canonical case view leads with its records and uses only its selected contrast counts',()=>{
+ for(const contrast of ['b-a','c-a','c-b','c-d']){
+  const html=teaching('contrast='+contrast+'&case_outcome=regression');
+  assert.match(html,/data-teaching-view="cases"/);
+  assert.ok(html.indexOf('id="teaching-case-ledger"')<html.indexOf('class="claim-gain-harm"'));
+  const counts=html.match(/<details class="claim-gain-harm"[^>]*>[\s\S]*?<\/details>/)?.[0];assert.ok(counts);
+  assert.ok(counts.includes('data-teaching-record-balance="'+contrast+'"'));
+  const model=fixedModel(envelope,fixedSelectors(new URLSearchParams('contrast='+contrast)));
+  for(const count of [model.paired!.corrections,model.paired!.regressions])assert.ok(counts.includes('data-record-count="'+count+'"'));
+  assert.match(counts,/Shared count scale 0–1,250/);
+  for(const width of [...counts.matchAll(/style="width:([\d.]+)%"/g)].map(m=>Number(m[1])))assert.ok(width<=100);
+ }
+ for(const query of ['population=exact&case_outcome=regression','population=candidate&case_outcome=regression','score=accuracy&case_outcome=regression','seed=17&case_outcome=regression','contrast=c-d&mode=control&case_outcome=regression'])assert.doesNotMatch(teaching(query),/claim-gain-harm/);
 });
 
 test('The harm frame puts the exact missing-photo case ahead of its 25 rows and exports all 146',()=>{
