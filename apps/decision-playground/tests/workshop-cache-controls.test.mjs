@@ -16,13 +16,8 @@ test('Bench permits exact saved Loads without checkpoints but keeps every new or
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,{disabled:false,hidden:false,textContent:'',innerHTML:'',setAttribute(){},querySelectorAll:()=>[]});return nodes.get(id);};
  const requests=[...new Map(['microscope','sweep','whole','stress'].flatMap(tool=>plan(tool,source.id,bounds,300,240)).map(r=>[key(r),r])).values()];
  const state={caseId:source.id,bounds,photo:{sha256:source.image.sha256},library:[],server:{rows:records(requests),remaining:0,ready:{ready:false}}};
-<<<<<<< HEAD:apps/decision-playground/tests/workshop-cache-controls.test.mjs
  const code=readFileSync(new URL('../workshop.mjs',import.meta.url),'utf8'),body=code.slice(code.indexOf('function updateActions()'),code.indexOf('async function switchLab('));
- const refresh=()=>runInNewContext(body+'\nupdateActions();',{state,current:()=>source,$:node,plan,required,commandPlanState,document:{body:{classList:{toggle(){}}}},renderResultContext(){},updateInstruments(){},renderExecutionReceipt(){},experiments:null,painting:null,reel:null,tiling:null,comparison:null});
-=======
- const code=readFileSync(new URL('./workshop.mjs',import.meta.url),'utf8'),body=code.slice(code.indexOf('function updateActions()'),code.indexOf('async function switchLab('));
  const refresh=()=>runInNewContext(body+'\nupdateActions();',{state,current:()=>source,$:node,plan,required,commandPlanState,canRunInputs,document:{body:{classList:{toggle(){}}}},renderResultContext(){},updateInstruments(){},renderExecutionReceipt(){},experiments:null,painting:null,reel:null,tiling:null,comparison:null});
->>>>>>> origin/codex/team-demo-2026-10-26:apps/decision-playground/workshop-cache-controls.test.mjs
  refresh();for(const id of ['test','sweep','whole','stress'])assert.equal(node('#'+id).disabled,false,id+' should load its exact saved inputs');
  state.server.rows=state.server.rows.filter(r=>r.request.kind!=='blur');state.server.remaining=20;refresh();
  assert.equal(node('#stress').disabled,true,'A missing input still needs checkpoints');assert.equal(node('#whole').disabled,false);
