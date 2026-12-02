@@ -18,13 +18,13 @@ function assertInitialTilePositions(html,order){
  }
 }
 test('initial Tile Lab markup is already assembled for intact and restored arrangements',async()=>{
- const {tileMarkup}=await view(),{IDENTITY,SCATTER}=await import('./workshop-tiles-model.mjs');
+ const {tileMarkup}=await view(),{IDENTITY,SCATTER}=await import('../workshop-tiles-model.mjs');
  assertInitialTilePositions(tileMarkup(),IDENTITY);
  assertInitialTilePositions(tileMarkup(SCATTER),SCATTER);
- assert.match(readFileSync(new URL('./workshop-tiles.css',import.meta.url),'utf8'),/transition:transform 260ms/,'Deliberate swaps retain their animation');
+ assert.match(readFileSync(new URL('../workshop-tiles.css',import.meta.url),'utf8'),/transition:transform 260ms/,'Deliberate swaps retain their animation');
 });
 test('opening Tile Lab places the exact restored draft before showing its panel without model work',async()=>{
- const {connectTiles}=await view(),{tileSnapshot,SCATTER}=await import('./workshop-tiles-model.mjs');
+ const {connectTiles}=await view(),{tileSnapshot,SCATTER}=await import('../workshop-tiles-model.mjs');
  const previous=globalThis.document,nodes=new Map(),source={id:'generated',image:{sha256:'a'.repeat(64),width:300,height:240}};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{id,value:'',hidden:false,disabled:false,dataset:{},style:{setProperty(){}},classList:{toggle(){}},setAttribute(){},focus(){},getContext:()=>({drawImage(){}}),querySelector:s=>node(id+s),querySelectorAll:()=>[]});return nodes.get(id);};
  let visibleMarkup='',executions=0;

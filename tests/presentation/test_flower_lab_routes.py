@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_new_flower_lab_static_files_are_admitted_without_removing_current_demo():
-    spec = importlib.util.spec_from_file_location('flower_lab_routes', ROOT / 'tools/serve_counterexample_workshop.py')
+    spec = importlib.util.spec_from_file_location('flower_lab_routes', ROOT / 'tools/workshop/serve_counterexample_workshop.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     for name in ('flower-lab.html', 'flower-lab.css', 'flower-lab.mjs', 'flower-lab-model.mjs',

@@ -18,6 +18,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
+sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'tools/workshop'))
 from leaflab.app.demo import DemoRecognitionService, _strict_json
 from leaflab.app.server import RequestError
