@@ -69,6 +69,10 @@ export function ModelInputInspector({result,viewIndex,onView}:Props){
     <p className="mii-fusion-rule">½ overview + ½ detail → the final answer</p>
     <p className="mii-branch-limit">Two aggregate branches, not individual-tile predictions. Raw scores, not certainty. Selecting a tile does not change these saved scores.</p>
    </div>
+  </div>
+  <details className="mii-input-detail" open={store.isPanelOpen(binding,'pixels')} onToggle={event=>store.setPanel(binding,'pixels',event.currentTarget.open)}>
+   <summary>Inspect exact input pixels <span>1 overview + 9 detail captures</span></summary>
+   <div className="mii-pixel-workbench">
    <div className="mii-geometry">
     <div className="mii-stage-label"><span>01 / Returned input</span><span>{result.input.width} × {result.input.height}</span></div>
     <div className="saved-returned-plane" style={{aspectRatio:result.input.width+'/'+result.input.height,'--mii-photo-width':120*result.input.width/result.input.height+'px'} as CSSProperties} data-capture-original-bounds={originalBounds?.join(',')} data-highlight-bounds={view.bounds.join(',')}>
@@ -87,6 +91,7 @@ export function ModelInputInspector({result,viewIndex,onView}:Props){
   <p className="mii-contact-heading">Nine inputs → one aggregate detail output. Overview 0 is separate. Arrow keys select within this contact sheet; Tab leaves it.</p>
   <CaptureContactSheet views={result.demo_result.views} viewIndex={viewIndex} failedIds={failedThumbnails} onSelect={select} onFail={id=>setFailedThumbnails(previous=>previous.includes(id)?previous:[...previous,id])} onRetry={id=>setFailedThumbnails(previous=>previous.filter(failed=>failed!==id))}/>
   <footer className="mii-footer"><p aria-live="polite" aria-atomic="true">Inspecting {viewIndex===0?'overview 0':'detail '+viewIndex}. Same saved forward; no inference.</p><button data-capture-trace onClick={()=>{flight.prepare(viewIndex,'replay');store.replay(binding);}}>Trace selection again <span aria-hidden="true">↗</span></button></footer>
+  </details>
   <details className="mii-exact"><summary>Exact geometry, branch values and capture identity</summary><p>Bounds [{view.bounds.join(', ')}] relative to the returned input. On the full original: [{originalBounds?.join(', ')}], including the region offset.</p><code>{view.id}</code><code>RGB SHA-256 {view.rgb_sha256}</code>{exact&&<div className="saved-table-scroll" role="region" aria-label="Saved aggregate branch scores" tabIndex={0}><table><caption>Two aggregate branches, equal probability fusion—not individual-tile predictions</caption><thead><tr><th>Class</th><th>Overview branch</th><th>Nine-tile detail</th><th>Equal fusion</th></tr></thead><tbody>{TOMATO_REVIEW_LABELS.map((label,i)=><tr key={label}><th>{reviewLabel(label)}</th>{branches.map(b=><td key={b}>{percent(vectors[b]![i],6)}</td>)}</tr>)}</tbody></table></div>}</details>
  </section>;
 }

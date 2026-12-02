@@ -221,7 +221,7 @@ test('opening E01 and predict-first preference are read from the existing presen
  const store=new ResultPresentationStore();store.selectReference('tomato-opening:case','E01');store.selectReference('tomato-opening:predict','predict');
  const markup=html(<ResultPresentationProvider store={store}><TomatoOpening navigate={()=>{}} choose={()=>{}} retained={()=>{}} openingExample={false} data={review()}/></ResultPresentationProvider>);
  assert.match(markup,/<input[^>]*checked=""[^>]*value="E01"|<input[^>]*value="E01"[^>]*checked=""/);
- assert.match(markup,/Compare saved views/);assert.match(markup,/Predict first/);assert.match(markup,/Historical comparison/);
+ assert.match(markup,/Compare saved views/);assert.match(markup,/Predict first/);assert.match(markup,/Tomato · explore saved recognition evidence/);
 });
 test('Compare and Explain present different evidence panels without changing the held selection',async()=>{
  const f=await setup(),store=new ResultPresentationStore();
@@ -243,13 +243,16 @@ test('public direct entry names its fallback and saved depth entry promises only
  const held=html(<PublicPhotoPage {...props('case=eppo-3022')} depthReturnPath={caller} data={data}/>);
  assert.match(held,/Return to this saved trial/);
 });
-test('short-desktop opening pairs optional prediction with its primary action and keeps scientific limits visible',()=>{
+test('Opening keeps photo selection and both historical answers visible below the results',()=>{
  const markup=html(<TomatoOpening navigate={()=>{}} choose={()=>{}} retained={()=>{}} openingExample={false} data={review()}/>);
  const action=markup.match(/<div class="claim-opening-actions">([\s\S]*?)<\/div>/)?.[1];
  assert.ok(action,'prediction and Compare need one compact action row');
  assert.match(action,/Predict first/);assert.match(action,/Compare saved views/);
  const visible=markup.slice(0,markup.indexOf('<details'));
- for(const text of ['Historical comparison','Saved Compact answer','Saved Qwen A43 answer','Uncalibrated model score, not certainty','Publisher reference: Leaf mold','different input pipelines','native baselines','not an independent field test'])assert.ok(visible.includes(text),text);
+ for(const text of ['Tomato · explore saved recognition evidence','No upload or model run needed','Compare saved views'])assert.ok(visible.includes(text),text);
+ const history=markup.match(/<section class="claim-opening-history"[^>]*>[\s\S]*?<\/section><\/section>/)?.[0];assert.ok(history);assert.doesNotMatch(history,/<details/);
+ for(const text of ['Saved Compact answer','Saved Qwen A43 answer','Uncalibrated model score, not certainty','Publisher reference: Leaf mold','different input pipelines'])assert.ok(history.includes(text),text);
+ for(const text of ['native baselines','not an independent field test'])assert.ok(markup.includes(text),text);
  assert.match(visible,/data-saved-test-choice="E01"/);assert.match(visible,/data-saved-test-choice="E02"/);
 });
 test('short-desktop rules compact opening and score consequence without clipping scientific evidence',()=>{

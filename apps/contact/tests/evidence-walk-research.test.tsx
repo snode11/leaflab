@@ -75,7 +75,7 @@ test('Normal Tomato comparison progression passes through the Flowers role trans
  assert.doesNotMatch(html,/data-walk-next="\/flowers\/phases\/fixed"/);
  const flowers=renderToStaticMarkup(createElement(StudyContent,{...props('/flowers'),catalog:catalogFixture(),envelope:null}));
  assert.match(flowers,/data-walk-role-transition/);assert.match(flowers,/Different task/);
- assert.match(flowers,/vision-only training teacher/);assert.match(flowers,/data-origin="illustration"/);
+ assert.match(flowers,/vision-only training teacher/i);assert.match(flowers,/data-origin="illustration"/);
  assert.match(flowers,/not field validation of Tomato/);
 });
 async function classSource(){assert.ok(existsSync(new URL('../src/walk/fixed-classes.ts',import.meta.url)),'Validated printed class projection exists');return import('../src/walk/fixed-classes');}

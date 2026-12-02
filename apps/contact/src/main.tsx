@@ -34,6 +34,7 @@ import './light-table/microscope.css';
 import './light-table/flowers-map.css';
 import './light-table/teaching.css';
 import './field-guide/field-guide.css';
+import './studies/flowers-results.css';
 
 const root=document.getElementById('root');
 if(!root)throw new Error('CONTACT root is unavailable.');

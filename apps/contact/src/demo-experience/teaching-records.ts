@@ -2,6 +2,7 @@ import {FIXED_CLASSES} from '../walk/fixed-classes';
 import {requestTextDownload} from '../walk/ExportPanel';
 
 export type TeachingOutcome='correction'|'regression';
+// Missing final-test attachments and their source/validation contract: docs/FLOWERS_CASE_ASSETS.md.
 export type TeachingCaseRow={id:string;image_id:number;seed:number;outcome:TeachingOutcome;reference_class:number;reference_name:string;reference_match:{baseline:boolean;candidate:boolean};image_status:'not_attached'};
 export type TeachingCasesData={schema:'leaflab_teaching_cases_v1';status:'complete';origin:'saved';live_inference:false;
  population:{id:'canonical';photographs:6149;seeds:number[];classes:102;paired_records:18447};
