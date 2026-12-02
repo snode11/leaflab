@@ -1,0 +1,274 @@
+"""Run one deterministic RAVD student job from an explicit JSON configuration."""
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import random
+from time import perf_counter
+
+import numpy as np
+import torch
+
+from . import students
+from .data.dataset import RAVDDataset, epoch_order, file_sha256, make_loader, order_sha256
+from .evaluate import atomic_output, evaluate_model, write_json, write_predictions
+from .objectives import FERKD_COUNTS, build_objective, validate_method
+
+
+_INPUT_FILES = ("manifest_path", "teacher_global_cache", "teacher_view_cache", "formal_head_path",
+                "weight_table_path", "pretrained_state_path")
+_FIELDS = set(_INPUT_FILES) | set("""
+    run_name dataset student_backbone trainable_stages seed method method_params coef_a coef_b
+    epochs batch_size drop_last lr_head lr_encoder weight_decay selection_metric image_root output_dir
+""".split())
+_HEADS = ("overview_head", "detail_features", "detail_values", "detail_scores")
+
+
+def _json_sha256(value) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode("utf-8")).hexdigest()
+
+
+def config_sha256(config: dict) -> str:
+    return _json_sha256({k: v for k, v in config.items() if k != "output_dir"})
+
+
+def validate_config(config: dict | str | Path) -> dict:
+    """Read a JSON path or validate an in-memory JSON object with the same schema."""
+    if isinstance(config, (str, os.PathLike)):
+        config = json.loads(Path(config).read_text(encoding="utf-8"))
+    if not isinstance(config, dict):
+        raise ValueError("config must be a JSON object")
+    missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS
+    if missing or unknown:
+        raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
+    validate_method(config["method"], config["method_params"])
+    weighted = config["method"] in ("weighted", "C_w")
+    if weighted != (config["weight_table_path"] is not None):
+        raise ValueError("weight_table_path must be supplied exactly for weighted and C_w")
+    for key in (*_INPUT_FILES, "image_root", "output_dir", "dataset", "run_name"):
+        if key == "weight_table_path" and not weighted:
+            continue
+        if not isinstance(config[key], str) or not config[key].strip():
+            raise ValueError(f"{key} must be a nonempty string")
+    name = config["run_name"]
+    if Path(name).name != name or name in (".", ".."):
+        raise ValueError("run_name must be a single directory name")
+    backbone, stages = config["student_backbone"], config["trainable_stages"]
+    if backbone == "mobilenet_v3_small":
+        if stages is not None:
+            raise ValueError("MobileNet trainable_stages must be null")
+    elif backbone == "resnet18":
+        if not isinstance(stages, list) or any(s not in ("layer1", "layer2", "layer3", "layer4")
+                                               for s in stages):
+            raise ValueError("ResNet trainable_stages must be a list of residual stage names")
+    else:
+        raise ValueError(f"unsupported student_backbone {backbone!r}")
+    if config["selection_metric"] not in ("accuracy", "macro_recall"):
+        raise ValueError("selection_metric must be accuracy or macro_recall")
+    if type(config["drop_last"]) is not bool:
+        raise ValueError("drop_last must be Boolean")
+    if type(config["seed"]) is not int or not 0 <= config["seed"] < 2**64:
+        raise ValueError("seed must be an unsigned 64-bit integer")
+    for key in ("batch_size", "epochs"):
+        if type(config[key]) is not int or config[key] < 1:
+            raise ValueError(f"{key} must be a positive integer")
+    for key in ("coef_a", "coef_b", "lr_head", "lr_encoder", "weight_decay"):
+        if type(config[key]) not in (float, int) or not math.isfinite(config[key]):
+            raise ValueError(f"{key} must be a finite number")
+    if min(config[k] for k in ("lr_head", "lr_encoder", "weight_decay")) < 0:
+        raise ValueError("AdamW learning rates and weight decay must be nonnegative")
+    return config
+
+
+def apply_determinism(device=None) -> None:
+    cuda = torch.cuda.is_available() if device is None else torch.device(device).type == "cuda"
+    if cuda and os.environ.get("CUBLAS_WORKSPACE_CONFIG") != ":4096:8":
+        raise RuntimeError("CUDA requires CUBLAS_WORKSPACE_CONFIG=:4096:8")
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    torch.set_num_threads(2)
+
+
+def _state_sha256(model):
+    digest = hashlib.sha256()
+    for _, tensor in sorted(model.state_dict().items()):
+        digest.update(tensor.detach().cpu().contiguous().numpy().tobytes())
+    return digest.hexdigest()
+
+
+def _optimizer(model, config):
+    head = [p for name in _HEADS for p in getattr(model, name).parameters() if p.requires_grad]
+    encoder = [p for p in model.encoder.parameters() if p.requires_grad]
+    return torch.optim.AdamW([{"params": head, "lr": config["lr_head"]},
+                              {"params": encoder, "lr": config["lr_encoder"]}],
+                             weight_decay=config["weight_decay"])
+
+
+def _rng_state(device):
+    name, keys, position, has_gauss, cached = np.random.get_state()
+    return {"torch": torch.get_rng_state(), "python": random.getstate(),
+            "numpy": (name, keys.tolist(), position, has_gauss, cached),
+            "cuda": torch.cuda.get_rng_state(device) if device.type == "cuda" else None}
+
+
+def _provenance(config, device):
+    root = Path(__file__).resolve().parent
+    code = {p.relative_to(root).as_posix(): file_sha256(p) for p in sorted(root.rglob("*.py"))}
+    inputs = {k: file_sha256(config[k]) if config[k] is not None else None for k in _INPUT_FILES}
+    for key in ("teacher_global_cache", "teacher_view_cache"):
+        inputs[key + "_sidecar"] = file_sha256(Path(config[key]).with_suffix(".json"))
+    gpu = torch.cuda.get_device_properties(device) if device.type == "cuda" else None
+    uuid = getattr(gpu, "uuid", None)
+    return {"config_sha256": config_sha256(config), "code_sha256": _json_sha256(code),
+            "code_files_sha256": code, "input_sha256": inputs, "device": str(device),
+            "torch_version": str(torch.__version__), "cuda_version": torch.version.cuda,
+            "cudnn_version": torch.backends.cudnn.version(), "gpu_name": getattr(gpu, "name", None),
+            "gpu_uuid": str(uuid) if uuid is not None else None}
+
+
+def _train_epoch(model, optimizer, objective, loader, device, epoch):
+    model.train()
+    sums, counts = defaultdict(float), defaultdict(int)
+    samples = steps = 0
+    failure = {}
+    for batch in loader:
+        batch = {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
+        optimizer.zero_grad(set_to_none=True)
+        loss, components = objective(model(batch["views"]), batch, epoch)
+        values = {"total": loss.detach().item(), **components}
+        invalid = [name for name, value in values.items() if not math.isfinite(value)]
+        if invalid:
+            failure = {"failed_batch": steps + 1, "nonfinite": invalid}
+            break
+        loss.backward()
+        optimizer.step()
+        size = len(batch["y"])
+        for key, value in values.items():
+            if key in FERKD_COUNTS:
+                counts[key] += int(value)
+            else:
+                sums[key] += size * value
+        samples += size
+        steps += 1
+    entry = {"epoch": epoch, "steps": steps, "samples": samples,
+             "loss_components": {key: value / samples for key, value in sums.items()}, **failure}
+    if counts:
+        entry["ferkd_counts"] = dict(counts)
+    return entry
+
+
+def _save_checkpoint(path, state):
+    with atomic_output(path) as stream:
+        torch.save(state, stream)
+
+
+def _run(config, directory, student_factory, num_workers, device):
+    started = perf_counter()
+    apply_determinism(device)
+    record = _provenance(config, device)
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+    train_data = RAVDDataset(config, "train")
+    val_data = RAVDDataset(config, "val")
+    if config["drop_last"] and len(train_data) < config["batch_size"]:
+        raise ValueError("drop_last would discard the entire training split")
+    val_loader = make_loader(val_data, config["batch_size"], num_workers=num_workers)
+    seed = config["seed"]
+    random.seed(seed)
+    np.random.seed(seed % 2**32)
+    torch.manual_seed(seed)
+    model = student_factory(num_classes=train_data.num_classes, backbone=config["student_backbone"],
+                            pretrained_state=config["pretrained_state_path"],
+                            trainable_stages=config["trainable_stages"]).float()
+    record["initial_state_sha256"] = _state_sha256(model)
+    model.to(device)
+    optimizer = _optimizer(model, config)
+    objective = build_objective(config["method"], config["method_params"], config["coef_a"], config["coef_b"])
+
+    history = []
+    best = -math.inf
+    selected_epoch = None
+    status = "completed"
+    for epoch in range(1, config["epochs"] + 1):
+        epoch_start = perf_counter()
+        order = epoch_order(len(train_data), seed, epoch)
+        loader = make_loader(train_data, config["batch_size"], order=order, drop_last=config["drop_last"],
+                             num_workers=num_workers)
+        entry = _train_epoch(model, optimizer, objective, loader, device, epoch)
+        entry.update(order_sha256=order_sha256(order), val_metrics=None)
+        if "nonfinite" not in entry:
+            try:
+                predictions, entry["val_metrics"] = evaluate_model(model, val_loader, device)
+            except FloatingPointError:
+                entry["nonfinite"] = ["val_fused_probs_or_nll"]
+        entry["wall_seconds"] = perf_counter() - epoch_start
+        history.append(entry)
+        if "nonfinite" in entry:
+            status = "nan"
+            write_json(directory / "history.json", history)
+            break
+        checkpoint = {"model_state_dict": model.state_dict(), "epoch": epoch}
+        score = entry["val_metrics"][config["selection_metric"]]
+        if score > best:
+            best, selected_epoch = score, epoch
+            _save_checkpoint(directory / "selected.pt", checkpoint)
+            write_predictions(directory / "val_predictions_selected.npz", predictions)
+        _save_checkpoint(directory / "last.pt", {**checkpoint, "optimizer_state_dict": optimizer.state_dict(),
+                                                 "rng_state": _rng_state(device), "history": history})
+        write_json(directory / "history.json", history)
+    peak = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else 0
+    record.update(status=status, selected_epoch=selected_epoch, peak_memory_bytes=peak,
+                  total_seconds=perf_counter() - started)
+    write_json(directory / "run_record.json", record)
+    return record
+
+
+def run_training(config, *, num_workers: int = 4, device="cuda:0",
+                 student_factory=students.ViewStudent) -> dict:
+    """Run a job and return its terminal record. Concurrent calls serialize per run name."""
+    config = validate_config(config)
+    digest = config_sha256(config)
+    directory = Path(config["output_dir"]) / config["run_name"]
+    directory.mkdir(parents=True, exist_ok=True)
+    record_path = directory / "run_record.json"
+    with (directory / "config.json").open("a+", encoding="utf-8") as claim:
+        fcntl.flock(claim, fcntl.LOCK_EX)
+        if record_path.exists():
+            record = json.loads(record_path.read_text(encoding="utf-8"))
+            if record["config_sha256"] != digest:
+                raise ValueError("run_name already has a different config_sha256")
+            if record["status"] in ("completed", "nan"):
+                return record
+        claim.seek(0)
+        previous = claim.read()
+        if previous:
+            if config_sha256(json.loads(previous)) != digest:
+                raise ValueError("run_name already has a different config_sha256")
+        else:
+            json.dump(config, claim, ensure_ascii=False, indent=2, allow_nan=False)
+            claim.write("\n")
+            claim.flush()
+        return _run(config, directory, student_factory, num_workers, torch.device(device))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--num-workers", type=int, default=4)
+    parser.add_argument("--device", default="cuda:0")
+    args = parser.parse_args(argv)
+    record = run_training(args.config, num_workers=args.num_workers, device=args.device)
+    print(json.dumps(record, sort_keys=True, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
