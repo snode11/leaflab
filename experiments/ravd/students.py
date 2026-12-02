@@ -1,4 +1,4 @@
-"""Shared ten-view student encoders and class-specific detail pooling."""
+"""Ten-view and single-view students for RAVD."""
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -8,6 +8,10 @@ import torch
 from torch import nn
 
 from .losses import N_VIEWS
+
+
+# Number of indexed feature blocks in the supported torchvision architectures.
+SINGLE_VIEW_BLOCKS = {"mobilenet_v3_large": 17, "efficientnet_b0": 9}
 
 
 def fused_probs(out: Mapping[str, torch.Tensor]) -> torch.Tensor:
@@ -20,16 +24,37 @@ def predict(out: Mapping[str, torch.Tensor]) -> torch.Tensor:
     return fused_probs(out).argmax(dim=-1)
 
 
-class ViewStudent(nn.Module):
+def _load_pretrained(encoder, pretrained_state):
+    if pretrained_state is not None:
+        if isinstance(pretrained_state, (str, PathLike)):
+            pretrained_state = torch.load(pretrained_state, map_location="cpu", weights_only=True)
+        encoder.load_state_dict(pretrained_state, strict=True)
+
+
+def _overview_head(feature_dim: int, num_classes: int) -> nn.Sequential:
+    return nn.Sequential(nn.Linear(feature_dim, 128), nn.SiLU(), nn.Linear(128, num_classes))
+
+
+class _Student(nn.Module):
+    fused_probs = staticmethod(fused_probs)
+    predict = staticmethod(predict)
+
+    def train(self, mode: bool = True) -> _Student:
+        super().train(mode)
+        if mode:
+            for module in self.modules():
+                if isinstance(module, nn.modules.batchnorm._BatchNorm):
+                    module.eval()
+        return self
+
+
+class ViewStudent(_Student):
     """Encode one overview and nine crops with the same torchvision backbone.
 
     pretrained_state accepts a complete torchvision model state dict, in memory
     or in a local file. ResNet-18 requires an explicit sequence of residual
     stages to train. MobileNetV3-Small always trains feature blocks 8 onward.
     """
-
-    fused_probs = staticmethod(fused_probs)
-    predict = staticmethod(predict)
 
     def __init__(
         self,
@@ -60,10 +85,7 @@ class ViewStudent(nn.Module):
         else:
             raise ValueError(f"unsupported backbone: {backbone!r}")
 
-        if pretrained_state is not None:
-            if isinstance(pretrained_state, (str, PathLike)):
-                pretrained_state = torch.load(pretrained_state, map_location="cpu", weights_only=True)
-            encoder.load_state_dict(pretrained_state, strict=True)
+        _load_pretrained(encoder, pretrained_state)
 
         if backbone == "mobilenet_v3_small":
             feature_dim = encoder.classifier[0].in_features
@@ -76,21 +98,11 @@ class ViewStudent(nn.Module):
                 stage.requires_grad_(name in selected_stages)
 
         self.encoder = encoder
-        self.overview_head = nn.Sequential(
-            nn.Linear(feature_dim, 128), nn.SiLU(), nn.Linear(128, num_classes)
-        )
+        self.overview_head = _overview_head(feature_dim, num_classes)
         self.detail_features = nn.Sequential(nn.Linear(feature_dim, 128), nn.SiLU())
         self.detail_values = nn.Linear(128, num_classes)
         self.detail_scores = nn.Linear(128, num_classes)
         self.train()
-
-    def train(self, mode: bool = True) -> ViewStudent:
-        super().train(mode)
-        if mode:
-            for module in self.modules():
-                if isinstance(module, nn.modules.batchnorm._BatchNorm):
-                    module.eval()
-        return self
 
     def forward(self, views: torch.Tensor) -> dict[str, torch.Tensor]:
         if views.shape[1:] != (N_VIEWS, 3, 224, 224):
@@ -102,3 +114,54 @@ class ViewStudent(nn.Module):
         attention = self.detail_scores(details).softmax(dim=1)
         pooled = (attention * values).sum(dim=1)
         return {"s_over": s_over, "s_det": values, "pooled": pooled, "attention": attention}
+
+
+def validate_single_view_stages(backbone: str, trainable_stages: int) -> None:
+    blocks = SINGLE_VIEW_BLOCKS[backbone]
+    if type(trainable_stages) is not int or not 0 <= trainable_stages < blocks:
+        raise ValueError(f"{backbone} trainable_stages must be an integer from 0 to {blocks - 1}")
+
+
+class SingleViewStudent(_Student):
+    """Encode one square overview. trainable_stages indexes the first trainable feature block."""
+
+    def __init__(
+        self,
+        num_classes: int,
+        backbone: str,
+        pretrained_state: Mapping[str, torch.Tensor] | str | PathLike[str] | None = None,
+        *,
+        trainable_stages: int,
+    ) -> None:
+        super().__init__()
+        from torchvision import models
+
+        if num_classes < 1:
+            raise ValueError("num_classes must be positive")
+        if backbone not in SINGLE_VIEW_BLOCKS:
+            raise ValueError(f"unsupported single-view backbone: {backbone!r}")
+        validate_single_view_stages(backbone, trainable_stages)
+        encoder = getattr(models, backbone)(weights=None)
+        _load_pretrained(encoder, pretrained_state)
+        feature_dim = encoder.features[-1].out_channels
+        encoder.classifier = nn.Identity()
+        encoder.features[:trainable_stages].requires_grad_(False)
+        self.encoder = encoder
+        self.overview_head = _overview_head(feature_dim, num_classes)
+        self.train()
+
+    def forward(self, views: torch.Tensor) -> dict[str, torch.Tensor]:
+        if (views.ndim != 5 or views.shape[1:3] != (1, 3)
+                or views.shape[-1] != views.shape[-2] or views.shape[-1] < 1):
+            raise ValueError("expected views with shape (B, 1, 3, r, r) and positive resolution")
+        logits = self.overview_head(self.encoder(views[:, 0]))
+        return {"s_over": logits, "pooled": logits}
+
+
+def build_student(num_classes: int, backbone: str,
+                  pretrained_state: Mapping[str, torch.Tensor] | str | PathLike[str] | None = None,
+                  *, trainable_stages: int | Sequence[str] | None = None) -> _Student:
+    """Build the configured student with its backbone-specific trainable range."""
+    if backbone in SINGLE_VIEW_BLOCKS:
+        return SingleViewStudent(num_classes, backbone, pretrained_state, trainable_stages=trainable_stages)
+    return ViewStudent(num_classes, backbone, pretrained_state, trainable_stages=trainable_stages)

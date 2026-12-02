@@ -6,6 +6,7 @@ order of views 1..9. Each Vepoch exposure counts one scheduled crop assignment.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import numpy as np
 from scipy.special import logsumexp
 import torch
 
-from . import losses, perms, stats, teacher, weights
+from . import baselines, losses, perms, stats, teacher, weights
 from .evaluate import write_json
 from .weight_tables import check_ids, hashed_npz, load_training_inputs, split_arrays, table_filename
 
@@ -24,6 +25,11 @@ JS_EDGES = np.linspace(0, np.log(2.0), 21)
 MAGNITUDE_EDGES = np.array([0, .01, .025, .05, .1, .25, .5, .75, 1, 1.25, 1.5,
                             2, 3, 4, 8, 16, 32, 64, np.inf])
 SOURCE_COUNT_EDGES = np.arange(10) - 0.5
+FERKD_CONFIGS = tuple(
+    {"score_type": score_type, "epsilon": epsilon, "lower": 0.15, "calib_upper": 0.30,
+     "upper": 0.95, "apply_to": "local", "denominator": "kept"}
+    for score_type, epsilon in (("true", 0.1), ("max", 0.1), ("true", 0.2), ("max", 0.2))
+)
 
 
 def _distribution(values, edges):
@@ -279,15 +285,75 @@ def _mismatch(data, meta, epochs):
     }
 
 
-def run_diagnostics(teacher_dir, manifest_path, weights_dir, out, epochs=20):
+def ferkd_diagnostics(formal_logits, labels, score_T, configs=FERKD_CONFIGS):
+    """Count FerKD assignments on the ten training views in manifest order.
+
+    Each block of cached float64 logits is cast to float32 to match the inputs
+    RAVDDataset supplies to ferkd_scores during training. Histogram bin k counts
+    images with k local views retaining their original teacher targets. Both
+    kept and calibrated targets contribute to the training denominator "kept".
+    """
+    score_T = float(score_T)
+    if not np.isfinite(score_T) or score_T <= 0:
+        raise ValueError("FerKD score_T must be positive and finite")
+    labels = torch.as_tensor(labels, device="cpu")
+    if (formal_logits.ndim != 3 or formal_logits.shape[1] != losses.N_VIEWS
+            or not len(formal_logits) or not formal_logits.shape[2] or labels.shape != (len(formal_logits),)):
+        raise ValueError("expected nonempty FerKD logits (N, 10, C) and labels (N,)")
+
+    totals = [(cfg, Counter(), Counter(), torch.zeros(losses.N_LOCAL + 1, dtype=torch.long))
+              for cfg in configs]
+    for start in range(0, len(labels), 64):
+        block = slice(start, start + 64)
+        logits = torch.as_tensor(formal_logits[block], dtype=torch.float32, device="cpu")
+        scores_by_type = {}
+        for cfg, all_counts, local_counts, histogram in totals:
+            kind = cfg["score_type"]
+            if kind not in scores_by_type:
+                scores = baselines.ferkd_scores(logits, labels[block], kind, score_T)
+                if not torch.isfinite(scores).all():
+                    raise ValueError("non-finite FerKD scores at training precision")
+                scores_by_type[kind] = scores
+            plan = baselines.ferkd_plan(scores_by_type[kind], cfg["lower"], cfg["calib_upper"],
+                                        cfg["upper"], cfg["apply_to"])
+            local = plan[:, 1:]
+            all_counts.update(baselines.ferkd_stats(plan))
+            local_counts.update(baselines.ferkd_stats(local))
+            histogram += torch.bincount((local == 2).sum(dim=1), minlength=losses.N_LOCAL + 1)
+
+    entries = []
+    n_local = len(labels) * losses.N_LOCAL
+    near_a, near_b = 0.01, 0.99
+    for cfg, all_counts, local_counts, histogram in totals:
+        fractions = {name: count / n_local for name, count in local_counts.items()}
+        degenerate = None
+        if fractions["kept"] > near_b:
+            degenerate = "near_B"
+        elif fractions["kept"] < near_a:
+            degenerate = "near_A"
+        active = local_counts["kept"] + local_counts["calibrated"]
+        entries.append({
+            **cfg, "overview_always_kept": cfg["apply_to"] == "local",
+            "all_counts": dict(all_counts), "local_counts": dict(local_counts),
+            "local_fractions": fractions, "local_kept_plus_calibrated_fraction": active / n_local,
+            "kept_locals_per_image_histogram": histogram.tolist(), "degenerate": degenerate,
+        })
+    return {"score_T": score_T, "logits_dtype": "float32",
+            "degenerate_thresholds": {"near_A": near_a, "near_B": near_b}, "configs": entries}
+
+
+def run_diagnostics(teacher_dir, manifest_path, weights_dir, out, epochs=20, ferkd_score_T=None):
     if isinstance(epochs, bool) or not isinstance(epochs, (int, np.integer)) or epochs < 1:
         raise ValueError("epochs must be a positive integer")
     directory = Path(teacher_dir)
     data = load_training_inputs(directory, manifest_path)
     cache_scores, meta = _scores_and_caches(directory, data)
     cv, within = _weight_diagnostics(Path(weights_dir), data)
+    score_T = data.formal_temperature if ferkd_score_T is None else ferkd_score_T
+    ferkd = ferkd_diagnostics(data.formal_logits, data.labels, score_T)
+    ferkd["score_T_source"] = "formal_raw_temperature" if ferkd_score_T is None else "explicit"
     report = {"caches_and_scores": {**cache_scores, **cv}, "within_between": within,
-              "mismatch": _mismatch(data, meta, int(epochs))}
+              "mismatch": _mismatch(data, meta, int(epochs)), "ferkd": ferkd}
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     write_json(out, report)
@@ -301,8 +367,10 @@ def main(argv=None):
     parser.add_argument("--weights-dir", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=20)
+    parser.add_argument("--ferkd-score-T", type=float, help="FerKD scoring temperature (default: formal_raw_temperature)")
     args = parser.parse_args(argv)
-    run_diagnostics(args.teacher_dir, args.manifest, args.weights_dir, args.out, args.epochs)
+    run_diagnostics(args.teacher_dir, args.manifest, args.weights_dir, args.out, args.epochs,
+                    ferkd_score_T=args.ferkd_score_T)
 
 
 if __name__ == "__main__":

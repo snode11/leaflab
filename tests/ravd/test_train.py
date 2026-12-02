@@ -137,6 +137,8 @@ def test_paired_runs_initialization_batching_and_artifacts(tmp_path):
             assert set(entry["loss_components"]) == ({"total", "H", "K"} | ({"V", "R"} if method == "C_w" else set()))
             assert np.isfinite(list(entry["loss_components"].values())).all()
             assert 0 < entry["wall_seconds"] <= record["total_seconds"]
+            assert 0 < entry["train_seconds"] and 0 < entry["val_seconds"]
+            assert entry["train_seconds"] + entry["val_seconds"] <= entry["wall_seconds"]
         histories.append([row["order_sha256"] for row in history])
         best = max(history, key=lambda row: row["val_metrics"][config["selection_metric"]])
         selected = torch.load(directory / "selected.pt", weights_only=True)
