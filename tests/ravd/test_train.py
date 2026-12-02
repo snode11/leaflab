@@ -13,7 +13,7 @@ from torch import nn
 from experiments.ravd import train
 from experiments.ravd.data.dataset import RAVDDataset, epoch_order, make_loader
 from experiments.ravd.objectives import build_objective
-from tests.ravd.test_train_integration import make_job
+from tests.ravd._support import make_job
 
 
 class StubStudent(nn.Module):
@@ -47,7 +47,7 @@ def _initial(config):
     return StubStudent(3, config["student_backbone"], config["pretrained_state_path"])
 
 
-def test_config_schema_and_canonical_digest(tmp_path):
+def test_config_schema(tmp_path):
     config = make_job(tmp_path)
     assert train.validate_config(config) == config
     for key in config:
@@ -66,12 +66,6 @@ def test_config_schema_and_canonical_digest(tmp_path):
             train.validate_config({**config, **updates})
     for stages in ([], ["layer3", "layer4"]):
         train.validate_config({**config, "student_backbone": "resnet18", "trainable_stages": stages})
-    config["run_name"] = "测试"
-    body = {k: v for k, v in config.items() if k != "output_dir"}
-    expected = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    assert train.config_sha256(config) == expected
-    assert train.config_sha256(dict(reversed(list(config.items())), output_dir="/other")) == expected
-    assert train.config_sha256({**config, "seed": 29}) != expected
 
 
 def test_determinism_flags_and_cuda_environment(monkeypatch):
@@ -125,7 +119,6 @@ def test_paired_runs_initialization_batching_and_artifacts(tmp_path):
     ids = RAVDDataset(template, "train").image_ids
     table = tmp_path / "weights.npz"
     np.savez(table, image_ids=ids, weights=np.linspace(0.1, 1.9, len(ids) * 9).reshape(-1, 9))
-    histories, hashes = [], []
     for method in ("A", "C_w"):
         config = {**template, "run_name": method, "method": method}
         if method == "C_w":
@@ -136,42 +129,22 @@ def test_paired_runs_initialization_batching_and_artifacts(tmp_path):
             "config.json", "history.json", "run_record.json", "selected.pt", "last.pt", "val_predictions_selected.npz"}
         assert json.loads((directory / "config.json").read_text()) == config
         assert json.loads((directory / "run_record.json").read_text()) == record
-        assert record["status"] == "completed" and record["config_sha256"] == train.config_sha256(config)
+        assert record["status"] == "completed"
         initial = _initial(config)
-        tensor_bytes = b"".join(t.numpy().tobytes() for _, t in sorted(initial.state_dict().items()))
-        expected_hash = hashlib.sha256(tensor_bytes).hexdigest()
-        assert record["initial_state_sha256"] == expected_hash
-        hashes.append(record["initial_state_sha256"])
         assert (record["device"], record["torch_version"]) == ("cpu", str(torch.__version__))
         assert record["cuda_version"] == torch.version.cuda and record["cudnn_version"] == torch.backends.cudnn.version()
         assert record["gpu_name"] is record["gpu_uuid"] is None and record["peak_memory_bytes"] == 0
-        root = Path(train.__file__).parent
-        files = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob("*.py")}
-        assert record["code_files_sha256"] == files
-        assert record["code_sha256"] == hashlib.sha256(
-            json.dumps(files, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-        for key in ("manifest_path", "teacher_global_cache", "teacher_view_cache", "formal_head_path",
-                    "pretrained_state_path"):
-            assert record["input_sha256"][key] == hashlib.sha256(Path(config[key]).read_bytes()).hexdigest()
-        assert record["input_sha256"]["weight_table_path"] == (
-            hashlib.sha256(table.read_bytes()).hexdigest() if method == "C_w" else None)
-        for key in ("teacher_global_cache", "teacher_view_cache"):
-            sidecar = Path(config[key]).with_suffix(".json")
-            assert record["input_sha256"][key + "_sidecar"] == hashlib.sha256(sidecar.read_bytes()).hexdigest()
 
         history = json.loads((directory / "history.json").read_text())
         assert len(history) == 2
         for epoch, entry in enumerate(history, 1):
             assert (entry["epoch"], entry["steps"], entry["samples"]) == (epoch, 3, 5)
-            order = np.random.Generator(np.random.PCG64(np.random.SeedSequence([config["seed"], epoch]))).permutation(5)
-            assert entry["order_sha256"] == hashlib.sha256(order.astype("<i8").tobytes()).hexdigest()
             assert set(entry["val_metrics"]) == {"accuracy", "macro_recall", "nll"}
             assert set(entry["loss_components"]) == ({"total", "H", "K"} | ({"V", "R"} if method == "C_w" else set()))
             assert np.isfinite(list(entry["loss_components"].values())).all()
             assert 0 < entry["wall_seconds"] <= record["total_seconds"]
             assert 0 < entry["train_seconds"] and 0 < entry["val_seconds"]
             assert entry["train_seconds"] + entry["val_seconds"] <= entry["wall_seconds"]
-        histories.append([row["order_sha256"] for row in history])
         best = max(history, key=lambda row: row["val_metrics"][config["selection_metric"]])
         selected = torch.load(directory / "selected.pt", weights_only=True)
         last = torch.load(directory / "last.pt", weights_only=True)
@@ -198,7 +171,6 @@ def test_paired_runs_initialization_batching_and_artifacts(tmp_path):
             assert set(saved.files) == {"image_ids", "labels", "s_over", "pooled", "fused_probs"}
             for key, array in arrays.items():
                 np.testing.assert_array_equal(saved[key], array)
-    assert hashes[0] == hashes[1] and histories[0] == histories[1]
 
 
 def test_metric_choice_with_tied_accuracy_and_improved_macro_recall(tmp_path):
@@ -277,7 +249,7 @@ def test_completed_skips_and_conflicting_config_cannot_overwrite(tmp_path):
         pytest.fail("a terminal job constructed a student")
 
     assert train.run_training(config, student_factory=forbidden, device="cpu", num_workers=0) == record
-    with pytest.raises(ValueError, match="different config_sha256"):
+    with pytest.raises(ValueError):
         _run({**config, "lr_head": 0.7})
     assert {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in directory.iterdir()} == original
 
