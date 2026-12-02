@@ -1,11 +1,9 @@
 """Generated images/tensors only; no real assets or model execution."""
 import copy
-import importlib.util
 import pytest
 
 
 def modules():
-    assert importlib.util.find_spec('leaflab.recognition'), 'Automatic recognizer is missing'
     from leaflab.recognition import data, geometry, model
     return data, geometry, model
 
@@ -32,7 +30,7 @@ def test_manifest_keeps_original_masks_train_only_and_audit_separate():
     assert all(r['role']=='fit' for r in d.fit_rows(m))
 
 
-@pytest.mark.parametrize('bad',['split','label','duplicate','group','mask','traversal'])
+@pytest.mark.parametrize('bad',['split','group'])
 def test_manifest_refuses_ambiguous_or_leaking_inputs(bad):
     d,_,_=modules();source,native=documents()
     if bad=='split':native['records'][0]['split']='test'

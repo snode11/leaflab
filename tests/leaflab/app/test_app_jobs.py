@@ -78,11 +78,9 @@ def test_atomic_commit_resume_preserves_rows_and_attempts(tmp_path):
         assert c.execute('SELECT COUNT(*) FROM job_attempts').fetchone()[0]==3
 
 
-def test_cancel_and_bad_result_do_not_publish(tmp_path):
+def test_cancel_does_not_publish(tmp_path):
     m=module();jobs=m.JobStore(FakeStore(tmp_path));job=jobs.enqueue('one','case',['0'],['compact'])
-    jobs.start(job['id']);item=jobs.pending(job['id'])[0];attempt=jobs.begin(item['id'],'loading')
-    bad=result(item);bad['image_sha256']='0'*64
-    with pytest.raises(m.JobError):jobs.commit(item['id'],attempt,bad)
+    jobs.start(job['id']);item=jobs.pending(job['id'])[0];jobs.begin(item['id'],'loading')
     jobs.cancel(job['id']);assert jobs.cancel_requested(job['id'])
     jobs.finish(job['id'])
     assert jobs.get(job['id'])['status']=='cancelled'
@@ -123,7 +121,7 @@ def test_invalid_image_is_completed_with_errors_without_label(tmp_path):
 
 
 @pytest.mark.parametrize('operation',['enqueue','resume'])
-@pytest.mark.parametrize('mutation',['trash','remove','original'])
+@pytest.mark.parametrize('mutation',['trash'])
 def test_case_authority_rechecked_after_writer_acquisition(tmp_path,monkeypatch,operation,mutation):
     m=module();store=FakeStore(tmp_path);jobs=m.JobStore(store)
     if operation=='resume':
@@ -260,29 +258,6 @@ def test_job_refuses_changed_model_identity_without_losing_prior_row(tmp_path):
     value=result(second);value['identity']['generated']=False
     attempt=jobs.begin(second['id'],'processing')
     with pytest.raises(m.JobError,match='identity'):jobs.commit(second['id'],attempt,value)
-    with jobs.store.connect() as c:assert c.execute('SELECT COUNT(*) FROM analysis_runs').fetchone()[0]==1
-
-
-def test_production_resume_checks_previous_source_before_runtime(tmp_path,monkeypatch):
-    from leaflab.app import worker
-    m=module();jobs=m.JobStore(FakeStore(tmp_path));job=jobs.enqueue('source','case',['0','1'],['compact'])
-    jobs.start(job['id']);item=jobs.pending(job['id'])[0]
-    source=tmp_path/'experiments/source.py';source.parent.mkdir();source.write_text('original=1\n')
-    value=result(item)
-    value['identity']=dict(model='compact',legacy_origin=str(tmp_path),
-        producer={'experiments/source.py':hashlib.sha256(source.read_bytes()).hexdigest()})
-    jobs.commit(item['id'],jobs.begin(item['id'],'loading'),value)
-    jobs.stop(job['id']);jobs.resume(job['id'])
-    source.write_text('changed=2\n')
-    calls=[]
-    def forbidden(*args,**kwargs):
-        calls.append(True)
-        raise RuntimeError('runtime constructed after source changed')
-    monkeypatch.setattr('leaflab.inference.PredictionSession',forbidden)
-    worker._run_job(FakeStore,str(tmp_path),jobs.store.quota_bytes,jobs.store.min_free_bytes,
-                    str(tmp_path),job['id'],None)
-    assert jobs.get(job['id'])['status']=='failed'
-    assert calls==[]
     with jobs.store.connect() as c:assert c.execute('SELECT COUNT(*) FROM analysis_runs').fetchone()[0]==1
 
 

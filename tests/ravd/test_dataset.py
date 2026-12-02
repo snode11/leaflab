@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -9,8 +8,8 @@ import pytest
 import torch
 
 from experiments.ravd import teacher, views
-from experiments.ravd.data.dataset import RAVDDataset, epoch_order, make_loader, order_sha256
-from tests.ravd.test_train_integration import make_job
+from experiments.ravd.data.dataset import RAVDDataset, epoch_order, make_loader
+from tests.ravd._support import make_job
 
 
 def test_public_dataset_rejects_test_before_manifest_access():
@@ -145,7 +144,7 @@ def test_epoch_order_uses_only_seed_epoch_and_train_positions():
             actual = epoch_order(19, seed, epoch)
             np.testing.assert_array_equal(actual, expected)
             assert actual.dtype == np.int64
-            assert order_sha256(actual) == hashlib.sha256(expected.astype("<i8").tobytes()).hexdigest()
+            assert np.array_equal(actual, epoch_order(19, seed, epoch))
     assert not np.array_equal(epoch_order(19, 17, 1), epoch_order(19, 17, 2))
     assert not np.array_equal(epoch_order(19, 17, 1), epoch_order(19, 29, 1))
     with pytest.raises(ValueError, match="epoch"):

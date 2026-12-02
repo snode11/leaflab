@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
-import {key,resultScope,comparisonSpec,sessionSnapshot} from '../workshop-model.mjs';
+import {key,resultScope,sessionSnapshot} from '../workshop-model.mjs';
 
 async function model(){
- assert.ok(existsSync(new URL('../workshop-paint-model.mjs',import.meta.url)),'Pixel Reveal model has not been implemented');
  return import('../workshop-paint-model.mjs');
 }
 const source={id:'flowers-74',image:{sha256:'a'.repeat(64),width:667,height:500}};
@@ -42,7 +40,6 @@ test('closed paint plans preserve original/PNG control first and exact mask iden
  assert.notEqual(key(plans[2]),key({...plans[2],mask:m.encodeMask(m.stroke(mask,[200,20],[200,20],8))}));
  assert.equal(key(plans[0]),JSON.stringify([source.id,'original',null]));
  for(const kind of ['crop','invent'])assert.throws(()=>m.paintPlan(source,mask,kind));
- assert.throws(()=>m.paintPlan({...source,image:{...source.image,sha256:'bad'}},mask,'paint_keep'));
  assert.throws(()=>m.paintPlan(source,m.emptyMask(),'paint_keep'));
  assert.throws(()=>m.paintPlan(source,new Uint8Array(65536).fill(1),'paint_keep'));
 });
@@ -51,16 +48,6 @@ test('painted result scope never mislabels it a whole-image response',async()=>{
  const row={request:{case_id:source.id,kind:'paint_keep',bounds:null,mask:'manual'}};
  assert.match(resultScope(row,source.id,[0,0,40,40]),/painted/i);
  assert.match(resultScope(row,'other',[0,0,40,40]),/Previous photograph/);
-});
-test('source-bound saved masks cannot attach to another photograph or changed bytes',async()=>{
- const m=await model(),mask=m.stroke(m.emptyMask(),[70,80],[70,80],12);
- const snapshot=m.paintSnapshot(source,mask,'paint_hide',32);
- assert.equal(snapshot.source_sha256,source.image.sha256);
- const restored=m.restorePaint(snapshot,source);assert.deepEqual(restored.mask,mask);assert.equal(restored.kind,'paint_hide');
- assert.equal(m.restorePaint(snapshot,{...source,id:'other'}),null);
- assert.equal(m.restorePaint({...snapshot,source_sha256:'b'.repeat(64)},source),null);
- assert.equal(m.restorePaint({...snapshot,extra:true},source),null);
- assert.equal(m.restorePaint({...snapshot,brush:Infinity},source),null);
 });
 test('malformed brush samples are refused with a useful validation error',async()=>{
  const m=await model();

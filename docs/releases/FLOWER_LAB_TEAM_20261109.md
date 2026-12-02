@@ -50,7 +50,7 @@ The current entry is **/flower-lab**; /demo also opens Flower Lab. All seven too
 
 - Generated software tests need Python 3.11+, the project's pytest/Pillow test dependencies, and Node with the locked Contact development dependencies. They do not need real models or training data.
 - The running workshop also requires the existing verified evidence packet below. It is already available as a private Release asset; reuse your matching local copy.
-- **New real predictions require the separately admitted A17/B17 checkpoints, their exact metadata and a compatible local PyTorch/Pillow runtime.** Code or the presentation ZIP alone is not a model installation. Obtain the minimal admitted files through the existing [team asset handoff](../TEAM_ASSET_SETUP.md); do not download an upstream base and call it our trained student.
+- **New real predictions require the separately admitted A17/B17 checkpoints, their exact metadata and a compatible local PyTorch/Pillow runtime.** Code or the presentation ZIP alone is not a model installation. Obtain the minimal admitted files through the existing [team asset handoff](../guides/ASSETS_AND_RIGHTS.md); do not download an upstream base and call it our trained student.
 - The presenter's 13 images-6 records, manual mask and 160-input journal remain on the presenter's computer. The Member 3 packet contains screenshots and result projections, not a portable live journal. A new teammate session will not automatically contain those 13 native responses.
 
 ### Existing evidence packet
@@ -86,11 +86,11 @@ Stop only your own manual server with Ctrl-C; wait for its closure receipt. Resu
 
 ### Existing model-free alternative
 
-If you only need to inspect the earlier retained research UI without provisioned models, use [the saved Decision Playground setup](../DECISION_PLAYGROUND_TEAM.md). It is a clearly separate retained-data mode, not a claim that fresh Flower Lab predictions run without models.
+If you only need to inspect the earlier retained research UI without provisioned models, use [the saved Decision Playground setup](../archive/demo-iterations/2026-10-30_decision_playground.md#decision_playground_teammd-run-the-extended-decision-playground). It is a clearly separate retained-data mode, not a claim that fresh Flower Lab predictions run without models.
 
 ## Source checks
 
-Install the existing [demo/test dependencies](../TEAM_DEMO.md) in your own environment, without installing research dependencies just to review source. Then:
+Install the existing [demo/test dependencies](../guides/TEAM_DEMO.md) in your own environment, without installing research dependencies just to review source. Then:
 
 ```sh
 node --test apps/presenter/tests/*.test.mjs apps/decision-playground/*.test.mjs

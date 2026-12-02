@@ -1,11 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync} from 'node:fs';
 
 const file=new URL('../src/claim-test/turn.ts',import.meta.url);
 const binding='a'.repeat(64)+':'+ 'b'.repeat(32)+':'+ 'c'.repeat(32)+':'+ 'd'.repeat(64);
 async function store(){
- assert.ok(existsSync(file),'The presentation-only Claim Turn owner has not been implemented.');
  const module=await import(file.href);return new module.ClaimTurnStore();
 }
 

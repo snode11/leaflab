@@ -83,7 +83,7 @@ changed by that review. This is not independent human scientific approval.
 
 ### The result investigation
 
-The [saved-data diagnosis](research/ADAPTIVE_MEASUREMENT_DIAGNOSIS_20261026.md)
+The [saved-data diagnosis](../../research/ADAPTIVE_MEASUREMENT_DIAGNOSIS_20261026.md)
 records the new audit. Main independently reran the 2,796-episode recomputation
 and verified exact agreement with its frozen JSON and original assessment.
 No saved-data arithmetic/denominator repair was found. Training-probe saturation
@@ -231,7 +231,7 @@ improve late-blight recognition or turn a negative research result positive.
 
 ### Authority and boundaries
 
-Authority: [team-demo handoff plan](superpowers/plans/2026-10-26-team-demo-git-handoff.md), Main's scoped assignment and the existing role/result/handoff/storage rules. The user authorized teammate reproducibility and a normal commit/push to the existing **private `oba00/leaflab`** repository. Main owns Git, private release publication, clean setup and runtime/browser evidence. C does not independently certify repository membership, photographer permissions or institutional approval.
+Authority: [team-demo handoff plan](../design_specs_and_plans_202610.md#2026-10-26-team-demo-git-handoffmd--a-087--teammate-ready-demo-and-github-handoff), Main's scoped assignment and the existing role/result/handoff/storage rules. The user authorized teammate reproducibility and a normal commit/push to the existing **private `oba00/leaflab`** repository. Main owns Git, private release publication, clean setup and runtime/browser evidence. C does not independently certify repository membership, photographer permissions or institutional approval.
 
 Canonical source remains separate from the native publisher at `/Users/virayatta/.codex/worktrees/team-demo-publish/vlm_vs_specialized_image_classification`, based on `origin/main` rather than merging unrelated canonical history. C performed source/descriptor/document inspection only and changed **only this report**. No Git, browser, runtime startup, native/model execution, dependency installation, upload, new archive, private payload copy or new agent was operated by C.
 
@@ -255,13 +255,13 @@ Canonical source remains separate from the native publisher at `/Users/virayatta
 
 #### B's teammate command surface
 
-The current [guide](TEAM_DEMO.md) provisions the private sidecar before tests and uses **build → typecheck → full frontend tests**. Its explicit local `.venv`/`LEAF_PYTHON`, CONTACT build root and separate teammate workspace avoid requiring an owner Downloads/design ZIP/private runtime path. The CONTACT wrapper forwards that Python path to the existing LeafLab launcher; no implicit model/runtime installation is introduced. C checked the root-entry seam: `contact.py` includes `/` in `ENTRY_PATHS`, and the server admits the built CONTACT asset before the legacy static page, so the launcher's root URL is not inherently the old upload-first UI. A manual loopback server path and unverified native-Windows/WSL limits remain explicit. `npm run dev` is not misrepresented as the complete Python-backed demo.
+The current [guide](../../guides/TEAM_DEMO.md) provisions the private sidecar before tests and uses **build → typecheck → full frontend tests**. Its explicit local `.venv`/`LEAF_PYTHON`, CONTACT build root and separate teammate workspace avoid requiring an owner Downloads/design ZIP/private runtime path. The CONTACT wrapper forwards that Python path to the existing LeafLab launcher; no implicit model/runtime installation is introduced. C checked the root-entry seam: `contact.py` includes `/` in `ENTRY_PATHS`, and the server admits the built CONTACT asset before the legacy static page, so the launcher's root URL is not inherently the old upload-first UI. A manual loopback server path and unverified native-Windows/WSL limits remain explicit. `npm run dev` is not misrepresented as the complete Python-backed demo.
 
 `pyproject.toml` pins the demo-test extra to pytest 8.4.1/Pillow 12.2.0 and includes emitted TXT assets as package data. The actual current manifest, not an old exact-three-glob assertion or speculative raster globs, determines wheel membership: Main confirms botanical PNGs are inlined in JS. Actual wheel-byte verification is required below; an artifact filename or glob alone is insufficient.
 
 ### Private asset and Git boundary
 
-C parsed [the descriptor](team_demo_assets.json) without reading/copying the raw payloads: **76 unique and casefold-unique paths, 17,204,195 payload bytes**, each within the declared file/hash bounds. Included are **10 historical photographs / 717,276 bytes** and **36 scored Context PNGs / 2,769,018 bytes**. The declared ZIP is **11,709,350 bytes**, SHA-256 `d79cd86743b98766e543f77a77c715698a8cd694ef36d2c1e11a572e661f1a07`. These descriptor-coherence checks are not a second archive checksum or a fresh scientific recalculation.
+C parsed [the descriptor](../../team_demo_assets.json) without reading/copying the raw payloads: **76 unique and casefold-unique paths, 17,204,195 payload bytes**, each within the declared file/hash bounds. Included are **10 historical photographs / 717,276 bytes** and **36 scored Context PNGs / 2,769,018 bytes**. The declared ZIP is **11,709,350 bytes**, SHA-256 `d79cd86743b98766e543f77a77c715698a8cd694ef36d2c1e11a572e661f1a07`. These descriptor-coherence checks are not a second archive checksum or a fresh scientific recalculation.
 
 The private set includes native-session raw JSON, retained Flowers/readback payloads, scored input images and the two raw retained TXT files. These are **not Git-admissible simply because some are small**. They belong only in the explicitly authorized bounded asset on the same private repository's release. No weights, model/dataset archives, full training corpus, rental tree, optimizer, credential, environment or build cache is admitted.
 
@@ -289,7 +289,7 @@ Main subsequently established the cause by profiling a fresh Store + `make_serve
 
 #### Final staged, packaging and connected evidence inspected
 
-C read canonical `outputs/team_handoff/20261026/staged-scope.json` and the actual publisher's [verification record](TEAM_DEMO_VERIFICATION.md), then the updated canonical verification record. The machine packet reports **601 changed files / 16,911,608 bytes**, largest changed blob **2,503,336 bytes**; complete index **1,246 files / 27,267,901 bytes**; common Git **199,570,602 bytes**. These are below the 5 MiB changed-blob, 20 MiB changed-aggregate, 100 MiB index-tree and 1 GiB Git limits. Main reports normal staged/preflight admission passed before and after staging, including the required reserve/incoming allowance. C did not run Git or the guard.
+C read canonical `outputs/team_handoff/20261026/staged-scope.json` and the actual publisher's [verification record](2026-10-26_27_team_demo_and_light_table.md#team_demo_verificationmd--a-087--clean-teammate-delivery-verification), then the updated canonical verification record. The machine packet reports **601 changed files / 16,911,608 bytes**, largest changed blob **2,503,336 bytes**; complete index **1,246 files / 27,267,901 bytes**; common Git **199,570,602 bytes**. These are below the 5 MiB changed-blob, 20 MiB changed-aggregate, 100 MiB index-tree and 1 GiB Git limits. Main reports normal staged/preflight admission passed before and after staging, including the required reserve/incoming allowance. C did not run Git or the guard.
 
 The packet records **76 private paths excluded**, generated build excluded, zero credential-pattern files, no force-add and no hook bypass. Main separately confirms wheel/ZIP/caches excluded and all 76 private members checked with Git's ignore rules. The bounded credential scan covered the 1,014-source-file union, not all account/history content; the packet's 1,017 reviewed stage paths is a different inventory scope. The normal 210-byte pre-commit hook matches its tracked template. Main additionally verified all **1,246 working-file Git blob identities equal the actual index**, with zero EOL/LFS normalization mismatch. These are attributed index/custody proofs, not C pretending to have independently executed forbidden Git operations. Starting remote base remains `b62ffd6e66a412a9c6aa6ce18096a8816a0f2653`; no force-push/reset or unrelated-history merge is part of this candidate.
 
@@ -401,7 +401,7 @@ enlarged, the failure was not skipped, and existing user services were untouched
 
 ### Exact small private evidence delivery
 
-Descriptor: [team_demo_assets.json](team_demo_assets.json).
+Descriptor: [team_demo_assets.json](../../team_demo_assets.json).
 
 - Release: `team-demo-evidence-2026-10-26` on the same private repository.
 - Asset: `leaflab-team-demo-evidence-2026-10-26.zip`.
@@ -438,7 +438,7 @@ Final test wheel:7,323,559 bytes, SHA-256
 `13ddb861a709d8bb1192ac922e2183877530af14cc02093c3f4172e168f13dcd`.
 This generated wheel is outside Git and is not the private release asset. A
 plain wheel alone does not include private research-source files or optional
-models; follow [the complete setup guide](TEAM_DEMO.md).
+models; follow [the complete setup guide](../../guides/TEAM_DEMO.md).
 
 ### Browser and scientific limits
 
@@ -477,7 +477,7 @@ recognition/training fix. Assumes authorized private team access and preserved
 image notices. Full Windows/Linux device, assistive-technology, physical
 projection, comprehension and institutional/scientific review remain open.
 
-One independent internal code review is [TEAM_DEMO_REVIEW.md](TEAM_DEMO_REVIEW.md);
+One independent internal code review is [TEAM_DEMO_REVIEW.md](2026-10-26_27_team_demo_and_light_table.md#team_demo_reviewmd--a-087--combined-teammate-demo-review);
 it attributes Main's execution separately from C's source review. Main must run
 the staged/preflight guard with normal hooks, preserve all old GitHub history,
 verify the remote commit/private release/readback, then remove only verified
@@ -491,7 +491,7 @@ the guard is rerun on the actual final index. Both pre/post-staging admission
 passed with normal hooks and exact paths, no force-add/hook override. The code,
 report and private delivery checks are distinct from the later push receipt.
 
-Next: teammates follow [TEAM_DEMO.md](TEAM_DEMO.md), not the historical default.
+Next: teammates follow [TEAM_DEMO.md](../../guides/TEAM_DEMO.md), not the historical default.
 
 ### Publication closed — actual remote readback
 
@@ -596,15 +596,15 @@ calling it polish. Research values must remain unchanged.
 
 One connected **desktop** demonstration, using the existing Flowers visual identity and saved evidence. Tomato opens first. No model runs, training, GPU rental or extra experiment is required for these three instruments.
 
-The [28 October teaching-connections repair](TEACHING_CONNECTIONS_QA_20261028.md)
+The [28 October teaching-connections repair](2026-10-28_teaching_and_field_guide.md#teaching_connections_qa_20261028md--a-090--teaching-connections-qa-and-handoff)
 connects **Inspect / Tomato → Teach / Flowers → Compare / Flowers**. Current
 preview: <http://127.0.0.1:51776/contact/>. One real historical input stays beside
 the method graph: A keeps global guidance, B adds all ten corresponding view
 connections. The switch does not train or change weights/results. The previous
-[A-089 integration](TEACHING_TRIAL_QA_20261028.md) on port62610 remains available
+[A-089 integration](../../TEACHING_TRIAL_QA_20261028.md) on port62610 remains available
 to its existing user session, but its duplicate-photo composition is superseded.
 
-The [28 October result-clarity update](CLEAR_RESULTS_QA_20261028.md) adds large
+The [28 October result-clarity update](2026-10-28_teaching_and_field_guide.md#clear_results_qa_20261028md--a-088--clear-result-summaries-in-the-connected-desktop-demo) adds large
 paired Flowers figures, all four recipe means and active reference/candidate
 highlights. Tomato's recorded table now compares Original / Selected input /
 Δ score pp for the same three classes; hypothetical weighting never changes it.
@@ -634,9 +634,9 @@ Surroundings uses twelve exposed development photographs and 36 saved inputs. Th
 
 ### Run and verify
 
-The existing [teammate guide](TEAM_DEMO.md) governs runtime/private-asset setup. Build from `apps/contact`, then open `/contact/` for Tomato; `/contact/#/flowers/light-table?tool=teaching` for the method illustration; `/contact/#/flowers/light-table?tool=flowers` for the comparison. Backgrounds remain at `tool=surroundings`. Existing deep links and saved selections remain valid. Never overwrite a build serving another user's unsaved session; use `LEAFLAB_CONTACT_BUILD_ROOT` with an isolated build directory during parallel QA. The temporary dependency link used for this verification was removed, not its canonical dependency installation.
+The existing [teammate guide](../../guides/TEAM_DEMO.md) governs runtime/private-asset setup. Build from `apps/contact`, then open `/contact/` for Tomato; `/contact/#/flowers/light-table?tool=teaching` for the method illustration; `/contact/#/flowers/light-table?tool=flowers` for the comparison. Backgrounds remain at `tool=surroundings`. Existing deep links and saved selections remain valid. Never overwrite a build serving another user's unsaved session; use `LEAFLAB_CONTACT_BUILD_ROOT` with an isolated build directory during parallel QA. The temporary dependency link used for this verification was removed, not its canonical dependency installation.
 
-Current integration/browser findings are in [TEACHING_CONNECTIONS_QA_20261028.md](TEACHING_CONNECTIONS_QA_20261028.md). [A-089](TEACHING_TRIAL_QA_20261028.md), [A-088](CLEAR_RESULTS_QA_20261028.md), [earlier clarity QA](LIGHT_TABLE_CLARITY_QA_20261027.md) and [original tool QA](LIGHT_TABLE_QA_20261027.md) remain history. Code tests alone are not visual acceptance. Physical projection, full assistive-technology use, native zoom, other browser engines and human rehearsal remain unverified human/device checks, not model evaluation.
+Current integration/browser findings are in [TEACHING_CONNECTIONS_QA_20261028.md](2026-10-28_teaching_and_field_guide.md#teaching_connections_qa_20261028md--a-090--teaching-connections-qa-and-handoff). [A-089](../../TEACHING_TRIAL_QA_20261028.md), [A-088](2026-10-28_teaching_and_field_guide.md#clear_results_qa_20261028md--a-088--clear-result-summaries-in-the-connected-desktop-demo), [earlier clarity QA](2026-10-26_27_team_demo_and_light_table.md#light_table_clarity_qa_20261027md--desktop-demo-clarity--verified-correction-pass) and [original tool QA](2026-10-26_27_team_demo_and_light_table.md#light_table_qa_20261027md--connected-desktop-light-table--implementation-acceptance) remain history. Code tests alone are not visual acceptance. Physical projection, full assistive-technology use, native zoom, other browser engines and human rehearsal remain unverified human/device checks, not model evaluation.
 
 ---
 
@@ -646,13 +646,13 @@ Current integration/browser findings are in [TEACHING_CONNECTIONS_QA_20261028.md
 
 ## Connected desktop light table — implementation acceptance
 
-**Later 27 October clarity pass:** [current acceptance](LIGHT_TABLE_CLARITY_QA_20261027.md) supersedes the opening order, panel copy and active preview below. The original milestone remains preserved as history.
+**Later 27 October clarity pass:** [current acceptance](2026-10-26_27_team_demo_and_light_table.md#light_table_clarity_qa_20261027md--desktop-demo-clarity--verified-correction-pass) supersedes the opening order, panel copy and active preview below. The original milestone remains preserved as history.
 
 27 October 2026. Main integration and actual-browser verification; existing A/B/C and Presentation owners used Sol 6.1 Max. This is a local UI milestone, not a new scientific result, independent human review or a GitHub publication.
 
 ### Delivered
 
-Tomato opens first in one connected Flowers-themed workspace: **Surroundings → Decision microscope → Who benefits? → observation notebook**. Existing research pages remain available through Explore, with an exact return. The presenter guide is [LIGHT_TABLE_DEMO.md](LIGHT_TABLE_DEMO.md).
+Tomato opens first in one connected Flowers-themed workspace: **Surroundings → Decision microscope → Who benefits? → observation notebook**. Existing research pages remain available through Explore, with an exact return. The presenter guide is [LIGHT_TABLE_DEMO.md](2026-10-26_27_team_demo_and_light_table.md#light_table_demomd--leaflab--the-seeing--teaching-lab).
 
 - Surroundings uses all 12 exposed photographs and 36 saved inputs. A finite background wipe preserves the same approximate outline; recorded original/current scores stay separate.
 - The microscope connects original/crop/ten authentic captures with finite pixel correspondence and geometry selection. Hypothetical aggregate-branch weights have a full range and precision lens; the actual response remains pinned.
@@ -681,7 +681,7 @@ The initial original-image hit test ran while its button was offscreen; the corr
 
 ### Corrections and review
 
-Browser inspection prompted a compact masthead, the short-desktop layout, a denser complete Flowers map and an immediately accessible microscope mixture. Review found two microscope recovery hit-target issues and a Retry focus-continuity issue; all were corrected and exercised in the browser. See the [combined review](LIGHT_TABLE_REVIEW_20261027.md) for reviewer scope and attribution. This is internal AI review, not human/scientific approval.
+Browser inspection prompted a compact masthead, the short-desktop layout, a denser complete Flowers map and an immediately accessible microscope mixture. Review found two microscope recovery hit-target issues and a Retry focus-continuity issue; all were corrected and exercised in the browser. See the [combined review](2026-10-26_27_team_demo_and_light_table.md#light_table_review_20261027md--botanical-light-table--combined-source-evidence-and-presentation-review) for reviewer scope and attribution. This is internal AI review, not human/scientific approval.
 
 ### Runtime, files and storage
 
@@ -711,7 +711,7 @@ No new training is needed to run this demo. Human presenter rehearsal, physical 
 
 ### Scope and provenance
 
-Reviewed the publisher checkout at `/Users/virayatta/.codex/worktrees/team-demo-publish/vlm_vs_specialized_image_classification`, against Main's declared base `bf5a857d`; no Git command or new commit was used. Read the [approved design](superpowers/specs/2026-10-27-light-table-design.md), [implementation plan](superpowers/plans/2026-10-27-light-table.md), complete newest pasted expert request, and [demo instructions](LIGHT_TABLE_DEMO.md). The implementation includes new/uncommitted files, inspected directly rather than inferred from a commit diff.
+Reviewed the publisher checkout at `/Users/virayatta/.codex/worktrees/team-demo-publish/vlm_vs_specialized_image_classification`, against Main's declared base `bf5a857d`; no Git command or new commit was used. Read the [approved design](../superpowers/demo_and_teaching_workbench.md#docssuperpowersspecs2026-10-27-light-table-designmd), [implementation plan](../superpowers/demo_and_teaching_workbench.md#docssuperpowersplans2026-10-27-light-tablemd), complete newest pasted expert request, and [demo instructions](2026-10-26_27_team_demo_and_light_table.md#light_table_demomd--leaflab--the-seeing--teaching-lab). The implementation includes new/uncommitted files, inspected directly rather than inferred from a commit diff.
 
 Read all three instrument components/helpers/CSS, shell/store/navigation integration, relevant source tests, the additive Context Trial outline projection, and bounded literal source fields from the existing saved Tomato session. Existing scientific records remain authoritative. This is a presentation/implementation binding review, not a new experiment, scientific audit, statistical review or recognition-improvement claim.
 
@@ -765,7 +765,7 @@ Rubric impact: implementation/demo coherence, evaluation communication, reproduc
 ## Desktop demo clarity — verified correction pass
 
 27 October 2026. This supersedes the navigation/defaults in the earlier
-[light-table acceptance](LIGHT_TABLE_QA_20261027.md), without replacing its history.
+[light-table acceptance](2026-10-26_27_team_demo_and_light_table.md#light_table_qa_20261027md--connected-desktop-light-table--implementation-acceptance), without replacing its history.
 Existing saved results only. No training, inference, model download or GPU action.
 
 ### What changed
@@ -822,7 +822,7 @@ check corrected that verification step. Neither was counted as an application pa
 Browser inspection found and corrected the all-results table burying Tomato's
 photographs, short-window clipping, and the real answer pair appearing below the
 hypothetical panel. Review also corrected the 12-photo / 24-comparison wording.
-See [the combined internal review](LIGHT_TABLE_CLARITY_REVIEW_20261027.md).
+See [the combined internal review](2026-10-26_27_team_demo_and_light_table.md#light_table_clarity_review_20261027md--light-table-final-clarity-review--27-october-2026).
 
 ### Build and handoff
 
@@ -842,7 +842,7 @@ HTTP bytes matched the local build. Removed only the task-created dependency
 symlink; canonical installed dependencies and all older user runtimes remain.
 
 The subsequently supplied Flowers feature-transfer proposal is assessed
-[separately](research/FLOWERS_FEATURE_REPAIR_REVIEW_20261027.md). It does require
+[separately](../../research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md#docsresearchflowers_feature_repair_review_20261027md). It does require
 new training to test a new result; none was started. It does not change the demo
 acceptance, saved study outcomes or original adaptive criteria.
 

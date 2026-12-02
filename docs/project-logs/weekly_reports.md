@@ -1,26 +1,26 @@
 # Weekly Reports Index
 
-**20 November — teacher–student paper after internal review.** [Revision 3](research/FLOWERS102_TEACHER_STUDENT_PAPER_20261120.md) distinguishes the measured training-recipe gain from its proposed spatial explanation, corrects the target-cache description and credits the closest precedents. An 11-page Word/PDF manuscript and verified supervisor bundle preserve all measured outcomes.
+**20 November — teacher–student paper after internal review.** [Revision 3](../research/archive/FLOWERS102_PAPER_PREPARATION.md#docsresearchflowers102_teacher_student_paper_20261120md) distinguishes the measured training-recipe gain from its proposed spatial explanation, corrects the target-cache description and credits the closest precedents. An 11-page Word/PDF manuscript and verified supervisor bundle preserve all measured outcomes.
 
 **20 November — Flowers102 teacher–student manuscript.** A new editable paper
 and supplement distinguish direct teacher fidelity, branch responses, and the
-separate frozen official-test gain. See the [evidence and handoff](research/FLOWERS102_TEACHER_STUDENT_PAPER_20261120.md).
+separate frozen official-test gain. See the [evidence and handoff](../research/archive/FLOWERS102_PAPER_PREPARATION.md#docsresearchflowers102_teacher_student_paper_20261120md).
 No new fitting, inference, public release, or changes to the earlier manuscript.
 
 **19 November — full Flowers102 manuscript delivered for supervisor review.**
-The [manuscript handoff](research/FLOWERS102_SUPERVISOR_MANUSCRIPT_20261119.md)
+The [manuscript handoff](../research/archive/FLOWERS102_PAPER_PREPARATION.md#docsresearchflowers102_supervisor_manuscript_20261119md)
 contains the 11-page paper, 7-page supplement, editable source and data-only
 verification. Human review, authorship and rights decisions remain; no new
 model training, outside release or submission was made.
 
-**19 November — final manuscript roadmap.** The [research paper plan](research/FLOWERS102_FINAL_PAPER_PLAN_20261119.md)
+**19 November — final manuscript roadmap.** The [research paper plan](../research/archive/FLOWERS102_PAPER_PREPARATION.md#docsresearchflowers102_final_paper_plan_20261119md)
 specifies the central claim, abstract, exhibits, prior-art comparison, two possible
 venues, optional controls and a ten-working-day internal writing schedule. The
 next milestone is a human-checked results table and separate editable article,
 not more training or automatic public release.
 
 **19 November — preparation for the final paper.** The [Flowers102 publication
-comparison](research/FLOWERS102_PUBLICATION_COMPARISON_20261119.md) identifies
+comparison](../research/archive/FLOWERS102_PAPER_PREPARATION.md#docsresearchflowers102_publication_comparison_20261119md) identifies
 prior work on matched views and cached crop targets, separates published context
 from the audited A–D comparison, and proposes a focused manuscript revision.
 The existing draft, demonstration and measurements are unchanged. No new fits
@@ -33,11 +33,11 @@ backend/storage/research-unit tests. Pushed source commit 7dbf9cf and published
 the private Release: 21 assets / 18,463,569 bytes; stored byte/SHA checks match.
 The unchanged 32-slide PPTX and current Member 3 replacement are shared. Source and binary
 sharing remain separate; no training, model execution, service restart or slide
-regeneration. [Current guide](releases/FLOWER_LAB_TEAM_20261109.md).
+regeneration. [Current guide](../releases/FLOWER_LAB_TEAM_20261109.md).
 Native teammate asset provisioning and human rehearsal remain separate checks.
 
 **2 November — aligned whole-project, presentation and preparation pack.**
-[Latest delivery and verification](ALIGNED_TEAM_PACK_HANDOFF_20261102.md).
+[Latest delivery and verification](../archive/presentation_reviews_and_qa.md#docsaligned_team_pack_handoff_20261102md).
 44 editable main slides,three short scripts,18-page illustrated guide,separate
 40-question Q&A,all44 memory cues and38-record history now use one explanation.
 18 focused checks,all44 rendered slides,ten changed native slides and62 final
@@ -46,14 +46,14 @@ ZIP delivered. Demo/results unchanged; no inference/training/GPU/Git. Timed
 three-member rehearsal and physical projector review remain human checks.
 
 **2 November — delivered the requested main-only deck and Q&A PDF.**
-[Final custody and scope](MAIN_DECK_QA_HANDOFF_20261102.md). The new deck has 44
+[Final custody and scope](../archive/presentation_reviews_and_qa.md#docsmain_deck_qa_handoff_20261102md). The new deck has 44
 editable main slides; six backups removed with 279 retained parts byte-identical.
 The separate guide has 40 questions across 27 pages, short answers, memory cues,
 exact tables and sources. Seven tests, native PowerPoint and every PDF page
 checked. Earlier files/demo unchanged. No model work, training/GPU or Git action.
 
 **2 November — simplified the full three-speaker explanation.**
-[Final scripts, memory cues and notes-only deck](SIMPLE_SCRIPTS_HANDOFF_20261102.md).
+[Final scripts, memory cues and notes-only deck](../archive/presentation_reviews_and_qa.md#docssimple_scripts_handoff_20261102md).
 User-requested sharing follow-up: Main converted the three unchanged scripts to
 seven-page PDFs, checked all21 pages and embedded fonts, with no owner wake.
 Short sentences and one cue/point per page replace harder narration; optional
@@ -64,7 +64,7 @@ non-note package parts and demo remain unchanged;4.29MB team ZIP verified.
 No new inference/training/GPU/Git. Actual team/projector rehearsal remains.
 
 **2 November — repaired full-flow bugs and aligned the editable presentation.**
-[Verified milestone and final files](WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md).
+[Verified milestone and final files](../WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md).
 Completed results survive crop validation and tool navigation; Reel uses each
 frame's actual control; aggregate-study return preserves the source. All seven
 tools and Tomato/Flowers comparison/inspection were exercised in the browser.
@@ -74,7 +74,7 @@ intended visible41 change. Deck,3scripts,operator route and fonts delivered in a
 0active. No training/GPU/restart/Git. Human rehearsal/projector check remains.
 
 **2 November — corrected the user-rejected instruction-card design.**
-[Current real-controls demo](DEMO_REAL_CONTROLS_20261102.md): removed the guide
+[Current real-controls demo](../archive/demo_controls_and_meaning.md#docsdemo_real_controls_20261102md): removed the guide
 and proxy Run, preserved actual controls and all tools, kept helper/status text
 plain and fixed stale/empty Paint wording. Existing Astra team implemented and
 reviewed; Main576frontend and actual two-size/source/edit/cached-load/inspection/
@@ -84,7 +84,7 @@ protected. Previous engineering checks did not establish user satisfaction;
 first-use feedback, projector and rehearsal remain human checks.
 
 **2 November — demo actions now name what to do and what will run.**
-[Completed usability update](DEMO_NEXT_ACTIONS_20261101.md). Required editing,
+[Completed usability update](../archive/demo_controls_and_meaning.md#docsdemo_next_actions_20261101md). Required editing,
 explicit model Run,0-cost saved Load, waiting/recovery and optional completion
 are separated. Existing owners implemented/reviewed; Main552frontend and actual
 seven-tool/Tomato/replay/source-return/keyboard/motion/two-size QA pass. Same
@@ -93,7 +93,7 @@ Browser15finished once with result kept; older unsaved tabs protected. Human
 first-use/projector/timed team rehearsal remains; no automatic build queued.
 
 **1 November — demo results now explain a useful image comparison.**
-[Handoff](DEMO_RESULT_MEANING_AND_SPATIAL_EVIDENCE_20261101.md): compact Tomato
+[Handoff](../archive/demo_controls_and_meaning.md#docsdemo_result_meaning_and_spatial_evidence_20261101md): compact Tomato
 top-two gap; simultaneous whole/keep/remove answers; actual-capture location in
 the submitted input. Existing owners implemented/reviewed; Main verified505
 frontend checks plus real two-size/task/draft/replay/source/motion flow. Same
@@ -101,7 +101,7 @@ frontend checks plus real two-size/task/draft/replay/source/motion flow. Same
 Old tabs protected; resultspace14handed back. Team rehearsal/projector remains.
 
 **1 November — live-model demo and corrected presentation completed.**
-[Final delivery and evidence](LIVE_FIRST_COMPLETION_HANDOFF_20261101.md).
+[Final delivery and evidence](../archive/live_first_iterations.md#docslive_first_completion_handoff_20261101md).
 Actual Tomato whole/crops and Flowers paint/tile CPU answers, no-call replay,
 cross-task draft/result retention, full desktop flow and native50-slide checks
 passed. The19-member5.65MB team pack includes editable deck,3scripts, guide,
@@ -110,14 +110,14 @@ prior74Flower/222files intact,77used/51left/cap128. No teacher/training/GPU or n
 scientific-gain claim. Team rehearsal/projector checks remain. Old counters are history.
 
 **1 November — completed response, not an unexplained preview.**
-[Handoff](WORKSHOP_COMPLETED_RESPONSE_20261101.md): visible single Run, named A17/
+[Handoff](../archive/workshop_iterations.md#docsworkshop_completed_response_20261101md): visible single Run, named A17/
 B17 and receipt-based partial/complete states. Main safely restored an absent
 local service once; one missing input completed, prior68byte-identical.69complete/
 59left/cap128,0teacher/training/GPU.365 Node and actual two-size/receipt/draft/
 reload checks pass; existing bounded CV review ACCEPT. PPT/older tabs unchanged.
 
 **1 November — Flowers-theme refinement.**
-[Handoff](DEMO_THEME_REFINEMENT_20261101.md): shared native frames, typography,
+[Handoff](../archive/demo_controls_and_meaning.md#docsdemo_theme_refinement_20261101md): shared native frames, typography,
 readable results and visible control states.362 Node checks and14 actual two-size
 tool layouts pass, with paint/Undo/model/focus/motion/comparison/anatomy checks.
 All68 native IDs/60 remaining and final PPT remain unchanged. Existing bounded
@@ -125,14 +125,14 @@ review accepted; no training/GPU/dependency/restart/push. Human projector review
 and team rehearsal remain. Prior walkthrough operations remain, visuals changed.
 
 **1 November — illustrated presenter walkthrough.**
-[Guide and screenshot pack](DEMO_PRESENTER_GUIDE_20261101.md): 19 actual screens,
+[Guide and screenshot pack](../archive/demo_controls_and_meaning.md#docsdemo_presenter_guide_20261101md): 19 actual screens,
 exact clicks, spoken passages and live/saved/recovery distinctions. Full image
 decode/link/ZIP readback passed, all68 native IDs retained, 60 tests left. No
 inference/training, app/PPT mutation or publication. Team timing/projector check
 is the next human handoff.
 
 **1 November — completed live demo and aligned editable presentation.**
-[Current handoff](PRESENTATION_DEMO_ALIGNED_20261101.md): source-bound image tools,
+[Current handoff](../archive/presentation_reviews_and_qa.md#docspresentation_demo_aligned_20261101md): source-bound image tools,
 four actual paired CPU conditions, 68 complete/60 left/cap128; prior64 preserved.
 421 Node/168 Python and actual two-size/full-flow browser checks pass. The matched
 50-slide expert-template PPT keeps 44 main/6 Q&A, all editable evidence/diagrams
@@ -142,7 +142,7 @@ study populations remain explicit. No training/GPU/publication/push. Remaining:
 presenter names, actual timed team rehearsal and physical-projector acceptance.
 
 **1 November — whole-demo experiment-workbench restructure.**
-[Handoff](WORKSHOP_EXPERIMENT_WORKBENCH_20261101.md): three clear Flowers jobs,
+[Handoff](../archive/workshop_iterations.md#docsworkshop_experiment_workbench_20261101md): three clear Flowers jobs,
 two actual input versions/four responses, pin/drop and selected-input anatomy/
 Reel continuity.401 Node/162 Python plus actual full-route/gesture/score/two-size/
 reduced-motion/load-failure recovery checks pass; internal P2s closed.64 native
@@ -151,7 +151,7 @@ tools/studies/user tabs retained. Human rehearsal and native-allowance limits
 remain explicit; task8 is the updated review result.
 
 **1 November — distinguish working models, saved results and calculations.**
-[Clear-actions handoff](WORKSHOP_CLEAR_ACTIONS_20261101.md): visible A17/B17 panel,
+[Clear-actions handoff](../archive/workshop_iterations.md#docsworkshop_clear_actions_20261101md): visible A17/B17 panel,
 Run/cached Load/allowance messages, action feedback and unambiguous whole/details
 photo controls.382 Node/162 generated Python checks plus actual browser/cached
 load/two-size/source-return QA pass; two existing-review P2s closed. All64 native
@@ -159,7 +159,7 @@ IDs/0 left/cap64 unchanged. No inference/training/GPU/restart/PPT/push; task7 ke
 the preview, user tabs preserved. Human rehearsal and local-load caveat recorded.
 
 **1 November — added a working image-centered paired comparison.**
-[Model Duel handoff](WORKSHOP_MODEL_DUEL_20261101.md): same input between A17/B17,
+[Model Duel handoff](../archive/workshop_iterations.md#docsworkshop_model_duel_20261101md): same input between A17/B17,
 image wipe/edit,102-class lens, actual-versus-what-if branch balance and bounded
 challenge rack.370 Node/162 generated Python checks and20 two-size browser states
 pass. Existing review P2s closed; all62 current native IDs/2 slots unchanged.
@@ -167,7 +167,7 @@ No inference/training/GPU/restart/cap extension/PPT/push. Task6 retains the
 preview; prior tabs and all seven earlier tools remain. Human review is open.
 
 **1 November — made the tools real pages, not wrapped applications/popups.**
-[Native-pages handoff](WORKSHOP_NATIVE_PAGES_20261101.md): shared header,
+[Native-pages handoff](../archive/workshop_iterations.md#docsworkshop_native_pages_20261101md): shared header,
 normal page scroll, seven direct tools and source/draft/view/Reel preservation.
 350 Node/162 generated Python checks plus actual14 two-size tool states and
 measured Paint QA pass. Existing review's four important findings closed.
@@ -176,7 +176,7 @@ PPT edit or push. Prior user tabs protected; task5 retains saved Paint. Human
 desktop/projector acceptance and saved/native readiness boundaries remain.
 
 **31 October — replaced the forced tour with genuine task workspaces.**
-[Handoff](WORKSHOP_TASK_WORKSPACES_20261031.md): Tomato/Flowers primary tasks,
+[Handoff](../archive/workshop_iterations.md#docsworkshop_task_workspaces_20261031md): Tomato/Flowers primary tasks,
 optional views and all seven image tools/Response Reel intact. Fixed exact
 upload/library return and child Back/task/keyboard/transition synchronization.
 335 Node/162 generated Python checks,153 desktop layout checks and actual image
@@ -186,7 +186,7 @@ service restart or push. User tabs protected; new review task4 kept. Human
 rehearsal/projector checks and legacy saved/native readiness boundaries remain.
 
 **31 October — repaired Image Lab scale without changing the demo evidence.**
-[Sizing handoff](WORKSHOP_PROPORTIONS_20261031.md): common1440px instrument bound,
+[Sizing handoff](../archive/workshop_iterations.md#docsworkshop_proportions_20261031md): common1440px instrument bound,
 36px titles/16px controls, natural-ratio images, measured Paint side responses,
 scores-first bench, compact Scanner and a real dock layout row.208 actual
 four-viewport checks plus portrait/short-height/gesture return pass;463 software
@@ -196,7 +196,7 @@ change. Five redundant task screenshots removed after final visual checks.
 Human rehearsal/projection remain; older user tabs untouched.
 
 **31 October — unified the whole demo and added real tile-layout experiments.**
-[Continuous demo release](WORKSHOP_CONTINUOUS_DEMO_20261031.md): one Tomato-first
+[Continuous demo release](../archive/workshop_iterations.md#docsworkshop_continuous_demo_20261031md): one Tomato-first
 header, hash-bound Flowers/branches/lab handoff, retained drafts and seven tools.
 New draggable Tile Lab measures exact copied pixels against an intact-grid
 control; Response Reel remains.313 Node/141 Python and actual browser/native/
@@ -208,7 +208,7 @@ duplicate117MB file. Existing bounded internal review closed; old demos/PPT/
 user tabs preserved. No training/GPU/push; rehearsal/projection remain.
 
 **31 October — connected the six image tools; added actual-response replay.**
-[Connected investigation release](WORKSHOP_CONNECTED_INVESTIGATION_20261031.md):
+[Connected investigation release](../archive/workshop_iterations.md#docsworkshop_connected_investigation_20261031md):
 same photo/draft continuity, graph ↔ filmstrip ↔ A17/B17 cards, saved Play/scrub,
 same-class fixed axis and explicit exact-input reopening.191 Node/114 Python
 checks plus actual browser route/two desktop sizes pass.35 frames/70 scores
@@ -218,7 +218,7 @@ bounded code-review finding closed. Theme/old tools/Tomato/PPT kept; human
 rehearsal/projection remain. No training/GPU/cap change/publication.
 
 **31 October — added freely painted, complementary pixel experiments.**
-[Pixel Reveal release](WORKSHOP_PIXEL_REVEAL_20261031.md): draw/erase/undo arbitrary
+[Pixel Reveal release](../archive/workshop_iterations.md#docsworkshop_pixel_reveal_20261031md): draw/erase/undo arbitrary
 shapes, preview Keep/Hide, explicitly measure A17/B17 and inspect exact saved
 responses. Both whole-class deltas and winning scores stay readable.176 Node /
 114 Python checks and actual full browser/native/export QA pass. Two CPU pairs,
@@ -227,7 +227,7 @@ reviewer confirmed readiness-guard closure. Existing tools/theme/Tomato/PPT kept
 no training/GPU/publication. Rehearsal and projector checks remain.
 
 **31 October — finished separate easy speaking guides for all three members.**
-[Scripts, notes-enabled deck and native checks](PRESENTATION_MEMBER_SCRIPTS_20261031.md).
+[Scripts, notes-enabled deck and native checks](../PRESENTATION_MEMBER_SCRIPTS_20261031.md).
 All50 notes have short lines/cues/pointing prompts;23-minute plan includes
 five-minute replay-based demo and handovers. Expert visuals unchanged; actual
 PowerPoint notes-layout failures repaired,13 focused tests pass.60 regenerable
@@ -235,7 +235,7 @@ task intermediates/54,638,502B removed. No demo/training/publication changes.
 One timed human rehearsal and physical projector check remain.
 
 **31 October — repaired five PPT proportion/readability issues, kept the theme.**
-[Editable revision and actual native QA](PRESENTATION_VISUAL_QA_20261031.md):
+[Editable revision and actual native QA](../archive/presentation_reviews_and_qa.md#docspresentation_visual_qa_20261031md):
 all50 slides rendered/inspected in PowerPoint; corrected resize alignment,
 overlap-window emphasis,matched-pair caption,integer chart format and Bridge
 alignment. Other45 final PNGs byte-identical; all values/notes/editability kept.
@@ -243,7 +243,7 @@ One existing owner review, Main closure, no second acceptance.28,319,444B
 redundant task copies removed. Demo unchanged; projection/rehearsal still open.
 
 **31 October — checked the full fifty-slide story against results and current demo.**
-[Review and proposed wording](PRESENTATION_STORYLINE_AUDIT_20261031.md): all50
+[Review and proposed wording](../archive/presentation_reviews_and_qa.md#docspresentation_storyline_audit_20261031md): all50
 embedded scripts match companion;44 main/6 backups,1,720 words,23-minute plan.
 Main retained the supported argument and found demo41/fusion15 alignment needs,
 early usefulness/task bridges, follow-up framing and limited pointing headroom.
@@ -252,7 +252,7 @@ edits, new training or artifact copies. A focused wording pass and human timed
 rehearsal remain, not another redesign or evidence change.
 
 **31 October — added complementary-image rounds and smoothed all instruments.**
-[Keep / Remove handoff](WORKSHOP_KEEP_REMOVE_20261031.md): one draggable window,
+[Keep / Remove handoff](../WORKSHOP_KEEP_REMOVE_20261031.md): one draggable window,
 opposite same-canvas inputs, Tighten and exact measured-round restoration.
 Stable scan/zoom DOM and gesture controls, larger first-viewport answers, strict
 saved-window link without model calls. Three new CPU pairs/six student forwards,
@@ -264,7 +264,7 @@ tools, Tomato, Flowers theme and PPT preserved. No training/GPU/push or human
 timing/projector acceptance claimed.
 
 **31 October — added two independent, actually measured image experiments.**
-[Scan/Zoom handoff](WORKSHOP_SCAN_ZOOM_20261031.md): nine-region linked response
+[Scan/Zoom handoff](../WORKSHOP_SCAN_ZOOM_20261031.md): nine-region linked response
 maps and five nested crops with focal control, curves, scrub/replay.13 new CPU
 pairs,46 total/18 left; prior33 byte-identical.136Node/72Python plus actual
 stop/resume, pointer/keyboard, portrait, replay and stale-cache export tests.
@@ -274,7 +274,7 @@ removed after proof; canonical records kept. Existing tools/theme/PPT/user tabs
 unchanged. No training/GPU/model download/push or human timing claim.
 
 **30 October — opened the liked workshop to more images and challenges.**
-[Open-image handoff](WORKSHOP_OPEN_IMAGES_20261030.md): 204 class references,
+[Open-image handoff](../WORKSHOP_OPEN_IMAGES_20261030.md): 204 class references,
 uniform random selection, private uploads, whole/blur/grayscale tests plus all
 previous crop/lens/tray tools. Eight real CPU pairs completed; 24 total/40 left,
 old 16 byte-identical. 147 Python / 81 Node and actual browser/source/export
@@ -284,7 +284,7 @@ copies removed; canonical results retained. No training/GPU/model download,
 PPT replacement or Git push. Human rehearsal/projector checks remain separate.
 
 **30 October — added three instruments without replacing the liked demo.**
-[Workshop extension and QA](WORKSHOP_INSTRUMENTS_20261030.md): actual-image wipe,
+[Workshop extension and QA](../archive/workshop_iterations.md#docsworkshop_instruments_20261030md): actual-image wipe,
 crop magnifier, real flower-class references and four-trial drag/compare/restore.
 Visible toolbar and a latest-result entry are browser-tested, including the
 reproduced/fixed toolbar interception. 62 Node / 56 affected Python checks pass;
@@ -295,7 +295,7 @@ work remain unchanged; human rehearsal/projector checks are still separate.
 
 **30 October — published the liked v2; added genuine pixel interventions.**
 Private393ad4e/release publication completed before further work. New local
-[Counterexample Workshop](COUNTEREXAMPLE_WORKSHOP_20261030.md) runs crop/cover/
+[Counterexample Workshop](../archive/workshop_iterations.md#docscounterexample_workshop_20261030md) runs crop/cover/
 three-position experiments on both frozen students, keeps every result and
 reveals actual inputs.10 pairs/20 forwards/zero teacher; both lossless controls
 exact; complete export readback and53Node/68Python checks pass. Lost-response
@@ -305,7 +305,7 @@ old demos/PPT/user state preserved. Nativeworkshop remains local. Human timing,
 projector quality and generalized robustness are not claimed.
 
 **30 October — kept the liked bench and added result-driven investigation.**
-[Extended preview and QA](CHALLENGE_EXTENSION_20261030.md): one mix across both
+[Extended preview and QA](../archive/demo-iterations/2026-10-30_decision_playground.md#challenge_extension_20261030md-decision-playground-keep-and-extend): one mix across both
 saved photographs,102 image-led class choices, per-seed and combined cohorts,
 actual confusion destinations, all1,599 changed-case identities and reversible
 challenge export.44Node/48Python plus actual desktop/fault/reflow checks pass;
@@ -317,7 +317,7 @@ allocations and automated QA are not timed human rehearsal or proof of10 minutes
 **30 October — own operable candidate built while the external expert works.**
 One Flowers image/decision bench now supports exact captured-pixel selection,
 continuous what-if branch arithmetic, true leading-class regions, unfavorable
-examples, reversible observations and bound export. [Working candidate and QA](DECISION_PLAYGROUND_20261030.md).
+examples, reversible observations and bound export. [Working candidate and QA](../archive/demo-iterations/2026-10-30_decision_playground.md#decision_playground_20261030md-decision-playground-independent-working-candidate).
 25 Node/35 Python checks and actual browser/source-failure/late-response/export
 verification pass. Review's I1/M1 resolved by Main; no second ACCEPT claimed.
 Old app/PPT/ZIP and17 frozen sources are unchanged. No training, GPU, model copy
@@ -330,7 +330,7 @@ operable saved reference, sources, evidence and editable50-slide presentation.
 Latest human direction permits wholly new topic-relevant concepts/tools/models
 and training proposals; current features are not a ceiling.10–12-minute full
 functional target plus separate five-minute cut; operated proof required.
-[Scope and verification](OPEN_DEMO_EXPERT_PACK_20261030.md):576 payload files,
+[Scope and verification](../archive/expert_commission_summaries.md#docsopen_demo_expert_pack_20261030md):576 payload files,
 58 strict JSON,365 decoded images,18 focused tests and actual portable browser
 checks. Review I1 closed by Main; owners frozen. Existing app/PPT/user work
 preserved, failed temporary ZIP and task server cleaned; no training or push.
@@ -340,7 +340,7 @@ Measured the old9–12px content, implemented18/20/60px reading/result roles and
 16px metadata, explicit Tomato→Flowers scope bridge and readable evidence
 detours. Main tested actual crops, branch drag/keys, correction/regression,
 study return, class selection, export and controlled failure/cancellation.
-[Final entry and evidence](READABLE_COHERENT_DEMO_QA_20261030.md). 98Node/91Python/
+[Final entry and evidence](../READABLE_COHERENT_DEMO_QA_20261030.md). 98Node/91Python/
 six preservation checks pass; existing Presentation review is frozen. Original
 previews,14sources, PPT/scripts/results/user work remain intact. Intermediate
 test listeners closed; no training, inference, GPU, model copies or push.
@@ -350,7 +350,7 @@ Human/projector/native-zoom acceptance remains separate from browser reflow QA.
 Finished Tomato→crop→Flowers→branches→regression→complete-study route, preserving
 the Flowers theme and original tools under Explore. Actual browser testing
 caught and repaired navigation, compressed content, interruption cues and an
-asynchronous manual-image cue issue. [Evidence and final preview](PRESENTATION_DEMO_QA_20261030.md).
+asynchronous manual-image cue issue. [Evidence and final preview](../archive/presentation_reviews_and_qa.md#docspresentation_demo_qa_20261030md).
 91 presenter, 91 affected Python and six preservation checks pass; existing C
 combined review is frozen. Old preview, fourteen sources, final PPT/scripts and
 user work remain intact. No new inference/training, model copy, GPU or push.
@@ -361,7 +361,7 @@ Completed44 main/six Q&A pages using the actual expert template,50 short scripts
 memory cues and23-minute three-presenter run sheet. Added focused method and
 follow-up pages without inventing findings. All50 renders reviewed, existing
 Presentation/CV findings corrected, native PowerPoint tables/diagrams inspected
-and24 fresh focused checks passed. [Delivery and limits](TEMPLATE_FIFTY_PRESENTATION_QA_20261030.md).
+and24 fresh focused checks passed. [Delivery and limits](../TEMPLATE_FIFTY_PRESENTATION_QA_20261030.md).
 Old40-slide file and14 demo sources preserved; no inference/training/GPU or Git
 publication. Rehearsal, agreed member names and projection remain human follow-up.
 
@@ -369,7 +369,7 @@ publication. Rehearsal, agreed member names and projection remain human follow-u
 Main inspected actual40-slide order, notes and six hidden flags, then prepared
 a50-total/44-main storyline with one cue per page. Timings preserve17minutes
 of slide explanation,5minutes demo and1minute buffer;43 ordinary pages average
-23.72seconds. [Review and complete page map](presentation/LEAFLAB_FINAL_STORYLINE_20261030.md).
+23.72seconds. [Review and complete page map](../presentation/LEAFLAB_FINAL_STORYLINE_20261030.md).
 Current PPTX SHA is unchanged; no app, runtime, model, training or publication
 action. User confirmation and the actual slide rebuild remain separate.
 
@@ -377,7 +377,7 @@ action. User confirmation and the actual slide rebuild remain separate.
 Replaced invalid decorative network fragments, completed all ten encoding links,
 and separated attention/logits/pooling using the actual implementation. Existing
 CV combined review ACCEPT C0/I0/M0;12 fresh tests and native PowerPoint checks
-pass. [Corrected editable40-slide handoff](TEMPLATE_COMPLETE_PRESENTATION_QA_20261029.md).
+pass. [Corrected editable40-slide handoff](../archive/template_deck_reviews.md#docstemplate_complete_presentation_qa_20261029md).
 All results, notes, reusable layouts and14 demo files preserved. No new training,
 teacher extraction, provider action or Git publication. Human rehearsal remains.
 
@@ -385,7 +385,7 @@ teacher extraction, provider action or Git publication. Human rehearsal remains.
 34 main/six hidden backups, two masters/eleven layouts,40 speaker notes and
 editable tables/chart/diagrams. Main and the registered Presentation reviewer
 inspected all40 pages; native PowerPoint and seven focused checks completed.
-[Final artifact, claim boundaries and human follow-up](TEMPLATE_COMPLETE_PRESENTATION_QA_20261029.md).
+[Final artifact, claim boundaries and human follow-up](../archive/template_deck_reviews.md#docstemplate_complete_presentation_qa_20261029md).
 Local PPTX fallback follows the confirmed cloud limit. Original Page47 and all
 14 demo source files are unchanged; no training, GPU or publication action.
 
@@ -394,7 +394,7 @@ Review branch `codex/team-demo-2026-10-26`, source `9625310`, private release
 `unified-demo-2026-10-29`; uploaded size/hash verified. 67 presenter, 995 React,
 304 Python checks and TypeScript passed. No model/experiment archive in Git;
 unrelated PPT/research work and active demo preserved. Human review remains.
-[Current setup](UNIFIED_WORKBENCH_TEAM.md) / [receipt](UNIFIED_WORKBENCH_PUBLICATION_20261029.md).
+[Current setup](../UNIFIED_WORKBENCH_TEAM.md) / [receipt](../archive/demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md#unified_workbench_publication_20261029md-unified-workbench-source-and-saved-asset-release).
 
 **29 October — saved demo tools connected, not replaced.**
 Tomato / Flowers / Research share the existing theme and one state-preserving
@@ -402,7 +402,7 @@ workbench. Retained crop/background/what-if tools, branch outputs, complete
 studies, controls and failures are reachable with exact return. Main verified
 the actual browser flow, notebook download and desktop appearances; final
 67/995/91 generated suites and TypeScript pass. Existing A/B/C only; combined
-engineering review accepted C0/I0/M0. [Checkpoint](UNIFIED_WORKBENCH_QA_20261029.md).
+engineering review accepted C0/I0/M0. [Checkpoint](../archive/demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md#unified_workbench_qa_20261029md-unified-leaflab-workbench).
 Native service remains explicitly offline; no silent reset/restart, training,
 new scientific result, PPT edit, GPU or Git publication. Rehearsal remains human.
 
@@ -410,13 +410,13 @@ new scientific result, PPT edit, GPU or Git publication. Rehearsal remains human
 Main reviewed the eight proof pages and native structure, then performed a
 representative New Slide/Reset test in actual PowerPoint. After the user's font
 installation the intended typography rendered without the initial cover
-overlap. [Review](EDITABLE_TEMPLATE_PROOF_REVIEW_20261029.md) recommends using the
+overlap. [Review](../archive/presentation_reviews_and_qa.md#docseditable_template_proof_review_20261029md) recommends using the
 direction, improving page30's framing and the enlarged flower photograph.
 Scratch edits discarded; originals, saved47 and demo unchanged. No owner wake,
 model work, training or publication; user design acceptance remains open.
 
 **29 October — older demos made visible again, not redesigned.**
-[Read-only library](DEMO_LIBRARY_20261029.md) shows29 version/prototype cards,
+[Read-only library](../archive/demo_controls_and_meaning.md#docsdemo_library_20261029md) shows29 version/prototype cards,
 12 shortcuts and actual prior appearances. Five earlier full apps respond;
 four recent preview listeners disappeared during inspection, cause unverified,
 and are labelled offline rather than automatically restarted. Existing builds,
@@ -427,9 +427,9 @@ Main-only source/index/browser verification; no team wake or new training.
 The user rejected the native deck's appearance and explicitly allowed asking
 their expert for a proper PPT template. Main compared actual/reference pages,
 confirmed the generic theme, and prepared a commission for real masters/layouts
-and an editable eight-page proof before40. [Brief](presentation/template-expert-20261029/01_TEMPLATE_BRIEF.md).
+and an editable eight-page proof before40. [Brief](../archive/presentation/template_and_theme_expert_briefs.md#docspresentationtemplate-expert-2026102901_template_briefmd).
 Earlier content/data/editability passes remain technical evidence, not visual
-approval. [Packet verification](presentation/template-expert-20261029/handoff.md)
+approval. [Packet verification](../archive/presentation/template_and_theme_expert_briefs.md#docspresentationtemplate-expert-20261029handoffmd)
 and the one bounded brief review are complete. Main closed its missing-photo
 gap using actual reusable bytes and source/rights mapping; no second reviewer
 verdict claimed. External expert/user owns the template stage. No new
@@ -443,7 +443,7 @@ canvas element frames; eight targeted checks pass. Three-member notes budget
 23minutes including five-minute operated demo and buffer. Existing Presentation
 owner completed the combined internal review, ACCEPT C0/I0/M0. Main confirmed
 final47 and8fresh passes; delivery complete and all owners frozen.
-[Checkpoint](PRESENTATION_FINAL_POLISH_20261029.md).
+[Checkpoint](../archive/presentation_reviews_and_qa.md#docspresentation_final_polish_20261029md).
 No app/browser/model/training/inference/provider/Git change. Human names,
 rehearsal and physical projection remain separate.
 
@@ -452,21 +452,21 @@ Tomato crop → Flowers comparison → Pull apart now has explicit continuity,
 purposeful image/card motion and stable selections. Main tested correction and
 regression, all branch controls, study return, loading/read failure/missing
 receipt, keyboard/reduced motion/export and both desktop sizes. Existing B/C
-reviews are complete; Main closed the two Minor findings. [Evidence](CONNECTED_DEMO_QA_20261029.md):
+reviews are complete; Main closed the two Minor findings. [Evidence](../archive/demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md#connected_demo_qa_20261029md-connected-tomato-flowers-pull-apart-demo):
 57Node/72Python,0new inference/training/GPU, same native server and old results.
 No model/data bulk, publication or PPT changes; human rehearsal/projection remain.
 
 **29 October — PowerPoint-style component editability corrected.**
 The user clarified that full-slide images were not acceptable. The same40-slide
 presentation is now native at sequence41, with editable text/diagrams/tables/chart
-data and preserved notes/backups. [Checkpoint](NATIVE_EDITABLE_PRESENTATION_QA_20261029.md)
+data and preserved notes/backups. [Checkpoint](../archive/presentation_reviews_and_qa.md#docsnative_editable_presentation_qa_20261029md)
 records all40 rendered reviews, seven checks and the completed existing-owner
 ACCEPT C0/I0/M2 review; Main closed both minor spacing items and re-viewed them.
 This supersedes the raster-format tradeoff, not the research. Human names,
 rehearsal/projector use remain; engineering handoff complete, no app/ML/GPU/Git action.
 
 **29 October — demo accepted; additive expert brief and presentation draft ready.**
-[Verified delivery](EXPERT_ADDITIONS_AND_PRESENTATION_20261029.md) preserves the
+[Verified delivery](../archive/expert_commission_summaries.md#docsexpert_additions_and_presentation_20261029md) preserves the
 current native image workbench and asks for useful additional tools. The40-page
 editable deck follows the existing visual concepts, with the actual live demo,
 40 speaker notes and six hidden backups. Source archive incompleteness remains
@@ -474,7 +474,7 @@ explicit; every authored page was rendered/reviewed. Human rehearsal/projection
 and actual member names remain. No new ML, training, rental or app replacement.
 
 **29 October — accepted workbench now operates real input experiments.**
-[Verified local handoff](PRESENTER_LIVE_QA_20261029.md) adds free/moved Tomato
+[Verified local handoff](../archive/demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md#presenter_live_qa_20261029md-live-presenter-workbench-verified-local-handoff) adds free/moved Tomato
 crops and same-photo Flowers A17/B17 inference while retaining the expert theme,
 complete study, corrections/regressions and old apps. Six actual CPU commands,
 112 Python/33 Node tests,254 served-file checks and browser/recovery/export/
@@ -484,7 +484,7 @@ No training/GPU/model download or publication. Human rehearsal and the final
 slide alignment follow the user's demo tryout; no measured five-minute claim.
 
 **28 October — new external workbench tested without replacing the app.**
-[Main's browser/source review](FINAL_PRESENTER_DEMO_REVIEW_20261028.md) confirms
+[Main's browser/source review](../archive/teaching_and_project_reviews.md#docsfinal_presenter_demo_review_20261028md) confirms
 a coherent saved Tomato crop→Flowers correction/regression→whole-study route,
 with actual source bindings, recovery and two desktop sizes. The downloaded ZIP
 is incomplete; full custody and fresh native inference are not claimed. Keep
@@ -492,7 +492,7 @@ this flow, target pacing/projection improvements, obtain a complete handoff and
 then finish the PPT. No training, GPU, app source or publication action.
 
 **28 October — final expert demo handoff after A-093 rejection.** User says the
-latest ideas were not permission to replace the app. [Final packet](FINAL_DEMO_EXPERT_PACK_20261028.md)
+latest ideas were not permission to replace the app. [Final packet](../archive/expert_commission_summaries.md#docsfinal_demo_expert_pack_20261028md)
 preserves both prior and rejected references, source/evidence/photos and clear
 failure context. Main suggests meaningful image interaction tied to Tomato,
 Flowers teaching and whole-study results; expert can challenge it or propose
@@ -501,7 +501,7 @@ presentation. ZIP and read-only previews verified; app unchanged, no new ML/
 provider/publication action. Next is the user's external expert and human review.
 
 **28 October — Field Guide now connects Tomato and Flowers to actual local
-inference.** [A-093 verification/presenter guide](FIELD_GUIDE_QA_20261028.md):
+inference.** [A-093 verification/presenter guide](../archive/demo-iterations/2026-10-28_teaching_and_field_guide.md#field_guide_qa_20261028md-a-093-tomato-flowers-field-guide):
 Tomato-first upload/read and real A/B Flowers answers, complete scores,
 class-reference photographs and exact research return.982 frontend/176 backend
 checks, retained-output compatibility, actual corrections/regressions and
@@ -510,39 +510,39 @@ teacher extraction, download, rental or publication. The app became usable for
 new photographs; Tomato field reliability did not improve. Human rehearsal
 and any separately justified model remedy remain future work.
 
-**28 October — presentation design handoff prepared.** [Slide expert packet](SLIDE_DESIGN_EXPERT_PACK_20261028.md) separates slide concepts from a real deck: about 30 image-generated designs requested, 23-minute recommended route including five-minute demo, three speakers and exact research/source bindings. Main's packaging/timing checks passed; expert images and human rehearsal remain future work.
+**28 October — presentation design handoff prepared.** [Slide expert packet](../archive/expert_commission_summaries.md#docsslide_design_expert_pack_20261028md) separates slide concepts from a real deck: about 30 image-generated designs requested, 23-minute recommended route including five-minute demo, three speakers and exact research/source bindings. Main's packaging/timing checks passed; expert images and human rehearsal remain future work.
 
-**28 October — new expert direction: capability before workflow.** User wants direct image interaction with useful visible results, not inspectors/review forms; experts may propose new tools or training. [Image-first commission](IMAGE_FIRST_EXPERT_COMMISSION_20261028.md) replaces the earlier product brief and includes both rejected walkthroughs unchanged. Delivery verified; application/science unchanged and all owners remain frozen.
+**28 October — new expert direction: capability before workflow.** User wants direct image interaction with useful visible results, not inspectors/review forms; experts may propose new tools or training. [Image-first commission](../archive/expert_commission_summaries.md#docsimage_first_expert_commission_20261028md) replaces the earlier product brief and includes both rejected walkthroughs unchanged. Delivery verified; application/science unchanged and all owners remain frozen.
 
-**28 October — clarified who operates the demo.** Owner is the presenter; spectators need not use the app. The [corrected expert commission](PLAYABLE_DEMO_EXPERT_COMMISSION_20261028.md) emphasizes visible real operations and practical/research purpose, not audience tasks. Revised ZIP freshly verified; app unchanged and all owners remain frozen.
+**28 October — clarified who operates the demo.** Owner is the presenter; spectators need not use the app. The [corrected expert commission](../archive/expert_commission_summaries.md#docsplayable_demo_expert_commission_20261028md) emphasizes visible real operations and practical/research purpose, not audience tasks. Revised ZIP freshly verified; app unchanged and all owners remain frozen.
 
-**28 October — playability reset, not another cosmetic milestone.** Owner still rejects A-092's slide-like interaction. [External-expert delivery](PLAYABLE_DEMO_EXPERT_COMMISSION_20261028.md) supplies six candidate functions and asks for three genuinely different playable concepts, with useful outcomes and authentic evidence. Main verified one14.53MB ZIP; existing Presentation owner reviewed the brief once, then froze. Current demo preserved; research/training/provider state unchanged. Product/human acceptance remains open.
+**28 October — playability reset, not another cosmetic milestone.** Owner still rejects A-092's slide-like interaction. [External-expert delivery](../archive/expert_commission_summaries.md#docsplayable_demo_expert_commission_20261028md) supplies six candidate functions and asks for three genuinely different playable concepts, with useful outcomes and authentic evidence. Main verified one14.53MB ZIP; existing Presentation owner reviewed the brief once, then froze. Current demo preserved; research/training/provider state unchanged. Product/human acceptance remains open.
 
-**28 October — A-092 teaching choices made visibly responsive:** ten saved inputs now share a focused enlarged viewer with their location and exact label, preserving the Flowers theme and frozen results. All ten choices, keyboard/focus, failures/recovery, reduced motion, notes/export and the connected demo flow were checked in the browser;956 frontend checks, typecheck/build and16 served-asset checks passed. [Final handoff](VISIBLE_TEACHING_SELECTION_QA_20261028.md). Same C internal review ACCEPT C0/I0/M0; clean result tab56515 retained after verifying Tomato default. Earlier user work preserved; no training or provider/Git action.
+**28 October — A-092 teaching choices made visibly responsive:** ten saved inputs now share a focused enlarged viewer with their location and exact label, preserving the Flowers theme and frozen results. All ten choices, keyboard/focus, failures/recovery, reduced motion, notes/export and the connected demo flow were checked in the browser;956 frontend checks, typecheck/build and16 served-asset checks passed. [Final handoff](../archive/demo-iterations/2026-10-28_teaching_and_field_guide.md#visible_teaching_selection_qa_20261028md-a-092-visible-teaching-input-selection). Same C internal review ACCEPT C0/I0/M0; clean result tab56515 retained after verifying Tomato default. Earlier user work preserved; no training or provider/Git action.
 
-**28 October — A-091 interim teaching repair delivered locally:** same Flowers theme, now a visible measured payoff beside the A/B mechanism and a short presenter script.952 frontend checks and typecheck/build passed; actual desktop full-flow, loss/control, source recovery, reduced-motion, notes/export and served-asset verification are in the [handoff](RESULT_FIRST_TEACHING_QA_20261028.md). C's one Important refresh issue was fixed within the same review, final C0/I0/M0. Clean new result tab55465; earlier user sessions and expert ZIP preserved. No new experiment, native inference, provider or publication; no training needed for this repair.
+**28 October — A-091 interim teaching repair delivered locally:** same Flowers theme, now a visible measured payoff beside the A/B mechanism and a short presenter script.952 frontend checks and typecheck/build passed; actual desktop full-flow, loss/control, source recovery, reduced-motion, notes/export and served-asset verification are in the [handoff](../archive/demo-iterations/2026-10-28_teaching_and_field_guide.md#result_first_teaching_qa_20261028md-a-091-result-first-flowers-teaching-repair). C's one Important refresh issue was fixed within the same review, final C0/I0/M0. Clean new result tab55465; earlier user sessions and expert ZIP preserved. No new experiment, native inference, provider or publication; no training needed for this repair.
 
-**28 October — external whole-demo review handoff:** [Packet and verification](WHOLE_DEMO_EXPERT_PACK_20261028.md). User rejected the teaching page's explanatory value; Main prepared the current runnable saved-results product, evidence, source, screenshots and a fresh commission for a coherent impressive desktop demonstration and presenter story.475payload files verified; no training, app redesign, provider action or publication. Await the user's external expert response.
+**28 October — external whole-demo review handoff:** [Packet and verification](../archive/expert_commission_summaries.md#docswhole_demo_expert_pack_20261028md). User rejected the teaching page's explanatory value; Main prepared the current runnable saved-results product, evidence, source, screenshots and a fresh commission for a coherent impressive desktop demonstration and presenter story.475payload files verified; no training, app redesign, provider action or publication. Await the user's external expert response.
 
-**28 October — A-090 duplicate-photo teaching repair delivered locally.** The page now shows one retained input beside the real A/B method distinction: shared global guidance versus ten added corresponding-view paths. All ten are visible in the tested desktop openings, with reduced motion and exact notes/recovery preserved. Explicit continuation selects B−A while retaining valid context. [Final QA](TEACHING_CONNECTIONS_QA_20261028.md):948 frontend passes, build/typecheck,16 actual served-asset matches, full flow and four-note export, plus C/Presentation internal acceptance. Fresh0-note Tomato tab at51776; prior user tabs untouched. Removed temporary dependency link and1,215,181bytes of redundant QA artifacts only. Existing results unchanged; no training, inference, provider action or publication. Human rehearsal remains separate.
+**28 October — A-090 duplicate-photo teaching repair delivered locally.** The page now shows one retained input beside the real A/B method distinction: shared global guidance versus ten added corresponding-view paths. All ten are visible in the tested desktop openings, with reduced motion and exact notes/recovery preserved. Explicit continuation selects B−A while retaining valid context. [Final QA](../archive/demo-iterations/2026-10-28_teaching_and_field_guide.md#teaching_connections_qa_20261028md-a-090-teaching-connections-qa-and-handoff):948 frontend passes, build/typecheck,16 actual served-asset matches, full flow and four-note export, plus C/Presentation internal acceptance. Fresh0-note Tomato tab at51776; prior user tabs untouched. Removed temporary dependency link and1,215,181bytes of redundant QA artifacts only. Existing results unchanged; no training, inference, provider action or publication. Human rehearsal remains separate.
 
-**28 October — A-089 connected Teaching Trial delivered locally.** Tomato Inspect, Flowers Teach and Flowers Compare now form one desktop flow in the retained theme. Recipe/region switching explains the method; all-class sorting and a visual-only scrub expose gains and harms without changing measurements. [Final QA](TEACHING_TRIAL_QA_20261028.md): 946 frontend passes, typecheck/build, all 16 served assets byte/SHA checked, actual desktop/recovery/refresh/notes/export/reduced-motion flow and two scoped internal acceptances. Fresh preview at62610; old user sessions intact. Five superseded agent-only PNGs and the temporary dependency symlink removed; no model/data copy, new training, provider action or publication. Human rehearsal remains separate.
+**28 October — A-089 connected Teaching Trial delivered locally.** Tomato Inspect, Flowers Teach and Flowers Compare now form one desktop flow in the retained theme. Recipe/region switching explains the method; all-class sorting and a visual-only scrub expose gains and harms without changing measurements. [Final QA](../TEACHING_TRIAL_QA_20261028.md): 946 frontend passes, typecheck/build, all 16 served assets byte/SHA checked, actual desktop/recovery/refresh/notes/export/reduced-motion flow and two scoped internal acceptances. Fresh preview at62610; old user sessions intact. Five superseded agent-only PNGs and the temporary dependency symlink removed; no model/data copy, new training, provider action or publication. Human rehearsal remains separate.
 
-**28 October — A-088 focused result clarity delivered locally.** Large selected Flowers numbers, all four recipe means and linked roles now accompany the current class/record tools; Tomato has a paired same-class saved-score table. [QA](CLEAR_RESULTS_QA_20261028.md) records 919 passes, build/typecheck, two actual desktop sizes, keyboard/reduced motion, gain/harms and notebook recovery, plus the existing C's bounded internal acceptance. Tomato-first flow and prior user sessions remain intact. No new experiment, native model run, Git publication or provider action.
+**28 October — A-088 focused result clarity delivered locally.** Large selected Flowers numbers, all four recipe means and linked roles now accompany the current class/record tools; Tomato has a paired same-class saved-score table. [QA](../archive/demo-iterations/2026-10-28_teaching_and_field_guide.md#clear_results_qa_20261028md-a-088-clear-result-summaries-in-the-connected-desktop-demo) records 919 passes, build/typecheck, two actual desktop sizes, keyboard/reduced motion, gain/harms and notebook recovery, plus the existing C's bounded internal acceptance. Tomato-first flow and prior user sessions remain intact. No new experiment, native model run, Git publication or provider action.
 
 **27 October — fresh expert demo commission complete.** [Verified packet](../outputs/expert_fresh_demo/20261027/main-handoff.md) gives a new external team current source/build, actual screenshots, all compact evidence and candid failure/asset limitations. One ZIP, no models/caches/staging duplicate; current app and stopped-GPU closure unchanged. Next deliverable is the expert's playable proposal, not another untested redesign.
 
-**27 October — feature-transfer experiment, custody and GPU release complete.** [Final handoff](research/FLOWERS_FEATURE_TRANSFER_FINAL_HANDOFF_20261027.md):12fits/20,400updates/24export checks/24checkpoint readbacks; F92.4183% versus C92.8758%, no promotion. All173payload files verified in one518MB archive; provider57958775 actual Exited/intended Stopped confirmed. Two interrupted transfers were recovered by verified suffixes without a duplicate archive. Original-clock quoted-cost upper bound about$1.44 through verification, not invoice; stopped storage remains. No demo change or new run.
+**27 October — feature-transfer experiment, custody and GPU release complete.** [Final handoff](../research/FLOWERS_FEATURE_TRANSFER_FINAL_HANDOFF_20261027.md):12fits/20,400updates/24export checks/24checkpoint readbacks; F92.4183% versus C92.8758%, no promotion. All173payload files verified in one518MB archive; provider57958775 actual Exited/intended Stopped confirmed. Two interrupted transfers were recovered by verified suffixes without a duplicate archive. Original-clock quoted-cost upper bound about$1.44 through verification, not invoice; stopped storage remains. No demo change or new run.
 
-**27 October — native feature-transfer outcome recorded; backup/Stop pending.** [Current checkpoint](research/FLOWERS_FEATURE_TRANSFER_EXECUTION_20261027.md): all12 matched fits/20,400 updates, all24 native export checks and Linux checkpoint readbacks complete. F92.4183% versus C92.8758% selected mean recall; F−C95% interval crosses zero and all three seed differences are negative, so promotion fails. All gains/harms and last endpoints are retained. One173-file518MB archive is copying; no duplicated input/runtime/model tree or Git admission. GPU release follows verification/notification, with a scoped one-shot control fallback under review; no retry, new rental or demo change.
+**27 October — native feature-transfer outcome recorded; backup/Stop pending.** [Current checkpoint](../research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md#docsresearchflowers_feature_transfer_execution_20261027md): all12 matched fits/20,400 updates, all24 native export checks and Linux checkpoint readbacks complete. F92.4183% versus C92.8758% selected mean recall; F−C95% interval crosses zero and all three seed differences are negative, so promotion fails. All gains/harms and last endpoints are retained. One173-file518MB archive is copying; no duplicated input/runtime/model tree or Git admission. GPU release follows verification/notification, with a scoped one-shot control fallback under review; no retry, new rental or demo change.
 
-**27 October — feature-transfer native run progressing under explicit user authority.** [Checkpoint](research/FLOWERS_FEATURE_TRANSFER_EXECUTION_20261027.md): actual pinned RTX4090 admission passed;6/12 complete at13:20UTC, seventh progressing. Runtime/156.46MB transfer complete; same-chat monitor retains original paid clock. Terminal audit/report/custody tooling accepted and generated checks passed, not yet actual native finalization. No new teacher forwards, old-run replay or demo score changes. Main must finish all endpoints/analysis, verify one useful off-instance copy, report actual scope/cost and Stop promptly when compute is no longer useful.
+**27 October — feature-transfer native run progressing under explicit user authority.** [Checkpoint](../research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md#docsresearchflowers_feature_transfer_execution_20261027md): actual pinned RTX4090 admission passed;6/12 complete at13:20UTC, seventh progressing. Runtime/156.46MB transfer complete; same-chat monitor retains original paid clock. Terminal audit/report/custody tooling accepted and generated checks passed, not yet actual native finalization. No new teacher forwards, old-run replay or demo score changes. Main must finish all endpoints/analysis, verify one useful off-instance copy, report actual scope/cost and Stop promptly when compute is no longer useful.
 
-**27 October — Flowers feature-transfer preparation handoff.** [Readiness](research/FLOWERS_FEATURE_TRANSFER_READINESS_20261027.md), [cost/resource estimate](research/FLOWERS_FEATURE_TRANSFER_COMPUTE_20261027.md), [asset admission](research/FLOWERS_FEATURE_TRANSFER_ASSETS_20261027.md) and [same combined review/closure](research/FLOWERS_FEATURE_TRANSFER_REVIEW_20261027.md). Twelve prospective short fits, existing cached teacher features, 77 generated passes in 22.62s, internal C0/I0/M0 remaining. Source/tests/docs only; required assets stayed canonical with no model download or duplicate archive. One RTX 4090/24 GB, 32 GB RAM and 50 GB disk is the recommendation; 2–3 hours and US$1–3 are unmeasured planning estimates, not spending authority. Native host admission, training and actual recognition/cost findings remain pending. Current demo and old research evidence unchanged.
+**27 October — Flowers feature-transfer preparation handoff.** [Readiness](../research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md#docsresearchflowers_feature_transfer_readiness_20261027md), [cost/resource estimate](../research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md#docsresearchflowers_feature_transfer_compute_20261027md), [asset admission](../research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md#docsresearchflowers_feature_transfer_assets_20261027md) and [same combined review/closure](../research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md#docsresearchflowers_feature_transfer_review_20261027md). Twelve prospective short fits, existing cached teacher features, 77 generated passes in 22.62s, internal C0/I0/M0 remaining. Source/tests/docs only; required assets stayed canonical with no model download or duplicate archive. One RTX 4090/24 GB, 32 GB RAM and 50 GB disk is the recommendation; 2–3 hours and US$1–3 are unmeasured planning estimates, not spending authority. Native host admission, training and actual recognition/cost findings remain pending. Current demo and old research evidence unchanged.
 
-**27 October — connected-demo clarity closed:** [916-test and browser acceptance](LIGHT_TABLE_CLARITY_QA_20261027.md) and [combined internal review](LIGHT_TABLE_CLARITY_REVIEW_20261027.md) close the confusing opening, vague Flowers result and full-set visibility issues. Tomato remains default; the Flowers theme and previous user work are preserved. No new model work or publication. The external feature-transfer idea received a [bounded assessment](research/FLOWERS_FEATURE_REPAIR_REVIEW_20261027.md), including metadata confirmation of retained cache/source; it has not been run.
+**27 October — connected-demo clarity closed:** [916-test and browser acceptance](../archive/demo-iterations/2026-10-26_27_team_demo_and_light_table.md#light_table_clarity_qa_20261027md-desktop-demo-clarity-verified-correction-pass) and [combined internal review](../archive/demo-iterations/2026-10-26_27_team_demo_and_light_table.md#light_table_clarity_review_20261027md-light-table-final-clarity-review-27-october-2026) close the confusing opening, vague Flowers result and full-set visibility issues. Tomato remains default; the Flowers theme and previous user work are preserved. No new model work or publication. The external feature-transfer idea received a [bounded assessment](../research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md#docsresearchflowers_feature_repair_review_20261027md), including metadata confirmation of retained cache/source; it has not been run.
 
-**27 October — one connected desktop research instrument delivered locally.** The [light-table acceptance](LIGHT_TABLE_QA_20261027.md) records 889 frontend/106 backend passes and real browser checks of all 36 saved surroundings inputs, microscope captures/crossover, Flowers contrasts/records, notes/export/return, reduced motion, keyboard recovery and desktop composition. Review-driven fixes are closed. One bounded isolated preview; no model/data duplication, new inference/training, GPU/provider action or push. Human rehearsal remains the next handoff.
+**27 October — one connected desktop research instrument delivered locally.** The [light-table acceptance](../archive/demo-iterations/2026-10-26_27_team_demo_and_light_table.md#light_table_qa_20261027md-connected-desktop-light-table-implementation-acceptance) records 889 frontend/106 backend passes and real browser checks of all 36 saved surroundings inputs, microscope captures/crossover, Flowers contrasts/records, notes/export/return, reduced motion, keyboard recovery and desktop composition. Review-driven fixes are closed. One bounded isolated preview; no model/data duplication, new inference/training, GPU/provider action or push. Human rehearsal remains the next handoff.
 
 **26 October — A-087 private teammate handoff delivered.** The [publication receipt](../archive/demo-iterations/2026-10-26_27_team_demo_and_light_table.md#team_demo_publicationjson) records 774 frontend/414 scoped backend passes, C internal ACCEPT C0/I0/M1, completed/finished QA and actual release verification: 76 payload hashes, 15 strict JSON files and 46 JSONL rows checked, with no extra local download copy. Prior user22499/27327 services stay alive; Main’s administrative metadata/unused-publisher cleanup remains, with no training, model/provider or scientific-result change.
 

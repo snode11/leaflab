@@ -18,7 +18,7 @@ Merged from **2** original documents (full text preserved losslessly).
 ## Team refresh verification — 5 October 2026
 
 This note supplements, and does not replace, the original
-[baseline verification](../VERIFICATION.json). Main performed these checks in
+[baseline verification](../../../VERIFICATION.json). Main performed these checks in
 the separate curated Git checkout, using an existing Python 3.11.15 interpreter
 on macOS. This is not a fresh-machine installation or native-model certificate.
 
@@ -49,10 +49,10 @@ copied byte-for-byte from accepted local work, not redesigned for sharing.
 
 ### Evidence scope
 
-The [paper](research/SECOND_OPINION_PAPER.md) preserves the accepted draft body,
+The [paper](../../research/SECOND_OPINION_PAPER.md) preserves the accepted draft body,
 tables and references; its appendix is adapted for team access. The
-[CSV](research/all_arms_by_panel.csv) is copied unchanged. The
-[aggregate JSON](research/second_opinion_summary.json) selects existing numeric
+[CSV](../../research/all_arms_by_panel.csv) is copied unchanged. The
+[aggregate JSON](../../research/second_opinion_summary.json) selects existing numeric
 fields and labels its derivation; it omits machine/execution identities.
 These are retained results, not new fitted models or a new source analysis.
 
@@ -80,7 +80,7 @@ independent review or remote success claim.
 This refresh delivers the already accepted Describe image and Research app to
 the private team checkout. It adds no new scientific result or model inference.
 The original HANDOFF_MANIFEST.json / VERIFICATION.json remain the unchanged
-October3 baseline; [October5 verification](VERIFICATION_20261005.md) remains
+October3 baseline; [October5 verification](2026-10-05_06_early_verification.md#verification_20261005md--team-refresh-verification--5-october-2026) remains
 historical. Neither is rewritten as a certificate for this revision.
 
 ### Fresh Main checks from the relocated checkout
@@ -119,7 +119,7 @@ all 30 static routes. Description readiness reported `missing_dependencies`
 with `can_describe: false`; no model worker was created. The temporary server
 and workspace were closed afterward, without touching the owner's live app.
 
-This supports model-free browsing as documented in [SETUP](SETUP.md). It does
+This supports model-free browsing as documented in [SETUP](../../guides/SETUP.md). It does
 not certify a fresh OS installation, another device, image import without
 Pillow, or real model inference. No extra packages or assets were downloaded.
 
@@ -128,7 +128,7 @@ Pillow, or real model inference. No extra packages or assets were downloaded.
 39 accepted source/test files are exact copies, including the generated test's
 smoke-helper dependency. Seven additional evidence/documents are byte-original;
 three JSON files are explicitly labeled sharing projections as described in
-[RESEARCH_EVIDENCE](RESEARCH_EVIDENCE.md). All unchanged prior files and baseline
+[RESEARCH_EVIDENCE](../2026-10-06_earlier_handoff_overview.md#research_evidencemd--research-evidence-included-for-display). All unchanged prior files and baseline
 receipts are preserved. Original source gates and SHA bindings are not edited.
 Historical links in the byte-original narrative may refer to owner-held omitted
 records; their absence is deliberate, not a reproduction-completeness claim.

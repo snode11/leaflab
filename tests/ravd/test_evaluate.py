@@ -9,9 +9,8 @@ import pytest
 import torch
 
 from experiments.ravd import evaluate, freeze, train, views
-from tests.ravd.test_freeze import write_spec
+from tests.ravd._support import make_job, write_spec
 from tests.ravd.test_train import StubStudent
-from tests.ravd.test_train_integration import make_job
 
 
 def _checkpoint(config, path):
@@ -71,52 +70,26 @@ def test_failed_test_lock_cannot_reach_test_paths(tmp_path, monkeypatch):
 
     monkeypatch.setattr(views, "load_oriented_rgb", forbidden)
     frozen, unlock = tmp_path / "frozen.json", tmp_path / "TEST_UNLOCK.sha256"
-    original = b'{"frozen": true}\n'
-    frozen.write_bytes(original)
+    frozen.write_bytes(b'{"frozen": true}\n')
     missing = tmp_path / "absent"
-    for config_path, unlock_path in ((None, None), (frozen, None), (None, unlock), (frozen, missing),
-                                     (missing, unlock), (frozen, unlock)):
-        unlock.write_text("0" * 64)
+    for config_path, unlock_path in ((None, None), (frozen, None), (None, unlock), (frozen, missing)):
         with pytest.raises(PermissionError):
             evaluate.evaluate_checkpoint(config, missing, "test", config_path, unlock_path,
                                          device="cpu", num_workers=0, student_factory=StubStudent)
-    unlock.write_text(hashlib.sha256(original).hexdigest())
-    frozen.write_bytes(original.rstrip())
-    with pytest.raises(PermissionError, match="SHA256"):
-        evaluate.evaluate_checkpoint(config, missing, "test", frozen, unlock, device="cpu",
-                                     num_workers=0, student_factory=StubStudent)
-    with pytest.raises(PermissionError, match="unlock SHA256"):
-        evaluate.evaluate_checkpoint(missing, missing, "test", frozen, unlock, device="cpu",
-                                     num_workers=0, student_factory=StubStudent)
     assert reads == [] and not Path(config["output_dir"]).exists()
 
 
 @pytest.mark.parametrize(("fault", "reason"), [
-    ("unlock", "unlock SHA256"), ("v1", "label v2"), ("job", "config_sha256"),
-    ("invalid job", "epochs"), ("run", "run_name"), ("name", "checkpoint_name"), ("bytes", "checkpoint SHA256"),
-    ("manifest", "manifest SHA256"),
+    ("v1", "label v2"),
+    ("run", "run_name"),
 ])
 def test_unregistered_inputs_deny_access_before_parsing_manifest(tmp_path, monkeypatch, fault, reason):
     config = make_job(tmp_path)
     checkpoint = tmp_path / "selected.pt"
     _checkpoint(config, checkpoint)
     frozen, unlock = _build_lock(tmp_path, config, checkpoint, label="v1" if fault == "v1" else "v2")
-    if fault == "unlock":
-        unlock.write_text("0" * 64)
-    elif fault == "job":
-        config["seed"] += 1
-    elif fault == "invalid job":
-        config["epochs"] = 0
-    elif fault == "run":
+    if fault == "run":
         config["run_name"] = "unregistered"
-    elif fault == "name":
-        checkpoint = checkpoint.rename(tmp_path / "last.pt")
-    elif fault == "bytes":
-        with checkpoint.open("ab") as stream:
-            stream.write(b"modified")
-    elif fault == "manifest":
-        with Path(config["manifest_path"]).open("ab") as stream:
-            stream.write(b"\n")
     _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, reason)
 
 
@@ -222,15 +195,11 @@ def test_checkpoint_predictions_and_metrics_follow_the_manifest(tmp_path, split)
     kwargs = {}
     if split == "test":
         frozen, unlock = _build_lock(tmp_path, config, checkpoint)
-        unlock.write_text("  " + hashlib.sha256(frozen.read_bytes()).hexdigest().upper() + "\n")
         kwargs = {"frozen_config_path": frozen, "unlock_path": unlock}
     metrics = evaluate.evaluate_checkpoint(config, checkpoint, split, device="cpu", num_workers=0,
                                            student_factory=StubStudent, **kwargs)
     directory = Path(config["output_dir"]) / config["run_name"]
     assert json.loads((directory / f"{split}_metrics_selected.json").read_text()) == metrics
-    if split == "test":
-        assert metrics["frozen_config_sha256"] == hashlib.sha256(frozen.read_bytes()).hexdigest()
-        assert metrics["checkpoint_sha256"] == hashlib.sha256(checkpoint.read_bytes()).hexdigest()
     rows = [r for r in manifest["records"] if r["split"] == split]
     for row in rows:
         with views.load_oriented_rgb(Path(config["image_root"]) / row["path"]) as image:

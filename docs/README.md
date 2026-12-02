@@ -6,9 +6,20 @@ All documentation for `leaflab` is organized below by role and compatibility sta
 
 ---
 
+## Current Research: RAVD
+
+- [`research/FLOWERS102_DISTILLATION_RESEARCH_PLAN.md`](research/FLOWERS102_DISTILLATION_RESEARCH_PLAN.md) — Research plan and overall roadmap.
+- [`research/RAVD_EXECUTION_PLAN.md`](research/RAVD_EXECUTION_PLAN.md) — Execution plan detailing the division of work between local and server environments.
+- [`research/RAVD_CONFIG_V0.md`](research/RAVD_CONFIG_V0.md) — Frozen configuration v0.
+- [`research/RAVD_THEORY.md`](research/RAVD_THEORY.md) — Theoretical draft for the Methods section.
+- [`research/FINAL_THESIS_FILES.md`](research/FINAL_THESIS_FILES.md) — Locations of the final thesis files.
+
+---
+
 ## 1. Current Entry & Active Guides
 
 - [`CURRENT_DEMO_20261102.md`](CURRENT_DEMO_20261102.md) — **Start here:** current desktop demo setup, operation, and verification (2 November 2026).
+- [`releases/FLOWER_LAB_TEAM_20261109.md`](releases/FLOWER_LAB_TEAM_20261109.md) — Flower Lab current team source, release asset manifest, and presentation guide (9 November 2026).
 - [`UNIFIED_WORKBENCH_TEAM.md`](UNIFIED_WORKBENCH_TEAM.md) *(code-referenced)* — Unified connected workbench team review guide.
 - [`team_demo_assets.json`](team_demo_assets.json) *(code-referenced)* — Exact SHA256 descriptor for the private team demo evidence pack.
 - [`guides/TEAM_DEMO.md`](guides/TEAM_DEMO.md) — Earlier 26 October retained-only team demo setup and test guide.
@@ -29,6 +40,13 @@ All documentation for `leaflab` is organized below by role and compatibility sta
   - [`research/FLOWERS102_FINAL_TEST_METHODS.md`](research/FLOWERS102_FINAL_TEST_METHODS.md) *(pinned)*
   - [`research/FLOWERS102_FINAL_TEST_CLASSES.md`](research/FLOWERS102_FINAL_TEST_CLASSES.md) *(pinned)*
   - [`research/FLOWERS_BRIDGE_VM_REL_RESULTS_20261021.md`](research/FLOWERS_BRIDGE_VM_REL_RESULTS_20261021.md) *(pinned)*
+  - [`research/FLOWERS_FEATURE_TRANSFER_FINAL_HANDOFF_20261027.md`](research/FLOWERS_FEATURE_TRANSFER_FINAL_HANDOFF_20261027.md) *(code-referenced)*
+  - [`research/FINAL_THESIS_FILES.md`](research/FINAL_THESIS_FILES.md) — Final thesis LaTeX edition pointer and signed file checksums.
+- **Ongoing RAVD & Distillation Research:**
+  - [`research/RAVD_THEORY.md`](research/RAVD_THEORY.md) *(protected)*
+  - [`research/RAVD_EXECUTION_PLAN.md`](research/RAVD_EXECUTION_PLAN.md) *(protected, code-referenced)*
+  - [`research/RAVD_CONFIG_V0.md`](research/RAVD_CONFIG_V0.md) *(protected)*
+  - [`research/FLOWERS102_DISTILLATION_RESEARCH_PLAN.md`](research/FLOWERS102_DISTILLATION_RESEARCH_PLAN.md) *(protected)*
 - **Flowers102 Stage Findings (all pinned by `catalog/research-studies.json`):**
   - [`research/FLOWERS102_BASELINE_FINDINGS.md`](research/FLOWERS102_BASELINE_FINDINGS.md)
   - [`research/FLOWERS102_DINOV2_FINDINGS.md`](research/FLOWERS102_DINOV2_FINDINGS.md)
@@ -61,6 +79,8 @@ All documentation for `leaflab` is organized below by role and compatibility sta
 - [`research/archive/PHASE_II_TEACHING_PILOT_AND_PROFILE.md`](research/archive/PHASE_II_TEACHING_PILOT_AND_PROFILE.md) *(8 files)*
 - [`research/archive/PHASE_II_TEACHING_GPU_AND_VM_OPS.md`](research/archive/PHASE_II_TEACHING_GPU_AND_VM_OPS.md) *(9 files)*
 - [`research/archive/LEAFLAB_TOMATO_RUN_GUIDES.md`](research/archive/LEAFLAB_TOMATO_RUN_GUIDES.md) *(6 files)*
+- [`research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md`](research/archive/FLOWERS_FEATURE_TRANSFER_OPS_AND_REVIEW.md) *(7 files — Flowers feature-transfer prep, compute, host check, readiness, execution, and review)*
+- [`research/archive/FLOWERS102_PAPER_PREPARATION.md`](research/archive/FLOWERS102_PAPER_PREPARATION.md) *(4 files — Flowers102 final paper plan, publication comparison, and manuscript delivery notes)*
 
 ---
 
@@ -68,6 +88,8 @@ All documentation for `leaflab` is organized below by role and compatibility sta
 
 - [`presenter-live/`](presenter-live/) — Live presenter scripts (`INTEGRATION.md`, `PRESENTATION_RUN_OF_SHOW.md`, `PRESENTER_SCRIPT.md`) consumed by `apps/presenter/`.
 - [`expert_demo_handoff/2026-10-30-ambitious/`](expert_demo_handoff/2026-10-30-ambitious/) — External expert demo commission brief (`00_`–`09_*.md`) and review/verification scripts (`RUN_REVIEW.py`, `VERIFY_PACKAGE.py`) consumed by `tools/workshop/serve_decision_playground.py` and `tests/presentation/`.
+- [`superpowers/specs/`](superpowers/specs/) — Protected Flower Lab release spec: [`2026-11-03-flowers-coherent-release.md`](superpowers/specs/2026-11-03-flowers-coherent-release.md).
+- Root code/tool-referenced handoff & QA documents *(protected)*: [`FLOWERS_CASE_ASSETS.md`](FLOWERS_CASE_ASSETS.md), [`FLOWER_LAB_IMAGE_STAGE_HANDOFF_20261103.md`](FLOWER_LAB_IMAGE_STAGE_HANDOFF_20261103.md), [`LIVE_FIRST_OPERATOR_GUIDE_20261101.md`](LIVE_FIRST_OPERATOR_GUIDE_20261101.md), [`LIVE_FIRST_RELEASE_README_20261101.md`](LIVE_FIRST_RELEASE_README_20261101.md), [`WORKSHOP_KEEP_REMOVE_20261031.md`](WORKSHOP_KEEP_REMOVE_20261031.md), [`WORKSHOP_OPEN_IMAGES_20261030.md`](WORKSHOP_OPEN_IMAGES_20261030.md), [`WORKSHOP_SCAN_ZOOM_20261031.md`](WORKSHOP_SCAN_ZOOM_20261031.md), [`AMBITIOUS_DEMO_EXPERT_BRIEF_REVIEW_20261030.md`](AMBITIOUS_DEMO_EXPERT_BRIEF_REVIEW_20261030.md), [`READABLE_COHERENT_DEMO_QA_20261030.md`](READABLE_COHERENT_DEMO_QA_20261030.md), [`TEACHING_CONNECTIONS_PRESENTATION_REVIEW_20261028.md`](TEACHING_CONNECTIONS_PRESENTATION_REVIEW_20261028.md), [`TEACHING_TRIAL_QA_20261028.md`](TEACHING_TRIAL_QA_20261028.md).
 
 ---
 
@@ -81,6 +103,23 @@ All documentation for `leaflab` is organized below by role and compatibility sta
   - [`2026-10-28_teaching_and_field_guide.md`](archive/demo-iterations/2026-10-28_teaching_and_field_guide.md) *(9 files)*
   - [`2026-10-29_connected_demo_and_unified_workbench.md`](archive/demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md) *(7 files)*
   - [`2026-10-30_decision_playground.md`](archive/demo-iterations/2026-10-30_decision_playground.md) *(6 files)*
+- [`archive/superpowers/`](archive/superpowers/) — Unpinned design specs and implementation plans from `docs/superpowers/` merged into 4 thematic archives:
+  - [`demo_and_teaching_workbench.md`](archive/superpowers/demo_and_teaching_workbench.md) *(36 files)*
+  - [`workshop_and_instruments.md`](archive/superpowers/workshop_and_instruments.md) *(29 files)*
+  - [`flower_lab_application.md`](archive/superpowers/flower_lab_application.md) *(15 files)*
+  - [`research_and_paper_plans.md`](archive/superpowers/research_and_paper_plans.md) *(3 files)*
+- Root & `docs/demo/` iteration logs merged by theme (6 thematic archives):
+  - [`archive/live_first_iterations.md`](archive/live_first_iterations.md) *(7 files)*
+  - [`archive/workshop_iterations.md`](archive/workshop_iterations.md) *(13 files)*
+  - [`archive/flower_lab_iterations.md`](archive/flower_lab_iterations.md) *(11 files, including `docs/demo/`)*
+  - [`archive/demo_controls_and_meaning.md`](archive/demo_controls_and_meaning.md) *(18 files)*
+  - [`archive/expert_commission_summaries.md`](archive/expert_commission_summaries.md) *(7 files)*
+  - [`archive/teaching_and_project_reviews.md`](archive/teaching_and_project_reviews.md) *(5 files, including 2 Nov `rubric_matrix.md`)*
+- [`archive/expert-handoffs/`](archive/expert-handoffs/) — Unpinned external expert commission briefs across `docs/expert_*` merged into 4 thematic archives:
+  - [`playable_product_commission.md`](archive/expert-handoffs/playable_product_commission.md) *(9 files)*
+  - [`whole_demo_review_commission.md`](archive/expert-handoffs/whole_demo_review_commission.md) *(8 files)*
+  - [`flowers_final_refinement_commission.md`](archive/expert-handoffs/flowers_final_refinement_commission.md) *(11 files)*
+  - [`final_demo_and_additions_commissions.md`](archive/expert-handoffs/final_demo_and_additions_commissions.md) *(8 files)*
 
 ---
 

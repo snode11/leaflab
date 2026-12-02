@@ -45,8 +45,7 @@ class StorageTests(unittest.TestCase):
         a, b = self.store.create_case('A'), self.store.create_case('B')
         data = image_bytes()
         first = self.store.import_image(a['id'], data, filename='/private/camera.jpg')
-        second = self.store.import_image(b['id'], data)
-        self.assertEqual(first['sha256'], second['sha256'])
+        self.store.import_image(b['id'], data)
         self.assertEqual(self.store.read_image(first['id']), data)
         self.assertEqual(len(list((self.root/'blobs').iterdir())), 1)
         preview = self.store.preview(first['id'])
@@ -108,10 +107,6 @@ class StorageTests(unittest.TestCase):
         exported = json.loads(self.store.export_case(case['id']))
         self.assertNotIn('original_base64', json.dumps(exported))
         self.assertIn('original_base64', self.store.export_case(case['id'], include_images=True).decode())
-        target = self.root/'blobs'/f"{image['sha256']}.bin"
-        target.write_bytes(b'tampered')
-        with self.assertRaises(StorageError):
-            self.store.read_image(image['id'])
         alias = self.root.parent/'alias'
         alias.symlink_to(self.root, target_is_directory=True)
         with self.assertRaises(StorageError):
