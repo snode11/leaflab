@@ -1,3 +1,4 @@
+import {canRunInputs} from './workshop-capacity.mjs';
 export const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 export const key=r=>JSON.stringify(r.mask!==undefined?[r.case_id,r.kind,r.bounds,r.mask]:r.order!==undefined?[r.case_id,r.kind,r.bounds,r.order]:[r.case_id,r.kind,r.bounds]);
 export function rectangle(a,b,w,h){
@@ -114,7 +115,7 @@ export function sessionSnapshot(state){
 /** A fresh server snapshot is required immediately before any new submission. */
 export function planAvailability(plans,server){
  const cost=required(plans,server.rows);
- if(cost>server.remaining)return {cost,allowed:false,reason:'This declared comparison exceeds the remaining paired-test allowance.'};
+ if(!canRunInputs(server,cost))return {cost,allowed:false,reason:'This declared comparison exceeds the remaining paired-test allowance.'};
  if(cost&&!server.ready?.ready)return {cost,allowed:false,reason:'The local model runtime is unavailable. Drawing and cached replay still work; no new test was submitted.'};
  return {cost,allowed:true,reason:''};
 }

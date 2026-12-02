@@ -187,6 +187,25 @@ def test_capped_session_does_not_discard_earlier_results(tmp_path):
     finally:s.shutdown()
 
 
+def test_explicit_uncapped_local_service_keeps_history_and_one_active_job(tmp_path):
+    from leaflab.app.server import RequestError
+    s = service(tmp_path, generated_slow, max_jobs=None)
+    try:
+        # Synthetic terminal records avoid launching 65 unnecessary processes.
+        s.jobs.update({f'{i:032x}': {'id': f'{i:032x}', 'task_id': 'tomato',
+                                  'input_sha256': 'a' * 64, 'status': 'completed'}
+                       for i in range(65)})
+        before = dict(s.jobs)
+        code, row, _, _ = s.handle('POST', '/api/demo/jobs', {}, request_body())
+        assert code == 202 and len(s.jobs) == 66
+        assert all(s.jobs[key] == value for key, value in before.items())
+        with pytest.raises(RequestError, match='already running'):
+            s.handle('POST', '/api/demo/jobs', {}, request_body(command='b' * 32))
+        assert len(s.jobs) == 66
+    finally:
+        assert s.shutdown() is True
+
+
 def test_unknown_read_paths_queries_and_bodies_are_refused(tmp_path):
     from leaflab.app.server import RequestError
     s=service(tmp_path)

@@ -1,0 +1,17 @@
+export const SOURCE='/Users/virayatta/Downloads/LeafLab_Botanical_Editorial_32_Slides_2026-11-03.pptx';
+export const SOURCE_SHA='6fc06532688e6a648fddceccdac26414ce34c5cf304c449fe4ec2faea317718b';
+export const BUILD='/Users/virayatta/Library/Application Support/LeafLab-Presentation-20261029/.botanical-polish-20261104.WeDFT8';
+export const ASSETS=BUILD+'/selected-assets.json';
+export const OUTPUT=BUILD+'/output/LeafLab_Botanical_Refined_32_Slides_2026-11-04.pptx';
+export const PAGE_COUNT=32;
+export const CANVAS=[12192000,6858000];
+export const FONTS=['Instrument Serif','Instrument Sans'];
+export const COLOR={ivory:'#F7F5EF',forest:'#173C31',lilac:'#9475AA',terra:'#AE4C35',muted:'#53665A',pale:'#E3D9ED'};
+export const PHOTO_PAGES=[1,4,5,6,13,14,15,30,32];
+export const DECORATION_PAGES=[];
+export const CHANGED_PAGES=[1,4,5,6,13,14,15,24,30,32];
+export const BYTE_IDENTICAL_PAGES=Array.from({length:PAGE_COUNT},(_,i)=>i+1).filter(n=>!CHANGED_PAGES.includes(n));
+export const METHOD_PAGES=[4,5,6,13,14,15];
+export const TABLE_PAGES=[18,19,20,21,24,26,29,31];
+export const CHART_PAGES=[24,25,28];
+export const SELECTED_QUALIFIER='Selected demonstration; training reference. Scores are uncalibrated, not test accuracy.';

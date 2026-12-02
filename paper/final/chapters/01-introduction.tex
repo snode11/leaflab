@@ -1,0 +1,41 @@
+\chapter{Introduction}\label{ch:1}
+
+\FloatBarrier
+\section{Problem and Motivation}\label{sec:1.1}
+
+Fine-grained classification is for distinguishing between items which appear visually similar. When viewing a flower, we can recognise its structure from its general shape. However, details which may be used to differentiate between flowers can be difficult to perceive in such a view. These can be more readily observed in a detailed image. Unfortunately, this detailed image may not display the general shape. Furthermore, the area of detail selected from a given image may just show a section of leaf. Although the original image has one species label, these three views provide very different information.
+
+Rather than trying to determine where to focus \cite{ref1}, \cite{ref2}, we investigate a scenario in which a compact student model already has access to both the whole image and nine overlapping detail crops from it. It then needs to merge the predictions from these views. Even if the student model can correctly identify a flower using the general shape, there is little information about whether it has also been able to recognise details on the petals. Simply labelling all detailed images as belonging to the species in the original image is insufficient in answering this. Whilst this label is correct for the initial image, it is uninformative regarding whether a human or a model could successfully recognise the species based only on leaf information.
+
+Knowledge distillation enables a teacher model to convey more information than a singular class label \cite{ref3}. It produces a probability distribution over the classes and so allows a student model to understand which classes a teacher model deems to be viable. Within our base scenario, the student model merges its predictions from all ten views. During training, the teacher model’s prediction for a standard centre crop guides this combined prediction. From that global prediction alone, the student model is unable to ascertain how the teacher model would prioritise classes if only petal detail was available. By applying the teacher model to the relevant detailed image, we can obtain this additional information. Again, this prediction is for training purposes and is not a verified label for the crop. The teacher model can also misclassify.
+
+Previous work has aligned different models’ detailed images \cite{ref4}, associated predictions with relevant detailed images \cite{ref5} and applied both global and detailed model predictions during distillation \cite{ref6}, \cite{ref7}. Here, we are investigating a student model which already has access to detailed images. Further detailed information could be provided to it by incorporating an additional detailed image at prediction stage. Moreover, the computational capabilities of the student model could be enhanced by increasing its size. However, neither of these options would reveal whether the existing information could be analysed more effectively by the same recogniser.
+
+We therefore keep the student model and its ten views fixed. Both training methods use the photograph label and the global teacher model target. The second adds a prediction for the overview and one for each close-up. We save these predictions before training; a new photograph requires only the student model. The extra work falls on training preparation, not on each use of the recogniser. A gain would show the value of adding these ten targets and their loss together. It would not tell us whether the direct targets had to match their crops. Our later control tests a narrower question about matching: when we also teach the change in class scores from overview to detail, does it matter which detail supplies that change?
+
+\FloatBarrier
+\section{Research Questions}\label{sec:1.2}
+
+For each of three seeds, we trained four variants (A to D) with the same architecture, crop locations and number of updates. Within a seed, all four used the same starting weights and image order.
+
+\textbf{RQ1 (B\ensuremath{-}A):} A uses the photograph label and one global teacher model target from a standard centre crop. Does adding a target for the overview and each of the nine details (B) improve recognition?
+
+\textbf{RQ2 (C\ensuremath{-}B):} Once each view has a target, does it also help to match how the teacher model’s raw class scores, or logits, change from the full-frame overview to each detail (C)?
+
+\textbf{RQ3 (C\ensuremath{-}D):} Must that change come from the matching detail? In control D, only the teacher model’s detail in the relative loss is reassigned within the same photograph. The overview stays fixed and all ten direct targets stay matched in both methods.
+
+Macro recall gives each class equal weight. An additional, prespecified comparison (C\ensuremath{-}A) measures the two additions together. Section 4.1 describes the dataset and its splits.
+
+\FloatBarrier
+\section{Contributions of the Study}\label{sec:1.3}
+
+\textbf{A compact ten-view }\textbf{recogniser}\textbf{.} We take an overview of the full photograph and cut nine overlapping detail crops before passing the ten views through one shared MobileNetV3-Small encoder \cite{ref8}. For each class, the student model learns how much weight to give each detail score. It pools the detail scores, then averages the overview and pooled-detail probabilities to make one prediction.
+
+\textbf{View-specific supervision without crop labels.} We fitted a linear classification head to a frozen DINOv2 encoder \cite{ref9} and saved its predictions before student training. Each of the ten additional targets comes from the same region as its student model input. The global centre-crop target is separate and remains in every method. Only the student model runs on a new photograph.
+
+\textbf{What the comparisons establish.} On the official Oxford Flowers102 test, adding the ten targets raised mean macro recall by 4.40 percentage points across three paired training seeds (B\ensuremath{-}A). The matched relative loss added a further 0.48 points (C\ensuremath{-}B), but correct relative pairing did not clearly outperform disrupted pairing (C\ensuremath{-}D). We report losses as well as gains for individual classes. The 4.40-point gain measures the extra targets and their loss together; it does not establish that matching alone caused the improvement.
+
+\FloatBarrier
+\section{Structure of the Thesis}\label{sec:1.4}
+
+Chapter 2 reviews distillation and fine-grained recognition. Chapter 3 follows one photograph through the two models and defines the four training objectives. Chapter 4 describes the data splits and overlap checks, then reports test results, validation analyses and computational cost. Chapter 5 considers what the controls establish and what they leave open. Chapter 6 proposes a direct test of whether the individual targets need to match their regions.

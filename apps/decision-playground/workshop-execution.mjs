@@ -1,4 +1,5 @@
 import {key,required} from './workshop-model.mjs';
+import {canRunInputs} from './workshop-capacity.mjs';
 
 export function commandPlanState(requests,rows=[]){
  if(!requests?.length)return {phase:'empty',blocked:true,cost:0};
@@ -38,7 +39,7 @@ export function workshopNextAction(state={},source,tool,local={}){
   current?[current.id,current.status,current.source_sha256,current.input_sha256,current.request?key(current.request):null]:null,
   local.selection,local.mode,local.editing,local.gesture,local.displayed,local.runEnabled,local.editorEnabled,local.recoverAvailable,
   local.loading,local.issue,local.playing,local.rowCount,local.captures,state.hydrating,state.picking,state.sourceLoading,
-  state.busy,state.pending,active?.id,active?.status,state.lastRun?.phase,state.server?.remaining,state.server?.ready?.ready]);
+  state.busy,state.pending,active?.id,active?.status,state.lastRun?.phase,state.server?.remaining,state.server?.run_policy,state.server?.ready?.ready]);
  const action=(kind,id,label)=>({kind,id,label});
  const result=(phase,title,detail,next=null)=>Object.freeze({phase,title,detail,stamp,action:next?Object.freeze(next):null});
  if(!info)return result('blocked','Tool unavailable','Open an existing image tool. No model action is available.');
@@ -93,7 +94,7 @@ export function workshopNextAction(state={},source,tool,local={}){
  const exact=matches&&targets.some(request=>request&&key(request)===key(current.request));
  if(command.phase==='completed'&&local.displayed&&exact)return result('complete','Exact input comparison complete','The displayed answers match this source and current input. No models are running; the next comparison is optional.',action('tool','compare','Optional: Compare changes'));
  if(local.runEnabled===false)return result('blocked','Current action is unavailable','Finish the local edit or read the current tool warning. No Run or Load is offered while its existing control is disabled.');
- if(command.cost>0&&(!state.server?.ready?.ready||!Number.isFinite(state.server?.remaining)||command.cost>state.server.remaining))
+ if(command.cost>0&&(!state.server?.ready?.ready||!canRunInputs(state.server,command.cost)))
   return result('blocked','New inference unavailable','The local runtime or remaining allowance cannot admit this declared plan. Existing results stay preserved; no automatic retry.');
  const runId=tool==='bench'&&local.whole?'bench-whole':info.run;
  return command.cost===0?result('ready','Load this recorded comparison','0 new inputs · no models run. Load the exact retained receipts; older displayed answers are not this draft.',action('control',runId,'Load recorded results')):

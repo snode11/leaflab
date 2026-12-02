@@ -1,0 +1,16 @@
+/build/
+/personal.local.tex
+/*.aux
+/*.bbl
+/*.bcf
+/*.blg
+/*.fdb_latexmk
+/*.fls
+/*.lof
+/*.log
+/*.lot
+/*.out
+/*.run.xml
+/*.synctex.gz
+/*.toc
+/main.pdf

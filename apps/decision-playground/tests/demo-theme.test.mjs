@@ -21,6 +21,9 @@ test('native instrument theme has one explicit, complete surface palette',()=>{
   assert.ok(token(name),`Missing --lab-${name}`);
  assert.match(theme,/html\.leaflab-native\s*\{/);
 });
+test('the previous task caption stays readable inside More using the existing theme',()=>{
+ assert.match(theme,/\.leaflab-native #demo-more button\[data-workspace\] span\s*\{[^}]*display:\s*block[^}]*font-size:\s*var\(--lab-meta\)/);
+});
 test('ordinary and muted text retain readable contrast on both paper surfaces',()=>{
  assert.ok(token('muted'),'Missing readable instrument tokens.');
  for(const foreground of ['ink','muted'])for(const background of ['paper','sheet'])

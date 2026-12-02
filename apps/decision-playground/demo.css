@@ -217,6 +217,12 @@ body.leaflab-native.native-lab:has(#photo-stage) {
  box-shadow:0 12px 32px #203f3424;
 }
 .leaflab-native .demo-settings details :is(button,a):hover {background:#edf0e5;border-radius:6px}
+.leaflab-native #demo-more button[data-workspace] span {
+ display:block;
+ margin-top:2px;
+ font-size:var(--lab-meta);
+ color:var(--lab-muted);
+}
 .leaflab-native .demo-toolbar {
  min-height:64px;
  padding:7px clamp(24px,2.5vw,44px);

@@ -1,5 +1,6 @@
 // Presentation only: Main supplies frozen plans and measured receipts.
 import {labNavigation} from './workshop-navigation.mjs';
+import {canRunInputs,capacityLabel} from './workshop-capacity.mjs';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const finite=Number.isFinite;
 const rate=value=>finite(value)&&value>=0&&value<=1;
@@ -88,7 +89,7 @@ function actionModelNote(s){
 }
 function canRun(s){
  const available=canConfigure(s)||(s.sourceReady&&s.needed===0&&!s.busy&&!s.pending&&!s.mismatch);
- return available&&!commandState(s).blocked&&!s.gestureActive&&s.steps.some(step=>!step.skipped)&&finite(s.needed)&&finite(s.remaining)&&s.needed<=s.remaining&&(s.kind!=='duel'||validWindow(s.protocol.options.bounds,s)&&(s.previewBounds==null||sameBounds(s.previewBounds,s.protocol.options.bounds)));
+ return available&&!commandState(s).blocked&&!s.gestureActive&&s.steps.some(step=>!step.skipped)&&canRunInputs(s,s.needed)&&(s.kind!=='duel'||validWindow(s.protocol.options.bounds,s)&&(s.previewBounds==null||sameBounds(s.previewBounds,s.protocol.options.bounds)));
 }
 function winner(step,arm){
  const value=step?.[arm];return receipt(step)&&value&&Number.isInteger(value.class_id)&&rate(value.score)?value:null;
@@ -224,7 +225,7 @@ function footerMarkup(s){
  const pending=Boolean(s.pending),valid=s.steps.some(step=>!step.skipped),completed=s.steps.filter(receipt),index=completed.findIndex(step=>step.id===s.selected?.id);
  const replay=s.kind==='zoom'&&completed.length>=2?`<div class="xlab-quick-replay"><label class="xlab-scrub">Scrub measured inputs<input type="range" data-action="scrub" data-focus-key="scrub" min="0" max="${completed.length-1}" value="${Math.max(0,index)}" step="1" aria-label="Scrub completed measured inputs" aria-valuetext="${index>=0?esc(completed[index].label):'No completed step selected'}"></label><button type="button" data-action="play" data-focus-key="play" aria-pressed="false"${disabled(s.busy||s.pending)}>Play measured</button><p data-replay-status="true" role="status">Replay selects stored measurements only. It cannot run models.</p></div>`:'';
  const note=s.kind==='duel'?!valid?'No valid samples: no controls or models will run.':pending?'An existing request must finish or be recovered.':s.busy?'Plan in progress. Close pauses after the accepted pair.':'Raw class scores—not certainty. Only Run requests measurements.':actionModelNote(s)+' Raw class scores—not certainty.';
- return `<footer class="xlab-footer${replay?' has-replay':''}"><div class="xlab-execution-state"><strong>${finite(s.needed)?s.needed:'—'} new paired ${s.needed===1?'test':'tests'} · ${finite(s.remaining)?s.remaining:'—'} inputs remaining</strong><span${s.kind==='duel'?'':' id="xlab-action-note"'}>${note}</span></div>${replay}<div class="xlab-run-actions">${s.kind==='duel'?`<button type="button" data-action="tighten" data-focus-key="tighten"${disabled(!canConfigure(s))}>Tighten window · 0.7× sides</button>`:`<button type="button" class="xlab-run" data-action="run" data-focus-key="run" aria-describedby="xlab-action-note"${disabled(!canRun(s))}>${scanCommandLabel(s)} ↗</button>`}<button type="button" data-action="stop" data-focus-key="stop"${disabled(!s.busy)}${s.busy?'':' hidden'}>Stop after this pair</button><button type="button" data-action="recover" data-focus-key="recover"${disabled(!pending||s.busy)}${pending?'':' hidden'}>Recover existing request</button></div></footer>`;
+ return `<footer class="xlab-footer${replay?' has-replay':''}"><div class="xlab-execution-state"><strong>${finite(s.needed)?s.needed:'—'} new paired ${s.needed===1?'test':'tests'} · ${capacityLabel(s)}</strong><span${s.kind==='duel'?'':' id="xlab-action-note"'}>${note}</span></div>${replay}<div class="xlab-run-actions">${s.kind==='duel'?`<button type="button" data-action="tighten" data-focus-key="tighten"${disabled(!canConfigure(s))}>Tighten window · 0.7× sides</button>`:`<button type="button" class="xlab-run" data-action="run" data-focus-key="run" aria-describedby="xlab-action-note"${disabled(!canRun(s))}>${scanCommandLabel(s)} ↗</button>`}<button type="button" data-action="stop" data-focus-key="stop"${disabled(!s.busy)}${s.busy?'':' hidden'}>Stop after this pair</button><button type="button" data-action="recover" data-focus-key="recover"${disabled(!pending||s.busy)}${pending?'':' hidden'}>Recover existing request</button></div></footer>`;
 }
 function headerFeedback(s){
  if(s.kind!=='duel'||!s.protocol||s.mismatch||!validWindow(s.protocol.options.bounds,s))return s.message?`<p class="xlab-message${s.error?' is-error':''}" role="${s.error?'alert':'status'}">${esc(s.message)}</p>`:'';

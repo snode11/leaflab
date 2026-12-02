@@ -1,0 +1,127 @@
+\chapter{Methodology}\label{ch:3}
+
+\FloatBarrier
+\section{Teacher Model and Multi-View Student Model}\label{sec:3.1}
+
+\textbf{Overview.} A shared MobileNetV3-Small encoder \cite{ref8} is applied to the whole image (overview) and to 9 partially overlapping sub-images (detail views). Predictions are generated for the overview and each detail view. Detailed class scores are weighted together using weights the student model calculates for each class and detail view of the current image. Probabilities are separately generated for the overview prediction and the weighted detailed predictions. These probabilities are then averaged. This student model structure along with 10 input views are used by all of the training approaches. Only the student model is responsible for making the overall image prediction.
+
+The teacher model contains a frozen, pre-trained encoder, DINOv2 \cite{ref9}, and a linear classifier which has been trained on the training data. Before student model training, the overall teacher model prediction for the standard centre crop of each training image is saved, along with 10 view-specific predictions. One is produced for the overview and one for each detail view. Each prediction returns 102 unprocessed class scores known as logits. These predictions are used during student model training. However, the normal centre cropped prediction is not one of the student model inputs.
+
+As well as using the image label to train the student model overview and consolidated detailed predictions (as in method A), method B further includes teacher model predictions for the 10 views. Both methods also train the student model’s combined prediction against the teacher model’s prediction for the standard centre crop. For example, if a flower is on the left of the image and one of the upper right views only displays leaves then the student model learns how the teacher model has assessed this specific section of leaves. Again, neither approach uses a separate human label for this section of leaves. During inference, only the student model is used. Figure 1a illustrates the training and inference processes.
+
+\begin{figure}[H]
+\centering
+\panelart{figure-1a.pdf}
+\platecaption{1a}{Training and inference paths}{\textbf{Training and inference paths.} The teacher model supplies training scores; the student model alone classifies new photographs.}
+\end{figure}
+
+Methods C and D retain B’s supervision and also compare the change in logits from overview to detail. Method C compares this change for corresponding regions. In method D, only the teacher model’s detail in this additional comparison is reassigned to another region of the same image. The overview stays fixed and all ten direct targets stay matched. Each method is trained separately. Figure 1b summarises the supervision; Sections 3.2 and 3.3 give the loss functions and the pairing control.
+
+\begin{figure}[H]
+\centering
+\panelart{figure-1b.pdf}
+\platecaption{1b}{Supervision used by each recipe}{\textbf{Supervision used by each recipe.} Open dots denote teacher model views; filled dots denote student model views. A dash marks an unused term.}
+\end{figure}
+
+\textbf{Subregion definition.} The overview encompasses the entire image. Each detail window spans half the original width and half the original height before rounding. Its top-left corner lies at 0\%, 25\% or 50\% along each axis. The nine combinations give nine partially overlapping windows. We round the top and left borders down and the bottom and right borders up. W1 is the top-left window and W5 is the central detail. These windows stay fixed for all methods; they do not move according to image content.
+
+The global prediction is formed differently. We resize the photograph using bicubic interpolation, keeping its aspect ratio and setting the shorter side to 448 pixels. We then extract the central \(448 \times 448\) square. For each of the ten matching views, we use bilinear interpolation to resize the same source region to \(448 \times 448\) pixels for the teacher model and \(224 \times 224\) for the student model. Correspondence therefore refers to the source region, not the input resolution. The global centre crop, the full-frame overview and the central detail W5 have different definitions. Figure 2 shows the ten student model inputs.
+
+\begin{figure}[!htbp]
+\centering
+\panel{0.4374}{\panelart{figure-2-a.pdf}\panellabel{(a) Overlapping windows}}\hfill\panel{0.5296}{\panelart{figure-2-b.pdf}\panellabel{(b) Student model inputs}}
+\platecaption{2}{Matching numbered windows to their crops}{\textbf{Matching numbered windows to their crops.} One overview and nine overlapping details. Illustrative photograph: \href{https://commons.wikimedia.org/wiki/File:Strelitzia_reginae_1.jpg}{Neelix, public domain}.}
+\end{figure}
+
+\textbf{Teacher model and prediction.} The teacher model is based on a DINOv2 ViT-B/14 encoder without register tokens \cite{ref9}. The vision transformer processes the input as image patches \cite{ref24}. All 86,580,480 encoder parameters, including the 12 transformer blocks, are frozen. The final layer-normalised classification token gives 768 features for each crop. We apply no further normalisation. A linear classifier transforms these features into 102 logits. We store the logits and convert them into softened class probabilities when calculating the distillation loss. Figure 3 outlines this process.
+
+\begin{figure}[!htbp]
+\centering
+\panelart{figure-3.pdf}
+\platecaption{3}{How the teacher model scores one crop}{\textbf{How the teacher model scores one crop.} The fitted head converts 768 features into 102 class scores.}
+\end{figure}
+
+Only the linear classifier (78,438 parameters) is fitted to the training data. We use L-BFGS-B numerical optimisation in float64 precision to minimise multinomial cross-entropy, with an L2 penalty on the weights but not the biases. From seven possible penalties, we select \(10^{- 6}\) by validation accuracy. For ties we favour the lowest negative log-likelihood, then the largest penalty. The encoder and fitted classifier stay fixed during student model training. We do not use the momentum teacher model updates used in DINO pretraining \cite{ref25}.
+
+We generate the 1,020 global training predictions from stored centre-crop features and the fitted classifier. For the ten matching views, we encode two groups of five views per training photograph. Across the training set this gives 10,200 additional prediction vectors, each containing 102 logits. Each student model reuses the predictions its method needs in every epoch. Matching-view targets are produced only for training images. The reported teacher model validation result uses the standard centre crop. We did not evaluate the teacher model on the official test set.
+
+\textbf{Student model and prediction combination.} The student model uses a MobileNetV3-Small encoder initialised with ImageNet weights \cite{ref8}, \cite{ref26}. As in MobileNetV2 \cite{ref27}, the encoder contains inverted residual units. Encoder parameters are shared across all ten views. Following spatial averaging, each view gives 576 features. The overview features go to their own prediction branch, while all nine details use a common detail branch. Figure 4 shows how the two branches give one prediction.
+
+\begin{figure}[!htbp]
+\centering
+\panelart{figure-4.pdf}
+\platecaption{4}{One shared encoder for the student model’s ten views}{\textbf{One shared encoder for the student model’s ten views.} Each class probability is the mean of the overview and pooled-detail probabilities.}
+\end{figure}
+
+The student model has 1,114,194 parameters, of which 953,474 are trainable. The teacher model, including its classifier, has about 77.8 times as many. These are parameter counts; Section 4.5 reports measured computation times.
+
+The overview branch passes the 576 features through a hidden layer of 128 units with a SiLU activation, then produces 102 class logits \(s_{0}\). In the detail branch, a separate 128-unit SiLU layer is shared across the nine details. Its output goes to two heads. For detail \(j\) and class \(c\), one head produces a class logit \(s_{jc}\); the other produces an unnormalised importance score \(a_{jc}\). As in attention-based multiple-instance learning \cite{ref28}, the photograph has one label. The label supervises the pooled detail prediction, not nine separately labelled crops.
+
+\[
+\alpha_{jc} = \frac{\text{exp}\, a_{jc}}{\sum_{k = 1}^{9}{\text{exp}\,}a_{kc}},\quad\quad b_{c} = \sum_{j = 1}^{9}\alpha_{jc}s_{jc},\quad\quad p = \frac{1}{2}\,\sigma\left( s_{0} \right) + \frac{1}{2}\,\sigma(b).
+\]
+
+The first expression applies softmax to the nine importance scores for one class. The resulting weights sum to one for that class; another class can give a different crop the most weight. The second expression combines the nine raw class logits using those weights. Finally, \(\sigma\) applies softmax across the 102 classes, separately for the overview and the pooled details. Their average is the final probability distribution \(p\). The class with the highest probability is predicted.
+
+\textbf{Example of prediction combination.} For validation image 2678, A17 (method A, seed 17, selected checkpoint from epoch 15) assigned 88.41\% of the geranium weight to the bottom-centre window, W8. This weight multiplies the geranium logit for W8. It is not the probability that the window contains a geranium. After pooling, the detail branch and the overview branch assigned 88.93\% and 93.59\% respectively to geranium. Their average was 91.26\%. This is a score for one image, not a measure of accuracy. Both A17 and B17 ranked geranium first (Oxford class 58, zero-based index 57), but only A17’s window weights were stored. Figure 5 shows the first of 12 images in a numerical check, not a randomly sampled validation image.
+
+\begin{figure}[!htbp]
+\centering
+\panel{0.3442}{\panelart{figure-5-a.pdf}\panellabel{(a) Geranium crop weights}}\hfill\panel{0.6228}{\panelart{figure-5-b.pdf}\panellabel{(b) Probability assigned to geranium}}
+\platecaption{5}{How A17 scored geranium in validation image 2678}{\textbf{How A17 scored geranium in validation image 2678.} W8 received 88.41\% of the geranium crop weight; the final geranium score was 91.26\%.}
+\end{figure}
+
+\FloatBarrier
+\section{Training Objectives}\label{sec:3.2}
+
+In each training step, the student model makes predictions from ten views of each photograph in a batch. We compare the overview and pooled-detail predictions with the photograph label. We also compare the outputs specified by method A, B, C or D with scores already saved from the teacher model. The optimiser updates only the trainable weights of the student model. The teacher model does not run again, and no crop needs its own human label.
+
+\textbf{A: one global teacher model target.} Let \(t^{g}\) denote the teacher model’s global logits, and \(t_{j}\) its logits for aligned view \(j\), with \(j = 0\) the full-image overview. The photograph label \(y\) supervises the overview branch and the pooled detail branch equally. Their average cross-entropy (CE) is the hard-label loss H. For distillation we use \(d(u,v) = T^{2}\,\text{KL}\{\sigma(u/T)\, \parallel \,\sigma(v/T)\}\) at temperature \(T = 4\). Here KL is the Kullback–Leibler divergence from the teacher model distribution (first argument) to the student model distribution (second). Softening the scores allows classes other than the top prediction to contribute.
+
+\[
+H = \frac{1}{2}\,\text{CE}\left( s_{0},y \right) + \frac{1}{2}\,\text{CE}(b,y),\quad\quad G = 0.75H + 0.25\, d\left( t^{g},\text{log}\, p \right).
+\]
+
+A combines the label loss (weight 0.75) and global distillation (0.25). The latter term in \(G\) uses the log of the \textbf{final fused probabilities}, not an average of the branch logits. A still processes all ten views; it simply has no teacher model target for an individual view.
+
+\textbf{B: teach each view as well.} B keeps A’s loss. The additional loss \(V\) compares the 102 scores of the two models on the overview, then on W1 through W9, and averages those ten discrepancies. Here the notation \(s_{j}\) means the vector of all 102 student model logits for view j. Each comparison uses the same source rectangle in both models.
+
+\textbf{C: also teach the change from the overview.} For each detail we subtract the overview’s \textbf{raw logits} within each model before softening. The relative loss \(R\) compares those two change vectors and averages over nine details. C reuses B’s stored scores; it does not need another teacher model prediction.
+
+\[
+V = \frac{1}{10}\sum_{j = 0}^{9}d\left( t_{j},s_{j} \right),\quad\quad R = \frac{1}{9}\sum_{j = 1}^{9}d\left( t_{j} - t_{0},s_{j} - s_{0} \right).
+\]
+
+\begin{table}[!htbp]
+\centering
+\caption[Training objectives]{\textbf{Training objectives.} All methods keep the photograph-label and global distillation terms in A. Additional terms are added with the stated weights; the original terms are not rescaled.}\label{tab:1}
+\begingroup\small\singlespacing\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.17}
+\begin{tabular}{>{\RaggedRight\arraybackslash}p{\dimexpr 0.170\linewidth-2\tabcolsep\relax}>{\RaggedRight\arraybackslash}p{\dimexpr 0.235\linewidth-2\tabcolsep\relax}>{\RaggedRight\arraybackslash}p{\dimexpr 0.244\linewidth-2\tabcolsep\relax}>{\RaggedRight\arraybackslash}p{\dimexpr 0.351\linewidth-2\tabcolsep\relax}}\toprule
+\textbf{Arm} & \textbf{Objective} & \textbf{Absolute view guidance} & \textbf{Additional relative comparison} \\
+\midrule
+A · Ordinary & \(G\) & None & None \\
+B · View-matched & \(G + 0.25V\) & Ten aligned regions & None \\
+C · Relative & \(G + 0.25V + 0.10R\) & Ten aligned regions & Correct detail minus overview \\
+D · Disrupted & \(G + 0.25V + 0.10R_{\pi}\) & Ten aligned regions & Reassigned detail minus overview \\
+\bottomrule\end{tabular}
+\endgroup
+\end{table}
+
+\FloatBarrier
+\section{Controlled Comparisons}\label{sec:3.3}
+
+\textbf{D changes only the pairing in the relative loss.} Take the upper-right detail, W3. In B, C and D its direct target always comes from the teacher model’s W3. For the additional loss, C compares the change from overview to W3 in each model. D leaves the student model’s change alone. In this example, its target is instead the teacher model’s change from the same overview to W7. W7 replaces W3 only in that calculation; it is not a new direct target for W3. Figure 6 illustrates the two pairings with the photograph credited in Figure 2; the crops have no verified labels.
+
+\begin{figure}[!htbp]
+\centering
+\panel{0.4835}{\panelart{figure-6-a.pdf}\panellabel{(a) C Matched}}\hfill\panel{0.4835}{\panelart{figure-6-b.pdf}\panellabel{(b) D Disrupted}}
+\platecaption{6}{Targets for detail 3 of the student model}{\textbf{Targets for detail 3 of the student model.} Both methods keep W3’s direct target. Only D pairs the overview with W7 here.}
+\end{figure}
+
+In D, a predetermined reassignment permutes the nine teacher model details within each photograph for each epoch (one pass through the training set). It forms one cycle with no detail assigned to itself and is shared across the three seeds. Only the relative term changes:
+
+\[
+R_{\pi} = \frac{1}{9}\sum_{j = 1}^{9}d\left( t_{\pi(j)} - t_{0},s_{j} - s_{0} \right).
+\]
+
+Here the reassignment selects the teacher model detail; it changes neither model’s overview nor the matched individual loss \(V\). Each method was fitted separately at the same three seeds. B\ensuremath{-}A tests whether adding ten view targets helps; C\ensuremath{-}B tests the extra change loss; C\ensuremath{-}D tests whether its correct pairing matters. None of these compares matched and mismatched targets in B’s individual view loss.

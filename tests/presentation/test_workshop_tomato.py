@@ -348,6 +348,103 @@ def test_closed_resume_preserves_all74_flowers_and_tomato_counts_without_replay(
     assert receipt['commands_preserved'] == 75 and receipt['remaining'] == 53 and receipt['native_replay'] is False
 
 
+@pytest.fixture
+def upload_capacity_history(setup):
+    def prepare(*, flowers=114, tomatoes=14, closed=True):
+        w, _, m = setup
+        close_receipt(w, m)
+        for limit, start, end in [(64, 0, 64), (128, 64, flowers)]:
+            engine = FakeEngine(m.RequestError)
+            w = m.Workshop(None, w.workspace.parent, w.workspace, engine=engine, reserve=False,
+                           resume=True, extend_limit=limit)
+            for index in range(start, end):
+                y, x = divmod(index, 64)
+                row = w.submit(command(index + 1, 'crop', [x, y, x + 32, y + 32]))
+                finish(w, engine, row['id'])
+            if limit == 64:
+                close_receipt(w, m)
+        for index in range(tomatoes):
+            row = w.submit_tomato(tomato(1000 + index))
+            finish(w, engine, row['id'])
+        if closed:
+            close_receipt(w, m)
+        return w.workspace, m
+    return prepare
+
+
+def test_upload_capacity_grant_is_offline_once_only_and_preserves_shared_history(upload_capacity_history, monkeypatch):
+    workspace, m = upload_capacity_history()
+    before = {p: p.read_bytes() for p in workspace.rglob('*') if p.is_file()}
+    path = workspace / 'limit-extension-160.json'
+    for _ in range(2):
+        m.Workshop(None, workspace.parent, workspace, reserve=False, resume=True, grant_upload_capacity=True)
+        assert {p for p in workspace.rglob('*') if p.is_file()} == set(before) | {path}
+        assert all(p.read_bytes() == raw for p, raw in before.items())
+        before[path] = path.read_bytes()
+
+    jobs = []
+    def engine(root, *, max_jobs):
+        jobs.append(max_jobs)
+        return FakeEngine(m.RequestError)
+    monkeypatch.setattr(m, 'DemoRecognitionService', engine)
+    resumed = m.Workshop(None, workspace.parent, workspace, reserve=False, resume=True)
+    state = resumed.state()
+    assert (state['used'], state['limit'], state['remaining']) == (128, 160, 32)
+    assert (len(state['rows']), len(state['tomato_rows'])) == (114, 14)
+    assert jobs == [32] and resumed.engine.posts == []
+    assert resumed.get(f'{1:032x}')['result'] == resumed.get_tomato(f'{1000:032x}')['result']
+    assert all(p.read_bytes() == raw for p, raw in before.items())
+
+    for index in range(32):
+        row = resumed.submit(command(200 + index, 'crop', [index, 5, index + 32, 37]))
+        finish(resumed, resumed.engine, row['id'])
+    with pytest.raises(m.RequestError, match='160-pair/input cumulative'):
+        resumed.submit(command(999, 'blur'))
+    close_receipt(resumed, m)
+    later = m.Workshop(None, workspace.parent, workspace, reserve=False, resume=True)
+    assert later.state()['used'] == 160 and later.state()['remaining'] == 0
+    assert later.engine.posts == [] and path.read_bytes() == before[path]
+
+
+@pytest.mark.parametrize(('flowers', 'tomatoes', 'closed', 'reason'), [
+    (114, 13, True, '128'), (114, 14, False, 'closure|receipt'), (128, 0, True, 'mixed')])
+def test_upload_capacity_requires_full_closed_mixed_history(upload_capacity_history, flowers, tomatoes, closed, reason):
+    workspace, m = upload_capacity_history(flowers=flowers, tomatoes=tomatoes, closed=closed)
+    with pytest.raises(ValueError, match=reason):
+        m.Workshop(None, workspace.parent, workspace, reserve=False, resume=True, grant_upload_capacity=True)
+    assert not (workspace / 'limit-extension-160.json').exists()
+    assert not (workspace / 'resume-3.json').exists()
+
+
+def test_interrupted_upload_grant_cannot_strand_an_ordinary_resume(upload_capacity_history, monkeypatch):
+    import os
+    workspace, m = upload_capacity_history()
+    before = set(workspace.iterdir())
+    def interrupted(_):
+        raise OSError('Generated write interruption')
+    with monkeypatch.context() as patch:
+        patch.setattr(os, 'fsync', interrupted)
+        with pytest.raises(OSError, match='Generated write interruption'):
+            m.Workshop(None, workspace.parent, workspace, reserve=False, resume=True, grant_upload_capacity=True)
+    assert set(workspace.iterdir()) == before
+    engine = FakeEngine(m.RequestError)
+    resumed = m.Workshop(None, workspace.parent, workspace, engine=engine, reserve=False, resume=True)
+    assert resumed.state()['used'] == 128 and resumed.state()['limit'] == 128 and engine.posts == []
+
+
+@pytest.mark.parametrize(('directory', 'identifier'), [('.', 114), ('tomato', 1000)])
+def test_upload_capacity_resume_refuses_any_changed_pinned_result(upload_capacity_history, directory, identifier):
+    workspace, m = upload_capacity_history()
+    m.Workshop(None, workspace.parent, workspace, reserve=False, resume=True, grant_upload_capacity=True)
+    result = workspace / directory / f'{identifier:032x}.json'
+    row = json.loads(result.read_bytes())
+    row['result']['generated'].reverse()
+    result.write_text(json.dumps(row))
+    with pytest.raises(ValueError, match='128 terminal intent/result'):
+        m.Workshop(None, workspace.parent, workspace, reserve=False, resume=True)
+    assert not (workspace / 'resume-3.json').exists()
+
+
 @pytest.mark.parametrize('damage', ['input', 'intent', 'missing-terminal', 'wrong-count'])
 def test_closed_resume_refuses_tomato_integrity_damage_before_engine_construction(setup, monkeypatch, damage):
     w, e, m = setup

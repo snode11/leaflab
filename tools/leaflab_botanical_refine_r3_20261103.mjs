@@ -1,0 +1,14 @@
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {FileBlob,PresentationFile} from '/Users/virayatta/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/@oai/artifact-tool/dist/artifact_tool.mjs';
+import {BUILD,CLASS_OUTCOME_ALIGN} from './leaflab_botanical_contract_20261103.mjs';
+const source=BUILD+'/output/LeafLab_Botanical_Editorial_32_Private_Candidate_2026-11-03_r2.pptx';
+const output=BUILD+'/full32-r3.artifact.pptx';
+await assert.rejects(fs.access(output));
+const presentation=await PresentationFile.importPptx(await FileBlob.load(source));
+const table=presentation.slides.items[25].tables.items[0];
+assert.ok(table);
+table.getCell(0,0).text.style={alignment:CLASS_OUTCOME_ALIGN};
+table.getCell(1,0).text.style={alignment:CLASS_OUTCOME_ALIGN};
+await(await PresentationFile.exportPptx(presentation)).save(output);
+console.log(JSON.stringify({output,onlyAuthoredChange:'slide26 table first-column header and count alignment'}));

@@ -94,6 +94,42 @@ def test_stress_transforms_refuse_crop_bounds(kind):
         module().make_input(pixels()[0], kind, [0, 0, 32, 32])
 
 
+def test_uncapped_local_resume_preserves_history_and_accepts_past_the_old_limit(workshop):
+    w, engine, m = workshop
+    for i in range(16):
+        row = w.submit(command(i + 1, 'crop', [i, 0, i + 32, 32]))
+        engine.jobs[row['id']].update(status='failed', error='Generated terminal fixture')
+        w.get(row['id'])
+    m.write_once(w.workspace / 'closure.json', {'native_closed': w.close(), 'commands': 16})
+    before = {path.name: path.read_bytes() for path in w.workspace.iterdir() if path.is_file()}
+    fresh = Engine()
+    resumed = m.Workshop(None, w.workspace.parent, w.workspace, engine=fresh, reserve=False,
+                        resume=True, unlimited_local=True)
+    assert fresh.calls == 0
+    state = resumed.state()
+    assert state['used'] == 16 and state['run_policy'] == 'local_unlimited'
+    assert state['limit'] is None and state['remaining'] is None
+    assert all((w.workspace / name).read_bytes() == raw for name, raw in before.items())
+    row = resumed.submit(command(17, 'crop', [16, 0, 48, 32]))
+    assert fresh.calls == 1
+    with pytest.raises(m.RequestError, match='Finish or recover'):
+        resumed.submit(command(18, 'crop', [17, 0, 49, 32]))
+    fresh.jobs[row['id']].update(status='failed', error='Generated terminal fixture')
+    resumed.get(row['id'])
+    m.write_once(w.workspace / 'closure-1.json', {'native_closed': resumed.close(), 'commands': 17})
+    again = m.Workshop(None, w.workspace.parent, w.workspace, engine=Engine(), reserve=False,
+                      resume=True, unlimited_local=True)
+    assert again.state()['used'] == 17
+    assert len(again.export_snapshot()['results']) == 17
+    assert again.submit(command(18, 'crop', [16, 0, 48, 32]))['id'] == row['id']
+    assert all((w.workspace / name).read_bytes() == raw for name, raw in before.items())
+
+
+def test_closed_owner_refuses_late_source_upload(workshop):
+    w, _, m = workshop
+    assert w.close()
+    with pytest.raises(m.RequestError, match='closing'):
+        w.register_source({})
 def test_keep_uses_existing_closed_admission_fill_identity_and_no_replay_resume(workshop):
     import hashlib
     w, e, m = workshop

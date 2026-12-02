@@ -9,7 +9,7 @@ test('native navigation distinguishes task workspaces from optional views withou
  assert.doesNotMatch(main,/<small>0[1-4]<\/small>|id="demo-next"|aria-current="step"/);
  assert.match(main,/WORKSPACES\.tomato\.scenes/);assert.match(main,/WORKSPACES\.flowers\.scenes/);
  for(const scene of ['tomato','tomato-evidence','lab','flowers','branches','study','mixer'])assert.ok(model.includes(scene));
- assert.match(main,/aria-label="Plant workspaces"/);assert.match(main,/id="demo-views"/);assert.doesNotMatch(html,/<iframe/);
+ assert.match(main,/aria-label="Presentation workspace"/);assert.match(main,/id="demo-views"/);assert.doesNotMatch(html,/<iframe/);
 });
 test('task navigation uses explicit buttons and preserves engine ownership instead of calling native transport',()=>{
  const main=source('demo.mjs');

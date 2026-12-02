@@ -1,0 +1,32 @@
+\chapter{Related Work}\label{ch:2}
+
+\FloatBarrier
+\section{Knowledge Distillation for Compact Models}\label{sec:2.1}
+
+Early model compression used extra unlabelled cases to teach a small network to imitate an ensemble \cite{ref10}. In our comparison the training set never grows beyond 1,020 labelled photographs. To obtain additional information, we store predictions from one teacher model for several parts of each photograph.
+
+The choice of training target matters. Ba and Caruana used the teacher model’s scores before softmax \cite{ref11}; Hinton et al.~used softened class distributions \cite{ref3}. Both retain information about alternatives to the winning class. A teacher model with higher accuracy need not yield a more accurate student model \cite{ref12}. In DeiT, a teacher model, usually convolutional, trained a transformer with a distillation token \cite{ref13}. Here a transformer teaches a convolutional student model without such a token.
+
+The two models need not differ in size: Furlanello et al.~trained student models with the same parameterization as their teacher models \cite{ref14}. Our models do differ in size, but all four training methods use the same student model architecture. B does not inherit A’s fitted weights.
+
+One approach to local supervision is to match what a network computes inside its layers. FitNets transfers intermediate features \cite{ref15}; attention transfer matches maps derived from activations \cite{ref16}. Our main experiment instead takes the teacher model’s class scores at its output and associates them with a particular crop.
+
+\FloatBarrier
+\section{Fine-Grained and Multi-View Recognition}\label{sec:2.2}
+
+Where the model looks and how it combines the evidence are separate design choices. RA-CNN learns a sequence of increasingly fine regions \cite{ref1}; NTS-Net learns where to look without annotated parts \cite{ref2}. In either case the regions themselves can change. Here they stay fixed so that a difference between teaching methods cannot come from choosing different windows.
+
+Bilinear CNNs collect interactions between local features into one representation and learn from the photograph’s label \cite{ref17}. Our student model keeps each detail crop separate a little longer: it assigns class scores to the crop before pooling. A teacher model that sees the same crop can supervise those scores even though the crop itself has no human label.
+
+Bi et al. \cite{ref18} relate whole-image and region crops in self-supervised fine-grained learning. Our training photographs have labels, but their individual windows do not. Instead of treating a window as another labelled photograph, we keep it as a view of the original and obtain a teacher model prediction over the same 102 categories.
+
+\FloatBarrier
+\section{Relational and Cross-View Distillation}\label{sec:2.3}
+
+On Flowers102, Beyer et al.~obtained higher validation accuracy when the two models saw the same random crop rather than independent crops (Section 3.1.1 and Figure 3 in \cite{ref4}). Fast Knowledge Distillation stores the teacher model’s prediction together with the crop that produced it (Figure 1 in \cite{ref5}). Kim et al. \cite{ref6} and Wei et al.~(Section 3.2 in \cite{ref7}) obtain local scores by pooling spatial maps. For the aligned targets, our teacher model encodes each source rectangle as a separate input, in two batches of five per training photograph. The global target instead reuses stored centre-crop features. At inference the student model must combine ten views into one prediction.
+
+Zhang et al. \cite{ref19} regularize predictions within and across views, using confidence to select teacher model targets. Here every preselected window receives a target, including a window that shows mostly background. No confidence filter or human region annotation determines which targets the student model receives.
+
+The word \textit{relation} can refer to different quantities in distillation. Park et al.~compare different training examples \cite{ref20}. DIST matches correlations across classes and examples \cite{ref21}; Multi-Level Logit Distillation aligns predictions at instance, batch and class levels \cite{ref22}. Closest to the present loss, Kim et al.~match distances between global and local logits within images and across images in a minibatch \cite{ref6}. We take the signed change in each of 102 logits between two separately encoded crops of one photograph. A disrupted-pair control changes which detail supplies that target while leaving the absolute targets intact. Bae and Bae also distil changes in logits, but across text perturbations in an instruction-following task \cite{ref23}.
+
+Crop-specific targets and differences between logits both have precedents. The distinction that matters here is whether the student model already uses the crops: ours must combine the same ten views even when only its final decision receives teacher model guidance. Giving each view a target changes the supervision, not the evidence available at prediction time. Comparing the correct and disrupted pairings requires a separate control.

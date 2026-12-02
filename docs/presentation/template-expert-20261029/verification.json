@@ -1,0 +1,21 @@
+{
+  "path": "/Users/virayatta/Downloads/LeafLab_Real_PowerPoint_Template_Expert_Pack_2026-10-29.zip",
+  "archive_bytes": 48484822,
+  "archive_sha256": "3d9bf6f38664b303e2bd43f0188d8003e6dff84181720caf7d152e671b4a989e",
+  "members": 153,
+  "payload_bytes": 49916444,
+  "images_fully_decoded": 95,
+  "strict_json_including_manifest": 5,
+  "relative_gallery_links": 208,
+  "readback_matches": 152,
+  "source_sequence": 47,
+  "live_deck_changed": false,
+  "demo_changed": false,
+  "finished_template": false,
+  "new_training": false,
+  "source_pptx_present": false,
+  "authentic_photo_files": 15,
+  "mapped_photo_instances": 44,
+  "review": "Existing Presentation identified missing reusable photos; Main included all15 actual files,44-instance source/rights mapping and font licenses. Main verifies correction; no second reviewer acceptance claimed.",
+  "replaced_owned_undelivered_archive_sha256": "e06d0cf64245d6c8db03d8313e49d90c9ac97f30f61eaee9a8788ff2b0b9521e"
+}

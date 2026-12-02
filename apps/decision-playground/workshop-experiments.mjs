@@ -152,6 +152,7 @@ export function connectExperiments({state,current,names,remember,say,execute,rec
   view.render({protocol:state.experimentDraft,view:measured,
    contextView,
    source:{...c,image:{...c.image,url:sourceURL(c)}},names:names(),busy:state.busy,pending:state.pending,
+   run_policy:state.server.run_policy,limit:state.server.limit,
    remaining:state.server.remaining,needed:required(state.experimentDraft.requests,state.server.rows),
    command:commandPlanState(state.experimentDraft.requests,state.server.rows),
    navigationLocked:locked(),

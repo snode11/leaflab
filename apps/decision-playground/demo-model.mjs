@@ -1,3 +1,4 @@
+import {unlimitedRuns} from './workshop-capacity.mjs';
 export const WORKSPACES=Object.freeze({
  tomato:{label:'Tomato',defaultScene:'tomato',scenes:['tomato','tomato-evidence']},
  flowers:{label:'Flowers',defaultScene:'lab',scenes:['lab','anatomy','flowers','branches','study','mixer']}
@@ -7,7 +8,7 @@ export const SCENES=Object.freeze({
  'tomato-evidence':{task:'tomato',frame:'story',title:'Tomato evidence.',question:'What did the Tomato studies actually establish?',cue:'Public-photo screen, background experiment and historical comparison remain separate.'},
  flowers:{task:'flowers',frame:'story',title:'Compare the students.',question:'Same flower. Two differently taught students.',cue:'Same architecture and input · different earlier teaching · corrections and regressions.'},
  branches:{task:'flowers',frame:'story',title:'Pull apart the answer.',question:'Which branch changes the final answer?',cue:'Whole, nine details and their actual saved combination—not per-tile predictions.'},
- lab:{task:'flowers',frame:'lab',title:'Image workshop.',question:'Change the pixels. Watch the frozen students respond.',cue:'Choose any tool · edit freely · only an explicit Test measures a new input.'},
+ lab:{task:'flowers',frame:'lab',title:'Image workshop.',question:'Change the pixels. Watch the frozen students respond.',cue:'Choose any tool · edit freely · explicitly Run A17 + B17 or Load the exact saved input.'},
  anatomy:{task:'flowers',frame:'lab',title:'Inside the answer.',question:'Which branch changed this selected input’s answer?',cue:'The actual captured inputs and saved branch vectors for this exact experiment.'},
  mixer:{task:'flowers',frame:'mixer',title:'Branch calculator.',question:'What if the whole/detail balance changed?',cue:'Saved-vector calculation only · the deployed recipe stays fixed at ½ + ½.'},
  study:{task:'flowers',frame:'story',title:'The whole study.',question:'Does the gain survive beyond one photograph?',cue:'Complete Flowers test population · three fitted seeds · all corrections and regressions.'}
@@ -24,8 +25,9 @@ export function executionSummary(context={},engine='story'){
  const prefix=identity+' · local CPU · ';
  const title=context.execution==='running'?'Processing with '+identity+' · local CPU':context.execution==='queued'?'Queued for '+identity+' · not confirmed processing':context.execution==='submitting'?'Submitting to '+identity+' · CPU execution not yet confirmed':['recovering','uncertain','admission_uncertain','custody_failed','unknown'].includes(context.execution)?prefix+'Existing request needs recovery':context.execution==='preparing'||context.loading?'Preparing the input · model execution not yet confirmed · '+identity+' · CPU':context.execution==='failed'?prefix+'Failed attempt · previous results retained':context.execution==='previous'?prefix+'Previous result retained · current input/draft not run':context.execution==='completed'?prefix+'Complete native result · not a new run on navigation':context.checking?prefix+'Checking availability · no models running':prefix+'No models running · explicit Run only';
  const remaining=Number.isInteger(context.remaining)?context.remaining:null,limit=Number.isInteger(context.limit)?context.limit:64;
+ const allowance=unlimitedRuns(context)?'No cumulative run cap. Each new Flowers input runs A17 + B17 on local CPU. One input processes at a time; completed results are preserved.':remaining===null?'Remaining input allowance has not been read.':remaining===0?limit+' / '+limit+' inputs used across Tomato and Flowers. Saved comparisons still work; new inputs are blocked.':remaining+' new inputs remain of '+limit+', shared across Tomato and Flowers. Each Flowers input runs A17 + B17. Selection, replay and calculations run no models.';
  const fallback=tomato?[{name:'Tomato Compact · three-class recognizer'}]:[{name:'A17 · Ordinary teaching'},{name:'B17 · View-matched teaching'}];
- return {title:!native?'Saved view · separate request: '+title:title,models:(context.models||fallback).map(m=>({name:m.name,availability:m.available===true?'Checkpoint found · local CPU':m.available===false?'Unavailable / not confirmed':'Availability not checked'})),description:tomato?'Three studied leaf categories, not healthy/background/unknown screening or field diagnosis. Only the frozen Tomato Compact runs here on local CPU. Qwen is historical comparison evidence, not a live model. DINOv2 is Flowers training-only.':'A17: ordinary teaching. B17: view-matched teaching. Same Compact102 architecture, separately learned weights, local CPU. The DINOv2 teacher is training-only, never run here. Historical Qwen evidence is not live inference.',allowance:tomato?'Only an explicit Run whole photograph or Run this crop submits the declared pixels. Editing, task switching, saved replay and receipt inspection do not run models.':remaining===null?'Remaining input allowance has not been read.':remaining===0?limit+' / '+limit+' inputs used across Tomato and Flowers. Saved comparisons still work; new inputs are blocked.':remaining+' new inputs remain of '+limit+', shared across Tomato and Flowers. Each Flowers input runs A17 + B17. Selection, replay and calculations run no models.'};
+ return {title:!native?'Saved view · separate request: '+title:title,models:(context.models||fallback).map(m=>({name:m.name,availability:m.available===true?'Checkpoint found · local CPU':m.available===false?'Unavailable / not confirmed':'Availability not checked'})),description:tomato?'Three studied leaf categories, not healthy/background/unknown screening or field diagnosis. Only the frozen Tomato Compact runs here on local CPU. Qwen is historical comparison evidence, not a live model. DINOv2 is Flowers training-only.':'A17: ordinary global teaching. B17: global and view-matched teaching. Same Compact102 architecture, separately learned weights, local CPU. The DINOv2 teacher is training-only, never run here.',allowance:tomato?'Only an explicit Run whole photograph or Run this crop submits the declared pixels. Editing, task switching, saved replay and receipt inspection do not run models.':allowance};
 }
 const guideControls=new Set(['tomato-whole','tomato-crop','tomato-draw','tomato-recover','tomato-check','tomato-replay','tomato-native','bench-whole','bench-region','paint-run','paint-recover','tiles-run','tiles-recover','experiment-run','experiment-recover','compare-run','compare-edit','compare-recover','reel-play','reel-inspect','choose-source']);
 const guideEditors=new Set(['tomato-editor','bench-editor','paint-editor','tiles-editor','experiment-editor','compare-editor','capture-strip']);
@@ -69,6 +71,12 @@ const sourceHash=hash=>typeof hash==='string'&&/^[a-f0-9]{64}$/.test(hash);
 export function pageURL(scene,tool='bench'){
  const spec=sceneSpec(scene);if(spec.frame==='lab'){if(!pageTools.includes(tool))throw new Error('Unknown image tool.');return '/workshop#'+(scene==='anatomy'?'anatomy':tool);}
  return (spec.frame==='story'?'/demo-presenter/':'/demo-mixer.html')+'#'+scene;
+}
+/** Flower Lab is the presentation entry; explicit historic destinations stay valid. */
+export function demoEntryURL(hash=''){
+ const id=String(hash||'').replace(/^#/,'');
+ if(Object.hasOwn(SCENES,id))return pageURL(id);
+ return pageTools.includes(id)?pageURL('lab',id):'/flower-lab';
 }
 export function pageScene(hash,engine){
  const id=String(hash||'').replace(/^#/,'');

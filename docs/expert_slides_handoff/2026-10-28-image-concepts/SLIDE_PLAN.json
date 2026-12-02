@@ -1,0 +1,521 @@
+{
+  "schema": "leaflab_slide_design_plan_v1",
+  "date": "2026-10-28",
+  "status": "proposed_outline_for_external_image_generation_not_a_generated_deck",
+  "slide_count": 30,
+  "main_slides": 24,
+  "backup_slides": 6,
+  "speaking_rate_wpm": 110,
+  "demo_seconds": 300,
+  "demo_word_cap": 275,
+  "handover_seconds": 60,
+  "target_seconds": 1380,
+  "narrative_word_cap": 1870,
+  "slides": [
+    {
+      "number": 1,
+      "title": "LeafLab: visual inputs and teacher guidance",
+      "kind": "main",
+      "speaker": "Member 1",
+      "narrative_seconds": 18,
+      "narrative_word_cap": 33,
+      "demo_seconds": 0,
+      "purpose": "Introduce the project in plain language.",
+      "message": "Compact image recognition: what the model sees, how it is taught, and what the evidence supports.",
+      "visual_brief": "One authentic leaf and one historical flower capture in an editorial composition; title is dominant. Names remain Member 1/2/3 until supplied.",
+      "evidence_ids": [
+        "tomato_regions",
+        "flowers_methods"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 2,
+      "title": "A different view can change the answer",
+      "kind": "main",
+      "speaker": "Member 1",
+      "narrative_seconds": 48,
+      "narrative_word_cap": 88,
+      "demo_seconds": 0,
+      "purpose": "Give the audience a concrete reason to care about image inputs.",
+      "message": "E02/T013 full photograph and close crop have different saved top labels. This motivates testing; it is not a successful disease correction.",
+      "visual_brief": "Large original/submitted-crop pair with a single relationship line and the actual recorded labels. Keep scope visible; no manufactured saliency.",
+      "evidence_ids": [
+        "tomato_regions"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 3,
+      "title": "Our research question",
+      "kind": "main",
+      "speaker": "Member 1",
+      "narrative_seconds": 54,
+      "narrative_word_cap": 99,
+      "demo_seconds": 0,
+      "purpose": "State the question the whole presentation will answer.",
+      "message": "Can compact recognition benefit from better use of its views and teacher guidance, and how should we test that benefit? The question has input, training and evaluation parts.",
+      "visual_brief": "A single image-to-student schematic with two clearly separated intervention points: input at inference and guidance at training.",
+      "evidence_ids": [
+        "flowers_methods",
+        "tomato_regions"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 4,
+      "title": "Tomato and Flowers answer different questions",
+      "kind": "main",
+      "speaker": "Member 1",
+      "narrative_seconds": 60,
+      "narrative_word_cap": 110,
+      "demo_seconds": 0,
+      "purpose": "Explain why both tasks appear without implying pooled performance.",
+      "message": "Tomato is the application/diagnostic setting; Flowers is the controlled species-recognition benchmark. Dataset results do not transfer automatically.",
+      "visual_brief": "Two authentic photographs anchor two research roles. A shared Compact concept connects them; no shared leaderboard.",
+      "evidence_ids": [
+        "tomato_historical",
+        "flowers_official"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 5,
+      "title": "Inside the compact recognizer",
+      "kind": "main",
+      "speaker": "Member 1",
+      "narrative_seconds": 60,
+      "narrative_word_cap": 110,
+      "demo_seconds": 0,
+      "purpose": "Make ten-view inference understandable.",
+      "message": "One overview and nine details share an encoder. Overview and pooled-detail branches form the final answer. Teacher execution is not part of student deployment.",
+      "visual_brief": "One horizontal architecture illustration with a real historical Flowers contact strip and a clearly labelled schematic flow. Avoid ten independent teacher-vote depiction.",
+      "evidence_ids": [
+        "flowers_methods",
+        "historical_captures"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 6,
+      "title": "The Tomato comparison",
+      "kind": "main",
+      "speaker": "Member 1",
+      "narrative_seconds": 60,
+      "narrative_word_cap": 110,
+      "demo_seconds": 0,
+      "purpose": "Define the historical comparison before showing a strong score.",
+      "message": "138 exposed development photos: 14 Early blight, 101 Late blight and 23 Leaf mold. Compact and Qwen A43 used different pipelines, so this compares retained pipelines rather than isolating architecture.",
+      "visual_brief": "A clean cohort/support visual and two named pipelines with the same photo identity anchor. Keep development exposure and pipeline difference on-screen.",
+      "evidence_ids": [
+        "tomato_historical"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 7,
+      "title": "Compact performs better on this retained cohort",
+      "kind": "main",
+      "speaker": "Member 1",
+      "narrative_seconds": 60,
+      "narrative_word_cap": 110,
+      "demo_seconds": 0,
+      "purpose": "Show the historical result and paired gains/harms together.",
+      "message": "133/138 versus121/138. Paired outcomes119 both correct,14 Compact only,2 Qwen only,3 neither. This is not independent field accuracy.",
+      "visual_brief": "Large paired correct-count numerals and one proportional four-outcome strip, labelled with all four counts. No universal-winner trophy.",
+      "evidence_ids": [
+        "tomato_historical"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 8,
+      "title": "The public-photo check reveals limits",
+      "kind": "main",
+      "speaker": "Member 1",
+      "narrative_seconds": 60,
+      "narrative_word_cap": 110,
+      "demo_seconds": 0,
+      "purpose": "Show why the high retained score is not deployment proof.",
+      "message": "5/10 correct in a small public screen. Late blight4/7, Early blight1/1, community-labelled Leaf mold0/2. Small purposive groups and source labels limit inference.",
+      "visual_brief": "Authentic public images with one clear correct/total display and class counts. Use a representative failure with its exact ID, not a decorative successful example.",
+      "evidence_ids": [
+        "tomato_public"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 9,
+      "title": "A stronger teacher during training",
+      "kind": "main",
+      "speaker": "Member 2",
+      "narrative_seconds": 48,
+      "narrative_word_cap": 88,
+      "demo_seconds": 0,
+      "purpose": "Introduce distillation and the practical deployment distinction.",
+      "message": "Frozen DINOv2 plus a Flowers head supplies training guidance. The same Compact student is used at deployment without that teacher. DINOv2 is vision-only, not the Tomato Qwen VLM.",
+      "visual_brief": "Training lane shows teacher and student; deployment lane keeps only the student. A clear boundary explains what is removed without inventing a latency claim.",
+      "evidence_ids": [
+        "flowers_methods",
+        "dino_history"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 10,
+      "title": "What changes between ordinary and view-matched teaching",
+      "kind": "main",
+      "speaker": "Member 2",
+      "narrative_seconds": 42,
+      "narrative_word_cap": 77,
+      "demo_seconds": 0,
+      "purpose": "Show the actual intervention instead of duplicate pictures.",
+      "message": "A retains supervised learning and global teacher guidance. B adds a matching target for each of the ten views. The student inputs and inference architecture stay fixed.",
+      "visual_brief": "One set of student inputs, a persistent global supervision edge and ten added matched-view edges in lilac. The changed connections carry the explanation.",
+      "evidence_ids": [
+        "flowers_methods",
+        "historical_captures"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 11,
+      "title": "A controlled final comparison",
+      "kind": "main",
+      "speaker": "Member 2",
+      "narrative_seconds": 60,
+      "narrative_word_cap": 110,
+      "demo_seconds": 0,
+      "purpose": "Make the comparison credible and explain the main metric.",
+      "message": "1,020 train;1,020 validation for selection;6,149 official test.102 unequal-support classes;3 fitted seeds. Macro recall gives each class equal weight; it is not overall accuracy.",
+      "visual_brief": "Split diagram with a lock at selected checkpoints and an equal-class-weight pictogram. Separate previous training from frozen test evaluation.",
+      "evidence_ids": [
+        "flowers_methods",
+        "flowers_official"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 12,
+      "title": "View-matched teaching improves macro recall",
+      "kind": "main",
+      "speaker": "Member 2",
+      "narrative_seconds": 54,
+      "narrative_word_cap": 99,
+      "demo_seconds": 0,
+      "purpose": "Deliver the main measurable result.",
+      "message": "A86.82%, B91.21%, B−A+4.40pp.98.75% conditional interval[+3.6805,+5.1030]pp. All6,149 official-test photos,102 classes,three seeds.",
+      "visual_brief": "Large arm means, one paired common-axis comparison and the interval next to the delta. Strong hierarchy, restrained annotations, no animated or invented number progression.",
+      "evidence_ids": [
+        "flowers_official"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 13,
+      "title": "The direction holds in all three fitted seeds",
+      "kind": "main",
+      "speaker": "Member 2",
+      "narrative_seconds": 54,
+      "narrative_word_cap": 99,
+      "demo_seconds": 0,
+      "purpose": "Show the headline is not a handpicked seed.",
+      "message": "Plot all three A/B seed pairs from the exact CSV. Preserve each pair's values and the common axis; three models are not thousands of independent trials.",
+      "visual_brief": "Three aligned dumbbells with direct labels17/29/43 and exact endpoints. A small note says conditional on these fitted models.",
+      "evidence_ids": [
+        "flowers_official"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 14,
+      "title": "Gains still come with regressions",
+      "kind": "main",
+      "speaker": "Member 2",
+      "narrative_seconds": 48,
+      "narrative_word_cap": 88,
+      "demo_seconds": 0,
+      "purpose": "Make harms visible alongside improvement.",
+      "message": "B−A has1,182 corrections and417 regressions across three seed-photo sets, net765. Class outcomes86 gaining,11 zero-net,5 losing. These are not unique corrected photos.",
+      "visual_brief": "One balanced gain/loss comparison with both counts prominent; optional class outcome strip. Do not use missing official-test photos as evidence thumbnails.",
+      "evidence_ids": [
+        "flowers_official",
+        "flowers_classes"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 15,
+      "title": "The relative term adds a smaller gain",
+      "kind": "main",
+      "speaker": "Member 2",
+      "narrative_seconds": 42,
+      "narrative_word_cap": 77,
+      "demo_seconds": 0,
+      "purpose": "Separate the incremental result from the total benefit.",
+      "message": "C−B+0.4756pp;98.75% interval[+0.1001,+0.8439]pp. C mean91.69%. This is a modest additional recipe effect, not the entire4.87pp C−A gain.",
+      "visual_brief": "A tightly labelled interval comparison with zero visible, and a small recipe annotation showing the added relative term.",
+      "evidence_ids": [
+        "flowers_official",
+        "flowers_methods"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 16,
+      "title": "The pairing-specific explanation remains unresolved",
+      "kind": "main",
+      "speaker": "Member 2",
+      "narrative_seconds": 42,
+      "narrative_word_cap": 77,
+      "demo_seconds": 0,
+      "purpose": "Explain the control without hiding it or declaring equivalence.",
+      "message": "C−D+0.1764pp;98.75% interval[−0.0692,+0.4194]pp. D disrupts the relative pairing but keeps matched-view supervision.",
+      "visual_brief": "One zero-crossing interval, with a small schematic highlighting only the disrupted component. The negative/positive range and the uncertainty must be legible.",
+      "evidence_ids": [
+        "flowers_official",
+        "flowers_methods"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 17,
+      "title": "What the controlled study supports",
+      "kind": "main",
+      "speaker": "Member 2",
+      "narrative_seconds": 30,
+      "narrative_word_cap": 55,
+      "demo_seconds": 0,
+      "purpose": "Summarize the positive finding and its boundary before follow-ups.",
+      "message": "Added view supervision improves recognition under this protocol. The relative term has a smaller benefit; the intended pairing mechanism remains uncertain. No universal-best or novelty claim.",
+      "visual_brief": "A single decision/claim hierarchy: observed recipe gain, narrower incremental result, unresolved explanation. Avoid a second results dashboard.",
+      "evidence_ids": [
+        "flowers_official",
+        "flowers_methods"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 18,
+      "title": "The adaptive policy did not meet its benefit requirements",
+      "kind": "main",
+      "speaker": "Member 3",
+      "narrative_seconds": 30,
+      "narrative_word_cap": 55,
+      "demo_seconds": 0,
+      "purpose": "Present the completed negative study proportionately.",
+      "message": "Separate exposed-validation study. Measurement, selection, fixed-recognition and cost requirements did not establish overall adaptive benefit. The tiny qualifying-interaction counts are not accuracy.",
+      "visual_brief": "A clear extra-machinery-versus-demonstrated-benefit illustration with a concise negative finding. Reserve threshold arithmetic for backup27.",
+      "evidence_ids": [
+        "adaptive"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 19,
+      "title": "Follow-up studies changed the next decision",
+      "kind": "main",
+      "speaker": "Member 3",
+      "narrative_seconds": 30,
+      "narrative_word_cap": 55,
+      "demo_seconds": 0,
+      "purpose": "Show that later experiments were considered honestly.",
+      "message": "Bridge VM/REL improved over Nested on exposed validation, with no established extra REL accuracy benefit. Feature-transfer F−C was−0.4575pp and did not earn promotion. Keep studies separate.",
+      "visual_brief": "Two separated research decision lines with population labels: fixed-teaching supplement and feature-transfer test. No pooled performance axis.",
+      "evidence_ids": [
+        "bridge",
+        "feature_transfer"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 20,
+      "title": "What the team built",
+      "kind": "main",
+      "speaker": "Member 3",
+      "narrative_seconds": 24,
+      "narrative_word_cap": 44,
+      "demo_seconds": 0,
+      "purpose": "Connect the experiments to a tangible research tool.",
+      "message": "A compact recognizer, input/score inspection, saved paired comparisons and traceable study records. Current demo usability is being redesigned; do not imply every new idea is implemented.",
+      "visual_brief": "One actual interface/image reference and one simplified data-to-visible-result path. Label the source build; keep QA test counts out of the research headline.",
+      "evidence_ids": [
+        "demo_reference"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 21,
+      "title": "Why the demonstration is useful",
+      "kind": "main",
+      "speaker": "Member 3",
+      "narrative_seconds": 18,
+      "narrative_word_cap": 33,
+      "demo_seconds": 0,
+      "purpose": "Give judges a clear question before operating the app.",
+      "message": "We will change an image view, observe a recorded response, and connect that behaviour to a controlled teaching comparison. A visible response is not proof of a correct diagnosis.",
+      "visual_brief": "One large image and an obvious proposed action/result relationship. No navigation tour, quiz, review envelope or multi-step instructions.",
+      "evidence_ids": [
+        "tomato_regions",
+        "flowers_official",
+        "demo_reference"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 22,
+      "title": "LeafLab in action",
+      "kind": "demo_hold",
+      "speaker": "Member 3",
+      "narrative_seconds": 0,
+      "narrative_word_cap": 0,
+      "demo_seconds": 300,
+      "purpose": "Provide a calm transition/return screen for the five-minute app demonstration.",
+      "message": "Five minutes included in the total. Presenter operates; audience watches. Actual final demo or explicitly saved fallback only.",
+      "visual_brief": "Minimal LeafLab/image anchor that can stay behind the app. The generated image is a slide concept, not a manufactured screenshot of a new feature.",
+      "evidence_ids": [
+        "demo_reference"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 23,
+      "title": "Contribution and limits",
+      "kind": "main",
+      "speaker": "Member 3",
+      "narrative_seconds": 42,
+      "narrative_word_cap": 77,
+      "demo_seconds": 0,
+      "purpose": "State what is actually contributed and what still needs work.",
+      "message": "Controlled implementation/evaluation and a usable research demonstration. Tomato reliability, pairing explanation, broad generalisation and some asset/runtime gaps remain open. Do not invent individual member contributions.",
+      "visual_brief": "An evidence-to-usefulness composition with concise measured contribution and unresolved boundary. Use the limits to define next work, not a wall of caveats.",
+      "evidence_ids": [
+        "flowers_official",
+        "tomato_public",
+        "feature_transfer"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 24,
+      "title": "Better teaching, the same compact recognizer",
+      "kind": "main",
+      "speaker": "Member 3",
+      "narrative_seconds": 36,
+      "narrative_word_cap": 66,
+      "demo_seconds": 0,
+      "purpose": "End with an understandable finding and concrete next step.",
+      "message": "View-matched teaching improves macro recall by4.40pp in the official-test comparison. Teacher-free student inference is the practical design point; stronger Tomato evidence and a clearer image-first demo are next steps.",
+      "visual_brief": "Return to the opening photo/student motif, one large4.40pp figure with its population, and one bounded next step. No new training gain claim.",
+      "evidence_ids": [
+        "flowers_official",
+        "flowers_methods",
+        "tomato_public"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 25,
+      "title": "All official-test arms and contrasts",
+      "kind": "backup",
+      "speaker": "Question-dependent",
+      "narrative_seconds": 0,
+      "narrative_word_cap": 0,
+      "demo_seconds": 0,
+      "purpose": "Answer detailed outcome questions without crowding the main story.",
+      "message": "All12 seed endpoints, four arm means, primary contrast intervals and paired counts are in the included CSV/source. Macro recall and accuracy remain separate.",
+      "visual_brief": "Readable table/interval figure with direct labels; full data is also in the spec. If too dense, show the four means and contrasts, with seed table in notes.",
+      "evidence_ids": [
+        "flowers_official"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 26,
+      "title": "Training objectives and evaluation",
+      "kind": "backup",
+      "speaker": "Question-dependent",
+      "narrative_seconds": 0,
+      "narrative_word_cap": 0,
+      "demo_seconds": 0,
+      "purpose": "Answer how A/B/C/D differ and how the metrics are constructed.",
+      "message": "Use exact formulas/weights from methods, teacher at training only, mean-over-ten matching term, relative term and disruption, selected-checkpoint rule and conditional uncertainty.",
+      "visual_brief": "One legible method diagram and exact equation block, with evaluation notes in the spec. Never decorate the formula or swap terms to simplify it incorrectly.",
+      "evidence_ids": [
+        "flowers_methods"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 27,
+      "title": "Adaptive requirements and Bridge supplement",
+      "kind": "backup",
+      "speaker": "Question-dependent",
+      "narrative_seconds": 0,
+      "narrative_word_cap": 0,
+      "demo_seconds": 0,
+      "purpose": "Keep the negative gate details and supplementary comparison available.",
+      "message": "Adaptive qualifying counts1/756,0/1020,0/1020;20% each-stage and30distinct-anchor requirements. Separate Bridge N/VM/REL validation figures and interval definitions.",
+      "visual_brief": "Separate panels only where the different studies demand separation. Clearly label qualifying episodes versus recognition and avoid shared-rate pooling.",
+      "evidence_ids": [
+        "adaptive",
+        "bridge"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 28,
+      "title": "Feature-transfer experiment",
+      "kind": "backup",
+      "speaker": "Question-dependent",
+      "narrative_seconds": 0,
+      "narrative_word_cap": 0,
+      "demo_seconds": 0,
+      "purpose": "Answer what the latest training did and whether it improved the model.",
+      "message": "B/C/F/F_shuffle×3 seeds, exposed validation. F is B plus features. Primary F−C−0.457516pp,95% interval[−1.111111,+0.196078]; all seeds negative, no promotion.",
+      "visual_brief": "Small faithful recipe diagram and interval across zero; include three seed direction markers from data if used. Not a new official-test result.",
+      "evidence_ids": [
+        "feature_transfer"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 29,
+      "title": "Tomato evidence and dataset limits",
+      "kind": "backup",
+      "speaker": "Question-dependent",
+      "narrative_seconds": 0,
+      "narrative_word_cap": 0,
+      "demo_seconds": 0,
+      "purpose": "Keep case provenance and all small-screen outcomes available.",
+      "message": "Historical138, public10 in7groups, crop2selectedcases/6responses, background12photos/36inputs/0flips. Each population answers a different question.",
+      "visual_brief": "Cohort map plus exact public outcomes or case identifiers. Do not hide failures, claim unknown rejection or call traced outlines lesions.",
+      "evidence_ids": [
+        "tomato_historical",
+        "tomato_public",
+        "tomato_regions",
+        "tomato_context"
+      ],
+      "expert_may_revise": true
+    },
+    {
+      "number": 30,
+      "title": "Research record and references",
+      "kind": "backup",
+      "speaker": "Question-dependent",
+      "narrative_seconds": 0,
+      "narrative_word_cap": 0,
+      "demo_seconds": 0,
+      "purpose": "Give a concise route to the complete work and method attribution.",
+      "message": "38catalogued historical stages plus later feature-transfer addendum. Group baseline/coverage/fusion, teacher/distillation, final evaluation, adaptive/bridge and application diagnostics without pooling their claims. Cite original methods.",
+      "visual_brief": "Readable research-family map with a short bibliography; complete38-stage list and all report references live in the specification/notes, not tiny text on one slide.",
+      "evidence_ids": [
+        "research_catalogue",
+        "flowers_methods",
+        "dino_history",
+        "feature_transfer"
+      ],
+      "expert_may_revise": true
+    }
+  ]
+}

@@ -25,6 +25,7 @@ from workshop_sources import SourceRegistry, MAX_SOURCE_BODY, SOURCE_ID, admit_w
 from workshop_paint import PAINT_KINDS, MAX_PAINT_BODY, paint_input, mask_metadata
 from workshop_tiles import tile_input, tile_metadata
 from workshop_tomato import TomatoJournal, validate_request as validate_tomato_request
+from workshop_startup import resume_owner_lock, graceful_termination
 
 spec = importlib.util.spec_from_file_location('workshop_retained', ROOT / 'tools/workshop/serve_decision_playground.py')
 retained = importlib.util.module_from_spec(spec)
@@ -32,6 +33,7 @@ spec.loader.exec_module(retained)
 SOURCE = ROOT / 'apps/decision-playground'
 FILES = {'workshop.html': 'text/html', 'workshop.mjs': 'text/javascript',
          'workshop-model.mjs': 'text/javascript', 'workshop-transport.mjs': 'text/javascript',
+         'workshop-capacity.mjs': 'text/javascript',
          'workshop-picker.mjs': 'text/javascript',
          'workshop-protocols.mjs': 'text/javascript', 'workshop-execution.mjs': 'text/javascript',
          'workshop-experiments.mjs': 'text/javascript', 'workshop-experiment-view.mjs': 'text/javascript',
@@ -46,10 +48,16 @@ FILES = {'workshop.html': 'text/html', 'workshop.mjs': 'text/javascript',
          'demo-model.mjs': 'text/javascript', 'demo.mjs': 'text/javascript',
          'demo-lab-bridge.mjs': 'text/javascript', 'demo-mixer.html': 'text/html',
          'demo-mixer.mjs': 'text/javascript',
+         'flower-lab.html': 'text/html', 'flower-lab.css': 'text/css',
+         'flower-lab.mjs': 'text/javascript', 'flower-lab-model.mjs': 'text/javascript',
+         'flower-lab-service.mjs': 'text/javascript', 'flower-lab-editor.mjs': 'text/javascript',
+         'flower-lab-view.mjs': 'text/javascript',
          'workshop.css': 'text/css'}
 MAX_PAIRS = 16
 FIRST_EXTENDED_PAIRS = 64
 MAINTENANCE_EXTENDED_PAIRS = 128
+UPLOAD_PRACTICE_PAIRS = 160
+UPLOAD_GRANT = 'limit-extension-160.json'
 UNRESOLVED = ('queued', 'running', 'admission_uncertain', 'custody_failed')
 
 
@@ -130,19 +138,102 @@ def terminal_history_sha256(workspace, intents):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _upload_history_sha256(workspace, ids):
+    histories = {}
+    for task, directory in (('flowers', workspace), ('tomato', workspace / 'tomato')):
+        histories[task] = terminal_history_sha256(directory, [
+            directory / (identifier + '.intent.json') for identifier in ids[task]])
+    return hashlib.sha256(json.dumps(histories, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def _upload_grant_binding(workspace, session_sha256, closure_name):
+    prior = 'limit-extension-128.json'
+    return dict(schema='leaflab.workshop-limit-extension.v3', old_limit=MAINTENANCE_EXTENDED_PAIRS,
+                new_limit=UPLOAD_PRACTICE_PAIRS, commands_at_extension=MAINTENANCE_EXTENDED_PAIRS,
+                scope='local-flower-lab-upload-practice', session_sha256=session_sha256,
+                prior_extension_receipt=prior,
+                prior_extension_sha256=hashlib.sha256(private_read(workspace / prior, 16384)).hexdigest(),
+                closure_receipt=closure_name,
+                closure_sha256=hashlib.sha256(private_read(workspace / closure_name, 16384)).hexdigest())
+
+
+def _read_upload_grant(workspace, read, prior_extension, session_sha256):
+    path = workspace / UPLOAD_GRANT
+    if not path.exists() and not path.is_symlink():
+        return None
+    grant = read(UPLOAD_GRANT)
+    invalid = 'Conflicting or invalid upload practice extension'
+    if prior_extension is None or type(grant) is not dict:
+        raise ValueError(invalid)
+    closure_name, at, ids = (grant.get(field) for field in ('closure_receipt', 'extended_at', 'terminal_command_ids'))
+    if (type(closure_name) is not str or not re.fullmatch(r'closure(?:-[1-9][0-9]*)?\.json', closure_name)
+            or type(at) not in (int, float) or not math.isfinite(at) or at <= 0
+            or type(ids) is not dict or set(ids) != {'flowers', 'tomato'}
+            or any(type(group) is not list or not 0 < len(group) <= MAINTENANCE_EXTENDED_PAIRS
+                   or any(type(identifier) is not str or not re.fullmatch(r'[a-f0-9]{32}', identifier) for identifier in group)
+                   or group != sorted(set(group)) for group in ids.values())
+            or len(set(ids['flowers'] + ids['tomato'])) != MAINTENANCE_EXTENDED_PAIRS
+            or set(ids['flowers']).intersection(ids['tomato'])
+            or type(grant.get('terminal_history_sha256')) is not str
+            or not re.fullmatch(r'[a-f0-9]{64}', grant['terminal_history_sha256'])):
+        raise ValueError(invalid)
+    expected = _upload_grant_binding(workspace, session_sha256, closure_name)
+    if (set(grant) != set(expected) | {'extended_at', 'terminal_command_ids', 'terminal_history_sha256'}
+            or any(type(grant[key]) is not type(value) or grant[key] != value for key, value in expected.items())):
+        raise ValueError(invalid)
+    proof = read(closure_name)
+    if (type(proof) is not dict or proof.get('native_closed') is not True
+            or proof.get('commands') != MAINTENANCE_EXTENDED_PAIRS):
+        raise ValueError('Upload extension no longer matches its closed 128-attempt journal')
+    return grant
+
+
+def _publish_upload_grant(workspace, grant):
+    """Publish a fully written private receipt without replacing a prior grant."""
+    import fcntl
+    import os
+    import tempfile
+
+    destination = workspace / UPLOAD_GRANT
+    raw = json.dumps(grant, allow_nan=False, separators=(',', ':')).encode()
+    # Only the offline POSIX operator path writes this marker. Lock the same
+    # immutable session file for all its writers; normal readers see one rename.
+    with os.fdopen(os.open(workspace / 'session.json', os.O_RDONLY | os.O_NOFOLLOW), 'rb') as session:
+        fcntl.flock(session.fileno(), fcntl.LOCK_EX)
+        if hashlib.sha256(session.read(16385)).hexdigest() != grant['session_sha256']:
+            raise ValueError('The closed session changed before the upload capacity grant')
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError('The upload capacity grant already exists')
+        descriptor, temporary = tempfile.mkstemp(prefix='.upload-capacity-', dir=workspace)
+        try:
+            with os.fdopen(descriptor, 'wb') as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, destination)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+
+
 class Workshop:
-    def __init__(self, packet, root, workspace, *, engine=None, reserve=True, resume=False, extend_limit=None):
+    def __init__(self, packet, root, workspace, *, engine=None, reserve=True, resume=False, extend_limit=None,
+                 grant_upload_capacity=False, unlimited_local=False):
+        if type(unlimited_local) is not bool:
+            raise ValueError('The local run policy must be explicit')
         if (extend_limit is not None
                 and (type(extend_limit) is not int
                      or extend_limit not in (FIRST_EXTENDED_PAIRS, MAINTENANCE_EXTENDED_PAIRS)
                      or not resume)):
             raise ValueError('Only --extend-limit 64 or 128 with a closed maintenance resume is admitted')
+        if type(grant_upload_capacity) is not bool or grant_upload_capacity and (not resume or extend_limit is not None):
+            raise ValueError('The upload capacity grant requires a separate closed maintenance operation')
         self.workspace = Path(workspace)
         if not resume:
             self.workspace.mkdir(mode=0o700, parents=False, exist_ok=False)
         self.packet = packet
         self.reserve = reserve
         self.limit = MAX_PAIRS
+        self.unlimited_local = unlimited_local
         self.lock = threading.RLock()
         self.rows = {}
         self.condition_ids = {}
@@ -161,21 +252,29 @@ class Workshop:
         self.sources = SourceRegistry(packet, self.workspace, self.cases, retained.resolve_playground, reserve=reserve)
         self.cases = self.sources.cases
         if resume:
-            self._resume_closed(root, extend_limit)
+            self._resume_closed(root, extend_limit, grant_upload_capacity=grant_upload_capacity)
+            if grant_upload_capacity:
+                return
         else:
             write_once(self.workspace / 'session.json', dict(schema='leaflab.workshop-session.v1',
                        max_pairs=MAX_PAIRS, started=time.time(), training=False, teacher=False,
+                       run_policy='local_unlimited' if self.unlimited_local else 'bounded',
                        source_root=str(ROOT), assets_root=str(root),
                        scope='Open-image workshop: reviewed, training-reference and unknown-upload photographs; no benchmark claim'))
-        # The native service remains independently bounded to64 jobs. A closed
-        # maintenance owner supplies only its remaining cumulative slice to the
-        # fresh service; prior attempts are receipts, never replayed jobs.
-        native_jobs = max(1, min(FIRST_EXTENDED_PAIRS, self.limit - self.command_count))
+        # Local practice has no lifetime quota. Native concurrency and timeout
+        # guards still apply; historical attempts remain receipts, never replayed.
+        native_jobs = None if self.unlimited_local else max(1, min(FIRST_EXTENDED_PAIRS, self.limit - self.command_count))
         self.engine = engine if engine is not None else DemoRecognitionService(root, max_jobs=native_jobs)
 
     @property
     def command_count(self):
         return len(self.rows) + len(self.tomato.rows)
+
+    def capacity(self):
+        return dict(used=self.command_count,
+                    run_policy='local_unlimited' if self.unlimited_local else 'bounded',
+                    limit=None if self.unlimited_local else self.limit,
+                    remaining=None if self.unlimited_local else self.limit-self.command_count)
 
     def _pending(self):
         return any(row['status'] in UNRESOLVED for row in (*self.rows.values(), *self.tomato.rows.values()))
@@ -185,14 +284,14 @@ class Workshop:
             raise RequestError('Workshop owner is closing; recover existing commands only', 503)
         if self._pending():
             raise RequestError('Finish or recover the existing command first', 409)
-        if self.command_count >= self.limit:
+        if not self.unlimited_local and self.command_count >= self.limit:
             raise RequestError(f'{self.limit}-pair/input cumulative task limit reached; export results, do not reset this owner', 409)
         try:
             admit_workspace(self.workspace, 17 * 1024**2, self.reserve)
         except ValueError as error:
             raise RequestError(str(error), 503) from error
 
-    def _resume_closed(self, root, extend_limit=None):
+    def _resume_closed(self, root, extend_limit=None, *, grant_upload_capacity=False):
         """Explicit maintenance resume only: require closure; never reset/replay attempts."""
         if self.workspace.is_symlink() or not self.workspace.is_dir():
             raise ValueError('Existing private workspace required')
@@ -279,13 +378,16 @@ class Workshop:
                     or proof.get('commands') != FIRST_EXTENDED_PAIRS):
                 raise ValueError('128 limit extension no longer matches its closed 64-result journal')
             self.limit = MAINTENANCE_EXTENDED_PAIRS
+        upload_grant = _read_upload_grant(self.workspace, read, second_extension, session_sha256)
+        if upload_grant is not None:
+            self.limit = UPLOAD_PRACTICE_PAIRS
         intents = sorted(self.workspace.glob('*.intent.json'))
         finals = {p.stem for p in self.workspace.iterdir() if re.fullmatch('[a-f0-9]{32}\\.json', p.name)}
         self.tomato.restore()
         flower_ids = {p.name[:32] for p in intents}
         total_commands = len(intents) + len(self.tomato.rows)
         if (closure.get('native_closed') is not True or closure.get('commands') != total_commands
-                or total_commands > self.limit or finals != flower_ids
+                or (not self.unlimited_local and total_commands > self.limit) or finals != flower_ids
                 or flower_ids.intersection(self.tomato.rows)):
             raise ValueError('Native closure and complete terminal custody are required')
         if extend_limit is not None and self.tomato.rows:
@@ -301,6 +403,11 @@ class Workshop:
                     or second_extension['terminal_history_sha256'] != terminal_history_sha256(
                         self.workspace, historical_intents)):
                 raise ValueError('The 64 terminal intent/result receipts no longer match their extension')
+        if upload_grant is not None:
+            ids = upload_grant['terminal_command_ids']
+            if (not set(ids['flowers']).issubset(flower_ids) or not set(ids['tomato']).issubset(self.tomato.rows)
+                    or upload_grant['terminal_history_sha256'] != _upload_history_sha256(self.workspace, ids)):
+                raise ValueError('The 128 terminal intent/result receipts no longer match their upload extension')
         self.sources.restore()
         restored = []
         checked_sources = set()
@@ -331,6 +438,18 @@ class Workshop:
             self.condition_ids[condition] = row['id']
         self.generation = prior + 1
         admit_workspace(self.workspace, 32768, self.reserve)
+        if grant_upload_capacity:
+            if upload_grant is None:
+                if self.limit != MAINTENANCE_EXTENDED_PAIRS or self.command_count != MAINTENANCE_EXTENDED_PAIRS:
+                    raise ValueError('Upload capacity requires the full closed 128-attempt journal')
+                if not self.rows or not self.tomato.rows:
+                    raise ValueError('Upload capacity requires the closed mixed Flowers and Tomato journal')
+                ids = {'flowers': sorted(self.rows), 'tomato': sorted(self.tomato.rows)}
+                binding = _upload_grant_binding(self.workspace, session_sha256, closure_name)
+                _publish_upload_grant(self.workspace, dict(binding, extended_at=time.time(),
+                    terminal_command_ids=ids, terminal_history_sha256=_upload_history_sha256(self.workspace, ids)))
+                self.limit = UPLOAD_PRACTICE_PAIRS
+            return
         if extend_limit == FIRST_EXTENDED_PAIRS and self.limit == MAX_PAIRS:
             write_once(extension_path, dict(schema='leaflab.workshop-limit-extension.v1',
                 old_limit=MAX_PAIRS, new_limit=FIRST_EXTENDED_PAIRS,
@@ -361,7 +480,8 @@ class Workshop:
             self.limit = MAINTENANCE_EXTENDED_PAIRS
         write_once(self.workspace / f'resume-{self.generation}.json',
                    dict(schema='leaflab.workshop-maintenance.v1', resumed=time.time(),
-                        commands_preserved=self.command_count, remaining=self.limit-self.command_count,
+                        commands_preserved=self.command_count,
+                        run_policy=self.capacity()['run_policy'], remaining=self.capacity()['remaining'],
                         flower_commands=len(self.rows), tomato_commands=len(self.tomato.rows), native_replay=False))
 
     def _save_terminal(self, identifier, row):
@@ -400,8 +520,7 @@ class Workshop:
             tomato_rows = copy.deepcopy([{k: v for k, v in row.items() if k != 'result'}
                                          for row in self.tomato.rows.values()])
             return dict(schema='leaflab.workshop.v1', rows=rows, tomato_rows=tomato_rows,
-                        used=self.command_count, limit=self.limit,
-                        remaining=self.limit-self.command_count, ready=self.engine.flower_guide_readiness(),
+                        **self.capacity(), ready=self.engine.flower_guide_readiness(),
                         cases=copy.deepcopy(list(self.cases.values())))
 
     def export_snapshot(self):
@@ -413,7 +532,7 @@ class Workshop:
             state = dict(schema='leaflab.workshop.v1',
                          rows=[{k: v for k, v in row.items() if k != 'result'} for row in results],
                          tomato_rows=[{k: v for k, v in row.items() if k != 'result'} for row in tomato_results],
-                         used=self.command_count, limit=self.limit, remaining=self.limit-self.command_count,
+                         **self.capacity(),
                          ready=copy.deepcopy(self.engine.flower_guide_readiness()),
                          cases=copy.deepcopy(list(self.cases.values())))
             return dict(schema='leaflab.workshop-export.v1', state=state, results=results, tomato_results=tomato_results,
@@ -425,6 +544,8 @@ class Workshop:
 
     def register_source(self, body):
         with self.lock:
+            if self._closing:
+                raise RequestError('Workshop owner is closing; no new source uploads', 503)
             # A new source must not consume space promised to an accepted result.
             pending = self._pending()
             return self.sources.register(body, reserved_bytes=9 * 1024**2 if pending else 0)
@@ -696,7 +817,9 @@ def handler(workshop, token):
                     if not body:
                         body = json.dumps(value, allow_nan=False).encode()
                 elif self.command in ('GET', 'HEAD'):
-                    name = 'workshop.html' if entry else 'demo.html' if self.path in ('/demo', '/demo/') else self.path.lstrip('/')
+                    name = ('workshop.html' if entry else 'demo.html' if self.path in ('/demo', '/demo/')
+                            else 'flower-lab.html' if self.path in ('/flower-lab', '/flower-lab/')
+                            else self.path.lstrip('/'))
                     if self.path.startswith('/demo-presenter/'):
                         name = self.path[len('/demo-presenter/'):]
                         if name == 'presentation-mode.mjs':
@@ -755,29 +878,56 @@ def main():
     parser.add_argument('--assets-root', type=Path, required=True)
     parser.add_argument('--workspace', type=Path, required=True)
     parser.add_argument('--port', type=int, default=0)
-    parser.add_argument('--resume-closed', action='store_true', help='Preserve a fully closed journal and its remaining budget; no replay')
+    parser.add_argument('--resume-closed', action='store_true', help='Preserve a fully closed journal; no replay or history reset')
     parser.add_argument('--extend-limit', type=int, choices=[64, 128],
                         help='Once-only cumulative64 or closed-terminal64-to128 extension')
+    parser.add_argument('--grant-upload-capacity', action='store_true',
+                        help='Record the closed 128-to-160 allowance offline; do not start the server')
     args = parser.parse_args()
     if args.extend_limit is not None and not args.resume_closed:
         parser.error('--extend-limit requires --resume-closed')
+    if args.grant_upload_capacity and (not args.resume_closed or args.extend_limit is not None):
+        parser.error('--grant-upload-capacity requires --resume-closed without --extend-limit')
     packet = retained.review.Packet(archive=args.archive)
-    workshop = Workshop(packet, args.assets_root.resolve(), args.workspace, resume=args.resume_closed,
-                        extend_limit=args.extend_limit)
-    server = WorkshopHTTPServer(('127.0.0.1', args.port), handler(workshop, secrets.token_urlsafe(32)))
-    server.daemon_threads = True
-    workshop.start_watcher()
-    print(json.dumps(dict(url=f'http://127.0.0.1:{server.server_port}/workshop',
-                          workspace=str(args.workspace), max_pairs=workshop.limit, models_loaded=False)), flush=True)
+    if args.grant_upload_capacity:
+        try:
+            workshop = Workshop(packet, args.assets_root.resolve(), args.workspace, resume=True, grant_upload_capacity=True)
+            print(json.dumps(dict(commands_preserved=workshop.command_count, limit=workshop.limit,
+                                  remaining=workshop.limit-workshop.command_count, server_started=False)), flush=True)
+        finally:
+            packet.close()
+        return
+    server = None
     try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
+        # Reserve the port before a resume marker or native service is created.
+        server = WorkshopHTTPServer(('127.0.0.1', args.port), BaseHTTPRequestHandler)
+        server.daemon_threads = True
+        with resume_owner_lock(args.workspace, args.resume_closed):
+            # A stop during journal validation waits until the owner can close;
+            # it must not leave a newly written resume marker without closure.
+            with graceful_termination(defer_initial=True) as termination:
+                workshop = Workshop(packet, args.assets_root.resolve(), args.workspace, resume=args.resume_closed,
+                                    extend_limit=args.extend_limit, unlimited_local=True)
+                server.RequestHandlerClass = handler(workshop, secrets.token_urlsafe(32))
+                try:
+                    if not termination.requested:
+                        workshop.start_watcher()
+                    termination.activate()
+                    print(json.dumps(dict(url=f'http://127.0.0.1:{server.server_port}/flower-lab',
+                        workspace=str(args.workspace), max_pairs=workshop.capacity()['limit'],
+                        run_policy=workshop.capacity()['run_policy'], models_loaded=False)), flush=True)
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+                finally:
+                    termination.defer()
+                    closed = workshop.close()
+                    name = 'closure.json' if not workshop.generation else f'closure-{workshop.generation}.json'
+                    write_once(args.workspace / name, dict(native_closed=closed, commands=workshop.command_count))
     finally:
-        closed = workshop.close()
-        server.server_close(); packet.close()
-        name = 'closure.json' if not workshop.generation else f'closure-{workshop.generation}.json'
-        write_once(args.workspace / name, dict(native_closed=closed, commands=workshop.command_count))
+        if server is not None:
+            server.server_close()
+        packet.close()
 
 
 if __name__ == '__main__':

@@ -1,0 +1,110 @@
+{
+  "schema": "leaflab.team-release-assets.v1",
+  "tag": "flower-lab-team-2026-11-09",
+  "repository": "oba00/leaflab",
+  "source_branch": "codex/team-demo-2026-10-26",
+  "scope": "Unchanged 32-slide editable deck and current Member 3 replacement; private team presentation material, no model installation.",
+  "total_payload_bytes": 18459961,
+  "assets": [
+    {
+      "name": "LeafLab_Final_Defense_2026-11-05.pptx",
+      "bytes": 6883954,
+      "sha256": "c8606cb857b326c2ae9d1c33cf72f306dee00ceeac225399cb85d17b46682cf6"
+    },
+    {
+      "name": "LeafLab_Final_Defense_2026-11-05.pdf",
+      "bytes": 3677420,
+      "sha256": "5447effc96bdac201764f36077af9f16f9a0a0a50d560e4d072e1849b8ab6bac"
+    },
+    {
+      "name": "LeafLab_Final_Member_1_2026-11-05.pdf",
+      "bytes": 46605,
+      "sha256": "1211df48073c8fb9e047161218c03017bce2fbd8f60d76308b458a6a261a13a5"
+    },
+    {
+      "name": "LeafLab_Final_Member_2_2026-11-05.pdf",
+      "bytes": 46622,
+      "sha256": "6e6b3ad2d2eb277b5d117f5c8de3722eb4436f934aca86fe4841fe33a758222d"
+    },
+    {
+      "name": "LeafLab_Final_QA_2026-11-05.pdf",
+      "bytes": 61633,
+      "sha256": "f1a08b2d0868cc381b9d084b9aeec7734058481dd480731631af778c410df56f"
+    },
+    {
+      "name": "LeafLab_Final_Team_Guide_2026-11-05.pdf",
+      "bytes": 60309,
+      "sha256": "e1d5d9346e258b61787a18fdf35d046ad1f64f484b4e8b20c1338fe42c2d1c2d"
+    },
+    {
+      "name": "Member_1.md",
+      "bytes": 7784,
+      "sha256": "00a6fc180acd918a1e34137fcee7417df415b5c6685195d0af63aa9a4d70619b"
+    },
+    {
+      "name": "Member_2.md",
+      "bytes": 7899,
+      "sha256": "d20a628cb1e7879802ee7c50feb1a1985d5b9c8135375c0a3ae09f9deb0bf047"
+    },
+    {
+      "name": "QA.md",
+      "bytes": 17477,
+      "sha256": "cab5d50eaa1e3eec9fcac8235805d3fcaa3365a43efea3a81684bc9efdddfc38"
+    },
+    {
+      "name": "Team_Guide.md",
+      "bytes": 15388,
+      "sha256": "7ff0ec56152098a9b0888b2bb1abf2cea13a807a4c91ef7809117c690eeb8433"
+    },
+    {
+      "name": "Instrument-Sans-OFL.txt",
+      "bytes": 4403,
+      "sha256": "9e27a72ed30eb49a08678f6a5d6ed98ec7ba5368f541637ee0683ec9134ef966"
+    },
+    {
+      "name": "Instrument-Serif-OFL.txt",
+      "bytes": 4405,
+      "sha256": "129ed7618959716959f2941fdd5b49e0ad6e6c1d78726761786a00253d865521"
+    },
+    {
+      "name": "InstrumentSans-Bold.ttf",
+      "bytes": 37780,
+      "sha256": "6f0eb54a772ebf01b12d1283d3cdbb70e5488b1eda85fb0dc12d99f910494217"
+    },
+    {
+      "name": "InstrumentSans-Medium.ttf",
+      "bytes": 37884,
+      "sha256": "8cddebb3c7efc361b2532669cf3c81c57e8bd4915975035512de543bbc620a8e"
+    },
+    {
+      "name": "InstrumentSans-Regular.ttf",
+      "bytes": 37852,
+      "sha256": "fde045dfba2aacdb3002c2fc8a25bff515c4b7ebb6f95a37cf75d630eba89604"
+    },
+    {
+      "name": "InstrumentSans-SemiBold.ttf",
+      "bytes": 37916,
+      "sha256": "b1a543153012f7068f70024b3f5c20e793553b720e2e1a01570b432d0415ccf3"
+    },
+    {
+      "name": "InstrumentSerif-Italic.ttf",
+      "bytes": 35876,
+      "sha256": "675ffd3e1bd275516f1150e6324bd3f7e89b43010cfde4dfcc62da8e437c8c7d"
+    },
+    {
+      "name": "InstrumentSerif-Regular.ttf",
+      "bytes": 35856,
+      "sha256": "336ddc4c921e38e36c6b52cba1c75d76b47a19cff04055be1d72bd70b971188b"
+    },
+    {
+      "name": "LeafLab_Member_3_Images6_2026-11-09.zip",
+      "bytes": 7393453,
+      "sha256": "066c52950e0932ded7fd4bb32f9f00f6c2934dc32882221df6883e32390b77d2"
+    },
+    {
+      "name": "FLOWER_LAB_TEAM_20261109.md",
+      "bytes": 9445,
+      "sha256": "3cbb4c268d3ae39f27af8c0e806986ad2f3e6f4de85dfc59148d4fb9ac386f94"
+    }
+  ]
+}

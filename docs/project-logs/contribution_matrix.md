@@ -1,5 +1,587 @@
 # Contribution Matrix
 
+**20 November — post-review manuscript (v3).** Main integrated the existing methods, statistics and literature comments into the private [teacher–student paper](research/FLOWERS102_TEACHER_STUDENT_PAPER_20261120.md). The contribution is editorial revision and verification, not new training or an external peer-review decision.
+
+**20 November — teacher–student paper revision.** Main joined archived validation
+teacher and student predictions, checked branch/fidelity/runner-up aggregates,
+and integrated the [revised paper and reproducibility record](research/FLOWERS102_TEACHER_STUDENT_PAPER_20261120.md).
+Computational checks are not human authorship, supervisor approval or peer review.
+
+**19 November — complete supervisor-review manuscript.** Main integrated the
+[Flowers102 article, supplement and editable handoff](research/FLOWERS102_SUPERVISOR_MANUSCRIPT_20261119.md).
+A bounded GPT-6.2 Astra numerical check reproduced the adjusted contrasts and
+class directions; this is not human authorship or scientific approval.
+
+**19 November — final Flowers102 manuscript plan.** Main mapped the October draft and
+existing studies to a [Flowers-only article and review plan](research/FLOWERS102_FINAL_PAPER_PLAN_20261119.md),
+including the 86 higher / 11 tied / 5 lower B-versus-A descriptive class counts
+from the retained results. Proposed writing roles do not establish authorship.
+Planning and self-check only; no new fits, manuscript revision or submission.
+
+**19 November — publication comparison preparation.** Main checked original
+papers against LeafLab's frozen Flowers102 methods and results, recording
+appropriate related work, directly controlled claims and cross-paper limits in
+the [comparison brief and reference handoff](research/FLOWERS102_PUBLICATION_COMPARISON_20261119.md).
+This records AI-assisted research and writing preparation, not human author
+contributions, independent review or publication approval.
+
+**9 November — team source and presentation publication.**
+Main owns exact-path source selection, storage/credential checks, fresh 758
+frontend and 445 backend/storage/research-unit checks, teammate setup docs and
+private release delivery. Earlier implementation/review contributions below
+are retained and not reassigned. No new scientific result or independent review
+is claimed. Existing editable slides are shared unchanged; the current Member 3
+guide explicitly supersedes older embedded demo notes. Commit/remote/Release
+verification is complete: source 7dbf9cf, same remote branch/tag target, published
+private Release and 21 matching byte/SHA readbacks. No human review is inferred.
+
+**2 November — one connected project and team explanation.**
+Existing Presentation owner refined ten transition slides and synchronized44
+notes/3scripts while preserving native editable template objects. Main authored
+the illustrated guide,40-question Q&A,38-record history,coverage/rehearsal maps,
+rendered all62 PDF pages,checked changed slides in PowerPoint and verified the
+shareable ZIP. Existing C owner found two important distinctions; Main corrected
+20-epoch feature transfer and submitted-versus-running state. Internal review
+is not human/scientific approval. [Handoff](ALIGNED_TEAM_PACK_HANDOFF_20261102.md).
+
+**2 November — separated presentation from Q&A preparation.**
+Existing Presentation owner removed only six backups through the native-object
+preserving workflow. Main authored the complete guide, verified the delivered
+deck and all 27 PDF pages, and retained original sources. Existing C owner
+accepted scientific meaning for all 40 questions, C0/I0/M0. Presentation/PDF
+workflows preserved editable content and checked rendering. No human acceptance
+or new research claim is inferred. [Handoff](MAIN_DECK_QA_HANDOFF_20261102.md).
+
+**2 November — plain-language speaking scripts, same research and visuals.**
+Follow-up: Main created and visually verified the three PDF sharing copies;
+no content change, new review claim or team-owner wake was needed.
+Existing Presentation owner wrote source-driven50-page narration, three member
+handouts and native notes; C reviewed meaning and identified one validation-
+wording I1. Main verified the literal correction, read all50 spoken pages,
+checked timing/equality, inspected six native notes pages and delivered the
+verified ZIP. [Attribution, evidence and limits](SIMPLE_SCRIPTS_HANDOFF_20261102.md).
+Presentation/template and verification workflows preserved editable objects and
+citations. No demo/scientific changes, human approval or grade claim is inferred.
+
+**2 November — existing Astra team: complete demo and presentation audit.**
+B repaired Tomato crop/response state; CV repaired saved loading, Reel control
+identity and Paint/Tile receipt continuity; Presentation audited all50 pages and
+aligned notes/scripts; C accepted the combined bounded review, C0/I0/M0.
+Main repaired study routing/copy, exercised actual browser and three CPU inputs,
+verified607frontend/201backend, inspected native PowerPoint and delivered the
+editable deck/team pack. [Evidence, attribution and limits](WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md).
+UX/debugging/test-first/template skills informed the repairs. No new scientific
+gain, training/GPU, human acceptance or institutional approval is claimed.
+
+**2 November — existing GPT-6-Astra/Max team: real controls, plain guidance.**
+Main removed the rejected shared guide/proxy, preserved source navigation,
+integrated original-control emphasis and performed actual two-size/full-flow QA.
+B clarified native Tomato priority/help; CV clarified existing workshop controls
+and repaired browser-found stale/empty Paint text. C reviewed the combined slice,
+closed one P2 and accepted with no remaining P1/P2.576finalfrontend checks and
+unchanged83used/45left; no new inference/training/PPT/Git. [Evidence and limits](DEMO_REAL_CONTROLS_20261102.md).
+UI styling/UX, test-first and verification skills informed the correction;
+Mobbin was unavailable and supplied no reference. Human acceptance is unclaimed.
+
+**2 November — existing team: explicit actions and model effects.**
+B: native read-only step facts, focused tests/bundle; CV: seven-tool/Compare facts
+and unique editor hooks; Main: guarded shared action bar, immediate read-only
+feedback, actual browser/source/replay/keyboard/motion/two-size integration.
+C: combined196focused source review, final scheduler closure, P1/P2zero.
+552finalfrontend pass;81used/47left/PPT unchanged, no new model run/training.
+[Evidence and limits](DEMO_NEXT_ACTIONS_20261101.md). TDD, UI-styling and browser/
+verification workflows informed readable hierarchy, accessibility and truthful
+state tests; no external human/scientific approval or model gain claimed.
+
+**1 November — existing team: meaningful results and spatial image evidence.**
+B: exact Tomato winner/runner-up/gap and compact factual takeaway; CV: source-
+bound three-view whole/keep/remove with explicit auxiliary/cost; Main: actual
+capture geometry/linkage, lifecycle and browser layout repairs, integration and
+two-size/full-flow QA. C: bounded source/claims review149focused, soleP2closed.
+505frontend pass; native77used/51left and PPT/ZIP unchanged; no model run/training.
+[Attribution, proof and human limits](DEMO_RESULT_MEANING_AND_SPATIAL_EVIDENCE_20261101.md).
+Planning/TDD/UI-styling/verification workflows informed accessibility, hierarchy
+and tests; existing scientific/photograph/expert credits are preserved.
+
+**1 November — live-first completion delivered with the existing team.**
+Main: execution provenance, readability, single reviewed deployment, real CPU/
+browser/PowerPoint acceptance and compact delivery. Existing B: native entry,
+bounded validated display custody, bundle and exact crop-status wording. Existing
+CV/native: same-engine Tomato API, once custody/shared cap. Existing Presentation:
+expert-template50-slide narrative/object preservation and3scripts. Existing C:
+core source/safety reviews, openP1/P2zero; Main verified final display-only delta.
+471frontend/13presentation/229Python checks; actual3Tomato+2Flower conditions;
+prior74Flower/222files preserved,77used/51left. No training/GPU/publication.
+[Exact files, attribution, evidence and human limits](LIVE_FIRST_COMPLETION_HANDOFF_20261101.md).
+
+**1 November — Main: complete Keep / Remove response and clear execution.**
+Moved the existing action above results, named both students and tested real
+not-run/partial/complete/draft states. Main restored the absent local owner once
+after terminal-custody/process checks; existing CV reviewed the truthful closure
+route and final UI delta read-only, ACCEPT. One missing paired CPU input returned
+four-arm comparison with cached Remove; prior68 preserved,69complete/59left.
+365 Node plus actual browser/native checks; no training/teacher/GPU/PPT change.
+[Attribution, exact outputs and limitations](WORKSHOP_COMPLETED_RESPONSE_20261101.md).
+
+**1 November — Main: shared native demo theme refinement.**
+Scoped the accepted Flowers identity into common framing, controls, typography
+and source/result hierarchy; fixed Tomato ordering and legacy selection/cascade
+conflicts. Main verified362 Node checks,14 two-size browser states and real
+paint/Undo/focus/motion/comparison/anatomy interactions. Existing reviewer returned
+bounded ACCEPT/47 focused checks without browser/native work; final selector
+refinement was verified by Main. [Handoff](DEMO_THEME_REFINEMENT_20261101.md).
+UI Skills guidance attributed; earlier expert/scientific/photo credits retained.
+No new inference/training/GPU, data/PPT mutation, replacement owner or publication.
+
+**1 November — Main: screenshot-based demo operation and speaking guide.**
+Captured and inspected 19 real UI screenshots in a separate owned browser
+workspace, authored the exact six-block clicks/script/expected-change guide,
+and verified every image/portable ZIP payload. Native 68 IDs remain unchanged;
+no model run, training, app/PPT edit, new owner or publication. [Handoff](DEMO_PRESENTER_GUIDE_20261101.md).
+Prior design/scientific/photograph attribution retained; human rehearsal remains.
+
+**1 November — Main and existing owners: complete demo, then align the full talk.**
+Main integrated source-bound tool persistence/action feedback, performed four
+actual paired CPU conditions and full browser QA, then authored the matched
+editable 50-slide deck and three short scripts through the public presentation
+API. Main inspected native PowerPoint slides/notes and fixed actual overflow.
+Existing runtime/cache/design owners supplied scoped implementation/review;
+the persistent Presentation owner reviewed source/expert/changed renders and
+closed one wording finding, then froze. No replacement team or scientific-owner
+wake. [Evidence, exact roles and limits](PRESENTATION_DEMO_ALIGNED_20261101.md).
+421 Node/168 Python demo checks, 30 presentation checks and native/actual-browser
+proof support implementation and communication, not new research or human
+approval. Prior expert/scientific/photo credits remain. No training/GPU/push.
+
+**1 November — Main: restructure the photo-operated experiment workbench.**
+Implemented three-job navigation, actual before/after inputs and four responses,
+pin/drop, exact selected-receipt anatomy, current-input Reel return, model/status
+panel, progressive source chooser and CSP-compatible not-ready recovery. Main
+ran401 Node/162 Python checks and actual full-flow/score/gesture/two-size QA.
+Existing reviewer identified/confirmed two P2 closures; late scoped review found
+no remaining P1/P2,36 focused checks pass. [Handoff](WORKSHOP_EXPERIMENT_WORKBENCH_20261101.md).
+No new owner, reviewer browser/native work, inference/training/GPU/restart/PPT/
+push.64 observed IDs/0 left unchanged; theme/photo/scientific credits preserved.
+Internal review is not human/scientific acceptance or evidence of a new gain.
+
+**1 November — Main: repair model-action clarity and gesture feedback.**
+Implemented model inventory, explicit Run/Load/no-run states, immediate feedback,
+stale-action guards, independent recovery controls and saved-photo click-next.
+Main performed544 software checks plus actual cached-load/gesture/source-return/
+desktop QA. Existing reviewer found and confirmed two P2 closures with generated
+fixtures only; no browser/native/provider work or edits. [Handoff](WORKSHOP_CLEAR_ACTIONS_20261101.md).
+All64 observed IDs/0 remaining unchanged; no inference/training/GPU/PPT/push.
+Theme/scientific/photo credits retained; no human/scientific approval claimed.
+
+**1 November — Main: build the additive image-operated Model Duel.**
+Implemented exact A17/B17 comparison, actual pixels/wipe/drawing,102-class lens,
+coupled branch calculation, safe three-receipt rack and source-bound restoration.
+Main performed actual browser/full-flow/gesture/two-size QA;532 software checks
+pass. Existing read-only reviewer identified and confirmed four important
+baseline/rack/label/geometry fixes closed. [Handoff](WORKSHOP_MODEL_DUEL_20261101.md).
+62 native IDs/2 slots unchanged; no model run, training, GPU, new owner, PPT edit
+or publication. Existing theme/method/photo attribution and human review remain.
+
+**1 November — Main: remove nested app and tool wrappers.**
+Implemented actual top-level source-bound pages, native section lifecycle,
+single-scroll layout and exact draft/view/recovery continuity. Main performed
+actual full-flow, two-size and gesture/return QA;512 software checks pass, all60
+native IDs unchanged. Existing6.1 Sol Max reviewer identified/confirmed closure
+of four important CSS/arrival/link/export findings using read-only source/
+generated checks only. [Scope and attribution](WORKSHOP_NATIVE_PAGES_20261101.md).
+Expert theme/scientific/photo credits and user tabs/PPT preserved. No research
+gain, model run, training, GPU or human/scientific approval claimed.
+
+**31 October — Main: correct task structure, preserve liked image tools.**
+Reinterpreted the clarified request, removed the four-chapter tour, implemented
+Tomato/Flowers task views and exact source/tool/last-view return. Main performed
+actual full-flow, image-gesture, source-boundary and153 layout checks;497 software
+checks pass. Existing6.1 Sol Max reviewer identified task/keyboard races and a
+transition-lock side effect, confirmed bounded RED→GREEN closures; source/generated
+checks only, no browser/native/provider work. [Scope/credits/limits](WORKSHOP_TASK_WORKSPACES_20261031.md).
+All60 trial IDs/PPT/old user tabs retained, no new model run/training/research gain.
+Expert/theme/scientific/photo attribution preserved; human acceptance not claimed.
+
+**31 October — Main: seven-tool sizing and viewport verification.**
+Diagnosed standalone-versus-embedded height budgets, implemented lab-only common
+type/control/image sizes and proportional layouts, checked actual four-viewport
+renders plus shorter/portrait cases and pointer/keyboard geometry.208 browser
+assertions/463 software checks pass; no new inference or research result. Existing
+6.1 Sol Max reviewer found scope leakage and test-guard teardown P2s, confirmed
+closure and reviewed measured Paint/bench delta; code/generated checks only.
+[Attribution, evidence and limits](WORKSHOP_PROPORTIONS_20261031.md). Main alone
+owned browser/service-facing checks; prior expert/scientific/photo credits kept.
+No human/projector approval, training, PPT edit or publication claimed.
+
+**31 October — Main: whole-demo continuity and exact-pixel Tile Lab.**
+Implemented additive shared shell/allowlisted bridges, preserved child engines,
+source/draft/recovery context, seven-tool navigation, drag/click/keyboard tiles,
+explicit same-owner native protocol/control, all-score/lens/Reel/export binding.
+Main performed two actual CPU pairs and full browser/native/per-pixel/export QA;
+454 software checks pass, prior58 bytes unchanged,60 complete/4 left. Existing
+6.1 Sol Max reviewer supplied bounded read-only code/generated checks, confirmed
+ownership/baseline fixes and reviewed native-PNG preview correction. No browser,
+model, service or remote work by reviewer; scientific owners stayed frozen.
+[Scope/proofs](WORKSHOP_CONTINUOUS_DEMO_20261031.md). Expert theme, prior team/
+scientific/source/photo credits retained. No new research gain, training, PPT
+change, publication or independent human/scientific acceptance claimed.
+
+**31 October — Main: connected investigation and Response Reel.**
+Designed/implemented shared six-tool navigation, source-bound draft restoration,
+actual-response graph/filmstrip/scrub/playback, large same-class/control readouts,
+exact-input reopening and backward-safe session/export metadata. Verified305
+automated checks, actual full browser route, two desktop sizes,70 native graph
+values and unchanged58 receipt/input bytes. Existing6.1 Sol Max read-only reviewer
+filed one exact-return P2, confirmed closure and reviewed the scrub-performance
+fix; no native/browser work by reviewer. Scientific owners stayed frozen.
+[Scope/proofs](WORKSHOP_CONNECTED_INVESTIGATION_20261031.md). No research gain,
+new inference/training, PPT edit or human acceptance claimed. Prior credits kept.
+
+**31 October — Main: Pixel Reveal and connected experiment inspection.**
+Designed and implemented source-bound freehand mask transforms, explicit paired
+execution, complementary previews, large result/control-class deltas, restoration,
+keyboard/reduced-motion controls and export. Verified exact pixels, all prior
+receipt bytes,176 Node/114 Python checks and actual native/browser flow. One
+bounded read-only6.1 Sol Max code reviewer found a readiness gate issue and
+confirmed Main's fix; no native/browser work by reviewer. Existing scientific
+owners remained frozen. [Scope and evidence](WORKSHOP_PIXEL_REVEAL_20261031.md).
+No research-performance gain, new training or human approval claimed. Existing
+expert/scientific/student/photographer credit preserved; PPT unchanged.
+
+**31 October — Main: three-member speaking scripts and Notes Page repair.**
+Authored50 easy scripts and3 member guides with cues/handovers/Q&A, aligned
+spoken story to existing results/current demo, checked timing and native notes.
+Repaired actual imported Notes Page geometry/long-route overflow;13 focused
+checks and final package/visual continuity pass. Existing owners stayed frozen;
+expert visual/scientific/photo credits retained. [Handoff](PRESENTATION_MEMBER_SCRIPTS_20261031.md).
+No new result, demo edit, training, human rehearsal or independent acceptance.
+
+**31 October — Main + existing Presentation: PPT visual maintenance.**
+Main inspected all50 native PowerPoint renders, applied five public-API repairs,
+checked final native appearance and45 byte-identical unchanged pages, preserved
+editability and removed28,319,444B redundant QA files. Existing Presentation
+supplied one bounded all-slide/template review on6.1 Sol Max, then froze.
+[Scope, corrections and proof](PRESENTATION_VISUAL_QA_20261031.md). Expert theme,
+scientific/source/photo attribution retained. No new results or human approval;
+demo and scripts unchanged. Main verification is not a second team acceptance.
+
+**31 October — Main + existing Presentation: whole-deck narrative review.**
+Main read all50 actual PPTX slide texts/notes, checked companion parity, timing,
+native chart values and canonical results; authored the source-linked correction
+packet and viva answers. Existing Presentation supplied one bounded read-only
+review on requested6.1 Sol Max, then froze. Main supplied preliminary findings
+with a scope reminder; not a blind independent review or human acceptance.
+[Review, exact recommendations and boundaries](PRESENTATION_STORYLINE_AUDIT_20261031.md).
+No deck/demo/model changes, training, publication or new scientific result.
+Expert template/visual and existing team/source/photographer credit preserved.
+
+**31 October — Main + existing CV/Presentation/C: Keep / Remove and smoothness.**
+CV implemented exact complementary pixels/protocol and atomic export;
+Presentation built the operable arena, stable gestures/replay and readable
+layout. Main integrated rounds/lens/serial owner and exact-window links,
+performed three actual CPU pairs plus browser/fault/layout checks and verified
+all53 records with prior50 unchanged.159Node/92Python pass. C's one REVISE
+C0/I1/M0 export finding was closed by owner/Main, not a second ACCEPT.
+[Attribution, proof and limits](WORKSHOP_KEEP_REMOVE_20261031.md). Owners frozen;
+no new training gain, human approval or student authorship claimed. Existing
+expert/scientific-team/photographer credit preserved. PPT unchanged.
+
+**31 October — Main + existing CV/Presentation/C: independent Scan and Zoom.**
+CV built deterministic geometry/measurement contracts; Presentation built the
+linked instruments and repaired drag, portrait and close-event behavior. Main
+integrated the serial owner/history/export, performed13 native CPU pairs and
+actual browser/fault tests, and verified all46 records/920 captures/13 exact
+transforms.136Node/72Python checks pass. Existing C's single REVISE C0/I2/M0
+remains frozen; findings closed by owner/Main, not a second ACCEPT.
+[Attribution, outcomes and boundaries](WORKSHOP_SCAN_ZOOM_20261031.md). Previous
+team/expert/photographer credit remains. No new training gain, human approval or
+student authorship is claimed; internal AI reviews remain internal.
+
+**30 October — Main + existing CV/Presentation/C: open-image workshop.**
+CV implemented source custody, exact transformations and bounded continuation;
+Presentation implemented chooser/upload/UI integration; Main added pure plans,
+fixed portrait fitting and the review's save-accounting failure, and operated
+eight actual paired CPU tests plus browser/export verification. 147 Python /
+81 Node pass. Existing C's one REVISE C0/I1/M0 is frozen, with Main closure, not
+a second ACCEPT. [Full attribution and boundaries](WORKSHOP_OPEN_IMAGES_20261030.md).
+All prior records preserved. No new training result, human approval or student
+authorship is claimed; existing expert/team/photographer credit remains.
+
+**30 October — Main + existing Presentation: deeper image-operated tools.**
+Main implemented wipe/magnification, a validated 102-class training-reference
+table, immutable four-trial tray and the visible toolbar; operated browser
+failure, persistence, keyboard, layout and complete-export checks. 62 Node /
+56 affected Python checks pass. Existing Presentation supplied one bounded
+ACCEPT C0/I0/M0 after the hydration/focus repairs; Main separately verified the
+final toolbar refinement. [Scope and proof](WORKSHOP_INSTRUMENTS_20261030.md).
+Expert/team/photo-author credit is retained. No new model result, human approval
+or student authorship claim; all 15 existing native records were preserved.
+
+**30 October — Main + existing CV: real input challenge instrument.**
+Main combined the external expert's Counterexample/Evidence Microscope ideas,
+built the bounded adapter/UI, repaired ownership/rejection findings and
+operated10 actual paired CPU trials plus browser/export/control verification.
+53Node/68Python pass. Existing CV's single combined REVISE C0/I2/M0 review is
+frozen; Main closure is not a new ACCEPT. [Attribution and QA](COUNTEREXAMPLE_WORKSHOP_20261030.md).
+Existing team retains frozen runtime/model/study credit, external expert the
+concept inspiration, photographers the image rights. No new training, accuracy
+gain, human scientific approval or student authorship is claimed. The previous
+retained v2 source and its existing private evidence asset were published once.
+
+**30 October — Main + existing Presentation: keep-and-extend challenge tools.**
+Main evaluated/operated the external Challenge Studio, chose result-backed
+additions, implemented shared wall/class lens/error trails/ledger/snapshots,
+and operated actual browser, recovery, export, keyboard and readable-size checks.
+44Node/48Python pass;408 exported vector entries and class summaries reproduced
+independently. Existing Presentation's one review REVISE C0/I1/M1 is frozen;
+Main closed class membership and Escape ownership with fresh proof, not another
+ACCEPT. [Attribution and limits](CHALLENGE_EXTENSION_20261030.md). External expert,
+existing team/data authors and photographers retain their contribution. No new
+scientific gain, training, human approval or student authorship is claimed.
+
+**30 October — Main + existing Presentation: independent Decision Playground.**
+Main designed and implemented the source-only prototype, pure102-class mixture/
+boundary functions, actual pixel correspondence, observation/export and strict
+photo/preview admission; operated pointer/keyboard, failure/stale, reflow and
+export checks. Final25 Node/35 Python checks pass. Existing Presentation's one
+review was REVISE C0/I1/M1; Main closed its source-readiness and exact-tie-copy
+findings with new proof, not a second reviewer ACCEPT. [Attribution/limits](DECISION_PLAYGROUND_20261030.md).
+Expert/team retain theme, adapter, data and scientific credit. No new research
+gain, training, human aesthetic acceptance or student authorship is claimed.
+
+**30 October — Main + existing Presentation: open external-expert commission.**
+Main authored ten briefs, packaged the current runnable retained reference,
+sources/evidence and editable50-slide deck, closed the review's delivery-proof
+gap, and verified member bytes/images/links plus actual portable UI.18 focused
+tests pass. Existing Presentation's one combined brief review remains REVISE
+C0/I1/M0 on its earlier snapshot; Main closure and later human creative-freedom
+amendment are explicit, not a fabricated second approval. [Handoff](OPEN_DEMO_EXPERT_PACK_20261030.md).
+Existing owners/expert retain source/theme credit. No new scientific result,
+training, app/PPT edit, human acceptance or student contribution is claimed.
+
+**30 October — Main + existing Presentation: readable/coherent demo refinement.**
+Main measured the old microtype, refined the existing theme/connected route,
+authored test-first additive changes, repaired actual branch/evidence-layout
+issues and operated final browser, export, recovery and size checks. Existing
+Presentation independently reviewed source/supplied appearances, ACCEPTC0/I0/M0,
+and is frozen; no replacement team. Main's final narrow-header fix has its own
+evidence, not another approval. [Scope/attribution](READABLE_COHERENT_DEMO_QA_20261030.md).
+98Node/91Python/six preservation checks pass. Impeccable informed local layout/
+typography; external expert retains theme authorship. No new science, training,
+human acceptance or student contribution is claimed; old demos/PPT preserved.
+
+**30 October — Main + existing A/B/C: presentation-aligned demo.**
+A authored source-only staging; B authored the additive manual presenter rail,
+bridge, theme styles and tests. Main integrated, found/fixed real navigation,
+layout, interruption and image-load/cue issues, tested the actual desktop flow,
+validated the export and protected old sources/PPT/user work. C's single combined
+review closed its finding and is frozen, ACCEPT C0/I0/M0 within its scope;
+Main's later narrow fixes have generated/browser evidence, not a second review.
+[Full attribution and limits](PRESENTATION_DEMO_QA_20261030.md). 91 Node / 91
+Python / six preservation checks pass. External expert retains visual/story
+authorship. No new science, training or human acceptance is claimed.
+
+**30 October — Main + existing Presentation/CV: complete50-slide rebuild.**
+External expert owns the two-master/eleven-layout visual system. Main extended
+the actual template, wrote50 short notes/cues and the run sheet, repaired all
+bounded review findings, inspected50 renders and the native PowerPoint export.
+Presentation inspected every page; CV independently checked semantic diagram
+paths and reconciled the102-class summary. Reviews remain attributed to their
+earlier snapshots; Main's final repairs have generated/visual verification,
+not a fabricated second approval.24 focused checks pass; demo bytes unchanged.
+[Final scope and authorship](TEMPLATE_FIFTY_PRESENTATION_QA_20261030.md).
+No training, new scientific result, human rehearsal or grade is claimed.
+
+**30 October — Main: actual-deck storyline and pacing review.**
+Verified40 slides/34 main/six hidden backups and their notes, identified late
+contribution framing and compressed method/follow-up explanations, and authored
+[a50-slide proposed story with44 main speaking cues](presentation/LEAFLAB_FINAL_STORYLINE_20261030.md).
+Count/timing/link checks pass; existing PPTX hash unchanged. No new independent
+review, human score, script rehearsal,50-slide build or demo change is claimed.
+The expert retains visual-template authorship; user confirms the next page map.
+
+**29 October — Main + existing CV owner: diagram correctness repair.**
+Main traced the user's finding to copied generic glyphs, corrected model-flow
+and connector dependencies, added export-level regression coverage, removed22
+empty native prompts and verified the final file in PowerPoint. Existing CV
+independently checked retained source,18 affected slides and all44 connections,
+ACCEPT C0/I0/M0 remaining. [Scope and attribution](TEMPLATE_COMPLETE_PRESENTATION_QA_20261029.md).
+The external expert retains visual-template authorship.12 focused checks pass;
+demo/science/provider state unchanged. Internal AI review is not human approval.
+
+**29 October — expert template extended to the complete editable presentation.**
+External expert supplied the native visual system. Main imported its actual
+masters/layouts, completed all40 pages, retained notes and scientific values,
+repaired rendered/native-editing issues, exported and checked PowerPoint.
+Existing Presentation independently reviewed all40 appearances/notes and eight
+anchors, ACCEPT C0/I0/M0 within its scope. Seven final focused checks pass.
+[Attribution and verification](TEMPLATE_COMPLETE_PRESENTATION_QA_20261029.md).
+User-installed fonts and human acceptance are not agent work. Demo bytes,
+science/model/provider state and cloud Page47 remain unchanged.
+
+**29 October — Main: verified private team publication.**
+Integrated existing owners' source dependencies, retained prior expert credit,
+published review commit `9625310` and the bounded private saved-asset release,
+and provided reproducible setup/review instructions. Fresh 67/995/304 tests and
+TypeScript passed; fixed only a legacy pytest helper-name collision. GitHub
+confirmed the upload size/SHA. No new science/model/PPT or independent human
+approval is implied. [Publication record](UNIFIED_WORKBENCH_PUBLICATION_20261029.md).
+
+**29 October — Main + existing A/B/C: unified desktop integration.**
+Main connected 15 retained tool entries, preserved image/request/branch state,
+performed actual browser QA and exports, and finished the narrow native-GET guard.
+A authored canonical-asset serving/composition pins and generated tests; B
+authored the embedded research mode and hover/skip fixes; C independently closed
+the two engineering findings, ACCEPT C0/I0/M0. A's model-capacity interruption
+did not cause a replacement owner. [Evidence](UNIFIED_WORKBENCH_QA_20261029.md).
+67 presenter, 995 React, 91 Python and TypeScript pass. No science/model/PPT/GPU
+change; old user work preserved. Internal AI review is not human acceptance.
+
+**29 October — external expert template; Main verification and design recommendation.**
+Expert supplied two-master/eleven-layout native proof. Main inspected all eight
+previews and OOXML editability/source bindings, then tested fonts, New Slide and
+one layout's Reset in desktop PowerPoint on a discarded scratch copy. User
+installed the fonts; Main did not claim that installation as agent work.
+[Findings and limits](EDITABLE_TEMPLATE_PROOF_REVIEW_20261029.md). No full-deck
+rebuild, human acceptance, scientific gain or app/training/provider change.
+
+**29 October — Main: recover visibility of earlier demos.**
+Located29 preserved version/prototype entries and12 tool shortcuts, authored a
+separate read-only library, tested file/API exposure boundaries and checked
+openings in a new browser space. [Evidence/limits](DEMO_LIBRARY_20261029.md).
+Reused existing assets/screenshots without new copies of builds/models/data.
+No other owner, original product replacement, training or scientific gain.
+The earlier narrowed navigation did not reflect all retained capabilities.
+
+**29 October — Main: visual-failure correction and template commission.**
+Recorded the user's rejection rather than treating previous internal clarity
+review as aesthetic acceptance. Directly compared supplied/current1/11/23 and
+inspected generic native theme. Authored a real-template request, source map and
+file/editability/visual acceptance checklist; assembles one bounded ZIP from
+existing references/renders/content. Existing Presentation reviews the brief
+only, not the design. [Commission](presentation/template-expert-20261029/00_SEND_TO_EXPERT.md).
+Main closed the review's missing-photo gap with all15 canonical files/44 source
+bindings, font-license references and verified153-member delivery. External
+expert owns the eventual template; no template has been built or
+approved in this handoff. No app, model, research or provider changes.
+
+**29 October — Main + existing Presentation: presentation-first refinement.**
+Main tightened native layouts, plain-language method comparisons, usefulness and
+Tomato scope; authored1809-word main narration,323-word operated-demo script,
+visible-element cues, backup answers and a later-demo alignment contract. All
+40 IDs/backups and numeric/photo evidence remain. Main reviewed all40 final
+appearances and ran eight targeted saved-state checks at47. The registered
+Presentation owner completed the one combined internal review, ACCEPT C0/I0/M0.
+Main confirmed final47 and8fresh passes. This is not human or scientific
+approval. [Evidence](PRESENTATION_FINAL_POLISH_20261029.md).
+No app/model/scientific result, training, inference, provider or Git publication
+change. AI-assisted writing/engineering is not student-only authorship.
+
+**29 October — Main + existing B/C: connected desktop demo.**
+Main authored the three-stop journey, direct handoff, measured-view effects,
+loading/focus/retry fixes and bounded no-restart UI publication; operated actual
+browser/desktop/export/source checks. B provided bounded flow recommendations;
+C completed one combined internal review, with Main verifying both Minor fixes.
+[Provenance,57Node/72Python checks and browser limits](CONNECTED_DEMO_QA_20261029.md).
+This is AI-assisted implementation/communication work, not a new recognition
+gain, independent human approval or student-only authorship. PPT/science unchanged.
+
+**29 October — Main: editable-component presentation correction.**
+Reconstructed forty saved slides as native text, diagrams,11 tables andone chart
+in the expert's similar ivory/forest/lilac style, preserving narration/IDs/34+6.
+Reused authentic retained photos; visually reviewed all40 and clarified seven
+method/interpretation pages, then closed both minor reviewer spacing findings.
+Seven actual native-data/editability/layout checks pass at saved sequence41.
+[Evidence and completed internal review](NATIVE_EDITABLE_PRESENTATION_QA_20261029.md).
+Existing Presentation owner accepted C0/I0/M2; Main verified the later fixes.
+No new research, training, student-only
+authorship claim, human acceptance or Git publication is implied.
+
+**29 October — Main: accepted-build additions commission and presentation.**
+Authored the external-expert prompt, assembled one current source/evidence ZIP
+and verified all330 payload members/138 images. Recovered40 valid slide specs
+from the incomplete supplied archive and authored/reviewed the40-page editable
+first draft with actual photos, native evidence and operated demo notes.
+[Delivery and limits](EXPERT_ADDITIONS_AND_PRESENTATION_20261029.md). No new
+owner, model run, training gain, human approval or student-only authorship claim.
+Current accepted app remains unchanged; actual names/rehearsal are still needed.
+
+**29 October — A-095 / Main + existing A/B/C:** adapted the accepted external
+workbench rather than replace its design. A delivered the optional native mount;
+B the source-only crop/session/pair controls; Main integrated/staged, corrected
+request/cache/receipt/layout issues and operated all actual CPU/browser checks.
+C performed the same combined internal source/generated review, final C0/I0/M0.
+[Final QA](PRESENTER_LIVE_QA_20261029.md):112 Python/33 Node passes, six real
+commands/nine student forwards,254 served readbacks, recovery, exports and two
+desktop sizes. All owners finished/frozen. Models/results and negative findings
+are unchanged; this is demo engineering, not new training gain, human acceptance
+or a claim of student-only authorship. No provider or Git publication action.
+
+**28 October — Main: external presenter prototype review.** Operated the full
+saved Tomato/Flowers route, drag/keyboard/export/recovery and1280/1440 desktop
+views in a separate browser workspace. Checked113 authentic assets, native
+prediction projections and all1,599 paired identities; detected incomplete ZIP
+delivery and distinguished working replay from unverified native deployment.
+[Evidence and targeted recommendations](FINAL_PRESENTER_DEMO_REVIEW_20261028.md).
+No app implementation, model run, training gain, human approval or student-
+authorship claim; no subordinate owner wake.
+
+**28 October — A-094 / Main + existing Presentation owner:** Main recorded the
+owner's rejection, froze app changes, authored the fresh-expert commission and
+optional image-workbench/presentation proposal, assembled one44.98MB source/
+evidence/asset ZIP without an expanded duplicate, and verified all members and
+portable previews. Existing Presentation owner6.1SolMax supplied one read-only
+five-brief review, ACCEPT C0/I0/M0, no file/operational changes. [Delivery and
+limits](FINAL_DEMO_EXPERT_PACK_20261028.md). Demo/viva preparation and accurate
+handoff only; no new model gain, human acceptance or student-authorship claim.
+
+**28 October — A-093 / Main + existing A/B/C:** A implemented the bounded,
+pinned A17/B17 native pair service with generated process/identity tests. B
+implemented the task-separated image workspace, exact response admission,
+recovery, reference comparison, accessible controls and restrained completion
+effects in the existing Flowers theme. Main implemented source-pinned catalogue,
+entry/routes/shared-busy integration and storage-efficient original artwork
+transport; performed actual native parity, six-example and full browser/serving/
+export verification. C supplied one combined read-only internal review; Main
+closed its sole packaging minor. Requested6.1SolMax existing owners only.
+[Evidence/limits](FIELD_GUIDE_QA_20261028.md). Contribution is usable inference
+integration, faithful research explanation and demo/reproducibility—not new
+training, a model gain, independent human approval or student-authorship proof.
+
+**28 October — Main: presentation commission.** Authored the 30-slide outline, 110-wpm/three-speaker time model, source/claim map, image-generation-only brief and per-slide acceptance template. [Delivery](SLIDE_DESIGN_EXPERT_PACK_20261028.md): verified one 11.21 MB ZIP with compact evidence and authentic references. No new research, slide generation, external/human review or team assignment claimed.
+
+**28 October — Main: image-first capability reset.** Reviewed sampled frames/key states of both user MP4s, acknowledged the earlier brief's review-workflow bias, replaced its primary requirements and delivered a verified16.88MB expert packet with unchanged source videos and evidence. [Scope/verification](IMAGE_FIRST_EXPERT_COMMISSION_20261028.md). No app change, native execution, new research result or human acceptance claimed; no owner wake.
+
+**28 October — Main: presenter-role correction.** Applied the owner's clarification across the expert prompt, ideas, interaction/acceptance rules and package opening, then rebuilt/byte-verified the [corrected packet](PLAYABLE_DEMO_EXPERT_COMMISSION_20261028.md). Presenter operates and audience watches; no audience usability/game requirement. No owner wake, app change, research gain or human approval claimed.
+
+**28 October — Main + existing Presentation owner: playable-product commission.** Main translated the user's PPT critique into six task-based options, evidence/asset/runtime boundaries, interaction consequences and an external-expert prototype commission; assembled one source-backed14.53MB packet and verified all263payload members,30strictJSON,141images and primary links. Presentation (requested6.1 Sol Max) supplied one internal brief review; Main incorporated its unsupported-confusion and per-tile-score corrections. [Delivery/attribution/limits](PLAYABLE_DEMO_EXPERT_COMMISSION_20261028.md). Demo/viva, critical evaluation and reproducibility contribution only; no app change, new model gain, training, human approval or publication.
+
+**28 October — A-092 / Main + existing Member C:** Main diagnosed the disconnected small preview, implemented the focused ten-choice input viewer and keyboard/recovery behavior, corrected a native reverse-Tab issue found in actual use, and completed956-test/typecheck/build plus real-browser/served-asset/export checks. Existing C on requested6.1 Sol Max supplied one combined internal ACCEPT C0/I0/M0 review, including four fresh final inspector tests; no new/replacement owner. [Evidence/attribution/limits](VISIBLE_TEACHING_SELECTION_QA_20261028.md). Contribution: visible interaction feedback, faithful method explanation and demo/viva usability—not new model gain, scientific or human acceptance. Existing results only; no training, inference, provider or Git publication.
+
+**28 October — A-091 / Main + existing Member C:** Main implemented the result-first teaching story, fixed its actual desktop fold, added invariant measured numbers/harms and presenter guidance, corrected cached-interval failure disclosure, and completed952-test/typecheck/build plus real-browser/served-byte/flow/export/motion verification. Existing C (requested6.1 Sol Max) supplied the single combined review and narrow I1 closeout, final ACCEPT C0/I0/M0; no other owner/new team. [Attribution, evidence and limits](RESULT_FIRST_TEACHING_QA_20261028.md). Demo/viva, faithful method communication and implementation/reproducibility contribution—not new model gain or human approval. No training, inference, rental or Git publication.
+
+**28 October — Main: complete external expert review packet.** [Delivery](WHOLE_DEMO_EXPERT_PACK_20261028.md) binds the current A-090 source/build,16actual screenshots,85read-only API snapshots and complete compact study context into one verified28.38MB ZIP. Added a bounded portable review adapter and explicit audience/story/interaction failure brief; exercised its main flow in a separate browser workspace. No production app/science change or claim of human acceptance; existing team stayed frozen.
+
+**28 October — A-090 / Main + existing A/B/C/Presentation:** A implemented the one-input/ten-connection controlled teaching graph and corrected its primary-first layout/image bounds. B supplied a bounded textual method note. Main added explicit B−A result linkage, final copy/compactness corrections,948-pass/typecheck/build and actual browser/served-asset/recovery/motion/flow/export/fresh-handback verification. C reviewed method/state/source compatibility; Presentation cold-viewed all four actual desktop frames; both internally accepted C0/I0/M0. Requested6.1 Sol Max, no new team. [Attribution/evidence/limits](TEACHING_CONNECTIONS_QA_20261028.md). Rubric: faithful method explanation, implementation coherence, reproducibility and demo/viva—not a new model gain, independent human acceptance or student-authorship proof. No new training, native inference, rental or Git publication.
+
+**28 October — A-089 / Main + existing A/B/C/Presentation:** A implemented the private retained teaching illustration; B added stable all-102 sorting, visual-only recall scrubbing and cancellable correspondence. Main integrated the Tomato-first three-stage shell, optional reveal, result-first layout/direct saving, real-browser defect corrections and final 946-pass/typecheck/build/served-asset/flow verification. Existing C and Presentation each completed one scoped internal ACCEPT C0/I0/M0 review. All substantive assignments used requested 6.1 Sol Max. [Attribution, boundaries and handoff](TEACHING_TRIAL_QA_20261028.md). Rubric: implementation, coherent research explanation, reproducibility and demo/viva—not a new model gain, student-authorship evidence or human/scientific approval. No new training, native inference, rental or Git publication.
+
+**28 October — A-088 / Main + existing Member C:** adapted [snode11's PR #1](https://github.com/oba00/leaflab/pull/1) result-presentation ideas to the connected Tomato-first tools. Main implemented the large selected comparison/four-recipe strip and immutable original/crop score table, then ran 919 frontend checks, typecheck/build and actual desktop browser QA. Member C supplied one read-only internal ACCEPT C0/I0/M0 review; no source changes or scientific replay. [Evidence, attribution and limits](CLEAR_RESULTS_QA_20261028.md). Rubric: implementation, faithful research communication, reproducibility and demo/viva; no new model gain or human acceptance claimed.
+
+**27 October — Main / fresh expert handoff:** authored the new commission, problem/evidence/engineering/acceptance briefs and curated one verified 37.3 MB source-and-evidence packet. Included the completed negative feature-transfer comparison without claiming a model gain. [Artifact and self-review](../outputs/expert_fresh_demo/20261027/main-handoff.md). Presentation/demo/viva preparation only; no new experiment, human acceptance or delegated implementation.
+
+**27 October — feature-transfer closure verified.** Main completed prefix-preserving transport recovery, exact off-instance173-file/102JSON byte custody, reported all gains/harms and confirmed provider57958775 Exited/Stopped after one authorized Stop. Existing A/C audit/report and CV source-review contributions remain as recorded; no scientific owner was woken or replaced for transfer recovery. [Final evidence and limits](research/FLOWERS_FEATURE_TRANSFER_FINAL_HANDOFF_20261027.md). Controlled negative result, not a positive model claim or independent human approval; demo untouched, no new training.
+
+**27 October — feature-transfer native experiment completed; release in progress.** Main observed all12 fits/24 exports and successful native closure, executed A's CPU checkpoint audit and C's exact paired-report renderer once, and began the single518MB canonical archive copy. F−C=−0.457516pp; no promotion. Main's test-first shutdown helper has11 generated passes; the same CV owner is reviewing that bounded operational fallback after the provider browser space disappeared. [Evidence, roles and limits](research/FLOWERS_FEATURE_TRANSFER_EXECUTION_20261027.md). This is a measured negative comparison plus implementation/reproducibility work, not student-authorship, independent human approval or a new positive model claim. Custody and Stop remain pending.
+
+**27 October — authorized native feature-transfer execution progressing.** Existing C completed portable inventory/map and metadata-only report; A completed once-only supervisor and terminal checkpoint auditor. Main integrated runtime/verified transfer/authority/once-only launch and terminal delivery tooling; six fits complete at13:20UTC. CV accepted both terminal integration reviews C0/I0/M0. Auditor6/custody5/report5/delivery5 generated checks passed; actual terminal readback/custody remain pending. [Checkpoint/provenance](research/FLOWERS_FEATURE_TRANSFER_EXECUTION_20261027.md). No gain or completed experiment is claimed. This is operational/implementation evidence, not independent human approval or student-authorship evidence; outcomes, cost, custody and Stop remain Main's responsibility.
+
+**27 October — prospective Flowers feature-transfer preparation.** External expert supplied the primary proposal; existing Member A implemented source-bound feature teaching, runner/export safeguards and generated tests; Member C authenticated scoped bytes/metadata and implemented paired analysis/tests; existing CV support completed one combined review and bounded closure; Main integrated, ran the fresh 77-test gate, checked current official prices and recorded the [handoff](research/FLOWERS_FEATURE_TRANSFER_READINESS_20261027.md). Same-review fixes preserve exact ties and bound identity admission without changing scientific thresholds. This contributes controlled methodology, implementation and reproducibility only—not a trained improvement, independent human approval, novelty, student-authorship evidence or a grade claim. No real native run or new empirical result.
+
+**27 October — clarity correction:** A owned the complete background comparison; B the Tomato comparison; C the whole-study Flowers explanation. Main integrated navigation, browser-driven hierarchy/short-screen fixes and 916-test verification; existing Presentation completed one combined internal review. [QA and limits](LIGHT_TABLE_CLARITY_QA_20261027.md), [review](LIGHT_TABLE_CLARITY_REVIEW_20261027.md). The later [Flowers repair assessment](research/FLOWERS_FEATURE_REPAIR_REVIEW_20261027.md) is Main's read-only technical assessment of the external expert proposal, not student authorship, new training or an improved result.
+
+**27 October — connected light-table contribution completed.** Existing A implemented Surroundings and the additive outline projection; B the saved-input microscope, precision arithmetic and pixel correspondence; C the 102-class/three-seed Flowers map; Main the connected shell/state/notebook, integration, actual browser QA and final verification; Presentation the bounded combined source review. [Acceptance](LIGHT_TABLE_QA_20261027.md) and [review](LIGHT_TABLE_REVIEW_20261027.md) preserve attribution, tests, corrections, evidence scopes and human limits. This AI-role work improves demo/explanation/reproducibility, not scientific performance or student-authorship evidence.
+
 **26 October — A-087 bounded delivery contribution DONE.** The [publication receipt](../archive/demo-iterations/2026-10-26_27_team_demo_and_light_table.md#team_demo_publicationjson) credits existing A/B’s portability work, Main’s clean integration/DNS fix/guarded publication/actual remote readback, C’s internal ACCEPT C0/I0/M1 and Coordinator’s six-record reconciliation. AI-role attribution, disclosed preserved receipt/license whitespace and the non-blocking Minor remain explicit; no student authorship, human acceptance or new scientific result is invented.
 
 **26 October — A-086 contribution milestone DONE.** [Main’s final handoff](../outputs/advanced_polish/20261026/final-handoff.md) credits A’s teaching/Lens/adaptive, B’s Retry/Trace, Main’s shared polish/integration/actual browser handback, C/P’s final bounded ACCEPT C0/I0/M0 and Coordinator’s six-record closure. Accurate AI-role attribution remains distinct from student authorship and human/scientific approval.

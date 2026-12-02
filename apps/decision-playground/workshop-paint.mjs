@@ -2,6 +2,7 @@ import {GRID,emptyMask,stroke,decodeMask,encodeMask,coverage,paintPlan,paintSnap
 import {key,planAvailability,escape as esc,clamp,candidateClasses} from './workshop-model.mjs';
 import {labNavigation,recallToolSession,stashToolSession} from './workshop-navigation.mjs';
 import {commandPlanState,executionActivity,workshopNextAction} from './workshop-execution.mjs';
+import {capacityLabel} from './workshop-capacity.mjs';
 
 const pct=v=>(v*100).toFixed(2)+'%';
 export function paintPreviewLabel(row,draft,holding=false){
@@ -82,7 +83,7 @@ export function connectPaint({state,current,names,photo,execute,recover,remember
   const command=commandPlanState(plans,state.server.rows);
   $('paint-run').disabled=disabled||Boolean(drag)||!available?.allowed||command.blocked;
   $('paint-run').textContent=state.busy?'Request in progress…':command.phase==='failed'?'Recorded failure · see history':command.phase==='pending'?'Recover existing request':command.phase==='completed'?'Load completed painted input ↗':command.phase==='recorded'?'Review recorded attempts ↗':'Run painted input · A17 + B17 ↗';
-  $('paint-cost').textContent=state.pending?'Recover the existing request before another Run.':state.busy?'Current plan in progress; no second Run.':available&&!available.allowed?available.reason:command.blocked&&plans?'Inspect the recorded attempt; no automatic retry.':plans?cost===0?'0 new inputs · saved A17 + B17 responses; no models run.':`${cost} new paired ${cost===1?'input':'inputs'} · A17 + B17 · local CPU · ${state.server.remaining} remaining. Completed inputs are reused.`:'Paint part of the photo. Empty or full selections are not submitted.';
+  $('paint-cost').textContent=state.pending?'Recover the existing request before another Run.':state.busy?'Current plan in progress; no second Run.':available&&!available.allowed?available.reason:command.blocked&&plans?'Inspect the recorded attempt; no automatic retry.':plans?cost===0?'0 new inputs · saved A17 + B17 responses; no models run.':`${cost} new paired ${cost===1?'input':'inputs'} · A17 + B17 · local CPU · ${capacityLabel(state.server)}. Completed inputs are reused.`:'Paint part of the photo. Empty or full selections are not submitted.';
   const request=plans?.at(-1),matched=request?rows().find(r=>key(r.request)===key(request)):null;
   if(matched)last=matched;
   const display=last&&state.records.get(last.id)||last,signature=JSON.stringify([display?.id,display?.status,request?key(request):null]);

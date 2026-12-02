@@ -12,6 +12,8 @@ __pycache__/
 venv/
 env/
 node_modules/
+# Also exclude machine-local dependency symlinks, not only directories.
+node_modules
 dist/
 build/
 *.egg-info/
@@ -73,6 +75,10 @@ wandb/
 # in automatic whole-workspace snapshots. See docs/guides/GIT_STORAGE.md.
 /outputs/**
 !/outputs/README.md
+# Presentation renders and authoring scratch files are not source history.
+/output/
+# Native PowerPoint XML inspection scratch; the final editable deck is a Release asset.
+/docs/presentation/LEAFLAB_FINAL_UPLOAD_20261104.diff
 # Exact, reviewed source receipts used by the 38-stage demo catalog. Opening
 # these parent directories does not admit their other children or raw payloads.
 !/outputs/analysis/

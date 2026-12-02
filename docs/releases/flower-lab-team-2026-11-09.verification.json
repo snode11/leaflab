@@ -1,0 +1,69 @@
+{
+  "schema": "leaflab.team-publication.v1",
+  "date": "2026-11-09",
+  "repository": "oba00/leaflab",
+  "private_repository": true,
+  "source_branch": "codex/team-demo-2026-10-26",
+  "source_commit": "7dbf9cf27456d966a7ef51c14114f9323a28e7ea",
+  "remote_branch_and_release_tag_match": true,
+  "main_unchanged_at_check": "bf5a857d33980181fe80e9083ff297b6d47ccf05",
+  "release": {
+    "asset_bytes": 18463569,
+    "asset_count": 21,
+    "draft": false,
+    "html_url": "https://github.com/oba00/leaflab/releases/tag/flower-lab-team-2026-11-09",
+    "id": 438891786,
+    "published_at": "2026-11-09T08:39:52Z",
+    "tag_name": "flower-lab-team-2026-11-09",
+    "target_commitish": "7dbf9cf27456d966a7ef51c14114f9323a28e7ea"
+  },
+  "verification": {
+    "frontend": {
+      "passed": 758,
+      "failed": 0,
+      "skipped": 0
+    },
+    "backend_storage_and_feature_transfer_units": {
+      "passed": 445,
+      "failed": 0
+    },
+    "storage_followup": {
+      "passed": 88,
+      "failed": 0
+    },
+    "generated_presenter_entry_matches": true,
+    "python_syntax_errors": 0,
+    "secret_pattern_hits": 0,
+    "staged_storage_guard_passed": true,
+    "source_files_published": 544,
+    "release_assets_verified": 21,
+    "release_bytes_verified": 18463569,
+    "release_verification_method": "GitHub stored byte counts and SHA256 digests match canonical local files.",
+    "pptx_unchanged": true,
+    "preview_pdf_unchanged": true
+  },
+  "excluded": [
+    "model weights",
+    "datasets and caches",
+    "raw experiment outputs",
+    "private journals",
+    "dependency symlinks",
+    "generated output scratch",
+    "native XML diff scratch"
+  ],
+  "side_effects": {
+    "new_inference": false,
+    "new_training": false,
+    "service_restart": false,
+    "presentation_edit": false,
+    "force_push": false,
+    "main_merge": false
+  },
+  "remaining": [
+    "Team uses the named branch, not main.",
+    "Private repository membership is required.",
+    "New native inference needs separately provisioned model assets and compatible runtime.",
+    "Use the new images-6 Member 3 script instead of older PowerPoint demo notes.",
+    "Human timed rehearsal and physical projector readability."
+  ]
+}

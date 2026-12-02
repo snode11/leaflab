@@ -1,5 +1,645 @@
 # Persistent Thread Registry
 
+**Latest 9 November — publication owned inline by Main.**
+The user requested the current code and presentation be available to teammates.
+Main owns the existing-branch push and private binary Release. Existing finished
+scientific, implementation and review owners remain frozen; no replacement or
+routine wake. Fresh 758 frontend / 445 backend checks pass. This changes sharing
+and setup documentation, not experiments, native service or human approval.
+Source 7dbf9cf and its 21-asset private Release are published with matching
+stored byte/SHA readbacks. Existing owners remain frozen after this handoff.
+[Current handoff](releases/FLOWER_LAB_TEAM_20261109.md).
+
+**Latest 3 November — Flower Lab toolkit restoration complete.**
+Main restored the seven-tool rail, canonical batch experiments, direct tile/zoom
+gestures and complete outcome selection. Existing flower_lab_review caught and
+re-reviewed preset Undo, tiny-source Tile Lab and sweep-label repairs.694frontend/
+76focused tests and main's actual two-size browser flow pass. Same105used/23left/
+128,0unresolved; no new inference/training/service/PPT/Git. All owners frozen.
+[Current handoff](FLOWER_LAB_IMAGE_STAGE_HANDOFF_20261103.md).
+
+**Latest 3 November — Flower Lab alternative complete; scoped owners frozen.**
+Main owned native adapter/UI/browser; existing flowers_focus_demo supplied pure
+helpers and flower_lab_review reviewed transitions. Two Important image-load/
+hidden-editor findings fixed and re-reviewed;56focused/674frontend/203backend
+pass. Expert Image Stage/slider/divider adopted without replacing current demo
+or PPT. One real crop retained;104used/24left/128,idle. No training/GPU/Git.
+[Final handoff](FLOWER_LAB_IMAGE_STAGE_HANDOFF_20261103.md).
+
+**Latest 2 November — Flowers-focus assignment complete; scoped owners frozen.**
+Existing `/root/flowers_focus_deck` delivered32 native-editable slides, all notes,
+three scripts and checked renders; `/root/flowers_focus_demo` delivered the
+Flowers-first entry and Tile Lab initial-layout repair. Main completed actual
+browser/native PowerPoint verification, six reading PDFs and the verified team
+ZIP.618 frontend/17 presentation-PDF tests passed. Browser3finished once/p1kept;
+older user tabs untouched.103used/25left/128,idle; service left running. No new
+training/GPU/restart/cap extension/Git or further routine owner wake queued.
+[Final handoff](FLOWERS_FOCUS_PRESENTATION_HANDOFF_20261102.md).
+
+**Latest 2 November — aligned-team-pack assignment complete; owners frozen.**
+Presentation019fcd54-4c7b-7da1-acb1-08202b3e8f60 delivered native44-slide
+refinement,all notes and3scripts. C019fd56a-5ddb-7562-9ddc-51accdb4b410 reviewed
+guide/Q&A/contract with C0/I2/M0; Main corrected both scoped findings without a
+new review claim. Main completed PDFs,coverage/history,rehearsal pack,native
+PowerPoint checks and verified ZIP. No replacements,demo/runtime wake or Git.
+[Final handoff](ALIGNED_TEAM_PACK_HANDOFF_20261102.md).
+
+**Latest 2 November — main-deck/Q&A assignment complete; owners frozen.**
+Presentation019fcd54-4c7b-7da1-acb1-08202b3e8f60 removed only slides45-50.
+C019fd56a-5ddb-7562-9ddc-51accdb4b410 accepted the complete source-backed guide,
+C0/I0/M0. Main authored, visually verified and delivered the PDF, independently
+checked deck custody and native44-slide state. No replacement agents or demo/
+runtime wake. [Final handoff](MAIN_DECK_QA_HANDOFF_20261102.md).
+
+**Latest 2 November — simple-script assignment finished; owners frozen for it.**
+Presentation019fcd54-4c7b-7da1-acb1-08202b3e8f60 authored all50 notes and five
+handouts. C019fd56a-5ddb-7562-9ddc-51accdb4b410 reviewed meaning, C0/I1/M0;
+Main closed the exact validation-evaluation wording correction by literal
+readback and native notes37/48, without another review loop. Main verified
+12focused tests, all-source equality, six native notes pages and final delivery.
+No replacement, demo/runtime owner wake, model work or Git action.
+[Final task scope and custody](SIMPLE_SCRIPTS_HANDOFF_20261102.md).
+
+**Latest 2 November — whole demo/PPT audit delivered; existing owners frozen.**
+User-requested GPT-6-Astra/Max: B019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f,
+CV019fcd54-41c4-7b50-b92d-5dd3b0c8cf07,
+Presentation019fcd54-4c7b-7da1-acb1-08202b3e8f60 and
+C019fd56a-5ddb-7562-9ddc-51accdb4b410 (bounded ACCEPT,C0/I0/M0,115focused).
+Main alone performed integration/browser/runtime/native PowerPoint/delivery.
+607frontend/201backend and actual full-flow checks pass. Ego17finished once,
+p1result kept; spaces1–16 untouched. Final88used/40left/cap128/0active. No new
+training/GPU/restart/cap extension/push/replacement or routine wake queued.
+[Final files, source ownership and limits](WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md).
+
+**Latest2 November — real-controls correction finished; same owners frozen.**
+User-requested GPT-6-Astra/Max on existing B019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f
+(Tomato view), CV019fcd54-41c4-7b50-b92d-5dd3b0c8cf07 (workshop/paint status),
+C019fd56a-5ddb-7562-9ddc-51accdb4b410 (combined read-only review, ACCEPT after
+one P2 closure; cursor719a7cb9-a5ac-44ff-a9ad-5ebf5337f534:22). Main owns shared
+guide removal and actual browser16; finished once with resultp1kept.576frontend
+and actual two-size/full-flow checks pass;83used/45left/128,0active unchanged.
+No replacements, scientific/presentation-owner wake, new inference/training,
+PPT/Git/runtime changes. [Final evidence](DEMO_REAL_CONTROLS_20261102.md).
+
+**Latest2 November — clear next-action UI COMPLETE; existing owners frozen.**
+B019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f owns native read-only facts/bundle;
+CV019fcd54-41c4-7b50-b92d-5dd3b0c8cf07 owns workshop facts; requested6.1SolMax.
+Main owns shared guide/guarded delegation and browser15 (finished once/p1kept).
+C019fd56a-5ddb-7562-9ddc-51accdb4b410 accepted196distinct focused checks,
+P1/P2zero, final scheduler subset21P included. Main552finalfrontend and actual
+all-tool/two-size flow pass;81used/47left/cap128/0active unchanged. Presentation/
+scientific owners frozen throughout; no replacement, runtime restart, new
+inference/training/GPU/PPT/Git action or further routine owner wake.
+[Handoff](DEMO_NEXT_ACTIONS_20261101.md).
+
+**Latest1 November — result meaning/spatial evidence COMPLETE; owners frozen.**
+Existing B019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f delivered Tomato rendering/scoped
+CSS/bundle; CV019fcd54-41c4-7b50-b92d-5dd3b0c8cf07 delivered generated-only
+three-view context presentation. Both requested6.1SolMax. Main owns Reel capture
+linkage, three lifecycle fixes, final natural-width table CSS, actual browser and
+integration. C019fd56a-5ddb-7562-9ddc-51accdb4b410 accepted the bounded combined
+review149focused, closed soleP2; Main's final CSS-only table refinement checked
+separately.505finalfrontend pass. Space14finished once/resultp1kept, old tabs
+protected. Same generation12/53800/77used/51left/cap128/0unresolved, no inference,
+training/GPU/restart/cap grant/PPT/push. Presentation/scientific owners stayed
+frozen; no replacements or further routine wake. [Handoff](DEMO_RESULT_MEANING_AND_SPATIAL_EVIDENCE_20261101.md).
+
+**Latest1 November — live-first demo/PPT completion COMPLETE; owners frozen.**
+Main alone browser/native/runtime/PowerPoint/delivery. Existing B
+019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f completed entry/status/session/bundle and
+crop wording; Presentation019fcd54-4c7b-7da1-acb1-08202b3e8f60 completed deck/scripts;
+CV/native019fcd54-41c4-7b50-b92d-5dd3b0c8cf07 completed same-engine Tomato custody/
+API; C019fd56a-5ddb-7562-9ddc-51accdb4b410 accepted core execution/display/backend
+source, openP1/P2zero. Main checked the final display-only delta. No replacement
+or scientific-owner wake. Ego13finished once with resultp1kept; old tabs protected.
+Local generation12/PID61606/session33990/53800:77used/51left/cap128,0pending.
+No training/GPU/push or further routine wake queued. [Final handoff](LIVE_FIRST_COMPLETION_HANDOFF_20261101.md).
+
+**Latest1 November — completed response repair COMPLETE; same CV frozen.**
+Main owns single-action/receipt-state changes and task12 browser/native proof.
+Reused CV `019fcd54-41c4-7b50-b92d-5dd3b0c8cf07` for bounded read-only post-exit
+closure recommendation and stable UI closeout, ACCEPT; no reviewer raw-payload/
+browser/native/provider actions or replacement team. Main assessed absent
+generation10 truthfully (unknown exit, no orderly-shutdown claim), resumed once
+to generation11/PID59601/session91692/53800 with68preserved/no replay/no extension.
+One missing Keep CPU pair completed:69complete/59left/cap128,prior68byte-identical.
+365 Node and actual browser/receipt/two-size/draft/reload checks pass. PPT/old tabs
+unchanged; no training/teacher/GPU/publication or further routine wake queued.
+[Handoff and limits](WORKSHOP_COMPLETED_RESPONSE_20261101.md).
+
+**Latest1 November — demo theme refinement COMPLETE; existing reviewer frozen.**
+Main owns scoped CSS, RED→GREEN regressions and actual browser task11. Existing
+`/root/pixel_reveal_review` returned bounded read-only ACCEPT/47 focused checks;
+Main caught/verified the final Reel cascade refinement. No replacement agent,
+reviewer browser/native action or scientific-owner wake.362 Node checks and14
+final two-size states pass; actual gesture/motion/comparison/anatomy checks pass.
+All68 native IDs/60 left/cap128 unchanged, no pending; same useful53800 service,
+PPT and older unsaved tabs preserved. No inference/training/GPU/restart/push.
+[Handoff and remaining human checks](DEMO_THEME_REFINEMENT_20261101.md).
+
+**Latest 1 November — demo and presentation alignment COMPLETE; owners frozen.**
+Main owns actual browser task9, native CPU verification, public-API PPT edits,
+native PowerPoint inspection and final integration. Existing cache/runtime/
+adversarial reviewers accepted their bounded changes; no replacement agent.
+Persistent Presentation owner `019fcd54-4c7b-7da1-acb1-08202b3e8f60`, requested
+6.1 Sol Max, reviewed source/expert/ten revised native pages and closed its sole
+wording P2; final ACCEPT cursor `e3127624-20b6-4a81-b0cc-9c3df3386c0b:45`.
+All owners frozen; scientific owners not woken. Local owner PID39845/session33239,
+generation10/port53800 remains useful: 68 complete/60 left/cap128, no pending.
+Do not repeat the once-only cumulative maintenance or native conditions. No
+training/GPU/provider/publication/push. [Delivery and review limits](PRESENTATION_DEMO_ALIGNED_20261101.md).
+Prior user tabs untouched; projector/human/timing checks remain.
+
+**Latest1 November — experiment-workbench restructure/browser verification complete.**
+Main owns the three-job navigation/comparison/anatomy implementation and browser
+task8. Existing `/root/pixel_reveal_review` performed bounded combined review,
+confirmed two P2 closures and no remaining P1/P2 in the late-delta scope;36
+focused checks pass. No new agent/replacement/scientific-owner wake or reviewer
+edits/browser/native/provider activity.401 Node/162 Python and actual full-flow/
+score/gesture/two-size QA pass.64 observed IDs/0 left unchanged; local service
+owner/53800 retained. No inference/training/GPU/restart/PPT/push. Earlier user
+tabs protected. [Handoff and human-review boundaries](WORKSHOP_EXPERIMENT_WORKBENCH_20261101.md).
+
+**Latest1 November — model-action clarity/browser verification complete.**
+Main owns repair and browser task7. Existing `/root/pixel_reveal_review` found
+two P2s, then independently confirmed stale-source and recovery-row closures
+with generated checks. No replacement/new agent, reviewer edits/browser/native
+work or scientific-owner wake.544 software checks and actual cached/gesture/
+two-size/source-return QA pass; all64 first-observed IDs/0 left unchanged.
+No model run/training/GPU/restart/PPT/push. Same local owner retained; older
+user tabs untouched. [Handoff and human-review boundaries](WORKSHOP_CLEAR_ACTIONS_20261101.md).
+
+**Latest1 November — Model Duel implementation/browser COMPLETE.**
+Main owns the additive comparison; actual browser task6 retains the preview.
+Existing `/root/pixel_reveal_review` performed one read-only combined review and
+confirmed four important baseline/rack/badge/geometry fixes closed. No new agent,
+replacement, reviewer edits/browser/native activity or scientific-owner wake.
+532 software checks /20 actual desktop states pass. All62 current native IDs/2
+slots unchanged by QA; prior60/4 snapshot superseded by first actual observation.
+No inference/training/GPU/restart/PPT/push; useful local owner retained. Human/
+projector acceptance remains. [Handoff](WORKSHOP_MODEL_DUEL_20261101.md).
+
+**Latest1 November — native tool pages COMPLETE; existing owners frozen.**
+Main owns wrapper removal/source-state integration and actual browser task5.
+Existing `/root/pixel_reveal_review`, requested6.1 Sol Max, performed one bounded
+read-only combined review; four important layout/arrival/link/export findings
+were reproduced RED→GREEN and confirmed closed. No reviewer edits/browser/
+native/provider work, new agent or scientific-owner wake.512 software checks,
+14 two-size tool states and actual source/draft/Reel return checks pass.
+60 completed IDs/4 left/cap64 unchanged; port53800/PID59641/session5138 retained.
+No new inference/training/GPU, restart, PPT edit or publication. Older user tabs
+untouched; task5 retains unwrapped Paint. [Handoff](WORKSHOP_NATIVE_PAGES_20261101.md).
+Human/projector acceptance remains, not internal AI scientific approval.
+
+**Latest31 October — task workspaces COMPLETE; existing owners frozen.**
+Main owns scoped task/view shell and actual browser task4. Existing
+`/root/pixel_reveal_review`, requested6.1 Sol Max, performed one bounded combined
+source/generated review; two task/keyboard P2s and closure's transition-inert
+side effect confirmed closed. No reviewer edits/browser/native/provider activity,
+new agent or scientific-owner wake.497 software/153 layout checks, actual source/
+gesture/replay returns verified.60 complete/4 left/cap64 unchanged; same service
+port53800/PID59641/session5138. Older user tabs/PPT preserved. [Handoff](WORKSHOP_TASK_WORKSPACES_20261031.md).
+No new inference/training/GPU/publication or human/scientific approval claimed.
+
+**Latest31 October — Image Lab sizing COMPLETE; existing owners frozen.**
+Main owns scoped CSS/layout, actual browser task45 and gesture/state verification.
+Existing `/root/pixel_reveal_review`, requested6.1 Sol Max, performed bounded
+read-only code/generated review; both P2 scope/QA-teardown findings closed, no
+important issue in measured Paint/bench delta. No reviewer native/browser/model/
+provider work or edits.208 actual layout assertions,322 Node/141 Python pass;
+native60 complete/4 left/cap64 and all trial IDs unchanged. Port53800/PID59641/
+session5138 retained without restart. Task45 result kept; user tasks42–44/PPT
+untouched. [Handoff](WORKSHOP_PROPORTIONS_20261031.md). No new inference/training/
+GPU/publication. Human projector/timing checks remain.
+
+**Latest31 October — continuous demo + Tile Lab COMPLETE; owners frozen.**
+Main owns implementation, once-only closure/resume, two actual CPU pairs and
+full browser/native/pixel/export QA. Existing `/root/pixel_reveal_review`,
+requested6.1 Sol Max, supplied bounded code/generated review; navigation/native
+ownership/baseline findings closed, exact-control pixel delta has no important
+remaining finding. No reviewer edits, browser/model/provider work or replacement
+owners.454 checks;60 complete/4 left/cap64; all58 prior receipts/inputs unchanged.
+Current useful local service port53800/PID59641/session5138, closure8/resume9,
+no replay/reset. New browser task44 retains connected Tomato-first result for
+user; previous user spaces42/43 and PPT untouched.
+[Handoff](WORKSHOP_CONTINUOUS_DEMO_20261031.md). Internal AI code review only;
+human rehearsal/projection remain. No training/GPU/publication queued.
+
+**31 October — Connected investigation COMPLETE; scientific owners frozen.**
+Main owns implementation, once-only same-journal deployment and actual browser/
+native-record/export verification. Existing `/root/pixel_reveal_review`, requested
+6.1 Sol Max, reviewed code/generated harness only; one exact-return P2 closed,
+then performance delta accepted with no important remaining finding. No native,
+browser, remote/provider action or edits by reviewer.305 checks pass,58 complete/
+6 left/cap64, zero new pairs. All58 receipts/inputs, older demos, user tabs and
+PPT remain. Current port53800/PID3574/session73644; browser task43's final result
+is retained for the user. [Handoff](WORKSHOP_CONNECTED_INVESTIGATION_20261031.md).
+No new scientific/human acceptance; rehearsal and projection remain.
+
+**31 October — Pixel Reveal COMPLETE; no scientific owner wake.**
+Main owns implementation, deployment, native/browser/export/pixel verification
+and custody. Bounded internal reviewer `/root/pixel_reveal_review`, requested
+6.1 Sol Max, read code/generated harness only, filed one P2 runtime-readiness
+finding and confirmed closure after Main's RED→GREEN fix; no new important
+finding. No tensors, native calls, remote/provider work or edits by reviewer.
+Same journal resumed once after closure;55 complete/9 left/cap64. Older53 receipts,
+Tomato/Flowers/Pull apart, all tools, user tabs and PPT preserved.
+[Handoff and remaining human checks](WORKSHOP_PIXEL_REVEAL_20261031.md).
+
+**31 October — three-member scripts COMPLETE; existing owners remain frozen.**
+Main alone authored50 notes/3 member guides and verified native PowerPoint,
+script/geometry parity, timing and unchanged visible package parts. No new
+agent, owner wake, remote/provider work, demo edit, inference or training.
+[Final deliverables and limits](PRESENTATION_MEMBER_SCRIPTS_20261031.md).
+Prior narrative proposals now applied in speech only; no independent/human
+acceptance claimed. Timed rehearsal and projector checks remain with the team.
+
+**31 October — PPT visual/proportion check COMPLETE; Presentation frozen.**
+Existing Presentation`019fcd54-4c7b-7da1-acb1-08202b3e8f60`, requested6.1 Sol Max,
+turn`01a18e2e-a3b0-7c02-9b44-9bc8eb3d3ddf`, finalcursor
+`e3127624-20b6-4a81-b0cc-9c3df3386c0b:42`: ACCEPT within supplied-render scope,
+minor slide47 alignment. Main alone operated native PowerPoint, corrected five
+slides and verified final renders,45 unchanged byte-identical,all native
+evidence/notes preserved. [Final file and proof](PRESENTATION_VISUAL_QA_20261031.md).
+No replacement/new agent, routine wake, demo/science/training/publication change.
+Main closure is not a second independent/human acceptance. Narrative proposals
+from the prior turn remain separate and unapplied.
+
+**31 October — whole-PPT storyline review COMPLETE; Presentation frozen.**
+Main owns actual50-slide/50-note/companion/timing/result checks and
+[the correction packet](PRESENTATION_STORYLINE_AUDIT_20261031.md). Existing
+Presentation`019fcd54-4c7b-7da1-acb1-08202b3e8f60`, requested6.1 Sol Max,
+turn`01a18e21-2141-7250-9a3b-3fec7399598b`, finalcursor
+`e3127624-20b6-4a81-b0cc-9c3df3386c0b:41`, returned REVISE for demo alignment
+with five bounded narrative/pacing recommendations. Compaction scope recovery
+included Main's preliminary findings; not blind review/human approval. Historical
+widget/Qwen findings in that turn are outside this assignment, not acted on.
+No PPT/demo/source-result changes, training, new agents or routine owner wake.
+Exact fifty-slide wording/run-sheet corrections are proposed, not yet applied.
+
+**31 October — Keep / Remove and smooth interaction COMPLETE; owners frozen.**
+Main integrated serial execution/rounds/lens/direct-open links and actual CPU/
+browser space41; existing CV`019fcd54-41c4-7b50-b92d-5dd3b0c8cf07` completed
+complementary pixels/protocol and atomic export; existing Presentation
+`019fcd54-4c7b-7da1-acb1-08202b3e8f60` completed arena/gesture/replay/layout.
+Requested6.1 Sol Max, same owners; no replacements or routine wake. Existing C
+`019fd56a-5ddb-7562-9ddc-51accdb4b410`, turn
+`01a18dfe-2dbf-7223-8156-e42b9a3626d5`, single REVISE C0/I1/M0. Its atomic
+export finding closed by CV/Main with RED→GREEN/actual proof, not second ACCEPT.
+[Final handoff](WORKSHOP_KEEP_REMOVE_20261031.md).159Node/92Python pass;
+three new CPU pairs, **53 completed / 11 remaining / zero unresolved**, all50
+baseline receipts unchanged. CurrentPID48248/session31041/resume-6 preserves53
+without replay after closure-5. Cap64unchanged.107,845,436B redundant QA copies
+removed after verification. Earlier46/18 and construction50/14 are history.
+No training/GPU/download/PPT/publication or automatic new run queued.
+
+**31 October — independent Scan / Zoom experiments COMPLETE; owners frozen.**
+Main owns integration, actual CPU/browser space40 and final export verification.
+Existing CV `019fcd54-41c4-7b50-b92d-5dd3b0c8cf07` completed pure protocols,
+turn`01a18d96-efd8-7861-b208-e1e5f92de72e`. Existing Presentation
+`019fcd54-4c7b-7da1-acb1-08202b3e8f60` completed instruments and scoped repairs,
+final turn`01a18db0-f7e1-7ff1-8dcc-5300e905bf54`, cursor
+`e3127624-20b6-4a81-b0cc-9c3df3386c0b:23`. Existing C
+`019fd56a-5ddb-7562-9ddc-51accdb4b410`, turn
+`01a18dac-aab6-7212-83d3-4276076f208c`, supplied one REVISE C0/I2/M0.
+Owner/Main closed both findings with RED→GREEN and real browser proof; no second
+ACCEPT. Requested6.1 Sol Max, no new agents or routine wake.
+[Handoff](WORKSHOP_SCAN_ZOOM_20261031.md).136Node/72Python pass;13 new CPU pairs,
+**46 completed / 18 remaining / zero nonterminal**, prior33 unchanged. Current
+PID26105/session74449, resume-4 preserved33 before the new tests; cap64unchanged.
+No training/GPU/publication/PPT changes. Old construction baseline33/31 and
+historical24/40 below are preserved history, not current counts.
+
+**30 October — Open-image Workshop COMPLETE; existing owners frozen.**
+Existing CV and Presentation completed their bounded tasks on requested 6.1 Sol
+Max. Main integrated, repaired portrait/display-ID issues and performed eight
+actual paired CPU checks plus browser/source/export verification. 147 Python /
+81 Node pass. [Final scope and custody](WORKSHOP_OPEN_IMAGES_20261030.md).
+Existing C `019fd56a-5ddb-7562-9ddc-51accdb4b410` supplied one independent review,
+turn `01a18d55-6f36-7b70-ab51-7c2b9e11ac94`: REVISE C0/I1/M0. Main closed the
+intent/write accounting issue with two RED→GREEN regressions and closed-resume
+deployment. C acknowledgment is not a second ACCEPT or review cycle.
+No new agent or routine wake. Current owner PID 16201/session 87516; resume-3
+preserved all 24 completed/40 remaining. Prior 16 receipts unchanged. Local
+loopback service is idle until explicit action; no training or rented GPU.
+
+**30 October — historical Open-image Workshop construction checkpoint.**
+Main owns pure experiment contracts, integration, real CPU/browser checks and
+custody. Existing CV `019fcd54-41c4-7b50-b92d-5dd3b0c8cf07` owns Task 1 backend
+intake/continuation, turn `01a18d43-b6b7-78b0-b76b-f60f2cd9ab35`; existing
+Presentation `019fcd54-4c7b-7da1-acb1-08202b3e8f60` owns Task 2 UI, turn
+`01a18d43-b759-7683-bf57-f52413bd5eba`. Requested 6.1 Sol Max, no new owners.
+[Plan](superpowers/plans/2026-10-30-open-image-workshop.md): 204 existing training
+references, local uploads and blur/grayscale challenges; no training/downloads.
+Main Task 3 is RED→GREEN, 24 focused Node tests. Fresh read-only state at this
+checkpoint shows **16 completed / 0 remaining / no nonterminal**, superseding
+the 15/1 previous handoff; last user cover `7657a5ecb5c741998705f6e80e451c73`
+is preserved. Server PID 80261 unchanged, no maintenance/new inference yet.
+New owned browser space 39 only; prior user spaces remain untouched. A one-time
+cumulative 64-pair closed-resume extension is planned, not a reset or replay.
+Existing C remains unassigned until stabilization for one independent review.
+
+**30 October — Workshop instruments COMPLETE; existing Presentation frozen.**
+Main owns additive frontend tools, actual browser space 38 and export readback.
+Existing Presentation `019fcd54-4c7b-7da1-acb1-08202b3e8f60` completed one
+bounded combined review on requested 6.1 Sol Max, turn
+`01a18cfb-9ca4-7783-92fd-5a23de26555c`, final cursor
+`e3127624-20b6-4a81-b0cc-9c3df3386c0b:6`: ACCEPT C0/I0/M0.
+Two preliminary persistence/focus findings closed; Main then independently
+tested the final toolbar/latest-entry refinement, not a second ACCEPT.
+[Handoff](WORKSHOP_INSTRUMENTS_20261030.md). 62 Node / 56 affected Python pass.
+15 existing native pairs / 1 remaining, zero new native calls. No new agents,
+scientific-owner wake, server restart, GPU action or routine review queued.
+
+**30 October — Counterexample Workshop COMPLETE; existing CV reviewer frozen.**
+Main owns additive source/UI and real browser/native custody at53800/workshop.
+Existing CV `019fcd54-41c4-7b50-b92d-5dd3b0c8cf07` supplied feasibility and one
+combined source review on requested6.1SolMax/default tier, turn
+`01a18cc1-241e-7072-ab89-17e261123144`, REVISE C0/I2/M0. Main fixed both
+ownership/rejection findings with RED/GREEN and actual browser evidence; no
+second ACCEPT or native certification by reviewer. [Handoff](COUNTEREXAMPLE_WORKSHOP_20261030.md).
+53Node/68Python pass;10 actual pairs and exact controls/export validated.
+No replacements/new agents or scientific-owner wake. A/B/C and prior owners
+remain frozen. Native server is idle until explicit user action, not training
+or rental;6 attempts remain. Old demos/PPT/user work preserved. Previous v2
+published once; this addition local. No routine continuation or GPU action.
+
+**30 October — Challenge Extension COMPLETE; existing reviewer frozen.**
+Main owns expert-prototype comparison, additive implementation and actual
+browser/fault/export/reflow handoff at62906/studio. Existing Presentation
+`019fcd54-4c7b-7da1-acb1-08202b3e8f60` supplied one bounded combined review on
+requested6.1SolMax/default tier for repeated-delivery/claim-confusion risk;
+turn`01a18b62-9c42-71a2-995e-cc3d96415683`, cursor
+`35fd2ee3-9629-4313-98f8-59c497d8a006:16`, frozen REVISE C0/I1/M1.
+Main closed membership/focus and Escape ownership with fresh generated and
+actual browser evidence; no second ACCEPT.44Node/48Python pass.
+[Handoff](CHALLENGE_EXTENSION_20261030.md). No new/replacement agent; scientific
+owners remain frozen. Original apps/PPT/user work preserved. No native run,
+training/provider/push, automatic promotion or routine owner wake queued.
+
+**30 October — Decision Playground candidate COMPLETE; existing reviewer frozen.**
+User explicitly asked Main to try a separate demo for comparison with their
+external expert. Main owns concept, implementation, actual browser and final
+handoff. Existing Presentation `019fcd54-4c7b-7da1-acb1-08202b3e8f60` supplied
+one combined source/render/claim review on requested6.1SolMax/default tier for
+the named repeated-delivery/claim-confusion risk. Frozen verdict REVISE C0/I1/M1;
+turn`01a18b29-0de5-78c3-983f-a557c1dabb4a`, cursor
+`35fd2ee3-9629-4313-98f8-59c497d8a006:13`. Main closed both findings with new
+generated and actual browser proof; no second ACCEPT. [Final handoff](DECISION_PLAYGROUND_20261030.md).
+No new/replacement agent; A/B/C/scientific owners remain frozen. Final25 Node/
+35 Python checks pass. User app/PPT/source/ZIP remain unchanged; no model run,
+training/provider/push or routine follow-up. New user concept acceptance and
+the external expert comparison remain separate from this prototype completion.
+
+**30 October — open expert packet COMPLETE; brief reviewer frozen.**
+Main owns ten briefs, package/routing implementation, latest human creative-
+freedom synchronization and final byte/browser verification. Existing
+Presentation `019fcd54-4c7b-7da1-acb1-08202b3e8f60` alone supplied the bounded
+combined commission review on requested6.1SolMax/default tier, REVISE C0/I1/M0,
+cursor`35fd2ee3-9629-4313-98f8-59c497d8a006:10`. Main closed I1 without another
+review cycle; no second ACCEPT or concept approval. Owner finished/frozen;
+A/B/C/scientific owners unchanged, no replacements/subagents. [Final handoff](OPEN_DEMO_EXPERT_PACK_20261030.md).
+User sends the packet to their external expert. No automatic demo replacement,
+model run/training/provider action/publication or further team wake is queued.
+
+**30 October — readable/coherent demo COMPLETE; existing reviewer frozen.**
+Main owns implementation, actual browser/visual/export/recovery checks and
+final59043 handoff. Existing Presentation `019fcd54-4c7b-7da1-acb1-08202b3e8f60`
+alone supplied the combined read-only source/render review on requested6.1SolMax,
+default tier, ACCEPTC0/I0/M0; turn`01a18a9e-320d-7250-a0a8-f459dee6c730`,
+cursor`35fd2ee3-9629-4313-98f8-59c497d8a006:9`. Owner finished/frozen; no new
+or replacement agents and no routine wake. Main's final narrow-layout repair
+has fresh focused/full-flow evidence, not a second review. [Handoff](READABLE_COHERENT_DEMO_QA_20261030.md).
+A/B/C/scientific owners stay frozen. 98Node/91Python/six preservation checks
+pass; old demos/PPT/results/user work preserved. No training/provider/push or
+automatic continuation is queued; human viewing/rehearsal remains separate.
+
+**30 October — presentation-matched demo COMPLETE, existing owners frozen.**
+Main completed integration, actual browser/visual/export checks and final v5
+preview. [Handoff and attribution](PRESENTATION_DEMO_QA_20261030.md). Existing A/B
+finished their bounded assignments; C's combined review and narrow interruption
+closure are complete/frozen, ACCEPT C0/I0/M0, turn
+`01a188f4-3ffc-7522-9a3c-1d58a92a47f8`, cursor
+`1082629d-cc45-4e5a-a4a5-4b7b471dadf2:12`. No new/replacement owner or further
+review cycle. Main's later layout and image-load fixes have their own fresh
+generated/browser checks, not another C verdict. Final counts: 91 presenter,
+91 affected Python, six preservation/export. Human acceptance remains separate.
+
+Earlier bounded dispatch below is history, not active unfinished assignments:
+
+**30 October — presentation-matched demo dispatched, existing owners only.**
+User now authorizes app alignment to the completed50-slide presentation.
+Main owns the existing alignment contract, integration and actual browser QA in
+new Ego31; old user spaces/current55374 and PPT are protected. Existing A
+`019fcd54-3953-7471-8d6f-ca91d3134950` owns bounded source-only staging; existing B
+`019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f` owns the additive six-stop presenter mode,
+both requested6.1 Sol Max/default tier. No replacement/subagent. Original14
+source files stay pinned/unchanged; a separate tiny overlay reuses all assets.
+[Plan](superpowers/plans/2026-10-30-presentation-demo-alignment.md).
+C waits for one stabilized engineering review; scientific/Presentation owners
+remain frozen. No native run/training/provider/Git publication is authorized.
+
+Task1 A is complete/frozen (20 RED→GREEN); Main added the portable17-source
+fresh-checkout case with its own RED→GREEN.91 affected Python checks pass.
+Existing C `019fd56a-5ddb-7562-9ddc-51accdb4b410` now begins the one combined
+read-only engineering review on6.1SolMax; it may inspect stable staging/design
+while B finishes cue/keyboard wiring, but must wait for B's stable handoff before
+its final source verdict. Main still owns actual browser/visual acceptance.
+
+**30 October — fifty-slide delivery complete; existing reviewers frozen.**
+Main owns native-template extension, final repairs/export,PowerPoint checks and
+scripts. Existing Presentation `019fcd54-4c7b-7da1-acb1-08202b3e8f60` reviewed all50
+renders/notes; existing CV `019fcd54-41c4-7b50-b92d-5dd3b0c8cf07` checked the source
+topology and evidence. Both scoped reviews are complete/frozen. Main resolved
+their findings without a replacement owner or extra review cycle. [Final handoff](TEMPLATE_FIFTY_PRESENTATION_QA_20261030.md).
+All24 focused checks pass; demo/results/provider unchanged. No routine wake queued.
+
+**29 October — diagram correction complete; existing CV owner frozen.**
+Main owns repair, final export and actual PowerPoint checks. Existing CV/PyTorch
+`019fcd54-41c4-7b50-b92d-5dd3b0c8cf07`, turn
+`01a1884d-0154-7461-905c-3ebc35432d62`, completed one combined source/connector/
+render review on requested6.1 Sol Max/default tier, ACCEPT C0/I0/M0 remaining.
+[Review](TEMPLATE_DIAGRAM_ACCURACY_REVIEW_20261029.md) is frozen. Main's final
+state13 removes only22 empty content prompts from reviewed state12; equality
+checks preserve the reviewed semantics/geometry and all44 attached connectors.
+No replacement/subagent or second review cycle. [Current final handoff](TEMPLATE_COMPLETE_PRESENTATION_QA_20261029.md).
+Presentation and scientific owners remain frozen; demo/results/provider unchanged.
+
+**29 October — full expert-template PPTX complete; Presentation owner frozen.**
+Main completed40-page native-template integration/export/PowerPoint checks.
+Only existing Presentation `019fcd54-4c7b-7da1-acb1-08202b3e8f60` was reused
+for one combined read-only40-page review on requested6.1 Sol Max, ACCEPT
+C0/I0/M0, turn `01a18817-940c-73b2-b225-ffc677a93e7e`, final cursor
+`35fd2ee3-9629-4313-98f8-59c497d8a006:5`. Owner is idle/frozen; no new or
+replacement team. [Final handoff](TEMPLATE_COMPLETE_PRESENTATION_QA_20261029.md).
+Main owns delivery and human rehearsal route. Demo/science/provider state and
+original cloud Page47 are unchanged; no routine wake or new training queued.
+
+**29 October — Main completed routine GitHub publication; owners remain frozen.**
+No team wake/replacement was needed. Source `9625310` and a verified private
+saved-asset release are ready for human team review. Current local demo is
+unchanged; native service remains unavailable. [Receipt](UNIFIED_WORKBENCH_PUBLICATION_20261029.md).
+
+**29 October — unified workbench complete for saved evidence; existing owners frozen.**
+Main owns integration, final browser/serving/handoff. Existing A
+`019fcd54-3953-7471-8d6f-ca91d3134950` supplied serving/pins/tests; its last turn
+hit capacity after the native-GET RED tests, completed by Main without replacement.
+Existing B `019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f` completed embed/hover/skip fixes.
+Existing C `019fd56a-5ddb-7562-9ddc-51accdb4b410` closed both findings in turn
+`01a187c9-5c31-7aa2-b911-e6ab8a91e01b`, ACCEPT C0/I0/M0 and report frozen.
+Requested model for substantive assignments: gpt-6.1-sol / max. No new owners.
+[Current evidence](UNIFIED_WORKBENCH_QA_20261029.md): 67 presenter/995 React/91
+Python, TypeScript and actual saved-flow/browser checks. Main's final Decision
+lab toolbar restoration has fresh generated/browser verification, not a new C
+verdict. User spaces/old demos/PPT preserved; native offline is explicit. No
+training, provider or routine owner wake is queued. Human acceptance stays open.
+
+**29 October — external-template proof review COMPLETE, Main only.**
+Main inspected the supplied eight-page PPTX/POTX and actual desktop PowerPoint
+font/New Slide/representative Reset behavior on a scratch copy. No existing
+owner was woken and no replacement agent was created. Expert authorship and
+user font installation are separately attributed. [Technical recommendation](EDITABLE_TEMPLATE_PROOF_REVIEW_20261029.md)
+is not human visual approval or a full40-slide rebuild. All owners remain
+finished/frozen; current demo and saved47 untouched.
+
+**29 October — earlier-demo lookup/library COMPLETE, Main only.**
+Main located existing apps/builds/prototypes, added one isolated GET-only
+launcher and verified actual browser availability. [Record](DEMO_LIBRARY_20261029.md).
+No new/replacement agent, existing-owner wake, original app/PPT/science/provider
+mutation or automatic integration. Five earlier full apps remain reachable;
+four recent previews went offline during inspection and are not falsely called
+live. Dedicated browser29 keeps the full app and library; old user spaces are
+protected. Existing team remains finished/frozen.
+
+**29 October — presentation appearance rejected; template-brief review only.**
+Main owns a focused external-expert packet. Existing Presentation
+`019fcd54-4c7b-7da1-acb1-08202b3e8f60` receives one NEW, bounded chat-only review
+of three commission documents, requested6.1SolMax/default tier, not a re-review
+or aesthetic approval of A-096. No file/deck/browser/app/science/provider work
+delegated; no replacements/subagents. A/B/C stay frozen. User will send the
+packet to their own external expert. Review turn
+`01a1863b-ac58-7143-8f1c-473fa7f77ec3` is complete, reporting a missing authentic
+asset map. Main added all15 canonical photo files/44 image bindings and verified
+the final153-member ZIP. No second reviewer acceptance claimed. Presentation
+finished/frozen; [handoff complete](presentation/template-expert-20261029/handoff.md).
+The current slide style is NOT accepted.
+[Commission](presentation/template-expert-20261029/00_SEND_TO_EXPERT.md).
+
+**29 October — A-096 presentation refinement COMPLETE; owner frozen.**
+Main continues the user's existing editable Page through saved47. Existing
+Presentation owner `019fcd54-4c7b-7da1-acb1-08202b3e8f60` alone receives one scoped
+read-only clarity/rubric review on requested6.1SolMax/default speed. No new or
+replacement owner/subagent. A/B/C and scientific owners remain frozen. Main
+authored the content/layout/notes and inspected all40 final appearances. P
+returned ACCEPT C0/I0/M0 in turn `01a1861e-0e1c-73c2-aa75-66e9961d5cef`; Main
+read the full report, confirmed saved47 and8fresh passes. P is finished/frozen,
+not awaiting another wake. [Checkpoint](PRESENTATION_FINAL_POLISH_20261029.md).
+Current demo, browser spaces, models and results stay unchanged. No native
+inference/training/provider action or routine follow-up is queued.
+
+**29 October — connected-demo polish COMPLETE; existing owners frozen.**
+Main authored/integrated the journey/effects and existing-server release, operated
+all browser checks and closed review notes. Existing B
+`019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f` supplied one read-only flow review; existing
+C `019fd56a-5ddb-7562-9ddc-51accdb4b410` completed the combined review, ACCEPT
+C0/I0/M2. Both substantive assignments requested Sol6.1Max/default tier; no
+replacement/new agent or settings-only wake. Main's two Minor fixes have fresh
+generated/browser proof, not a fabricated new C verdict. [Handoff](CONNECTED_DEMO_QA_20261029.md).
+57Node/72Python, actual full saved flow and desktop sizes pass;0new inference/
+training/GPU calls. Existing A/Presentation remain frozen; PPT held. Useful
+28/p2 handed back, prior user spaces/results preserved. No routine work queued.
+
+**29 October — editable-component correction COMPLETE; owners frozen.**
+Main rebuilt the SAME saved presentation at sequence41, preserving forty slide
+IDs/notes,34 main/six hidden backups and the operated guide. Native text, diagrams,
+11 tables andone chart replace flattened pages; only photos remain images.
+[Checkpoint](NATIVE_EDITABLE_PRESENTATION_QA_20261029.md). Existing Presentation
+owner `019fcd54-4c7b-7da1-acb1-08202b3e8f60` was reused for one bounded combined
+review, requested `gpt-6.1-sol` / `max`, no service-tier override. ACCEPT C0/I0/M2
+at40; Main closed both minor spacing items at41 and re-viewed the two pages.
+The review owner is finished/frozen, not routinely woken. Existing A/B/C
+remain frozen; no replacement subagent or model/app/science/provider/Git action.
+Seven native/data/identity/layout checks pass; final41 readback/handoff complete.
+The scoped editable-slide follow-up was deleted with confirmation; no app work.
+
+**29 October — Main additions/presentation handoff COMPLETE as a first draft.**
+No new agent/chat or owner wake. Existing A/B/C stay frozen. Main alone created
+the verified additive expert package and saved/reviewed the40-slide presentation.
+[Exact output, Page/ref, stateVersion12 and limits](EXPERT_ADDITIONS_AND_PRESENTATION_20261029.md).
+User/external expert owns new-tool ideas; further app/training execution is not
+inferred. Reuse the same draft for presentation revisions; old demo/user results
+are unchanged. Human names/rehearsal/projection remain separate, no auto-push.
+
+**29 October — A-095 COMPLETE locally; human tryout pending.** Main reused existing
+A `019fcd54-3953-7471-8d6f-ca91d3134950` for the optional native mount and B
+`019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f` for new `apps/presenter` controls, both
+requested6.1SolMax, no speed override or replacement owner. A/B are finished/
+frozen. C `019fd56a-5ddb-7562-9ddc-51accdb4b410` closed the one combined review
+and targeted ownership/cache/receipt corrections ACCEPT C0/I0/M0; finished/
+frozen, no routine wake. Main alone staged assets and executed six real CPU
+commands, browser/recovery/layout/export and254 serving checks. [Final QA and
+limits](PRESENTER_LIVE_QA_20261029.md). New own browser space25 keeps the final
+60896 presenter; earlier user spaces/apps/results remain protected. No training,
+provider or publication action. Human acceptance and slide alignment are next.
+
+**28 October — A-094 final expert packet COMPLETE; A-093 product REJECTED.**
+Main froze application changes after the user's clarification. [Final delivery](FINAL_DEMO_EXPERT_PACK_20261028.md)
+contains prior/rejected references and an optional demo/presentation suggestion,
+not a newly approved app design. Existing Presentation owner
+`019fcd54-4c7b-7da1-acb1-08202b3e8f60` on requested6.1SolMax performed one
+five-file read-only brief review, turn`01a182b6-b1cb-7073-bb88-afa9768974b4`,
+cursor2, ACCEPT C0/I0/M0; finished/frozen. A/B/C remain frozen; no replacements.
+Main byte/preview checks complete; no app/ML/provider/Git action or automatic
+implementation follows. User gives packet to fresh external expert.
+
+**28 October — A-093 Field Guide implementation COMPLETE locally.** Corrected
+two-task expert package implemented: Tomato first, Flowers alongside it, actual
+existing frozen CPU inference and class-reference photographs. Existing A
+`019fcd54-3953-7471-8d6f-ca91d3134950` backend and B
+`019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f` client are finished/frozen on requested
+6.1SolMax, no replacements. C `019fd56a-5ddb-7562-9ddc-51accdb4b410` completed
+one combined internal read-only review, latest turn
+`01a18298-79f1-7c51-89cf-515b590520d3`, cursor6:ACCEPT C0/I0/M1; Main fixed
+and tested its sole PNG packaging minor. Main native/browser/serving and
+982frontend/176backend verification are in [final QA](FIELD_GUIDE_QA_20261028.md).
+Fresh local preview52709; protected old user tabs/notes unchanged. No training,
+teacher extraction, download/model copy, GPU/provider or publication action.
+No routine owner wake, research retry or automatic Git push remains.
+
+**28 October — Main slide-design commission COMPLETE.** [Separate presentation packet](SLIDE_DESIGN_EXPERT_PACK_20261028.md) delivered for the user's external expert. No existing owner was woken and no new agent/chat created. This is a briefing/source package, not presentation generation or app work; later image-concept review and editable-deck approval remain separate.
+
+**28 October — Main image-first commission COMPLETE.** [Latest external-expert packet](IMAGE_FIRST_EXPERT_COMMISSION_20261028.md) supersedes earlier review-workflow/presenter briefs after the user's MP4 feedback. No internal team/chat was messaged or created for this revision; all owners remain finished/frozen. User/external expert owns the capability proposal; no automatic app work, training, provider or publication follows.
+
+**28 October — playable-product external-expert commission COMPLETE.** Main delivered the [verified packet and prompt](PLAYABLE_DEMO_EXPERT_COMMISSION_20261028.md). Existing Presentation owner `019fcd54-4c7b-7da1-acb1-08202b3e8f60` completed one bounded chat-only brief review on requested6.1 Sol Max (turn `01a180e9-d336-7c90-a04c-436a198e8520`, cursor34); both precision corrections are incorporated. Owner idle/finished/frozen; no new/replacement agents or routine wake. User/external expert owns the next concept/prototype step. A-092 user demo untouched and not product-accepted; no automatic implementation, inference/training, provider or publication follow-on.
+
+**28 October — A-092 COMPLETE locally.** Main implemented the user-requested visible-selection repair and actual browser checks. Existing C `019fd56a-5ddb-7562-9ddc-51accdb4b410` alone was reused on6.1 Sol Max for the combined review, including the narrow Tab-wrap correction; final ACCEPT C0/I0/M0 and idle/frozen. No new/replacement team or other owner wake. [Final QA/handoff](VISIBLE_TEACHING_SELECTION_QA_20261028.md). Space19 finished once keeping clean result-p2 at preview56515, closing only QA-p1 after exported notes; older user spaces/tabs unchanged. No routine owner, training/provider or publication task remains. Human tryout/external expert review remain separate.
+
+**28 October — A-091 COMPLETE locally; supersedes the packaging-only hold below.** Main performed the authorized interim result-first teaching repair and actual integrated browser verification. Existing C `019fd56a-5ddb-7562-9ddc-51accdb4b410` alone was reused on requested6.1 Sol Max for the combined review and narrow I1 closeout; final ACCEPT C0/I0/M0 and returned idle/frozen. No replacement/new team or other owner wake. [Final QA/handoff](RESULT_FIRST_TEACHING_QA_20261028.md). Space17 finished once keeping clean result-p2, closing only QA-p1 after notebook export; all older user tabs preserved. No routine wake, training/provider action or Git publication remains. Human tryout/external expert review remain separate.
+
+**28 October — Main external-expert packaging milestone closed.** [Whole-demo review packet](WHOLE_DEMO_EXPERT_PACK_20261028.md) delivered for the user to send. No owners were replaced, spawned or woken; UI/scientific owners remain finished/frozen. No background work or paid compute is required. Next action belongs to the user/external expert; implementation requires a subsequent instruction. A-090 user demo remains running and untouched; only temporary packet QA resources are eligible for cleanup.
+
+**28 October — A-090 teaching-connections repair COMPLETE locally.** Existing A delivered/froze the controlled one-input/ten-path teaching view; B finished bounded method support. Main integrated explicit B−A linkage, copy/fold corrections,948-test/typecheck/build and actual browser/served-asset/flow/recovery/motion/export checks. Existing C and Presentation each completed one scoped internal ACCEPT C0/I0/M0 review; all owners finished/frozen, requested6.1 Sol Max, no replacement/new team. [Final evidence/limits](TEACHING_CONNECTIONS_QA_20261028.md). Space15 finished once keeping clean Tomato-p2 and closing only QA-p1 after verified notes export; prior user tabs/builds including62610 preserved. No routine owner wake, training, inference, provider action or Git publication remains. A-089's rejected duplicate-photo composition is history, not user acceptance; human rehearsal/device checks and any later publication stay separate.
+
+**28 October — A-089 COMPLETE within the saved-results desktop scope; supersedes its active entry below.** Existing A `019fcd54-3953-7471-8d6f-ca91d3134950` and B `019fcd54-3ae0-76e3-8c12-ef2d8b13cf5f` delivered/froze their owned components. Existing C `019fd56a-5ddb-7562-9ddc-51accdb4b410` and Presentation `019fcd54-4c7b-7da1-acb1-08202b3e8f60` supplied one scoped combined review each, ACCEPT C0/I0/M0. Requested 6.1 Sol Max used for substantive assignments; no new team/replacement. Main completed source integration, 946-test/typecheck/build checks, actual browser flow and once-only fresh Tomato-first handback. [Final receipt/limits](TEACHING_TRIAL_QA_20261028.md). All owners finished/frozen; no routine wake, training, provider or Git action remains. Main retains the user's tryout and any later explicit publication.
+
+**28 October — A-089 Teaching Trial integration ACTIVE.** User authorized the existing team on 6.1 Sol Max. Main owns shell/state/Tomato/integration/browser; existing A owns the teaching illustration and B the complete-map interaction, with C/Presentation reserved for one stabilized review. [Design](superpowers/specs/2026-10-28-teaching-trial-design.md) and [plan](superpowers/plans/2026-10-28-teaching-trial.md) bind the scope. No new team, training, inference, provider action or publication; old user tabs and mixed work are preserved. Source integration and actual-browser acceptance remain pending.
+
+**28 October — A-088 clear-result UI milestone complete.** Main implemented and browser-verified the user's approved selective integration; existing C `019fd56a-5ddb-7562-9ddc-51accdb4b410` completed one new read-only combined review, ACCEPT C0/I0/M0, with no file edits or replay. C returns to finished/frozen; no other owner, new chat or replacement subagent was used. [Handoff](CLEAR_RESULTS_QA_20261028.md). Main retains user tryout and any later explicit publication; current mixed work is uncommitted, PR #1 unmerged, and all scientific/provider closeouts unchanged.
+
+**27 October 15:49 UTC — Main completed the external expert packet.** No new internal team/chat, owner wake or expert message was issued. User will send the [verified ZIP](../outputs/expert_fresh_demo/20261027/main-handoff.md) to a completely new external team. Existing scientific/app owners remain finished; app, protected demo and final GPU closure unchanged. No automatic redesign/training/provider task follows.
+
+**27 October15:22UTC — Main release complete; all owners frozen.** Verified canonical custody and actual provider57958775 Exited/Stopped proof close this run. A/C/CV work remains completed with no routine wake, replacement or new assignment. Provider workspace10 finished once keeping finalp1 and closing failedp2; protected demo6 untouched. [Final handoff](research/FLOWERS_FEATURE_TRANSFER_FINAL_HANDOFF_20261027.md). The same completed monitor was deleted after final checks; no further remote/provider/scientific work is authorized or needed.
+
+**27 October 14:19 UTC — Main owns completed-run custody and release.** Native12/12, checkpoint24/24 and report/archive are done; copy80564 remains active. A/C stay frozen. Same CV (`019fcd54-41c4-7b50-b92d-5dd3b0c8cf07`) accepted the shutdown-control source C0/I0/M0 and independently11/11 generated checks; Main then found local scoped GET401 versus successful in-instance GET. That local transport is held; CV informed, no new review assigned. No scientific reopen or replacement owner; reviewer has no remote/provider/credential authority. Main uses the authorized in-instance path after custody/notification and records any actual-state verification gap. [Checkpoint](research/FLOWERS_FEATURE_TRANSFER_EXECUTION_20261027.md).
+
+**27 October 13:20 UTC — Main owns the live feature-transfer run on57958775.** Six fits complete; Main alone remote. Existing A/C terminal helpers finished/frozen; existing CV accepted custody/report and auditor/finalizer reviews C0/I0/M0, using requested6.1SolMax. Prior preparation review remains the frozen scientific-code review; these separate operations checks are not new research or human approval. [Execution checkpoint](research/FLOWERS_FEATURE_TRANSFER_EXECUTION_20261027.md) binds monitoring, actual audit/custody/reporting and prompt conditional Stop to Main. Existing owners remain frozen; no replacement, repeated native launch or routine wake.
+
+**27 October — Flowers feature-transfer preparation closed locally; native work held.** Reused registered Member A (`019fcd54-3953-7471-8d6f-ca91d3134950`), Member C (`019fd56a-5ddb-7562-9ddc-51accdb4b410`) and CV support (`019fcd54-41c4-7b50-b92d-5dd3b0c8cf07`) on requested 6.1 Sol Max; no replacement owner, new thread or agent. A/C source is frozen after their respective M1/I1 corrections; the same CV review accepted C0/I0/M0 remaining. Main fresh complete generated gate: session 95584, exit 0, 77 passed / 22.62s. Main owns the [final handoff](research/FLOWERS_FEATURE_TRANSFER_READINESS_20261027.md) and any future host/input/authority binding after a start instruction. No rental, upload, real native/model execution, training, demo action or Git/index mutation was delegated or performed for this preparation. Historical records below remain intact.
+
+**27 October — clarity owners complete/frozen:** existing A/B/C and Presentation on Sol 6.1 Max finished this correction; no replacement was created. [Fresh QA](LIGHT_TABLE_CLARITY_QA_20261027.md) and [Presentation ACCEPT](LIGHT_TABLE_CLARITY_REVIEW_20261027.md) are the current closure. Main owns final browser/docs handback. The separately supplied Flowers repair idea is assessed, not delegated for training; no owner wake, rental or native run is queued.
+
+**27 October — connected light-table owners complete/frozen.** Existing A/B/C and Presentation used Sol 6.1 Max; no replacement owner was created. Main integrated and verified the single desktop flow and retains the user-facing handoff. [Acceptance](LIGHT_TABLE_QA_20261027.md) binds ownership, fresh tests, actual-browser checks and the internal source review; no extra owner wake, training, provider operation or publication is queued.
+
 **26 October — A-087 source/teammate-delivery milestone DONE.** The [publication receipt](../archive/demo-iterations/2026-10-26_27_team_demo_and_light_table.md#team_demo_publicationjson) closes Main’s private code/release/readback and C’s existing bounded review; QA is finished and prior user runtimes remain untouched. Main retains only final metadata publication and custody-checked publisher cleanup; Coordinator freezes with no new owner wake, dispatch, assignment or operational replay.
 
 **26 October — A-086 DONE; existing-team closeout frozen.** [Main’s final handoff](../outputs/advanced_polish/20261026/final-handoff.md) integrates final C/P ACCEPT C0/I0/M0 and space3 finish resolved exactly once, keeping Tomato-first p1 with zero later Page actions and old user workspaces untouched. Main retains human-facing delivery; no new assignment, owner wake, review cycle, runtime/browser or model/provider action is queued by Coordinator.

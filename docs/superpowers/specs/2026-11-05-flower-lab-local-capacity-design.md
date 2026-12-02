@@ -1,0 +1,5 @@
+# Flower Lab: preserve the demo and add local practice capacity
+
+The shared local journal is full at 128 terminal attempts. Add a bounded 32-input allowance to the same journal; retain the same URL, both checkpoints, uploads, earlier results, deck, and presentation route. Do not reset the counter, start a separate practice owner, or change the data, UI, native worker limit, or storage reserves. Only an explicit user Run may consume the added allowance.
+
+Use the existing closed-maintenance path. An offline operator command checks the terminal closure and all Flower and Tomato custody, then atomically publishes a once-only 128→160 receipt that binds both nonempty histories and the previous extension. It never starts a server or model. The existing launch agent resumes normally and verifies the grant again. A plain resume cannot create a grant; repeating the operator command must not create more capacity. Before stopping the old owner, verify it is idle and hash its saved files; after resume, verify file identity, the three key results and the uploaded photo's Zoom Ladder plan without submitting it.
