@@ -129,10 +129,10 @@ not real inference or new scientific results. A passing canonical checkout is
 not proof that a new clone is complete: the published team setup requires its
 own clean-checkout verification.
 
-From the repository root, the main static/session checks are:
+From the repository root, the main server/session check is:
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$LEAF_PYTHON" -B -m pytest tests/leaflab/presenter/test_contact_static.py tests/leaflab/app/test_app_server.py tests/leaflab/app/test_app_server_launcher.py -q -p no:cacheprovider
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$LEAF_PYTHON" -B -m pytest tests/leaflab/app/test_app_server.py -q -p no:cacheprovider
 ```
 
 Those Python checks require the team's development-test dependencies. Optional

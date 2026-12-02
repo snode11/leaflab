@@ -212,28 +212,9 @@ the session. The immutable baseline itself is not rewritten by those flags.
 
 ## Generated verification only
 
-From the repository root, using the existing environment without installation:
-
-```sh
-PYTHONDONTWRITEBYTECODE=1 .worktrees/qwen-paired/.venv/bin/python -m pytest tests/leaf_interactive -q -p no:cacheprovider
-```
-
-For the explicitly generated browser fixture:
-
-```sh
-PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1 .worktrees/qwen-paired/.venv/bin/python tests/leaf_interactive/test_app.py
-```
-
-This tests-only launcher binds `http://127.0.0.1:8770` or refuses if occupied. It
-prints a temporary generated upload PNG path. The banner says **GENERATED TEST**;
-scores, disagreement and drawn reference images are fixtures, not scientific
-predictions. Stop that process with Ctrl-C when its walkthrough is complete.
-There is no equivalent generated prediction mode in the production package.
-HTTP exports carry `generated_test: true` and
-`evidence_status: "generated fixture; no scientific predictions"` for this
-fixture, so the downloaded record remains self-identifying outside the page.
-Non-generated servers export `generated_test: false` and the research/non-clinical
-status. This annotation does not relax the adapter's trained-predictor requirement.
+There is no generated prediction mode in the production package. Non-generated
+servers export `generated_test: false` and the research/non-clinical status.
+This annotation does not relax the adapter's trained-predictor requirement.
 
 Main reported a successful generated browser walkthrough of upload, baseline,
 all scores, four reference cards, failed/successful focus, disagreement, two-attempt

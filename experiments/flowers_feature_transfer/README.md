@@ -44,21 +44,11 @@ From this repository root, using the already approved synthetic CPU runtime:
 ```sh
 PYTHONDONTWRITEBYTECODE=1 "$SYNTHETIC_PYTHON" -m \
   experiments.flowers_feature_transfer.run plan
-
-TMPDIR="$OWN_TEMP" PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. \
-  "$SYNTHETIC_PYTHON" -m pytest \
-  tests/flowers_feature_transfer/test_protocol.py \
-  tests/flowers_feature_transfer/test_objective_model.py \
-  tests/flowers_feature_transfer/test_run.py -q -p no:cacheprovider
 ```
 
 `plan` is standard-library-only and reports `training_authorized=false` and
-`native_verified=false`. Tests use generated metadata/tensors and tiny fake
-modules; the orchestration test fakes fitting, evaluation, CUDA and timing and
-saves only its own small generated CPU states. It is **not a native fit or
-native export-parity result**. The default suite has no hardcoded Mac custody
-path. Set `OWN_TEMP` to a task-owned temporary directory; no installation is
-part of this preparation. No real NPZ, checkpoint or image may be decoded on Mac.
+`native_verified=false`. No installation is part of this preparation, and no
+real NPZ, checkpoint or image may be decoded on Mac.
 
 An optional explicit `authenticate_source(path)` call checks only the eight
 original Python source-file hashes in `protocol.SOURCE_PINS`; this is text/byte
