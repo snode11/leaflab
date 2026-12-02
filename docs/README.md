@@ -6,6 +6,16 @@ All documentation for `leaflab` is organized below by role and compatibility sta
 
 ---
 
+## Current Research: RAVD
+
+- [`research/FLOWERS102_DISTILLATION_RESEARCH_PLAN.md`](research/FLOWERS102_DISTILLATION_RESEARCH_PLAN.md) — Research plan and overall roadmap.
+- [`research/RAVD_EXECUTION_PLAN.md`](research/RAVD_EXECUTION_PLAN.md) — Execution plan detailing the division of work between local and server environments.
+- [`research/RAVD_CONFIG_V0.md`](research/RAVD_CONFIG_V0.md) — Frozen configuration v0.
+- [`research/RAVD_THEORY.md`](research/RAVD_THEORY.md) — Theoretical draft for the Methods section.
+- [`research/FINAL_THESIS_FILES.md`](research/FINAL_THESIS_FILES.md) — Locations of the final thesis files.
+
+---
+
 ## 1. Current Entry & Active Guides
 
 - [`CURRENT_DEMO_20261102.md`](CURRENT_DEMO_20261102.md) — **Start here:** current desktop demo setup, operation, and verification (2 November 2026).
