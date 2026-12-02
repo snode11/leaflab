@@ -1,17 +1,16 @@
+"""Shared synthetic job/spec builders for retained RAVD tests."""
 from __future__ import annotations
 
 import hashlib
-from importlib.util import find_spec
 import json
+import os
 from pathlib import Path
-from tempfile import TemporaryDirectory
-import unittest
 
 import numpy as np
 from PIL import Image
 import torch
 
-from experiments.ravd import students, teacher, train, views
+from experiments.ravd import teacher, views
 
 
 def make_job(root, *, n_train=5, n_val=3, n_test=2):
@@ -64,36 +63,23 @@ def make_job(root, *, n_train=5, n_val=3, n_test=2):
             "weight_table_path": None, "pretrained_state_path": str(pretrained), "output_dir": str(root / "out")}
 
 
-class TestRealTraining(unittest.TestCase):
-    def test_two_mobilenet_updates_preserve_frozen_parameters_and_bn(self):
-        if find_spec("pytest") is not None:
-            import pytest
-            pytest.importorskip("torchvision")
-        elif find_spec("torchvision") is None:
-            self.skipTest("torchvision is unavailable")
-        from torchvision import models
+def _family(size):
+    return [{"name": f"contrast-{i}", "a": "candidate", "b": f"baseline-{i}"} for i in range(size)]
 
-        with TemporaryDirectory() as folder:
-            config = make_job(Path(folder), n_train=2, n_val=1, n_test=1)
-            config.update(epochs=1, batch_size=1)
-            torch.manual_seed(271)
-            torch.save(models.mobilenet_v3_small(weights=None).state_dict(), config["pretrained_state_path"])
-            torch.manual_seed(config["seed"])
-            initial = students.ViewStudent(3, "mobilenet_v3_small", config["pretrained_state_path"])
-            frozen = {n: p for n, p in initial.named_parameters() if not p.requires_grad}
-            bn = {n: b for n, b in initial.named_buffers()
-                  if n.endswith(("running_mean", "running_var", "num_batches_tracked"))}
-            self.assertTrue(frozen and bn)
-            record = train.run_training(config, device="cpu", num_workers=0)
-            self.assertEqual(record["status"], "completed")
-            path = Path(config["output_dir"]) / config["run_name"] / "last.pt"
-            last = torch.load(path, map_location="cpu", weights_only=True)
-            self.assertEqual(last["history"][0]["steps"], 2)
-            steps = {int(s["step"]) for s in last["optimizer_state_dict"]["state"].values()}
-            self.assertEqual(steps, {2})
-            state = last["model_state_dict"]
-            for name, before in {**frozen, **bn}.items():
-                self.assertTrue(torch.equal(before, state[name]), name)
-            for prefix in ("encoder", "overview_head", "detail_features", "detail_values", "detail_scores"):
-                self.assertTrue(any(p.requires_grad and not torch.equal(p, state[n])
-                                    for n, p in initial.named_parameters() if n.startswith(prefix + ".")), prefix)
+
+def write_spec(root, config, checkpoint, *, label="v2"):
+    (root / "job.json").write_text(json.dumps(config), encoding="utf-8")
+    spec = {
+        "label": label,
+        "manifests": {config["dataset"]: os.path.relpath(config["manifest_path"], root)},
+        "job_configs": ["job.json"],
+        "selection_rules": {"选择": ["甲", None, {"tie": True}]},
+        "primary_family": _family(4) if label == "v2" else [],
+        "statistics": {"n_boot": 10000, "rng_seed": 0, "alpha": 0.05, "tost_margin_pp": 0.5,
+                       "mean_threshold_pp": 0.5, "required_positive": 4},
+        "test_checkpoints": [{"config": "job.json", "checkpoint": os.path.relpath(checkpoint, root)}]
+                            if label == "v2" else [],
+    }
+    path = root / "spec.json"
+    path.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+    return path
