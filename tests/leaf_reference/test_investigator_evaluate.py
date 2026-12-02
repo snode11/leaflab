@@ -3,29 +3,25 @@ import copy
 import importlib
 import itertools
 import json
-import hashlib
 from pathlib import Path
 import subprocess
 import sys
 import pytest
 
-LABELS=['early_blight','late_blight','leaf_mold']
-BOXES=[(x,y,x+.5,y+.5) for y in (0,.25,.5) for x in (0,.25,.5)]
+from tests.leaf_reference._support.investigator_evaluate import (
+    BOXES,
+    LABELS,
+    canonical,
+    save,
+    sha,
+    trace,
+)
+
 PAIRS=list(itertools.combinations(range(9),2))
 
 
 def module():
     return importlib.import_module('experiments.leaf_reference.investigator_evaluate')
-
-
-def trace():
-    scores=[.7,.2,.1]
-    return dict(schema_version=1,method_id='leaf_investigator_v1',policy='learned',manual=False,
-        labels=LABELS,max_steps=1,image_size=224,stop_on_nonpositive=False,stop_reason='budget_exhausted',status='valid',
-        predicted_label=LABELS[0],scores=scores,unique_regions=[0,1],elapsed_seconds=.2,
-        steps=[dict(index=0,pair_id=None,region_ids=[],boxes=[],scores=[.2,.7,.1],predicted_label=LABELS[1]),
-            dict(index=1,pair_id=0,region_ids=[0,1],boxes=[list(BOXES[0]),list(BOXES[1])],
-                 scores=scores,predicted_label=LABELS[0],predicted_utility=.3,new_encodings=2)])
 
 
 def test_valid_trace_and_overlapping_pair_cache_counts():
@@ -78,20 +74,8 @@ def test_partial_error_trace_is_not_a_valid_runtime_trace():
     with pytest.raises(ValueError): module().validate_trace(t)
 
 
-def canonical(value):
-    return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
-
-
-def sha(raw):
-    return hashlib.sha256(raw).hexdigest()
-
-
-def save(path,value):
-    path.write_bytes(canonical(value)+b'\n')
-
-
 def fixture(tmp_path):
-    from test_relative_evaluate import fixture as validation_fixture
+    from tests.leaf_reference._support.relative_evaluate import fixture as validation_fixture
     manifest,_,document,_,_=validation_fixture(tmp_path)
     predictions=tmp_path/'investigator.jsonl'; rows=[]
     for item in document['items']:
@@ -206,7 +190,7 @@ assert r['pooled']['final']['accuracy']==0
     dict(policy='preview_contrast'),dict(manual_pairs=[3,9]),dict(manual_pairs=[]),dict(max_steps=0)])
 def test_actual_runtime_trace_with_generated_image_and_tiny_fake(options):
     from PIL import Image
-    from test_investigator_runtime import TinyExaminer
+    from tests.leaf_reference._support.investigator_runtime import TinyExaminer
     from experiments.leaf_reference.investigator_runtime import investigate
     result=investigate(TinyExaminer(utility=-.1),Image.new('RGB',(32,48)),**options)
     assert module().validate_trace(result) is None

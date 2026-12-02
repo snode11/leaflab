@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from test_counterexample_workshop import Engine, module, command
+from tests.presentation._support import Engine, command, module
 
 
 def image_bytes(size=(64, 48), *, color=(31, 90, 180), format='PNG', **kwargs):

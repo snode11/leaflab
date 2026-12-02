@@ -3,7 +3,6 @@ import importlib
 import importlib.util
 import json
 from pathlib import Path
-import runpy
 
 import pytest
 
@@ -17,7 +16,7 @@ def runtime():
 @pytest.fixture(scope='module')
 def trained(tmp_path_factory):
     root=tmp_path_factory.mktemp('runtime-images')
-    fixture=runpy.run_path(str(Path(__file__).with_name('test_cross_source_train.py')))['fixture']
+    from tests.leaf_reference._support.cross_source_train import fixture
     source,items=fixture(root)
     from experiments.leaf_reference.cross_source_train import fit_cross_source
     fit_cross_source(source,None,root/'fit',arm='frozen',synthetic=True,epochs=1,image_size=64,max_seconds=60)

@@ -1,27 +1,12 @@
 """Tiny generated boundaries only; never load a model or disease image."""
-import hashlib
 import importlib
-import json
 import subprocess
 import sys
 from types import SimpleNamespace
 
 import pytest
 
-REVISION = "ebb281ec70b05090aa6165b016eac8ec08e71b17"
-
-
-def snapshot(root):
-    path = root / REVISION
-    path.mkdir()
-    raw = json.dumps(dict(model_type="qwen3_vl", text_config=dict(hidden_size=2560,
-                        num_hidden_layers=36))).encode()
-    (path / "config.json").write_bytes(raw)
-    receipt = path / ".cache/huggingface/download/config.json.metadata"
-    receipt.parent.mkdir(parents=True)
-    blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
-    receipt.write_text(f"{REVISION}\n{blob}\n1700000000.0\n")
-    return path
+from tests.leaf_reference._support.qwen_runtime import snapshot
 
 
 def mod():

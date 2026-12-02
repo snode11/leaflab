@@ -8,8 +8,10 @@ import sys
 
 import pytest
 
-from test_investigator_gpu_evaluate import authority, publish, sha
 from experiments.leaf_reference.qwen_runtime import PROMPT_SHA256
+
+from tests.leaf_reference._support.investigator_evaluate import sha
+from tests.leaf_reference._support.investigator_gpu_evaluate import authority, publish
 
 
 def module():
@@ -159,8 +161,8 @@ def test_pair_conflict_refuses_publication(tmp_path,field):
 
 def test_public_tiny_fit_four_prediction_streams_real_evaluator_and_resume(tmp_path,monkeypatch):
     import socket
-    from test_qwen8_runtime import snapshot
-    from test_qwen8_train import factory
+    from tests.leaf_reference._support.qwen8_runtime import snapshot
+    from tests.leaf_reference._support.qwen8_train import factory
     from experiments.leaf_reference.qwen8_train import fit_qwen8, predict_qwen8
     class NoSocket(socket.socket):
         def __init__(self,*a,**kw):

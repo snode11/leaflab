@@ -1,6 +1,5 @@
 import copy
 import importlib
-import importlib.util
 from pathlib import Path
 import pytest
 
@@ -11,8 +10,7 @@ def api():
 
 
 def setup(tmp_path,monkeypatch):
-    spec=importlib.util.spec_from_file_location('old_profile_fixtures',Path(__file__).parents[1]/'leaf_adaptation_rental/test_profile.py')
-    fixtures=importlib.util.module_from_spec(spec);spec.loader.exec_module(fixtures)
+    from tests.leaf_adaptation_rental import _support as fixtures
     p=fixtures.fixture(tmp_path)
     p['config']['resource'].update(profile_seconds=600,prediction_seconds=200,cpu_seconds=120,deadline=100000,max_campaign_seconds=99000)
     mod=api();calls=[]

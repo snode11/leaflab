@@ -230,7 +230,8 @@ def test_training_prediction_refused_even_with_rebound_output_digest(tmp_path,mo
 
 
 def test_actual_fake_producer_to_cli_without_loader_patch(tmp_path):
-    from test_qwen_train import fixture, snapshot, factory
+    from tests.leaf_reference._support.qwen_train import fixture, factory
+    from tests.leaf_reference._support.qwen_runtime import snapshot
     from experiments.leaf_reference.qwen_train import fit_qwen, predict_qwen
     manifest = fixture(tmp_path)
     snap = snapshot(tmp_path)
@@ -257,7 +258,7 @@ def test_actual_fake_producer_to_cli_without_loader_patch(tmp_path):
 
 @pytest.mark.parametrize('fault',['real','group_leak','sha_leak','missing_class'])
 def test_synthetic_cli_cannot_bypass_source_contract(tmp_path,fault):
-    from test_qwen_train import fixture
+    from tests.leaf_reference._support.qwen_train import fixture
     manifest = fixture(tmp_path)
     data = json.loads(manifest.read_text())
     if fault == 'real': data['synthetic'] = False

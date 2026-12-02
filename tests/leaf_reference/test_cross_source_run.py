@@ -3,8 +3,6 @@ import hashlib
 import importlib
 import importlib.util
 import json
-from pathlib import Path
-import runpy
 
 import pytest
 
@@ -16,8 +14,8 @@ def runner():
 
 
 def fixture(tmp_path):
-    factory = runpy.run_path(str(Path(__file__).with_name('test_challenger_run.py')))['source_fixture']
-    return factory(tmp_path/'images')
+    from tests.leaf_reference._support.challenger_run import source_fixture
+    return source_fixture(tmp_path/'images')
 
 
 def test_check_has_exact_queue_and_creates_no_outputs(tmp_path):

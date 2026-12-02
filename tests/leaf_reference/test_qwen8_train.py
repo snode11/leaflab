@@ -6,9 +6,8 @@ import json
 import pytest
 from PIL import Image
 
-from test_qwen8_runtime import snapshot
-
-LABELS = ("early_blight", "late_blight", "leaf_mold")
+from tests.leaf_reference._support.qwen8_runtime import snapshot
+from tests.leaf_reference._support.qwen8_train import LABELS, factory
 
 
 def fixture(root):
@@ -30,22 +29,6 @@ def fixture(root):
 
 def mod():
     return importlib.import_module("experiments.leaf_reference.qwen8_train")
-
-
-def factory(calls):
-    import torch
-    from experiments.leaf_reference.qwen8_runtime import Qwen8Runtime
-    def create(snapshot, *, trainable, seed):
-        calls.append(trainable)
-        model = torch.nn.Module()
-        model.register_parameter("base", torch.nn.Parameter(torch.ones(2), requires_grad=False))
-        model.register_parameter("adapter", torch.nn.Parameter(torch.zeros(3), requires_grad=trainable))
-        runtime = Qwen8Runtime(model, None, trainable_names=("adapter",) if trainable else ())
-        runtime.loss = lambda image, answer: torch.nn.functional.cross_entropy(model.adapter[None],
-                                                             torch.tensor([LABELS.index(answer)]))
-        runtime.generate = lambda image: LABELS[max(0, min(2, image.getpixel((0, 0))[0] // 20 - 1))]
-        return runtime
-    return create
 
 
 def test_fit_selected_adapter_and_no_runtime_complete_resume(tmp_path):

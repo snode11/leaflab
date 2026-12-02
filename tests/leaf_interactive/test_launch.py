@@ -52,7 +52,7 @@ def test_manifest_hash_form_refuses_before_admission(tmp_path, digest):
 
 def test_verified_composition_order_and_identity(tmp_path, monkeypatch):
     from experiments.leaf_interactive.launch import build_server
-    from test_adapter import FakePredictor
+    from tests.leaf_interactive._support import FakePredictor
     import experiments.leaf_interactive.references as references
     predictor = FakePredictor()
     description = predictor.describe()

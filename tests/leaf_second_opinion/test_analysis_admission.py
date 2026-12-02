@@ -1,23 +1,7 @@
 from dataclasses import replace
 import pytest
 
-
-def trusted_native_exchange():
-    """Generated metadata at the trusted verifier seam, not native authority."""
-    from experiments.leaf_second_opinion.synthetic import generated_collection
-    from experiments.leaf_second_opinion.admission import REAL_SOURCE, REAL_RECEIPTS, REAL_CHECKPOINTS, REAL_PREPARED, REAL_AUTHORITY
-    from experiments.leaf_second_opinion.contracts import canonical_bytes, sha
-    a, c = generated_collection()
-    names = ('source','compact_0','compact_1','compact_2','dino_0','dino_1','dino_2','prepared','authority')
-    bindings = tuple(zip(names,(REAL_SOURCE,*REAL_RECEIPTS,REAL_PREPARED,REAL_AUTHORITY)))
-    states = tuple(replace(s,checkpoint_sha256=p) for s,p in zip(a.fold_states,REAL_CHECKPOINTS))
-    a = replace(a,synthetic=False,bindings=bindings,fold_states=states,admission_sha256='')
-    a = replace(a,admission_sha256=sha(canonical_bytes(a)))
-    checkpoints = {(s.model,s.fold):s.checkpoint_sha256 for s in states}
-    rows = tuple(replace(r,synthetic=False,admission_sha256=a.admission_sha256,
-                 checkpoint_sha256=None if r.key.model=='qwen' else checkpoints[r.key.model,r.key.fold]) for r in c.attempts)
-    loads = tuple(replace(r,checkpoint_sha256=None if r.model=='qwen' else checkpoints[r.model,r.fold]) for r in c.loads)
-    return a,replace(c,attempts=rows,loads=loads,bindings=bindings)
+from tests.leaf_second_opinion._support import trusted_native_exchange
 
 
 def test_nine_named_native_pins():

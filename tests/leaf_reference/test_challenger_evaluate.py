@@ -185,7 +185,7 @@ def test_heldout_cache_and_prediction_errors(tmp_path,monkeypatch):
 
 
 def test_actual_generated_cache_fit_evaluate_cli(tmp_path):
-    from test_challenger_train import cache
+    from tests.leaf_reference._support.challenger_train import cache
     from experiments.leaf_reference.challenger_train import fit_challenger
     path=cache(tmp_path)
     fit_challenger(path,tmp_path/'fit',epochs=1,gate_epochs=1,synthetic=True)

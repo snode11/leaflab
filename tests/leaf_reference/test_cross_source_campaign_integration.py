@@ -1,8 +1,6 @@
 """Actual model/optimizer/prediction/export integration on generated photos only."""
 import hashlib
 import json
-from pathlib import Path
-import runpy
 
 
 def test_generated_24_fit_campaign_and_completed_resume(tmp_path):
@@ -10,8 +8,8 @@ def test_generated_24_fit_campaign_and_completed_resume(tmp_path):
     from experiments.leaf_reference.data import LABELS
     from experiments.leaf_reference.cross_source_campaign import run_campaign
     from experiments.leaf_reference.cross_source_campaign_export import verify_campaign_archive
-    factory=runpy.run_path(str(Path(__file__).with_name('test_challenger_run.py')))['source_fixture']
-    source=factory(tmp_path/'images'); doc=json.loads(source.read_text()); targets=[]
+    from tests.leaf_reference._support.challenger_run import source_fixture
+    source=source_fixture(tmp_path/'images'); doc=json.loads(source.read_text()); targets=[]
     for dataset,split in (('plantseg','test'),('plantcity','external'),('imtiaz','external')):
         for label in LABELS:
             name=f'target-{dataset}-{label}'; path=source.parent/(name+'.png')

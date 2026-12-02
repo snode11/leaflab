@@ -1,7 +1,9 @@
 # LeafLab — the image workbench
 
 **Current demo, 2 November 2026:** start with the
-[current demo setup and test guide](docs/CURRENT_DEMO_20261102.md).
+[current demo setup and test guide](docs/CURRENT_DEMO_20261102.md) (or browse the
+full documentation index in [docs/README.md](docs/README.md), [experiments/README.md](experiments/README.md),
+and [outputs/README.md](outputs/README.md)).
 The desktop demo opens in Tomato and keeps Flowers, image experiments,
 Compare changes, Inside the answer and Response Reel connected. Models and
 execution states are labelled explicitly; selecting or editing an image does
@@ -14,7 +16,7 @@ Large models, raw results, private session journals and caches stay out of Git.
 
 ## Earlier retained-only build
 
-**Start with [the teammate setup and test guide](docs/TEAM_DEMO.md).** This
+**Start with [the teammate setup and test guide](docs/guides/TEAM_DEMO.md).** This
 26 October update opens in Tomato, keeps the Flowers theme, and connects saved
 Tomato trials, paired outcomes, context/background checks, Flowers teaching,
 adaptive findings, Bridge and the 38-stage research catalog in one app.
@@ -25,10 +27,10 @@ data. Provision it before building/testing; missing/corrupt evidence is not
 silently mocked or skipped. Fresh live recognition is a separate optional
 runtime, not a prerequisite or a newly verified capability.
 
-- [Run, test and inspect the full flow](docs/TEAM_DEMO.md)
-- [Current verification and limits](docs/TEAM_DEMO_VERIFICATION.md)
+- [Run, test and inspect the full flow](docs/guides/TEAM_DEMO.md)
+- [Current verification and limits](docs/archive/demo-iterations/2026-10-26_27_team_demo_and_light_table.md)
 - [Exact private evidence descriptor](docs/team_demo_assets.json)
-- [Storage rules](docs/GIT_STORAGE.md)
+- [Storage rules](docs/guides/GIT_STORAGE.md)
 - [Frontend source and architecture](apps/contact/README.md)
 
 The existing GitHub history is preserved. The sections below describe the
@@ -75,15 +77,14 @@ The explicit interpreter override avoids a historical maintainer-only default.
 The launcher creates a separate private workspace. Select **Research** rather
 than expecting the default Describe image page to find absent models.
 
-[SETUP.md](docs/SETUP.md) gives a model-free evidence check, developer dependency
+[SETUP.md](docs/guides/SETUP.md) gives a model-free evidence check, developer dependency
 setup, focused Python/JavaScript tests and troubleshooting. No npm build or
 Torch/Transformers installation is needed for metadata use.
 
 ## Current research result
 
-See [Current status and included evidence](docs/CURRENT_STATUS.md) for the
-current delivered files and fresh verification scope, and
-[Research view](docs/RESEARCH_VIEW.md) for panel definitions and limitations.
+See [Earlier handoff overview (6 October 2026)](docs/archive/2026-10-06_earlier_handoff_overview.md)
+for the delivered files, verification scope, and Research panel definitions and limitations.
 The completed 580-image source-development second-opinion study did **not** establish a gain
 over specialist-only. Keep the specialist default: this repository does not
 enable or justify automatic Qwen overrides. The paper is a draft for human
@@ -98,19 +99,18 @@ and runtime measurements from different scopes are not direct speed comparisons.
 
 ## Choose your next step
 
-- **Use or debug the app:** [setup and focused checks](docs/SETUP.md).
-- **Make a change:** [contribution workflow](docs/CONTRIBUTING.md).
-- **Understand the results:** [academic context](docs/ACADEMIC_CONTEXT.md) and
-  [research status and remaining gates](docs/RESEARCH_PLAN.md).
-- **Obtain optional files:** [owner/publisher asset guide](docs/TEAM_ASSET_SETUP.md)
-  and [asset rights/admission limits](docs/OPTIONAL_ASSETS.md). Inventory what you
-  already have; request only missing required states/records. Keep them outside Git.
+- **Browse all docs:** [documentation index](docs/README.md).
+- **Use or debug the app:** [setup and focused checks](docs/guides/SETUP.md).
+- **Make a change:** [contribution workflow](docs/guides/CONTRIBUTING.md).
+- **Understand the results:** [earlier handoff & academic context](docs/archive/2026-10-06_earlier_handoff_overview.md).
+- **Obtain optional files:** [asset setup, rights and admission limits](docs/guides/ASSETS_AND_RIGHTS.md).
+  Inventory what you already have; request only missing required states/records. Keep them outside Git.
 
 `src/leaflab/` contains app/model interfaces and browser code; `tests/` contains
-generated checks; `experiments/` contains research producers; `scripts/`
-contains bounded tools; `apps/leaflab/` contains source launchers. Historical
+generated checks; `experiments/` contains research producers ([index](experiments/README.md));
+`scripts/` contains bounded tools; `apps/leaflab/` contains source launchers. Historical
 `catalog/` and `project.py` entries may name omitted archives. Selected small
-`outputs/` are evidence, not the full original workspace or turnkey training input.
+`outputs/` ([index](outputs/README.md)) are evidence, not the full original workspace or turnkey training input.
 
 ## Verification and boundaries
 
@@ -118,7 +118,7 @@ contains bounded tools; `apps/leaflab/` contains source launchers. Historical
 [VERIFICATION.json](VERIFICATION.json) remain unchanged **3 October baseline**
 records from the original prepared delivery
 (`2736385705329302c473b60a2b5f37ef5adb41c1`). They are not current-tree manifests
-or test certificates for later changes; consult [Current status](docs/CURRENT_STATUS.md).
+or test certificates for later changes; consult [Earlier handoff overview](docs/archive/2026-10-06_earlier_handoff_overview.md).
 Do not rewrite them to make changed source appear part of the old verification.
 
 There is no bundled `LeafLab.app`, trained state, image archive, environment,

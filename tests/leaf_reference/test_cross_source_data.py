@@ -3,8 +3,6 @@ from collections import Counter
 import importlib
 import importlib.util
 import random
-import runpy
-from pathlib import Path
 
 import pytest
 import torch
@@ -79,8 +77,8 @@ def test_image_views_match_existing_original_pixel_geometry(tmp_path):
 
 
 def test_source_admission_preserves_records_and_rejects_changed_bytes(tmp_path):
-    factory = runpy.run_path(str(Path(__file__).with_name('test_challenger_run.py')))['source_fixture']
-    source = factory(tmp_path/'images')
+    from tests.leaf_reference._support.challenger_run import source_fixture
+    source = source_fixture(tmp_path/'images')
     document, source_sha, records = module().admit_source(source, synthetic=True)
     assert len(records) == 24 and len(source_sha) == 64
     assert [r['item'] for r in records] == document['items']

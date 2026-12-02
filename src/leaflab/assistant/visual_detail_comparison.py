@@ -66,10 +66,11 @@ SOURCE_FILES = tuple('src/leaflab/'+name+'.py' for name in (
     'storage/errors', 'storage/exports', 'storage/files', 'storage/images', 'storage/schema',
     'storage/store', 'storage/validation'))
 TEST_FILES = tuple('tests/leaflab/'+name+'.py' for name in (
-    'test_visual_detail_contract', 'test_visual_detail', 'test_visual_detail_comparison',
-    'test_observation_first', 'test_description_comparison', 'test_assistant_understand',
-    'test_assistant_records', 'test_assistant_backend', 'test_assistant_diagnostics',
-    'test_app_server_launcher', 'test_assistant_collections', 'test_evidence_collection'))
+    'assistant/test_visual_detail_contract', 'assistant/test_visual_detail', 'assistant/test_visual_detail_comparison',
+    'assistant/test_observation_first', 'assistant/test_description_comparison', 'assistant/test_assistant_understand',
+    'assistant/test_assistant_records', 'assistant/test_assistant_backend', 'assistant/test_assistant_diagnostics',
+    'app/test_app_server_launcher', 'assistant/test_assistant_collections', 'evidence/test_evidence_collection',
+    'conftest'))
 OPERATOR_RECORDS = ('manifest.json', 'planned.json', 'intervention.json', 'lifecycle.json',
                     'execution.json', 'sidecar-2.json', 'sidecar-3.json') + tuple(
     f'{kind}-{n}.json' for kind in ('dispatch', 'slot', 'network', 'failure') for n in range(1, 5))

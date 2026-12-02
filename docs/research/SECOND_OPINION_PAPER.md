@@ -161,7 +161,7 @@ submission. Original owner record:
   [cost replay](../../experiments/leaf_second_opinion/replay.py): retained source.
 - [Fixed source-campaign guide](../guides/2026-10-04_second_opinion_source_campaign.md):
   historical operational contract, not permission or a fresh runnable configuration.
-- [Current status](../CURRENT_STATUS.md) and [asset setup](../TEAM_ASSET_SETUP.md):
+- [Current status](../archive/2026-10-06_earlier_handoff_overview.md#current-team-handoff--6-october-2026) and [asset setup](../guides/ASSETS_AND_RIGHTS.md#getting-datasets-and-model-files):
   how to work with this checkout and request missing artifacts.
 
 The fixed prompt digest is

@@ -6,7 +6,8 @@ from PIL import Image
 
 from experiments.leaf_interactive.adapter import ModelAdapter
 from experiments.leaf_interactive.session import Session
-from test_adapter import FakePredictor, encoded
+
+from tests.leaf_interactive._support import FakePredictor, encoded
 
 
 def session(predictor=None):
@@ -137,7 +138,7 @@ def test_worker_stays_locked_until_atomic_publication():
 
 def test_references_do_not_change_prediction_and_corrupt_bank_is_visible():
     from experiments.leaf_interactive.references import ReferenceBank
-    from test_references import fixtures
+    from tests.leaf_interactive._support import fixtures
     rows, vectors = fixtures()
     bank = ReferenceBank(rows[::-1], vectors, identity={'recipe': 'generated'})
     with_bank = Session(ModelAdapter(FakePredictor()), bank)
@@ -222,7 +223,7 @@ def test_assistance_flags_survive_undo_but_reset_clears():
 
 def test_references_alone_mark_record_as_assisted():
     from experiments.leaf_interactive.references import ReferenceBank
-    from test_references import fixtures
+    from tests.leaf_interactive._support import fixtures
     rows, vectors = fixtures()
     subject = Session(ModelAdapter(FakePredictor()), ReferenceBank(rows, vectors, identity={'recipe': 'test'}))
     subject.predict_baseline(upload(subject))

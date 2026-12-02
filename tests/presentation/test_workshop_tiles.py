@@ -8,16 +8,15 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageOps
 
+from tests.presentation import _support as fixtures
+
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location('tiles_fixtures', Path(__file__).with_name('test_counterexample_workshop.py'))
-fixtures = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(fixtures)
 IDENTITY = list(range(9))
 SCATTER = [8, 3, 6, 1, 4, 7, 2, 5, 0]
 
 
 def tiles():
-    path = ROOT / 'tools/workshop_tiles.py'
+    path = ROOT / 'tools/workshop/workshop_tiles.py'
     assert path.is_file(), 'Tile Lab exact source-pixel transform is missing'
     spec = importlib.util.spec_from_file_location('tile_transform', path)
     module = importlib.util.module_from_spec(spec)

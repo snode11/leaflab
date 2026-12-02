@@ -15,9 +15,9 @@ PATH_KEYS = {'code', 'tests', 'checkpoint', 'source_manifest', 'image_root',
              'comparison_md', 'comparison_json', 'deployment_bundle'}
 DIRECTORIES = {'code', 'tests', 'image_root', 'deployment_bundle'}
 PINS = {'torch': '2.11.0', 'torchvision': '0.26.0', 'numpy': '1.26.4', 'Pillow': '12.2.0'}
-FOCUSED_TESTS = ['tests/test_project.py', 'tests/leaf_reference/test_deployment_app.py',
+FOCUSED_TESTS = ['tests/repo/test_project.py', 'tests/leaf_reference/test_deployment_app.py',
                  'tests/leaf_reference/test_deployment_cpu.py']
-REFINEMENT_TESTS = ['tests/test_project.py', 'tests/leaf_refinement', 'tests/leaf_interactive']
+REFINEMENT_TESTS = ['tests/repo/test_project.py', 'tests/leaf_refinement', 'tests/leaf_interactive']
 REFINEMENT_PATHS = {
     'plan': 'docs/superpowers/plans/2026-09-24-substantive-leaf-refinement.md',
     'model code': 'experiments/leaf_refinement',

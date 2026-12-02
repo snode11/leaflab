@@ -1,7 +1,6 @@
 """Generated archive corruption and portable provenance, never real transfer."""
 import copy
 import hashlib
-import importlib.util
 import io
 import json
 from pathlib import Path
@@ -14,10 +13,8 @@ from experiments.leaf_refinement.assets import json_bytes
 
 @pytest.fixture(scope='module')
 def archive_fixture(tmp_path_factory):
-    path=Path(__file__).with_name('test_runtime.py')
-    spec=importlib.util.spec_from_file_location('followup_archive_fixture',path)
-    helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
-    root=tmp_path_factory.mktemp('generated-followup-archive');p,_,_=helper.run(root)
+    from tests.leaf_dino_followup._support.runtime import run as run_campaign
+    root=tmp_path_factory.mktemp('generated-followup-archive');p,_,_=run_campaign(root)
     from experiments.leaf_dino_followup.export import export_campaign
     archive=root/'selected.tar.gz';run=Path(p['config']['output_root'])
     receipt=export_campaign(run,archive)

@@ -5,16 +5,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.leaf_refinement._support import budget
+
 
 def api():
     return importlib.import_module('experiments.leaf_refinement.campaign')
-
-
-def budget():
-    return dict(started_at=0.,deadline=1000.,max_compute_seconds=900.,preservation_seconds=10.,
-                cumulative_ceiling='300',observed_spend='30',outstanding='0',reserve='120',
-                hourly_rate='0.5',storage_transfer='1',
-                job_seconds=dict(source_fit=1.,decision=1.,final_fit=1.,target_predict=1.))
 
 
 def identity():
@@ -152,7 +147,7 @@ def test_actual_generated_head_fits_queue_and_exact_resume(tmp_path):
     """Eighteen inert feature rows; actual fixed50epoch P/A/M hooks, no encoder."""
     import hashlib
     import torch
-    from test_evaluate import fixture
+    from tests.leaf_refinement._support import fixture
     from experiments.leaf_refinement.runtime import PREPROCESS_IDENTITY
     a, streams, expected, cpu = fixture()
     rows = [dict(r, image_sha256=hashlib.sha256(r['image_id'].encode()).hexdigest())
@@ -202,7 +197,7 @@ def test_streaming_target_shared_encoder_seal_and_hash_guard(tmp_path):
     import hashlib
     import torch
     from PIL import Image
-    from test_train import authority as source_rows, GeneratedCache
+    from tests.leaf_refinement._support.train import authority as source_rows, GeneratedCache
     from experiments.leaf_refinement import train
     from experiments.leaf_refinement.evaluate import identity_digest
     rows=source_rows(); cache=GeneratedCache(); root=tmp_path/'queue'; jobs=root/'jobs'; jobs.mkdir(parents=True)

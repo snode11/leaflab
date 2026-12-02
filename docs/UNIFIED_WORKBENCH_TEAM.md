@@ -8,7 +8,7 @@ Tomato opens first. Flowers keeps its own study, models and class map.
 
 ## 1. Source, dependencies and existing evidence
 
-Follow [TEAM_DEMO.md sections 1–3](TEAM_DEMO.md): clone this branch, use Python
+Follow [TEAM_DEMO.md sections 1–3](guides/TEAM_DEMO.md): clone this branch, use Python
 3.11+, install `.[demo-test]`, install the locked Contact dependencies, and
 install/verify the private `team-demo-evidence-2026-10-26` asset with
 `tools/team_demo_assets.py`. That original sidecar is still needed by the saved
@@ -55,7 +55,7 @@ test ! -e .team-demo-downloads/presenter-2026-10-29 && \
 ```
 
 If it already exists, reuse the verified copy; do not overwrite it. The two
-manifest hashes are listed in [the publication record](UNIFIED_WORKBENCH_PUBLICATION_20261029.md).
+manifest hashes are listed in [the publication record](archive/demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md#unified-workbench--source-and-saved-asset-release).
 Each served member is checked against its own byte/hash entry.
 
 ## 3. Launch the current read-only demo
@@ -64,12 +64,12 @@ Run from the physical repository root with the demo Python environment active:
 
 ```sh
 mkdir -p outputs/team-unified-20261029
-PYTHONPATH=src python -B tools/serve_unified_workbench.py prepare \
+PYTHONPATH=src python -B tools/presenter/serve_unified_workbench.py prepare \
   --presenter-root "$PWD/.team-demo-downloads/presenter-2026-10-29" \
   --source-root "$PWD/apps/presenter" \
   --contact-root "$PWD/src/leaflab/web/contact" \
   --output "$PWD/outputs/team-unified-20261029/composition.json"
-PYTHONPATH=src python -B tools/serve_unified_workbench.py serve \
+PYTHONPATH=src python -B tools/presenter/serve_unified_workbench.py serve \
   --manifest "$PWD/outputs/team-unified-20261029/composition.json" \
   --workspace "$PWD/outputs/team-unified-20261029/session-1" \
   --legacy-root "$PWD" --port 8768
@@ -96,7 +96,7 @@ choose another port rather than terminating an unknown process.
 4. Keep observations and export the notebook. Test keyboard and reduced motion,
    including 1440×900 and 1280×800 desktop layouts.
 
-Use [the actual browser QA](UNIFIED_WORKBENCH_QA_20261029.md) as the review checklist.
+Use [the actual browser QA](archive/demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md#unified-leaflab-workbench) as the review checklist.
 It is not a promise that every device/projector or every missing asset was tested.
 The standalone older Contact routes remain available for regression checks.
 
@@ -109,11 +109,11 @@ npm test
 npm run typecheck
 cd ../..
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python -B -m pytest -q \
-  tests/leaflab/test_unified_workbench.py \
-  tests/leaflab/test_presenter_assets.py \
-  tests/leaflab/test_contact_static.py tests/leaflab/test_app_server.py \
-  tests/leaflab/test_presenter_bundle.py tests/leaflab/test_presenter_extension.py \
-  tests/leaflab/test_presenter_journey.py -p no:cacheprovider
+  tests/leaflab/presenter/test_unified_workbench.py \
+  tests/leaflab/presenter/test_presenter_assets.py \
+  tests/leaflab/presenter/test_contact_static.py tests/leaflab/app/test_app_server.py \
+  tests/leaflab/presenter/test_presenter_bundle.py tests/leaflab/presenter/test_presenter_extension.py \
+  tests/leaflab/presenter/test_presenter_journey.py -p no:cacheprovider
 ```
 
 Fresh inference on arbitrary uploads needs separately admitted trained weights

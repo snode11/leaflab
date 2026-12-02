@@ -6,17 +6,7 @@ import sys
 
 import pytest
 
-
-def config(tmp_path):
-    return dict(schema_version=1, execution_authorized=False,
-        prepared_root=str(tmp_path/'prepared'), inventory_sha256='a'*64,
-        admission_path=str(tmp_path/'admission.json'), admission_sha256='b'*64,
-        image_root=str(tmp_path/'images'), output_root=str(tmp_path/'run'),
-        device='cpu', producer_sha256='c'*64,
-        resource=dict(started_at=1000, deadline=2000, max_campaign_seconds=1000,
-            fit_seconds=100, evaluation_seconds=100, preservation_seconds=100,
-            cumulative_ceiling='300', observed_spend='20', outstanding='0',
-            reserve='120', hourly_rate='1', storage_transfer='1'))
+from tests.leaf_adaptation._support import config
 
 
 def api():

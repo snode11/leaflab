@@ -34,7 +34,7 @@ weights. The UI itself has no build step or additional JavaScript dependency.
 
 ## Reproducible UI admission
 
-`tools/stage_presenter_live.py` validates the source presenter manifest, adopts
+`tools/presenter/stage_presenter_live.py` validates the source presenter manifest, adopts
 the reviewed source under `apps/presenter`, verifies the bound retained evidence,
 and creates an independent SHA/size manifest plus a staging receipt. It refuses
 an existing destination, symlinks, source drift, serialized models and arrays.

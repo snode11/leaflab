@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def subject():
-    file = ROOT / 'tools/serve_decision_playground.py'
+    file = ROOT / 'tools/workshop/serve_decision_playground.py'
     spec = importlib.util.spec_from_file_location('decision_playground_server', file)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

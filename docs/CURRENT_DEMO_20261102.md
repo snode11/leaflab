@@ -49,7 +49,7 @@ manifest reader checks the retained evidence; do not substitute another expert
 ZIP, unpack a duplicate data tree or fetch model weights just to inspect source.
 
 The packet is different from the older private Release assets described in
-[TEAM_DEMO.md](TEAM_DEMO.md). Those instructions still support the earlier
+[TEAM_DEMO.md](guides/TEAM_DEMO.md). Those instructions still support the earlier
 retained-only application; they alone do not provision this latest workshop.
 
 For actual new predictions, the selected asset root must also contain the
@@ -61,7 +61,7 @@ Do not represent an unavailable model as a live prediction.
 Generated tests below need Python 3.11+, pytest and Pillow, not ML weights.
 The existing `.[demo-test]` extra pins these test dependencies. Frontend tests
 need Node and the locked Contact development dependencies, including esbuild.
-Follow [TEAM_DEMO.md](TEAM_DEMO.md) for dependency setup and the existing storage
+Follow [TEAM_DEMO.md](guides/TEAM_DEMO.md) for dependency setup and the existing storage
 preflight; reuse an installed environment where possible.
 
 ## Start the current app
@@ -71,7 +71,7 @@ activated, replace the three example paths below with your own approved paths:
 
 ```sh
 PYTHONPATH=src:tools PYTHONDONTWRITEBYTECODE=1 python -B \
-  tools/serve_counterexample_workshop.py \
+  tools/workshop/serve_counterexample_workshop.py \
   --archive /absolute/path/LeafLab_Open_Demo_Expert_Commission_2026-10-30.zip \
   --assets-root /absolute/path/existing-leaflab-assets \
   --workspace /absolute/path/new-private-demo-session \
@@ -118,7 +118,7 @@ Tomato evidence. No teacher, GPU rental or new training is needed for the demo.
 ## Reproduce source checks without running models
 
 ```sh
-node --test apps/presenter/tests/*.test.mjs apps/decision-playground/*.test.mjs
+node --test apps/presenter/tests/*.test.mjs apps/decision-playground/tests/*.test.mjs
 node tools/build_presenter_entry.mjs --check
 
 PYTHONPATH=src:tools:tests/leaflab:tests/presentation \
@@ -128,9 +128,9 @@ PYTHONDONTWRITEBYTECODE=1 python -B -m pytest \
   tests/presentation/test_workshop_paint.py \
   tests/presentation/test_workshop_tiles.py \
   tests/presentation/test_workshop_tomato.py \
-  tests/leaflab/test_demo_service.py \
-  tests/leaflab/test_demo_http.py \
-  tests/leaflab/test_presentation_workbench.py -q -p no:cacheprovider
+  tests/leaflab/demo/test_demo_service.py \
+  tests/leaflab/demo/test_demo_http.py \
+  tests/leaflab/presenter/test_presentation_workbench.py -q -p no:cacheprovider
 ```
 
 The generated entry is checked in to match the served demo. When deliberately

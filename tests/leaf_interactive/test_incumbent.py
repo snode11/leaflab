@@ -5,33 +5,7 @@ import io
 import pytest
 from PIL import Image
 
-
-def metadata():
-    return dict(method_id='leaf_cross_source_fit_v1', synthetic=False, arm='cross_source', fold=None,
-                labels=['early_blight', 'late_blight', 'leaf_mold'],
-                config={'seed': 20260926, 'image_size': 224},
-                checkpoint_sha256='cf9f5767562bd2bebb16b0c7315a21b63b4d18c95cd72d7b6f3c88273f7043ad',
-                source_manifest_sha256='100c98efa6f0a5bdc928064e3f484945c971e8c4f0af4d94c689cb429be3a14f')
-
-
-def model():
-    import torch
-    class Generated(torch.nn.Module):
-        def __init__(self):
-            super().__init__()
-            self.weight = torch.nn.Parameter(torch.zeros(1))
-        def forward(self, views):
-            preview = views[:, 0].mean((2, 3))
-            detail = views[:, 1:].mean((1, 3, 4))
-            return {'preview_logits': preview, 'detail_logits': detail,
-                    'fusion_probs': (preview.softmax(-1) + detail.softmax(-1)) * .5}
-    return Generated()
-
-
-class Retrieval:
-    identity = {'encoder': 'separate-generated-dino', 'recipe': 'normalized-cls-and-mean-patch-v1'}
-    def reference_features(self, image):
-        return [1.] + [0.] * 767
+from tests.leaf_interactive._support import Retrieval, metadata, model
 
 
 def test_archive_receipt_pin_is_not_the_checkpoint_receipt_pin(tmp_path, monkeypatch):
@@ -91,7 +65,7 @@ def test_session_incumbent_no_misleading_280_input_and_private_export():
     import json
     from experiments.leaf_interactive.incumbent import IncumbentAdapter
     from experiments.leaf_interactive.session import Session
-    from test_adapter import encoded
+    from tests.leaf_interactive._support import encoded
     subject = Session(IncumbentAdapter(model(), metadata(), Retrieval()))
     upload = subject.upload(encoded(Image.new('RGB', (100, 80), 'green')))
     assert len(upload['model_previews']) == 10
@@ -157,7 +131,7 @@ def test_preparation_reuses_cache_and_manifest_pins(tmp_path, monkeypatch):
         path.write_bytes(saved)
     from experiments.leaf_interactive.incumbent_launch import load_runtime
     from experiments.leaf_reference import cross_source_train
-    from test_adapter import encoded
+    from tests.leaf_interactive._support import encoded
     loaded=[]
     def load_classifier(path,*,device):
         loaded.append(('classifier',device))

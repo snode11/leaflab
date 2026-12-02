@@ -1,26 +1,10 @@
-import importlib.util
 import io
 from pathlib import Path
 
 import pytest
 from PIL import Image
 
-PATH = Path(__file__).resolve().parents[2] / 'tools/serve_counterexample_workshop.py'
-
-
-def module():
-    assert PATH.exists(), 'The bounded workshop adapter has not been implemented'
-    spec = importlib.util.spec_from_file_location('workshop_server', PATH)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def pixels():
-    im = Image.new('RGB', (96, 80))
-    im.putdata([(x % 256, y % 256, (x + y) % 256) for y in range(80) for x in range(96)])
-    out = io.BytesIO(); im.save(out, format='PNG')
-    return out.getvalue(), im
+from tests.presentation._support import Engine, command, module, pixels
 
 
 def test_control_and_crop_are_exact_pixels():
@@ -108,30 +92,6 @@ def test_stress_transforms_match_pillow_at_original_rgb_dimensions(kind):
 def test_stress_transforms_refuse_crop_bounds(kind):
     with pytest.raises(ValueError):
         module().make_input(pixels()[0], kind, [0, 0, 32, 32])
-
-
-class Engine:
-    def __init__(self): self.jobs = {}; self.calls = 0
-    def flower_guide_readiness(self): return {'ready': True}
-    def handle(self, method, path, query, body):
-        if method == 'POST':
-            self.calls += 1
-            self.jobs[body['command_id']] = dict(id=body['command_id'], status='running')
-        return 202, self.jobs[body['command_id'] if method == 'POST' else path.split('/')[-1]], 'application/json', {}
-    def shutdown(self): return True
-
-
-@pytest.fixture
-def workshop(tmp_path, monkeypatch):
-    import hashlib, json
-    m = module(); raw, _ = pixels(); engine = Engine()
-    cases = [dict(id='flowers-' + str(i), image=dict(url='assets/' + str(i) + '.png', sha256=hashlib.sha256(raw).hexdigest())) for i in (74, 4)]
-    monkeypatch.setattr(m.retained, 'resolve_playground', lambda packet, path: (200, 'image/png', json.dumps({'flowers': {'cases': cases}}).encode() if path.endswith('demo-data.json') else raw))
-    return m.Workshop(None, tmp_path, tmp_path / 'session', engine=engine, reserve=False), engine, m
-
-
-def command(i=1, kind='control', bounds=None):
-    return dict(command_id=f'{i:032x}', case_id='flowers-74', kind=kind, bounds=bounds)
 
 
 def test_keep_uses_existing_closed_admission_fill_identity_and_no_replay_resume(workshop):

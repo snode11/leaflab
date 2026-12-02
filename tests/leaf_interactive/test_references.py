@@ -6,16 +6,7 @@ import pytest
 
 from experiments.leaf_interactive.references import ReferenceBank
 
-
-def fixtures():
-    rows = []
-    for label in ('early_blight', 'late_blight', 'leaf_mold'):
-        for index in range(4):
-            rows.append(dict(image_id=f'{label}-{index}', group_id=f'{label}-{index}',
-                             label=label, source='plantvillage', split='train',
-                             content_sha256=f'{len(rows):064x}'))
-    vectors = {row['image_id']: [1.0] + [0.0] * 767 for row in rows}
-    return rows, vectors
+from tests.leaf_interactive._support import fixtures
 
 
 def test_rank_by_class_group_and_image_id_not_input_order():

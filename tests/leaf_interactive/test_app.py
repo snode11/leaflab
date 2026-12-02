@@ -8,7 +8,8 @@ from PIL import Image
 from experiments.leaf_interactive.adapter import ModelAdapter
 from experiments.leaf_interactive.app import make_server
 from experiments.leaf_interactive.session import Session
-from test_adapter import FakePredictor, encoded
+
+from tests.leaf_interactive._support import FakePredictor, encoded
 
 
 @pytest.fixture
@@ -119,7 +120,7 @@ def test_production_export_marker_is_explicit_false():
 
 
 def test_preview_endpoint_includes_all_incumbent_views():
-    from test_incumbent import metadata, model, Retrieval
+    from tests.leaf_interactive._support import metadata, model, Retrieval
     from experiments.leaf_interactive.incumbent import IncumbentAdapter
     subject = Session(IncumbentAdapter(model(), metadata(), Retrieval()))
     uid = subject.upload(encoded(Image.new('RGB', (100, 80), 'green')))['upload_id']

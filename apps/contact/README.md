@@ -16,7 +16,7 @@ bounded size/hash/MIME manifest. No separate frontend server is needed for use.
 ## Teammate setup: source plus private evidence first
 
 Use a full repository checkout, not a copy of this directory. Follow the
-[team demo setup](../../docs/TEAM_DEMO.md) to prepare Python and install the
+[team demo setup](../../docs/guides/TEAM_DEMO.md) to prepare Python and install the
 verified **private saved-evidence pack** before building or running the full
 tests. The pack restores exact original paths and hashes; it is not a model or
 training-data bundle. In particular, `src/walk/data/retained-flowers.txt` and
@@ -132,7 +132,7 @@ own clean-checkout verification.
 From the repository root, the main static/session checks are:
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$LEAF_PYTHON" -B -m pytest tests/leaflab/test_contact_static.py tests/leaflab/test_app_server.py tests/leaflab/test_app_server_launcher.py -q -p no:cacheprovider
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src "$LEAF_PYTHON" -B -m pytest tests/leaflab/presenter/test_contact_static.py tests/leaflab/app/test_app_server.py tests/leaflab/app/test_app_server_launcher.py -q -p no:cacheprovider
 ```
 
 Those Python checks require the team's development-test dependencies. Optional

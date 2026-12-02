@@ -3,50 +3,12 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import platform
 from pathlib import Path
-import uuid
 
 import pytest
 
-from experiments.leaf_second_opinion.contracts import (
-    CollectionError, Limits, canonical_bytes, historical_profile, sha,
-)
+from experiments.leaf_second_opinion.contracts import CollectionError, Limits, canonical_bytes, sha
 
-
-@pytest.fixture
-def authority_files(tmp_path, admitted, monkeypatch):
-    from experiments.leaf_second_opinion import source_campaign as campaign
-    package = tmp_path / 'package'
-    package.mkdir()
-    (package / 'entry.py').write_text('# generated\n')
-    monkeypatch.setattr(campaign, '_package_names', lambda: ('entry.py',))
-    monkeypatch.setattr(campaign, '_executing_root', lambda: package)
-    native = replace(admitted, synthetic=False, admission_sha256='')
-    native = replace(native, admission_sha256=sha(canonical_bytes(native)))
-    # Only independent metadata admission is substituted; manifest/approval gate is real.
-    monkeypatch.setattr(campaign, '_admit_manifest', lambda manifest: native)
-    now = datetime.now(timezone.utc)
-    stamp = lambda value: value.strftime('%Y-%m-%dT%H:%M:%SZ')
-    paths = {name: str(tmp_path) for name in (
-        'repository_root', 'source_root', 'specialist_root', 'qwen_root')}
-    manifest = dict(schema_version=1, purpose=campaign.PURPOSE, run_id=str(uuid.uuid4()),
-        package_sha256s={'entry.py': sha((package/'entry.py').read_bytes())},
-        admission_sha256=native.admission_sha256,
-        profile_sha256=sha(canonical_bytes(historical_profile())),
-        output_root=str(tmp_path/'run'), host_id=platform.node(),
-        gpu_uuid='GPU-00000000-0000-0000-0000-000000000001', pci_bus_id='00000000:01:00.0',
-        limits=campaign.CAMPAIGN_LIMITS, **paths)
-    approval = dict(schema_version=1, manifest_sha256=sha(canonical_bytes(manifest)),
-        run_id=manifest['run_id'], purpose=campaign.PURPOSE, operator='generated-test',
-        host_id=manifest['host_id'], gpu_uuid=manifest['gpu_uuid'],
-        not_before_utc=stamp(now-timedelta(seconds=20)),
-        expires_at_utc=stamp(now+timedelta(hours=5)), allowance=campaign.ALLOWANCE)
-    mp, ap = tmp_path/'manifest.json', tmp_path/'approval.json'
-    def save():
-        mp.write_bytes(canonical_bytes(manifest))
-        approval['manifest_sha256'] = sha(mp.read_bytes())
-        ap.write_bytes(canonical_bytes(approval))
-        return sha(ap.read_bytes())
-    return campaign, package, mp, ap, manifest, approval, save, native
+from tests.leaf_second_opinion._support import FakeMonitor, run_generated_campaign
 
 
 def test_authority_is_inactive_context_and_preserves_original_clock(authority_files):
@@ -110,20 +72,6 @@ def test_native_journal_requires_issued_authority_and_bounded_admission(authorit
         if path.suffix in ('.json', '.jsonl'):
             assert all(len(line)+1 <= 65536 for line in path.read_bytes().splitlines())
     assert b'"synthetic":false' in (authority.collection_root/'collection.json').read_bytes()
-
-
-@pytest.fixture
-def writer_context(authority_files):
-    c, package, mp, ap, _, _, save, _ = authority_files
-    context = c.verify_source_run(mp, ap, save(), package_root=package)
-    writer = c._CampaignWriter(context)
-    # This unit fixture isolates accounting after an acknowledged generated phase.
-    writer.collection_phase = {'generated_test_phase': True}
-    c._state(context)['rpc'] = writer.request
-    try:
-        yield c, context, writer
-    finally:
-        writer.close()
 
 
 def test_fit_reservation_charges_constant_slots_and_refuses_retry(writer_context):
@@ -238,68 +186,8 @@ def test_public_native_entry_still_blocks_missing_authority(tmp_path):
     assert not (tmp_path/'no-output').exists()
 
 
-class FakeMonitor:
-    """No device probe: actual spawned model/writer processes remain supervised."""
-    def __init__(self, *args, **kwargs): self.owned = {}; self.telemetry = None
-    def sample(self, processes): return self.report()
-    def report(self): return {'synthetic_monitor': True}
-    def drain(self, processes, *, deadline):
-        from experiments.leaf_second_opinion.cuda_kit import _direct_drain
-        return _direct_drain(processes, deadline)
-
-
-class GeneratedAdapter:
-    def __init__(self, model): self.model = model
-    def predict(self, data):
-        return {'raw_text': 'early_blight'} if self.model == 'qwen' else {
-            'probabilities': [.8, .1, .1], 'predicted_label': 'early_blight'}
-    def close(self): pass
-
-
-def generated_factory(spec, bundle):
-    return GeneratedAdapter(spec.model), {'synthetic_adapter': True}
-
-
-def generated_image(item, root):
-    import io
-    from PIL import Image
-    stream = io.BytesIO()
-    Image.new('RGB', (448,448), (20,90,30)).save(stream, format='JPEG')
-    return stream.getvalue()
-
-
 def test_generated_full_campaign_real_supervisor_writer_and_analysis(authority_files, monkeypatch):
-    c, package, mp, ap, manifest, _, save, admission = authority_files
-    from experiments.leaf_second_opinion import admission as pins
-    image_sha = sha(generated_image(None, None))
-    bound = replace(admission,
-        source_items=tuple(replace(item, image_sha256=image_sha) for item in admission.source_items),
-        bindings=tuple(zip(('source','compact_0','compact_1','compact_2','dino_0','dino_1','dino_2',
-                            'prepared','authority'), (pins.REAL_SOURCE,*pins.REAL_RECEIPTS,
-                                                     pins.REAL_PREPARED,pins.REAL_AUTHORITY))),
-        fold_states=tuple(replace(state, checkpoint_sha256=pins.REAL_CHECKPOINTS[i])
-                          for i,state in enumerate(admission.fold_states)), admission_sha256='')
-    bound = replace(bound, admission_sha256=sha(canonical_bytes(bound)))
-    manifest['admission_sha256'] = bound.admission_sha256
-    monkeypatch.setattr(c, '_admit_manifest', lambda _: bound)
-    monkeypatch.setattr(c, 'CudaMonitor', FakeMonitor)
-    original_spawn = c._spawn_model
-    def fake_spawn(bundle, index, deadline, *, startup_deadline, check, register):
-        return c._start_worker(c._model_worker,
-            (bundle,index,deadline,generated_factory,generated_image), startup_deadline, check, register)
-    monkeypatch.setattr(c, '_spawn_model', fake_spawn)
-    result = c.run_source_campaign(package, mp, ap, save())
-    assert result['computation_status'] == 'complete'
-    assert result['writer_completion_confirmed'] is True
-    assert result['counts'] == {'loads':16, 'attempts':6389, 'fits':252}
-    assert result['cleanup'] == {'ok':True, 'unknown':False, 'remaining':0}
-    output = Path(manifest['output_root'])
-    candidate = __import__('json').loads((output/'campaign.json').read_bytes())
-    assert candidate['writer_completion_confirmed'] is False
-    assert (output/'analysis/manifest.json').is_file()
-    assert len((output/'collection/attempts.jsonl').read_bytes().splitlines()) == 6389
-    assert c.inspect_campaign(output)['writer_completion_confirmed'] is False
-    with pytest.raises(CollectionError): c.run_source_campaign(package, mp, ap, sha(ap.read_bytes()))
+    run_generated_campaign(authority_files, monkeypatch)
 
 
 def hanging_model(sock, bundle, index, deadline):

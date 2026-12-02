@@ -280,9 +280,7 @@ def test_pid_reuse_after_pidfd_open_also_refuses_signal(monkeypatch):
 
 
 def test_exact_member_a_profile_validator_is_used(tmp_path,monkeypatch):
-    import importlib.util
-    spec=importlib.util.spec_from_file_location('profile_fixture',Path(__file__).with_name('test_profile.py'))
-    fixture=importlib.util.module_from_spec(spec); spec.loader.exec_module(fixture)
+    from tests.leaf_adaptation_rental import _support as fixture
     prepared=fixture.fixture(tmp_path); profile,_=fixture.seams(monkeypatch,prepared)
     receipt=profile.run_profile(tmp_path/'config.json','b'*64,tmp_path/'profile.json',execute=True)
     assert api().check_profile(tmp_path,prepared,1100)==receipt

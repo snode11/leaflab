@@ -7,7 +7,7 @@ import tarfile
 
 import pytest
 
-from test_student_evaluate import fixture, receipt_fixture, save, sha
+from tests.leaf_reference._support.student_evaluate import fixture, receipt_fixture, save, sha
 
 
 def module():

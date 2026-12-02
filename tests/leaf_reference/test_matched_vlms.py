@@ -9,8 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 from PIL import Image
-from test_qwen_train import fixture, factory
-from test_qwen_runtime import snapshot as qwen_snapshot
+
+from tests.leaf_reference._support.qwen_runtime import snapshot as qwen_snapshot
+from tests.leaf_reference._support.qwen_train import factory, fixture
 
 
 def mod():
