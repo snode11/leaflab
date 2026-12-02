@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from itertools import combinations
 import json
 from pathlib import Path
 
 import numpy as np
-from scipy.special import logsumexp
+from scipy.special import entr, log_softmax, logsumexp, softmax
+from scipy.stats import spearmanr
 import torch
 
 from . import baselines, losses, perms, stats, teacher, weights
@@ -70,20 +72,9 @@ def _report_vector(report, key, size):
     return values
 
 
-def _validation_metrics(directory, data, report):
-    _, ids, labels = split_arrays(data.manifest, "val")
-    features, _ = _cache(directory, "val_views", data.manifest, "val", ids, labels)
-    with np.load(directory / "formal_head.npz", allow_pickle=False) as head:
-        W, b = head["W"], head["b"]
-    classes = len(data.manifest["class_names"])
-    if b.shape != (classes,):
-        raise ValueError("formal_head.npz: class count differs from the manifest")
+def _validation_metrics(predictions, labels, classes, report):
     metrics = {"val_view_top1": [], "val_view_macro_recall": []}
-    for view in range(losses.N_VIEWS):
-        logits = teacher.head_logits(features[:, view], W, b)
-        if not np.isfinite(logits).all():
-            raise ValueError(f"non-finite validation logits for view {view}")
-        pred = logits.argmax(axis=-1)
+    for pred in predictions.T:
         metrics["val_view_top1"].append(stats.accuracy(labels, pred))
         metrics["val_view_macro_recall"].append(stats.macro_recall(labels, pred, classes))
     for key, measured in metrics.items():
@@ -97,9 +88,155 @@ def _validation_metrics(directory, data, report):
     return metrics
 
 
+def _theory_blocks(n):
+    for start in range(0, n, 64):
+        yield slice(start, start + 64)
+
+
+def _delta_summary(delta):
+    if not np.isfinite(delta).all():
+        raise ValueError("non-finite true-class log-probability difference")
+    levels = QUANTILES[1:-1]
+    quantiles = np.quantile(delta, levels, method="linear")
+    return {"n": delta.size, "mean": float(delta.mean()), "std": float(delta.std()),
+            "quantiles": {format(p, "g"): float(q) for p, q in zip(levels, quantiles)}}
+
+
+def _spearman(x, y):
+    if len(x) < 2 or np.ptp(x) == 0 or np.ptp(y) == 0:
+        return {"coefficient": None, "p_value": None}
+    rho, p = spearmanr(x, y)
+    return {"coefficient": float(rho), "p_value": float(p) if np.isfinite(p) else None}
+
+
+def _training_theory(data, global_features, W, b):
+    n = len(data.labels)
+    delta = np.empty((n, losses.N_LOCAL))
+    global_log_y = np.empty(n)
+    residual = np.empty(n)
+    correct = formal_saturated = oof_saturated = 0
+    for block in _theory_blocks(n):
+        y = data.labels[block]
+        rows = np.arange(len(y))
+        tau = data.tau_per_image[block]
+        formal = data.formal_logits[block, 1:]
+        oof = data.oof_logits[block, 1:]
+        log_oof = weights.scaled_log_probs(oof, tau)[rows, :, y]
+        delta[block] = weights.scaled_log_probs(formal, tau)[rows, :, y] - log_oof
+
+        raw_scores = np.exp(weights.scaled_log_probs(formal, data.formal_temperature)[rows, :, y])
+        oof_scores = np.exp(log_oof)
+        formal_saturated += np.count_nonzero((raw_scores <= .01) | (raw_scores >= .99))
+        oof_saturated += np.count_nonzero((oof_scores <= .01) | (oof_scores >= .99))
+        global_logits = teacher.head_logits(global_features[block], W, b)
+        if not np.isfinite(global_logits).all():
+            raise ValueError("non-finite training global logits")
+        correct += np.count_nonzero(global_logits.argmax(axis=-1) == y)
+        global_log_y[block] = log_softmax(global_logits, axis=-1)[rows, y]
+        residual[block] = 1 - softmax(global_logits, axis=-1)[rows, y]
+
+    image_means = delta.mean(axis=1)
+    e1 = {"D_tr": _delta_summary(delta), "D_val": None, "mean_gap": None,
+          "within_image_std_mean": float(delta.std(axis=1).mean()),
+          "between_image_std": float(image_means.std()),
+          "residual_spearman": _spearman(image_means, residual)}
+    e2 = {"formal_W_frobenius": float(np.linalg.norm(W, ord="fro")),
+          "train_global_top1": correct / n, "train_global_nll": float(-global_log_y.mean()),
+          "formal_saturated_fraction": formal_saturated / delta.size,
+          "oof_saturated_fraction": oof_saturated / delta.size}
+    return e1, e2
+
+
+def _validation_crop_scores(features, y, formal_logits, fold_W, fold_b, temperatures):
+    """Return same-temperature differences, mean true-class probability and mean pairwise JS per crop."""
+    rows = np.arange(len(y))
+    delta = np.empty((*features.shape[:2], len(temperatures)))
+    r_val = np.zeros(features.shape[:2])
+    heads = []
+    for k, tau in enumerate(temperatures):
+        scaled = teacher.head_logits(features, fold_W[k], fold_b[k]) / tau
+        if not np.isfinite(scaled).all():
+            raise ValueError(f"non-finite validation logits at the temperature of fold {k}")
+        log_p = log_softmax(scaled, axis=-1)
+        delta[..., k] = log_softmax(formal_logits / tau, axis=-1)[rows, :, y] - log_p[rows, :, y]
+        p = softmax(scaled, axis=-1)
+        r_val += p[rows, :, y]
+        heads.append((p, entr(p).sum(axis=-1)))
+
+    # JS(P,Q) = H((P+Q)/2) - (H(P)+H(Q))/2 in nats, including zero probabilities.
+    mean_js = np.zeros_like(r_val)
+    for (p, h_p), (q, h_q) in combinations(heads, 2):
+        js = entr((p + q) / 2).sum(axis=-1) - (h_p + h_q) / 2
+        mean_js += np.clip(js, 0, np.log(2.0))
+    pairs = len(heads) * (len(heads) - 1) // 2
+    return delta, r_val / len(heads), mean_js / pairs
+
+
+def _reliability_groups(r_val, mean_js, correct):
+    r_val, mean_js, correct = r_val.ravel(), mean_js.ravel(), correct.ravel()
+    order = np.argsort(r_val, kind="stable")
+    groups = []
+    for group, idx in enumerate(np.array_split(order, 10), 1):
+        groups.append({"group": group, "n": idx.size,
+                       "mean_r_val": float(r_val[idx].mean()) if idx.size else None,
+                       "formal_top1": float(correct[idx].mean()) if idx.size else None,
+                       "mean_pairwise_js": float(mean_js[idx].mean()) if idx.size else None})
+    nonempty = [g for g in groups if g["n"]]
+    ranks = [g["group"] for g in nonempty]
+    return {"groups": groups,
+            "formal_top1_spearman": _spearman(ranks, [g["formal_top1"] for g in nonempty]),
+            "pairwise_js_spearman": _spearman(ranks, [g["mean_pairwise_js"] for g in nonempty])}
+
+
+def _validation_diagnostics(directory, data, report, W, b):
+    _, ids, labels = split_arrays(data.manifest, "val")
+    features, _ = _cache(directory, "val_views", data.manifest, "val", ids, labels)
+    with hashed_npz(directory / "oof_heads.npz") as (archive, digest):
+        if digest != data.input_sha256["oof_heads.npz"]:
+            raise ValueError("oof_heads.npz changed between loading temperatures and validation heads")
+        fold_W, fold_b = archive["W"], archive["b"]
+    if fold_W.shape != (len(data.tau), *W.shape) or fold_b.shape != (len(data.tau), *b.shape):
+        raise ValueError("oof_heads.npz: expected one compatible W and b per fold")
+    predictions = np.empty(features.shape[:2], dtype=np.int64)
+    delta = np.empty((len(ids), losses.N_LOCAL, len(data.tau)))
+    r_val = np.empty(delta.shape[:2])
+    mean_js = np.empty_like(r_val)
+    for block in _theory_blocks(len(ids)):
+        local = features[block, 1:].astype(np.float64)
+        formal_logits = teacher.head_logits(local, W, b)
+        overview = teacher.head_logits(features[block, 0], W, b)
+        if not np.isfinite(overview).all() or not np.isfinite(formal_logits).all():
+            raise ValueError("non-finite formal validation logits")
+        predictions[block, 0] = overview.argmax(axis=-1)
+        predictions[block, 1:] = formal_logits.argmax(axis=-1)
+        delta[block], r_val[block], mean_js[block] = _validation_crop_scores(
+            local, labels[block], formal_logits, fold_W, fold_b, data.tau)
+    metrics = _validation_metrics(predictions, labels, len(b), report)
+    reliability = _reliability_groups(r_val, mean_js, predictions[:, 1:] == labels[:, None])
+    return metrics, _delta_summary(delta), reliability
+
+
+def _theory_and_validation(directory, data, report, global_features):
+    with np.load(directory / "formal_head.npz", allow_pickle=False) as head:
+        W, b = (head[key].astype(np.float64, copy=False) for key in ("W", "b"))
+    if W.shape != (len(data.manifest["class_names"]), global_features.shape[-1]) or b.shape != W.shape[:1]:
+        raise ValueError("formal_head.npz: class or feature dimension differs from the training inputs")
+    e1, e2 = _training_theory(data, global_features, W, b)
+    missing = [name for name in ("val_views.npz", "val_views.json") if not (directory / name).exists()]
+    if missing:
+        reason = "missing validation feature cache: " + ", ".join(missing)
+        validation = {"val_view_top1": None, "val_view_macro_recall": None, "val_view_metrics_reason": reason}
+        e3 = None
+    else:
+        reason = None
+        validation, e1["D_val"], e3 = _validation_diagnostics(directory, data, report, W, b)
+        e1["mean_gap"] = e1["D_tr"]["mean"] - e1["D_val"]["mean"]
+    return {"E1": e1, "E2": e2, "E3": e3, "validation_reason": reason}, validation
+
+
 def _scores_and_caches(directory, data):
     teacher.assert_cross_fit_disjoint(data.heads, data.folds)
-    _cache(directory, "train_global", data.manifest, "train", data.ids, data.labels)
+    global_features, _ = _cache(directory, "train_global", data.manifest, "train", data.ids, data.labels)
     meta = _cache(directory, "train_views", data.manifest, "train", data.ids, data.labels)[1]
     report = json.loads((directory / "teacher_report.json").read_text(encoding="utf-8"))
     if not np.array_equal(_report_vector(report, "tau", 5), data.tau):
@@ -107,7 +244,7 @@ def _scores_and_caches(directory, data):
     if not np.isclose(report["formal_raw_temperature"], data.formal_temperature, rtol=1e-15, atol=0):
         raise ValueError("teacher_report.json.formal_raw_temperature differs from the fold mean")
     _report_vector(report, "fold_accuracy_gap", 5)
-    validation = _validation_metrics(directory, data, report)
+    theory, validation = _theory_and_validation(directory, data, report, global_features)
 
     distributions = {"local": {}, "overview": {}}
     ones = np.ones(len(data.ids))
@@ -128,7 +265,7 @@ def _scores_and_caches(directory, data):
         "fold_accuracy_gap": report["fold_accuracy_gap"],
         "fold_accuracy_gap_source": "teacher_report.json.fold_accuracy_gap",
         **validation,
-    }, meta
+    }, meta, theory
 
 
 def _image_cv(values):
@@ -181,7 +318,10 @@ def _weight_diagnostics(directory, data):
     for entry in index["tables"]:
         kind, gamma, name = entry["type"], entry["gamma"], entry["filename"]
         if kind == "bw_tc":
-            raw_cv, bw_cv = cvs[table_filename("wraw", gamma)], cvs[name]
+            raw_name = table_filename("wraw_match", gamma)
+            if raw_name not in cvs:
+                raw_name = table_filename("wraw", gamma)
+            raw_cv, bw_cv = cvs[raw_name], cvs[name]
             ratio = {"gamma": gamma, "wraw_cv": raw_cv, "bw_tc_cv": bw_cv,
                      "cv_ratio": raw_cv / bw_cv if bw_cv != 0 else None}
             if bw_cv == 0:
@@ -347,13 +487,13 @@ def run_diagnostics(teacher_dir, manifest_path, weights_dir, out, epochs=20, fer
         raise ValueError("epochs must be a positive integer")
     directory = Path(teacher_dir)
     data = load_training_inputs(directory, manifest_path)
-    cache_scores, meta = _scores_and_caches(directory, data)
+    cache_scores, meta, theory = _scores_and_caches(directory, data)
     cv, within = _weight_diagnostics(Path(weights_dir), data)
     score_T = data.formal_temperature if ferkd_score_T is None else ferkd_score_T
     ferkd = ferkd_diagnostics(data.formal_logits, data.labels, score_T)
     ferkd["score_T_source"] = "formal_raw_temperature" if ferkd_score_T is None else "explicit"
     report = {"caches_and_scores": {**cache_scores, **cv}, "within_between": within,
-              "mismatch": _mismatch(data, meta, int(epochs)), "ferkd": ferkd}
+              "mismatch": _mismatch(data, meta, int(epochs)), "ferkd": ferkd, "theory": theory}
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     write_json(out, report)

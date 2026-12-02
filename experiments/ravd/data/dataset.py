@@ -92,6 +92,24 @@ def _teacher_logits(path, dataset, image_ids, labels, W, b, leading_shape):
     return torch.from_numpy(teacher.head_logits(features, W, b).astype(np.float32))
 
 
+def _view_target_logits(path, image_ids, num_classes):
+    with np.load(path, allow_pickle=False) as archive:
+        missing = {"image_ids", "logits"}.difference(archive.files)
+        if missing:
+            raise ValueError(f"{path}: missing view target arrays {sorted(missing)}")
+        if archive["image_ids"].tolist() != image_ids:
+            raise ValueError(f"{path}: view target image_ids differ in identity or order")
+        logits = archive["logits"]
+    shape = (len(image_ids), N_VIEWS, num_classes)
+    if logits.shape != shape or logits.dtype.kind not in "fiu":
+        raise ValueError(f"{path}: expected real view target logits of shape {shape}")
+    with np.errstate(over="ignore"):
+        logits = logits.astype(np.float32, copy=False)
+    if not np.isfinite(logits).all():
+        raise ValueError(f"{path}: view target logits must be finite at float32 precision")
+    return torch.from_numpy(logits)
+
+
 class RAVDDataset(_ImageRows):
     """Train or validation images. row_index is zero-based in the full manifest."""
 
@@ -112,7 +130,10 @@ class RAVDDataset(_ImageRows):
         labels = [row["label"] for _, row in self.rows]
         args = (config["dataset"], self.image_ids, labels, W, b)
         self.t_glob = _teacher_logits(config["teacher_global_cache"], *args, (len(self),))
-        self.t_views = _teacher_logits(config["teacher_view_cache"], *args, (len(self), N_VIEWS))
+        if "view_target_logits_path" in config:
+            self.t_views = _view_target_logits(config["view_target_logits_path"], self.image_ids, self.num_classes)
+        else:
+            self.t_views = _teacher_logits(config["teacher_view_cache"], *args, (len(self), N_VIEWS))
 
         if config["weight_table_path"] is not None:
             with np.load(config["weight_table_path"], allow_pickle=False) as table:

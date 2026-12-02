@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from unittest.mock import Mock
 from zipfile import ZIP_STORED, ZipFile
 
 import numpy as np
@@ -28,13 +29,13 @@ _ENCODER_SHA = hashlib.sha256(b"fixed RGB projection").hexdigest()
 class ProjectionEncoder(torch.nn.Module):
     def __init__(self):
         super().__init__()
-        self.batch_sizes = []
+        self.input_shapes = []
         self.register_buffer("projection", torch.tensor([
             [1, 0, 0, -1, 2, 0, 0, 0.5], [0, 1, 0, 0, 0, -1, 0, 0], [0, 0, 1, 0, 0, 0, 2, 0],
         ], dtype=torch.float32))
 
     def forward_features(self, x):
-        self.batch_sizes.append(len(x))
+        self.input_shapes.append(tuple(x.shape))
         rgb = x[:, :, 100, 56::112].mean(dim=-1)
         return {"x_norm_clstoken": rgb @ self.projection}
 
@@ -95,9 +96,10 @@ def case(tmp_path):
     return path, image_root, tmp_path / "teacher"
 
 
-def _run(case, encoder=None, *, encoder_sha256=_ENCODER_SHA):
+def _run(case, encoder=None, *, encoder_sha256=_ENCODER_SHA, **options):
     return teacher_pipeline.run_pipeline(*case, encoder=encoder if encoder is not None else ProjectionEncoder(),
-                                         device="cpu", batch_size=3, num_workers=0, encoder_sha256=encoder_sha256)
+                                         device="cpu", batch_size=3, num_workers=0, encoder_sha256=encoder_sha256,
+                                         **options)
 
 
 def _metrics(logits, y):
@@ -107,7 +109,8 @@ def _metrics(logits, y):
             "macro_recall": np.mean([matched[y == label].mean() for label in np.unique(y)])}
 
 
-def test_pipeline_feature_geometry_order_hashes_and_test_isolation(case, monkeypatch):
+@pytest.mark.parametrize(("size_args", "size"), [({}, 448), ({"teacher_size": 224}, 224)], ids=["default", "224"])
+def test_pipeline_feature_geometry_order_hashes_and_test_isolation(case, monkeypatch, size_args, size):
     path, image_root, out = case
     manifest = json.loads(path.read_text())
     records = manifest["records"]
@@ -128,10 +131,17 @@ def test_pipeline_feature_geometry_order_hashes_and_test_isolation(case, monkeyp
     with monkeypatch.context() as patch:
         patch.setattr(teacher_pipeline.train, "apply_determinism", configure)
         patch.setattr(views, "load_oriented_rgb", guarded_load)
-        report = _run(case, encoder)
+        report = _run(case, encoder, **size_args)
     assert opened == [r["path"] for split in ("train", "val") for r in records if r["split"] == split]
-    assert sum(encoder.batch_sizes) == 11 * len(opened) and max(encoder.batch_sizes) <= 3
+    batch_sizes = [shape[0] for shape in encoder.input_shapes]
+    assert sum(batch_sizes) == 11 * len(opened) and max(batch_sizes) <= 3
+    assert {shape[1:] for shape in encoder.input_shapes} == {(3, size, size)}
     assert {p.name for p in out.iterdir()} == _CACHES | _OUTPUTS
+    assert report.keys() == {"lambda_table", "lambda", "fit_info", "val_global", "val_view_top1",
+                             "val_view_macro_recall", "tau", "formal_raw_temperature", "fold_accuracy_gap",
+                             "N_train", "N_val", "C", "D", "split_manifest_sha256", "encoder_sha256",
+                             "artifact_sha256"}
+    assert report["fit_info"].keys() == {"formal", "oof"}
     text = (out / "teacher_report.json").read_text(encoding="utf-8")
     assert text.rstrip("\n") == json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False)
     artifacts = (_CACHES | _OUTPUTS) - {"teacher_report.json"}
@@ -149,12 +159,13 @@ def test_pipeline_feature_geometry_order_hashes_and_test_isolation(case, monkeyp
         for row in rows:
             with original_load(image_root / row["path"]) as image:
                 sizes.append(list(image.size))
-                center = views.normalize(views.teacher_center_crop(views.to_float_tensor(image)))
+                center = views.normalize(views.teacher_center_crop(views.to_float_tensor(image), size))
                 expected_global.append(encoder.forward_features(center[None])["x_norm_clstoken"][0].numpy())
-                expected_views.append(encoder.forward_features(views.teacher_views(image))["x_norm_clstoken"].numpy())
+                aligned = views.teacher_views(image, size)
+                expected_views.append(encoder.forward_features(aligned)["x_norm_clstoken"].numpy())
         assert all(w > h for w, h in sizes)
         assert not np.array_equal(expected_global, np.asarray(expected_views)[:, 0])
-        all_boxes = [[list(box) for box in views.grid_boxes(*size)] for size in sizes]
+        all_boxes = [[list(box) for box in views.grid_boxes(*source_size)] for source_size in sizes]
         for kind, expected in (("global", expected_global), ("views", expected_views)):
             cache = out / f"{split}_{kind}.npz"
             assert _archive(cache).keys() == {"features"}
@@ -164,10 +175,10 @@ def test_pipeline_feature_geometry_order_hashes_and_test_isolation(case, monkeyp
                             "class_order_sha256": hashlib.sha256(class_order.encode("utf-8")).hexdigest(),
                             "view_boxes": all_boxes if kind == "views" else [boxes[:1] for boxes in all_boxes],
                             "encoder_sha256": _ENCODER_SHA, "head_sha256": "none",
-                            "preprocessing_id": views.PREPROCESSING_ID, "split_manifest_sha256": _sha(path),
+                            "preprocessing_id": views.preprocessing_id(size), "split_manifest_sha256": _sha(path),
                             "code_sha256": code}
             assert arrays["features"].dtype == np.float32
-            np.testing.assert_array_equal(arrays["features"], expected)
+            np.testing.assert_array_equal(arrays["features"].view(np.uint32), np.asarray(expected).view(np.uint32))
 
 
 def test_fold_heads_logits_and_report_against_independent_calculations(case):
@@ -209,6 +220,7 @@ def test_fold_heads_logits_and_report_against_independent_calculations(case):
     assert [r["lambda"] for r in table] == list(teacher.LAMBDA_GRID)
     assert lam == report["lambda"] == max(table, key=lambda r: (r["correct"], -r["nll"], r["lambda"]))["lambda"]
     for row in table:
+        assert row.keys() == {"lambda", "correct", "accuracy", "macro_recall", "nll"}
         fitted_W, fitted_b, info = teacher.fit_linear_head(x, y, 2, row["lambda"])
         expected = _metrics(val_x @ fitted_W.T + fitted_b, val_y)
         for key, value in expected.items():
@@ -249,8 +261,9 @@ def test_fold_heads_logits_and_report_against_independent_calculations(case):
     assert len(set(tau)) == 5 and any(gap)
 
 
-def test_training_dataset_consumes_formal_targets(case):
-    _run(case)
+@pytest.mark.parametrize("teacher_size", [448, 224])
+def test_training_dataset_consumes_formal_targets(case, teacher_size):
+    _run(case, teacher_size=teacher_size)
     path, image_root, out = case
     config = {"manifest_path": str(path), "dataset": "synthetic", "image_root": str(image_root),
               "teacher_global_cache": str(out / "train_global.npz"), "teacher_view_cache": str(out / "train_views.npz"),
@@ -276,7 +289,7 @@ def test_cache_resume_reuses_only_matching_complete_pairs(case, monkeypatch):
     _, _, out = case
     encoder = ProjectionEncoder()
     first = _run(case, encoder)
-    calls = list(encoder.batch_sizes)
+    calls = list(encoder.input_shapes)
     initial = {p.name: _sha(p) for p in out.iterdir()}
     cache_times = {name: (out / name).stat().st_mtime_ns for name in _CACHES}
     for name in _OUTPUTS:
@@ -285,8 +298,10 @@ def test_cache_resume_reuses_only_matching_complete_pairs(case, monkeypatch):
         patch.setattr(views, "load_oriented_rgb", lambda p: pytest.fail(f"reopened cached image {p}"))
         with pytest.raises(ValueError, match="encoder_sha256"):
             _run(case, encoder, encoder_sha256="0" * 64)
+        with pytest.raises(ValueError, match="preprocessing_id"):
+            _run(case, encoder, teacher_size=224)
         assert _run(case, encoder) == first
-    assert encoder.batch_sizes == calls
+    assert encoder.input_shapes == calls
     assert {p.name: _sha(p) for p in out.iterdir()} == initial
     assert {name: (out / name).stat().st_mtime_ns for name in _CACHES} == cache_times
 
@@ -305,11 +320,11 @@ def test_cache_resume_reuses_only_matching_complete_pairs(case, monkeypatch):
             _run(case, encoder)
         assert not (out / "val_global.npz").exists()
     sidecar.write_bytes(original)
-    assert encoder.batch_sizes == calls
+    assert encoder.input_shapes == calls
     with monkeypatch.context() as patch:
-        patch.setattr(views, "teacher_views", lambda img: pytest.fail("recomputed a cached view"))
+        patch.setattr(views, "teacher_views", lambda *args: pytest.fail("recomputed a cached view"))
         assert _run(case, encoder) == first
-    assert sum(encoder.batch_sizes[len(calls):]) == first["N_val"]
+    assert sum(shape[0] for shape in encoder.input_shapes[len(calls):]) == first["N_val"]
     assert {p.name: _sha(p) for p in out.iterdir()} == initial
 
 
@@ -324,27 +339,38 @@ def test_existing_head_logits_or_report_refuses_overwrite(tmp_path, name):
     assert (out / name).read_bytes() == b"existing output"
 
 
-def test_cli_loads_local_hub_and_hashes_weight_file(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("teacher_name", "size"), [("dinov2_vitb14", 448), ("tv_vit_b16", 224)])
+def test_cli_loads_local_teacher_and_hashes_weight_file(tmp_path, monkeypatch, teacher_name, size):
     encoder = ProjectionEncoder()
     hub, weight_file = tmp_path / "hub", tmp_path / "vit.pt"
     weight_file.write_bytes(b"fixture weight bytes")
-    received = []
+    load = Mock(return_value=encoder)
+    run = Mock()
     monkeypatch.delenv("CUBLAS_WORKSPACE_CONFIG", raising=False)
-
-    def load(hub_dir, weights_path):
-        assert (hub_dir, weights_path) == (hub, weight_file)
-        return encoder
-
-    def run(*args, **kwargs):
-        received.append((args, kwargs))
-
-    monkeypatch.setattr(teacher, "load_dinov2_vitb14", load)
+    monkeypatch.setattr(teacher, f"load_{teacher_name}", load)
     monkeypatch.setattr(teacher_pipeline, "run_pipeline", run)
     paths = (tmp_path / "manifest.json", tmp_path / "images", tmp_path / "teacher")
+    if teacher_name == "dinov2_vitb14":
+        flags, load_args = ["--hub-dir", str(hub)], (hub, weight_file)
+    else:
+        flags, load_args = ["--teacher", teacher_name], (weight_file,)
     teacher_pipeline.main(["--manifest", str(paths[0]), "--image-root", str(paths[1]), "--out", str(paths[2]),
-                           "--hub-dir", str(hub), "--weights", str(weight_file)])
-    assert received == [(paths, {"encoder": encoder, "encoder_sha256": _sha(weight_file),
-                                 "device": "cuda:0", "batch_size": 32, "num_workers": 4})]
+                           "--weights", str(weight_file), *flags])
+    load.assert_called_once_with(*load_args)
+    run.assert_called_once_with(*paths, encoder=encoder, encoder_sha256=_sha(weight_file), device="cuda:0",
+                                batch_size=32, num_workers=4, teacher_size=size)
+
+
+@pytest.mark.parametrize(("flags", "error"), [
+    ([], "--hub-dir is required for dinov2_vitb14"),
+    (["--teacher", "tv_vit_b16", "--hub-dir", "hub"], "--hub-dir cannot be used with tv_vit_b16"),
+])
+def test_cli_checks_teacher_hub_dir_before_loading(flags, error, capsys):
+    with pytest.raises(SystemExit) as exc:
+        teacher_pipeline.main(["--manifest", "manifest", "--image-root", "images", "--weights", "weights",
+                               "--out", "out", *flags])
+    assert exc.value.code == 2
+    assert error in capsys.readouterr().err
 
 
 def test_module_cli_with_local_hub_weights_and_worker(case, tmp_path):
@@ -367,5 +393,15 @@ def test_module_cli_with_local_hub_weights_and_worker(case, tmp_path):
         capture_output=True, text=True, timeout=90)
     assert completed.returncode == 0, completed.stderr
     assert completed.stdout.strip() == str(out / "teacher_report.json")
-    reference = _run((path, image_root, tmp_path / "reference"), encoder, encoder_sha256=_sha(weights_path))
+    reference_dir = tmp_path / "reference"
+    reference = _run((path, image_root, reference_dir), encoder, encoder_sha256=_sha(weights_path), teacher_size=448)
     assert json.loads((out / "teacher_report.json").read_text()) == reference
+    for name in sorted(_CACHES | _OUTPUTS):
+        if name.endswith(".npz"):
+            with ZipFile(out / name) as actual, ZipFile(reference_dir / name) as expected:
+                assert set(actual.namelist()) == set(expected.namelist())
+                for member in expected.namelist():
+                    assert actual.read(member) == expected.read(member), (name, member)
+        elif name in _CACHES:
+            actual_meta = json.loads((out / name).read_text())["meta"]
+            assert actual_meta == json.loads((reference_dir / name).read_text())["meta"]

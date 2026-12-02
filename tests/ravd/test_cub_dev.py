@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from experiments.ravd import cub_dev, jobs, selection, train
-from tests.ravd.test_configs import make_paths
+from tests.ravd.test_configs import make_paths, published_config_digest
 
 
 SEEDS = (17, 29, 43)
@@ -88,8 +88,7 @@ def synthetic_run_outputs(configs):
         (directory / "val_predictions_selected.npz").write_bytes(archive.getvalue())
 
 
-@pytest.mark.parametrize("wraw_flag,control_count,total", [("--no-wraw", 12, 84), ("--train-wraw", 15, 87)])
-def test_cub_queues_templates_and_all_selection_specs(tmp_path, capsys, wraw_flag, control_count, total):
+def test_cub_queues_templates_and_all_selection_specs(tmp_path, capsys):
     paths = get(make_paths(tmp_path))["datasets"]["cub"]
     cards = tmp_path / "cards"
     runs = str(tmp_path / "training runs")
@@ -109,19 +108,24 @@ def test_cub_queues_templates_and_all_selection_specs(tmp_path, capsys, wraw_fla
             assert c["method_params"] == {} and c["weight_table_path"] is None
 
     assert cub_dev.main(command(tmp_path, "step2_templates", "--output-dir", runs)) == 0
-    assert "54 jobs (12 RAVD, 42 baselines)" in capsys.readouterr().out
+    assert "57 jobs (12 RAVD, 45 baselines)" in capsys.readouterr().out
     templates = sorted(cards.glob("*.template.json"))
-    assert len(templates) == 54
+    assert len(templates) == 57
     selected_a = put(tmp_path / "B_a_result.json", {"stage": "B_a", "chosen_config": {"coef_a": 2}})
     queue = selection.materialize(templates, [selected_a], tmp_path / "materialized", "cub_step2", SETTINGS)
     second = queue_configs(queue)
-    assert len(second) == 54
+    assert len(second) == 57
     for path in templates:
         template = get(path)
         assert template["coef_a"] == "${selected:B_a:coef_a}"
         actual = second[template["run_name"]]
         assert type(actual["coef_a"]) is int and actual == {**template, "coef_a": 2}
     scoring = ["bw_tc_g1", "bw_tc_g0.5", "bw_tc_g2", "js_match_g1"]
+    check_spec(cards, "B_oof", ["B_oof"], second)
+    for seed in SEEDS:
+        c = second[f"cub_mnv3s_B_oof_s{seed}"]
+        assert c == {**first[f"cub_mnv3s_B_a2_s{seed}"], "run_name": f"cub_mnv3s_B_oof_s{seed}",
+                     "view_target_logits_path": str(Path(paths["formal_head_path"]).with_name("oof_view_logits.npz"))}
     check_spec(cards, "B_w", scoring, second)
     for label in scoring:
         for seed in SEEDS:
@@ -135,19 +139,19 @@ def test_cub_queues_templates_and_all_selection_specs(tmp_path, capsys, wraw_fla
                 c = second[f"cub_mnv3s_{label}_s{seed}"]
                 assert (c["method"], c["method_params"], c["weight_table_path"]) == (stage, params, None)
     specs = sorted(cards.glob("select_*.json"))
-    assert {get(p)["stage"] for p in specs} == {"B_a", "B_w", "dkd", "ls", "sdd", "ferkd"}
+    assert {get(p)["stage"] for p in specs} == {"B_a", "B_w", "B_oof", "dkd", "ls", "sdd", "ferkd"}
     synthetic_run_outputs({**first, **second})
     for spec in specs:
         report = selection.select(spec)
         assert report["ineligible"] == {} and report["chosen"] == get(spec)["order"][0]
 
     selected_bw = str(Path(runs) / "_selection" / "B_w.json")
-    args = command(tmp_path, "step3", "--output-dir", runs, "--selection", selected_bw, wraw_flag)
+    args = command(tmp_path, "step3", "--output-dir", runs, "--selection", selected_bw)
     assert cub_dev.main(args) == 0
-    assert f"{control_count} jobs" in capsys.readouterr().out
+    assert "15 jobs" in capsys.readouterr().out
     third = queue_configs(cards / "cub_step3.json")
-    assert len(third) == control_count and all(c["coef_a"] == 2 for c in third.values())
-    assert len(first.keys() | second.keys() | third.keys()) == total
+    assert len(third) == 15 and all(c["coef_a"] == 2 for c in third.values())
+    assert len(first.keys() | second.keys() | third.keys()) == 90
 
 
 @pytest.mark.parametrize("source", ["absent", "missing_field", "malformed", "zero", "boolean"])
@@ -166,14 +170,14 @@ def test_unavailable_temperature_keeps_other_templates_and_can_be_filled_in(tmp_
         cub_dev.main(args)
     assert error.value.code == 1
     streams = capsys.readouterr()
-    assert "42 jobs (12 RAVD, 30 baselines)" in streams.out
+    assert "45 jobs (12 RAVD, 33 baselines)" in streams.out
     assert all(text in streams.err for text in ("FerKD", "--ferkd-score-T", "formal_raw_temperature"))
-    assert {get(p)["stage"] for p in cards.glob("select_*.json")} == {"B_w", "dkd", "ls", "sdd"}
+    assert {get(p)["stage"] for p in cards.glob("select_*.json")} == {"B_w", "B_oof", "dkd", "ls", "sdd"}
     remaining = list(cards.glob("*.template.json"))
-    assert len(remaining) == 42 and all(get(p)["method"] != "ferkd" for p in remaining)
+    assert len(remaining) == 45 and all(get(p)["method"] != "ferkd" for p in remaining)
     before = {p: p.stat().st_mtime_ns for p in cards.iterdir()}
     assert cub_dev.main([*args, "--ferkd-score-T", "1.75"]) == 0
-    assert len(list(cards.glob("*.template.json"))) == 54
+    assert len(list(cards.glob("*.template.json"))) == 57
     assert all(p.stat().st_mtime_ns == stamp for p, stamp in before.items())
     ferkd = list(cards.glob("*_ferkd_*.template.json"))
     assert len(ferkd) == 12 and all(get(p)["method_params"]["score_T"] == 1.75 for p in ferkd)
@@ -185,7 +189,7 @@ def test_module_cli_invalid_explicit_temperature_reports_partial_output(tmp_path
     args = command(tmp_path, "step2_templates", "--ferkd-score-T", "invalid")
     run = subprocess.run([sys.executable, "-m", "experiments.ravd.cub_dev", *args],
                          capture_output=True, text=True)
-    assert run.returncode == 1 and "42 jobs (12 RAVD, 30 baselines)" in run.stdout
+    assert run.returncode == 1 and "45 jobs (12 RAVD, 33 baselines)" in run.stdout
     assert "FerKD" in run.stderr and "invalid" in run.stderr
     assert not list((tmp_path / "cards").glob("*ferkd*"))
 
@@ -196,18 +200,18 @@ def bw_result(root, filename, **fields):
     return str(put(root / "chosen.json", {**result, **fields}))
 
 
-@pytest.mark.parametrize("filename,wraw,controls", [
-    ("bw_tc_g0.5.npz", True, ["wm_tc_g0.5", "ws_tc_g0.5", "wraw_g0.5"]),
-    ("bw_tc_g2.npz", False, ["wm_tc_g2", "ws_tc_g2"]),
-    ("js_match_g1.npz", False, ["wm_js_match_g1", "ws_js_match_g1"]),
+@pytest.mark.parametrize("filename,controls", [
+    ("bw_tc_g0.5.npz", ["wm_tc_g0.5", "ws_tc_g0.5", "wraw_match_g0.5"]),
+    ("bw_tc_g1.npz", ["wm_tc_g1", "ws_tc_g1", "wraw_match_g1"]),
+    ("bw_tc_g2.npz", ["wm_tc_g2", "ws_tc_g2", "wraw_match_g2"]),
+    ("js_match_g1.npz", ["wm_js_match_g1", "ws_js_match_g1", "wraw_js_match_g1"]),
 ])
-def test_step3_uses_selected_scoring_family_and_gamma(tmp_path, filename, wraw, controls):
+def test_step3_uses_selected_scoring_family_and_gamma(tmp_path, filename, controls):
     paths = get(make_paths(tmp_path))["datasets"]["cub"]
     selected = bw_result(tmp_path, filename)
-    flag = "--train-wraw" if wraw else "--no-wraw"
-    assert cub_dev.main(command(tmp_path, "step3", "--selection", selected, flag)) == 0
+    assert cub_dev.main(command(tmp_path, "step3", "--selection", selected)) == 0
     configs = queue_configs(tmp_path / "cards" / "cub_step3.json")
-    assert len(configs) == (15 if wraw else 12)
+    assert len(configs) == 15
     for label in ["Vfixed", *controls, "Vmean"]:
         for seed in SEEDS:
             c = configs[f"cub_mnv3s_{label}_s{seed}"]
@@ -220,35 +224,57 @@ def test_step3_uses_selected_scoring_family_and_gamma(tmp_path, filename, wraw, 
                 assert c["method"] == label and c["weight_table_path"] is None
 
 
-@pytest.mark.parametrize("filename,flag,error", [
-    ("js_match_g1.npz", "--train-wraw", "Wraw tables exist only for the tc"),
-    ("wm_tc_g1.npz", "--no-wraw", "weight_table_path"),
-    ("bw_tc_g1.0.npz", "--no-wraw", "weight_table_path"),
-    ("bw_tc_g4.npz", "--no-wraw", "weight_table_path"),
-    ("js_match_g0.5.npz", "--no-wraw", "weight_table_path"),
-    ("bw_tc_g1.npz.bak", "--no-wraw", "weight_table_path"),
-])
-def test_step3_rejects_incompatible_and_unknown_tables(tmp_path, capsys, filename, flag, error):
+@pytest.mark.parametrize("filename", ["wm_tc_g1.npz", "bw_tc_g1.0.npz", "bw_tc_g4.npz",
+                                      "js_match_g0.5.npz", "bw_tc_g1.npz.bak"])
+def test_step3_rejects_unknown_tables(tmp_path, capsys, filename):
     make_paths(tmp_path)
     selected = bw_result(tmp_path, filename)
     with pytest.raises(SystemExit) as exc:
-        cub_dev.main(command(tmp_path, "step3", "--selection", selected, flag))
-    assert exc.value.code == 1 and error in capsys.readouterr().err
+        cub_dev.main(command(tmp_path, "step3", "--selection", selected))
+    assert exc.value.code == 1 and "weight_table_path" in capsys.readouterr().err
     assert not (tmp_path / "cards").exists()
 
 
-def test_step3_requires_one_diagnostic_decision_and_a_bw_result(tmp_path, capsys):
+def test_step3_requires_a_bw_result_and_has_no_wraw_flag(tmp_path, capsys):
     make_paths(tmp_path)
     selected = bw_result(tmp_path, "bw_tc_g1.npz", stage="B_a")
     args = command(tmp_path, "step3", "--selection", selected)
-    for flags in ([], ["--train-wraw", "--no-wraw"]):
+    for flag in ("--train-wraw", "--no-wraw"):
         with pytest.raises(SystemExit) as exc:
-            cub_dev.main([*args, *flags])
-        assert exc.value.code == 2 and "--train-wraw" in capsys.readouterr().err
+            cub_dev.main([*args, flag])
+        assert exc.value.code == 2 and flag in capsys.readouterr().err
     with pytest.raises(SystemExit) as exc:
-        cub_dev.main([*args, "--no-wraw"])
+        cub_dev.main(args)
     assert exc.value.code == 1 and "stage B_w" in capsys.readouterr().err
     assert not (tmp_path / "cards").exists()
+
+
+def test_published_job_bytes_and_config_hashes(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    make_paths(Path("."))
+    cards = Path("cards")
+    for action, options in (("step1", []), ("step2_templates", ["--ferkd-score-T", "3.25"])):
+        assert cub_dev.main(command(Path("."), action, "--output-dir", "runs", *options)) == 0
+    first = [cards / row["config"] for row in get(cards / "cub_step1.json")["jobs"]]
+    assert published_config_digest(first) == "c22efd1bbabacdec3cbaa5f0e6f5410d84b5c3d70ae2b0fdbbe0fc9c7f433b7d"
+    templates = [p for p in cards.glob("*.template.json") if "_B_oof_" not in p.name]
+    assert published_config_digest(templates) == "2268da85d244bbaf81d179b9d4d510a30496500c4319737dc554e29b0d4188f7"
+    chosen = {"stage": "B_a", "chosen_config": {"coef_a": 2}}
+    queue = selection.materialize(templates, [chosen], Path("materialized"), "second", SETTINGS)
+    jobs_after_selection = [queue.parent / row["config"] for row in get(queue)["jobs"]]
+    assert published_config_digest(jobs_after_selection) == "04cbb811a7b323a51d792359a7644ed050bbd102e326faf184c5e5128053be3a"
+    for table, expected in {
+        "bw_tc_g0.5": "0493f4104bf05ce9003a015af2ed6ceae74677006292daa7813b2556e33fbad7",
+        "bw_tc_g1": "68442a7cd3bcc34a9a59c6b73c4f95d6a2d37cd8fd759d9d20fff7071700efda",
+        "bw_tc_g2": "ae432d989725c65457013cf491dc7b5a25ea77ed91083fb79aa5d6e1058ebf89",
+        "js_match_g1": "027ce52aa438000da39bba88341ade734bd3121e4f66e4ba135967c423e26198",
+    }.items():
+        out = Path(table)
+        selection_path = bw_result(tmp_path, table + ".npz")
+        cub_dev.main(["step3", "--paths", "paths.json", "--out", str(out), "--output-dir", "runs",
+                      "--selection", selection_path, *QUEUE_ARGS])
+        controls = [out / row["config"] for row in get(out / "cub_step3.json")["jobs"] if "_wraw" not in row["config"]]
+        assert len(controls) == 12 and published_config_digest(controls) == expected
 
 
 def test_relative_paths_agree_for_queue_training_and_selection(tmp_path, monkeypatch):
@@ -292,7 +318,7 @@ def test_idempotent_publication_and_conflict_preflight(tmp_path, action):
     paths = get(make_paths(tmp_path))["datasets"]["cub"]
     put(Path(paths["teacher_report_path"]), {"formal_raw_temperature": 7})
     options = {"step1": [], "step2_templates": ["--ferkd-score-T", "2.5"],
-               "step3": ["--selection", bw_result(tmp_path, "bw_tc_g1.npz"), "--no-wraw"]}
+               "step3": ["--selection", bw_result(tmp_path, "bw_tc_g1.npz")]}
     args = command(tmp_path, action, *options[action])
     cards = tmp_path / "cards"
 
