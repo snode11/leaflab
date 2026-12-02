@@ -32,6 +32,16 @@ test('model status describes the shared input allowance without counting every i
  assert.match(summary.allowance,/shared.*Tomato.*Flowers/i);
  assert.doesNotMatch(summary.allowance,/paired-input tests/);
 });
+test('Flowers explains the global teaching baseline and extra matched views with a training-only teacher',async()=>{
+ const {executionSummary,SCENES}=await model(),summary=executionSummary({task:'flowers',execution:'idle'},'lab');
+ assert.deepEqual(summary.models.map(m=>m.name),['A17 · Ordinary teaching','B17 · View-matched teaching']);
+ assert.match(summary.description,/A17: ordinary global teaching/);
+ assert.match(summary.description,/B17: global and view-matched teaching/);
+ assert.match(summary.description,/Same Compact102 architecture, separately learned weights/);
+ assert.match(summary.description,/DINOv2 teacher is training-only, never run here/);
+ assert.doesNotMatch(summary.description,/Qwen|Tomato/);
+ assert.match(SCENES.lab.cue,/explicit.*Run A17 \+ B17.*Load.*exact saved input/);
+});
 function setup(DemoFlow){const loads=[],calls=[],shown=[],bridges=new Map();
  return {loads,calls,shown,bridges,flow:new DemoFlow({load:async frame=>{loads.push(frame);const bridge={context:{task:frame==='story'?'tomato':'flowers',caseId:frame==='story'?'T013':'flowers-74',locked:false},getContext(){return this.context;},async open(request){calls.push({frame,...request});if(this.fail)throw new Error('Generated unavailable receipt');const tomato=['tomato','tomato-evidence'].includes(request.scene);this.context={task:tomato?'tomato':'flowers',caseId:tomato?'T013':request.caseId,locked:false,tool:request.tool};}};bridges.set(frame,bridge);return bridge;},display:(scene,context)=>shown.push({scene,context})})};
 }
@@ -147,7 +157,7 @@ test('a carried source hash cannot be replaced by a different photograph under t
 test('new entry and adapters cannot call native execution or embed an application',async()=>{
  const m=await model();assert.equal(m.sceneSpec('tomato').frame,'story');assert.throws(()=>m.sceneSpec('arbitrary'));
  const html=readFileSync(new URL('../demo.html',import.meta.url),'utf8'),main=readFileSync(new URL('../demo.mjs',import.meta.url),'utf8');
- assert.match(html,/data-leaflab-entry="true"/);assert.match(main,/location\.replace\(pageURL\('tomato'\)\)/);
+ assert.match(html,/data-leaflab-entry="true"/);assert.match(main,/location\.replace\(demoEntryURL\(location\.hash\)\)/);
  assert.match(main,/id="demo-export"/);assert.match(main,/querySelector\('#export'\)/);
  assert.doesNotMatch(main,/method\s*:\s*['"]POST|\/workshop\/jobs|execute\(/);
  assert.doesNotMatch(main,/contentWindow|createElement\(['"]iframe/);assert.doesNotMatch(html,/<iframe/i);

@@ -8,6 +8,34 @@ test('tile surface has an image-operated grid and one explicit native test',asyn
  assert.ok(html.indexOf('id="tile-run"')<html.indexOf('id="tile-grid"'),'Explicit test must be visible before the tall photograph');
  for(const id of ['bench','paint','duel','scan','zoom','tiles','reel'])assert.ok(html.includes(`data-lab="${id}"`));
 });
+function assertInitialTilePositions(html,order){
+ const tags=[...html.matchAll(/<button type="button" data-origin="(\d+)" data-tile-slot="(\d+)"[^>]*>/g)];
+ assert.equal(tags.length,9);
+ for(const [tag,origin,declaredSlot]of tags){
+  const slot=order.indexOf(Number(origin));
+  assert.equal(Number(declaredSlot),slot);
+  assert.equal(tag.match(/style="transform:([^";]*)/)?.[1],`translate(${slot%3*100}%,${Math.floor(slot/3)*100}%)`,`Tile ${origin} must have its final position before display`);
+ }
+}
+test('initial Tile Lab markup is already assembled for intact and restored arrangements',async()=>{
+ const {tileMarkup}=await view(),{IDENTITY,SCATTER}=await import('./workshop-tiles-model.mjs');
+ assertInitialTilePositions(tileMarkup(),IDENTITY);
+ assertInitialTilePositions(tileMarkup(SCATTER),SCATTER);
+ assert.match(readFileSync(new URL('./workshop-tiles.css',import.meta.url),'utf8'),/transition:transform 260ms/,'Deliberate swaps retain their animation');
+});
+test('opening Tile Lab places the exact restored draft before showing its panel without model work',async()=>{
+ const {connectTiles}=await view(),{tileSnapshot,SCATTER}=await import('./workshop-tiles-model.mjs');
+ const previous=globalThis.document,nodes=new Map(),source={id:'generated',image:{sha256:'a'.repeat(64),width:300,height:240}};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{id,value:'',hidden:false,disabled:false,dataset:{},style:{setProperty(){}},classList:{toggle(){}},setAttribute(){},focus(){},getContext:()=>({drawImage(){}}),querySelector:s=>node(id+s),querySelectorAll:()=>[]});return nodes.get(id);};
+ let visibleMarkup='',executions=0;
+ const root={open:false,dataset:{},style:{setProperty(){}},querySelector:s=>node(s),querySelectorAll:()=>[],showModal(){visibleMarkup=this.innerHTML;this.open=true;},addEventListener(){}};
+ globalThis.document={querySelector:s=>s==='#tile-lab'?root:node(s)};
+ const snapshot=tileSnapshot(source,SCATTER),state={caseId:source.id,server:{rows:[],remaining:12,ready:{ready:true}},records:new Map(),photo:{sha256:source.image.sha256},tileDraft:structuredClone(snapshot)};
+ try{
+  const tiles=connectTiles({state,current:()=>source,names:()=>[],photo:()=>({}),execute:()=>executions++,recover(){},remember(){},show(){},inspect(){},say(message){throw Error(message);}});
+  tiles.open();assertInitialTilePositions(visibleMarkup,SCATTER);assert.deepEqual(state.tileDraft,snapshot);assert.equal(executions,0);
+ }finally{globalThis.document=previous;}
+});
 test('missing and previous-layout results stay honest and raw scores are never certainty',async()=>{
  const m=await view();assert.match(m.tileReadout(null,null,[],null),/No measured|No result|Test/);
  assert.match(m.tileReadout({status:'failed',error:'<bad>'},null,[],null),/&lt;bad&gt;/);

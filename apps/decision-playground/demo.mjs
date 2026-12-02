@@ -1,4 +1,4 @@
-import {SCENES,WORKSPACES,demoDestinations,executionSummary,presentNextAction,sceneSpec,pageScene,pageURL,readPageMemory,rememberPage,pageRequest} from './demo-model.mjs';
+import {SCENES,WORKSPACES,demoDestinations,demoEntryURL,executionSummary,presentNextAction,sceneSpec,pageScene,pageURL,readPageMemory,rememberPage,pageRequest} from './demo-model.mjs';
 
 const guideTargets=Object.freeze({
  'tomato-whole':'#app button[data-action="run-original"]','tomato-crop':'#app button[data-action="run-crop"]','tomato-draw':'#app button[data-action="center-crop"]','tomato-recover':'#app .tray .mode-controls [data-action="native-recover"]','tomato-check':'#app .image-surface [data-action="check-native"]','tomato-replay':'#app .mode-controls [data-action="replay"]','tomato-native':'#app .mode-controls [data-action="native-mode"]','tomato-editor':'#app #free-crop-frame',
@@ -28,10 +28,10 @@ export async function dispatchNextAction(displayed,{engine,readContext,resolveCo
 
 const labels={tomato:'Image experiment','tomato-evidence':'Tomato evidence',lab:'Image experiments',anatomy:'Inside the answer',flowers:'Saved teaching comparison',branches:'Saved ten-view example',study:'Whole Flowers study',mixer:'Saved branch calculator'};
 const sceneButton=scene=>'<button data-scene="'+scene+'" data-view-task="'+SCENES[scene].task+'">'+labels[scene]+'</button>';
-const primary=['tomato','flowers'].flatMap(task=>demoDestinations(task).primary.map(d=>d.id==='compare'?'<button id="demo-duel" hidden>Compare changes</button>':sceneButton(d.id))).join('');
+const primary=['flowers','tomato'].flatMap(task=>demoDestinations(task).primary.map(d=>d.id==='compare'?'<button id="demo-duel" hidden>Compare changes</button>':sceneButton(d.id))).join('');
 const secondary=[...WORKSPACES.tomato.scenes,...WORKSPACES.flowers.scenes].filter(scene=>demoDestinations(SCENES[scene].task).secondary.some(d=>d.id===scene)).map(sceneButton).join('');
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const markup='<div class="demo-header"><span class="demo-brand">LeafLab<span>THE SEEING &amp;<br>TEACHING LAB</span></span><nav class="demo-workspaces" aria-label="Plant workspaces"><button data-workspace="tomato">Tomato<span>Leaf recognition</span></button><button data-workspace="flowers">Flowers<span>Teaching &amp; image experiments</span></button></nav><div class="demo-settings"><button id="demo-models" aria-expanded="false" aria-controls="demo-model-panel">Models &amp; status</button><button id="demo-motion" aria-pressed="false">Reduce motion</button><details id="demo-more"><summary>More ↗</summary><div>'+secondary+'<button id="demo-export">Export all image trials ↗</button><a href="/contact/#/research" target="_blank" rel="noopener">Research &amp; records ↗</a><a href="/presenter/" target="_blank" rel="noopener">Preserved presenter ↗</a></div></details></div></div><div class="demo-toolbar"><nav id="demo-views" aria-label="Workspace views">'+primary+'</nav><button id="demo-source" title="Choose a photograph"><img id="demo-source-image" alt="" hidden><span><strong id="demo-source-title">Opening the source…</strong><span id="demo-mode">No automatic inference</span></span></button></div><section id="demo-model-panel" aria-label="Models and current execution" hidden><div><h2 id="demo-model-title">No models running</h2><div id="demo-model-list"></div></div><div><p id="demo-model-description"></p><p id="demo-model-allowance"></p></div></section><div id="demo-feedback" role="status" hidden><span></span><button id="demo-saved-example" hidden>Open saved teaching example</button><button id="demo-dismiss">Keep current work</button></div>';
+const markup='<div class="demo-header"><span class="demo-brand">LeafLab<span>THE SEEING &amp;<br>TEACHING LAB</span></span><nav class="demo-workspaces" aria-label="Presentation workspace"><button data-workspace="flowers">Flowers<span>A17 + B17 · frozen students</span></button></nav><div class="demo-settings"><button id="demo-models" aria-expanded="false" aria-controls="demo-model-panel">Models &amp; status</button><button id="demo-motion" aria-pressed="false">Reduce motion</button><details id="demo-more"><summary>More ↗</summary><div>'+secondary+'<button id="demo-export">Export all image trials ↗</button><a href="/contact/#/research" target="_blank" rel="noopener">Research &amp; records ↗</a><button data-workspace="tomato">Tomato<span>Previous leaf-recognition task</span></button><a href="/presenter/" target="_blank" rel="noopener">Preserved presenter ↗</a></div></details></div></div><div class="demo-toolbar"><nav id="demo-views" aria-label="Workspace views">'+primary+'</nav><button id="demo-source" title="Choose a photograph"><img id="demo-source-image" alt="" hidden><span><strong id="demo-source-title">Opening the source…</strong><span id="demo-mode">No automatic inference</span></span></button></div><section id="demo-model-panel" aria-label="Models and current execution" hidden><div><h2 id="demo-model-title">No models running</h2><div id="demo-model-list"></div></div><div><p id="demo-model-description"></p><p id="demo-model-allowance"></p></div></section><div id="demo-feedback" role="status" hidden><span></span><button id="demo-saved-example" hidden>Open saved teaching example</button><button id="demo-dismiss">Keep current work</button></div>';
 
 /** Common navigation on the ACTUAL engine page. No application iframe or model call. */
 export async function installNativeNavigation({engine,bridge,beforeLeave=async()=>{},persist=()=>{},verifiedArrival=false}){
@@ -69,6 +69,7 @@ export async function installNativeNavigation({engine,bridge,beforeLeave=async()
    try{const next=rememberPage(memory,engine,scene,c),stamp=JSON.stringify(next);if(stamp!==lastStamp){memory=next;save();lastStamp=stamp;}}catch{}
   }
   const task=c.task||sceneSpec(scene).task;
+  $('button[data-workspace="flowers"] span').textContent=task==='tomato'?'Return to Flowers presentation':'A17 + B17 · frozen students';
   const motionControl=document.querySelector('#motion,[data-action="motion"]'),reduced=motionControl?.getAttribute('aria-pressed')==='true';document.documentElement.classList.toggle('demo-reduced',reduced);$('#demo-motion').setAttribute('aria-pressed',String(reduced));
   const modelInfo=executionSummary({...c,task},engine);$('#demo-model-title').textContent=modelInfo.title;$('#demo-model-list').innerHTML=modelInfo.models.map(m=>'<div><strong>'+safe(m.name)+'</strong><span>'+safe(m.availability)+'</span></div>').join('');$('#demo-model-description').textContent=modelInfo.description;$('#demo-model-allowance').textContent=modelInfo.allowance;
   if(engine==='lab')for(const tool of ['bench','paint','duel','scan','zoom','tiles','reel','compare']){const button=document.querySelector('#open-'+(tool==='bench'?'freeform':tool));if(button){if(c.tool===tool)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}}
@@ -125,7 +126,7 @@ export async function installNativeNavigation({engine,bridge,beforeLeave=async()
  }
  header.addEventListener('click',event=>{
   const workspace=event.target.closest('button[data-workspace]'),view=event.target.closest('button[data-scene]');
-  if(workspace&&!workspace.disabled){render();void go(memory.last[workspace.dataset.workspace]);}
+  if(workspace&&!workspace.disabled){$('#demo-more').open=false;render();void go(memory.last[workspace.dataset.workspace]);}
   else if(view&&!view.disabled){$('#demo-more').open=false;void go(view.dataset.scene,view.dataset.scene==='lab'&&memory.lab?.tool==='compare'?{tool:'bench'}:{});}
  });
  $('#demo-saved-example').onclick=()=>{if(lastError?.scene)void go(lastError.scene,{savedExample:true});};
@@ -158,4 +159,4 @@ export async function installNativeNavigation({engine,bridge,beforeLeave=async()
  Object.defineProperty(window,'LEAFLAB_NATIVE_NAV',{value:Object.freeze({getContext:()=>({...context(),unconfirmed,busy}),go,refresh:render,getMemory:()=>structuredClone(memory)})});
 }
 
-if(typeof document!=='undefined'&&document.documentElement.dataset.leaflabEntry==='true')location.replace(pageURL('tomato'));
+if(typeof document!=='undefined'&&document.documentElement.dataset.leaflabEntry==='true')location.replace(demoEntryURL(location.hash));

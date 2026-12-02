@@ -1,5 +1,23 @@
 # LeafLab — the image workbench
 
+**Thesis experiments:** the [private Flowers102 raw-data release](https://github.com/oba00/leaflab/releases/tag/flowers102-thesis-raw-2026-12-01) contains the original training and final-test archives, all 12 selected checkpoints, and a tested [recovery and analysis guide](https://github.com/oba00/leaflab/releases/download/flowers102-thesis-raw-2026-12-01/START_HERE.md).
+If an old record refers to `/workspace/flowers102_view_transfer_56207047_20261016`, extract the training archive anywhere and open its `run/` folder. Ask Virayatta separately for the recovery key; it is not on GitHub. The [thesis files](docs/research/FINAL_THESIS_FILES.md) and the presentation below are separate.
+
+**Current team handoff, 9 November 2026:** use the
+[Flower Lab setup and presentation guide](docs/releases/FLOWER_LAB_TEAM_20261109.md).
+The presentation is now Flowers-only: seven image tools compare the ordinary
+and view-matched A17/B17 students. Tomato and the earlier workbench remain at
+their explicit routes; they are not part of the current talk.
+
+The [private team Release](https://github.com/oba00/leaflab/releases/tag/flower-lab-team-2026-11-09)
+contains the unchanged **editable 32-slide PowerPoint**, preview PDF, Member 1/2
+scripts, team/Q&A guides, fonts/licenses and the **new images-6 Member 3 pack**.
+Use that Member 3 pack instead of the older demo script in the PowerPoint notes.
+The source branch is `codex/team-demo-2026-10-26`; model weights and private
+running-demo journals are not Git files or part of that presentation Release.
+
+The dated entries below are retained history, not a competing current setup.
+
 **Current demo, 2 November 2026:** start with the
 [current demo setup and test guide](docs/CURRENT_DEMO_20261102.md) (or browse the
 full documentation index in [docs/README.md](docs/README.md), [experiments/README.md](experiments/README.md),
