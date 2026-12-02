@@ -1,6 +1,6 @@
 # RAVD 实验执行规划（Claude 本地 / Codex 服务器分工）
 
-**代码仓库：** https://github.com/snode11/leaflab （私有）。RAVD 代码位于 `experiments/ravd/`，测试位于 `tests/ravd/`，交接卡与回传包位于 `outputs/ravd/`。每张交接卡记录所用提交号；服务器部署的提交号必须能在该仓库中找到。
+**代码仓库：** https://github.com/snode11/leaflab （私有），分支 `ravd`。RAVD 代码位于 `experiments/ravd/`，测试位于 `tests/ravd/`，交接卡与回传包位于 `outputs/ravd/`。每张交接卡记录所用提交号；服务器部署的提交号必须能在该仓库中找到。
 
 本文件把 [研究方案](FLOWERS102_DISTILLATION_RESEARCH_PLAN.md) 落实为可交接的执行步骤。研究问题、方法定义、对照组、统计规则和投稿取舍都以研究方案为准，本文件只规定**谁在什么时候做什么、交付什么、怎样验收**。两者不一致时以研究方案为准，并先修正本文件再执行。
 

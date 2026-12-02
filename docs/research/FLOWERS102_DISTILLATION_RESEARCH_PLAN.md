@@ -1,6 +1,6 @@
 # Flowers 102 细粒度多视角知识蒸馏研究方案
 
-**代码仓库：** https://github.com/snode11/leaflab （私有）。执行步骤见 [RAVD_EXECUTION_PLAN.md](RAVD_EXECUTION_PLAN.md)。
+**代码仓库：** https://github.com/snode11/leaflab （私有），分支 `ravd`。执行步骤见 [RAVD_EXECUTION_PLAN.md](RAVD_EXECUTION_PLAN.md)。
 
 **投稿定位。** IJCNN（C）是主选，ICME（B）是冲刺。期刊以 CVIU（B）为冲刺，Neurocomputing（C）和 IVC（C）为备选。ICME 的方法稿需要在相同教师信息下胜过有竞争力的逐视角对手，尤其是 FerKD 式的裁剪置信度方法，并给出完整的精度与推理成本比较。IJCNN 可围绕一个得到独立验证的学习现象成稿。**12 月 10 日为两条路径的最终决定日**。之后只允许从 ICME 转回 IJCNN，不再反向升级（理由见“投稿日程与取舍”）。
 
