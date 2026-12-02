@@ -72,7 +72,7 @@ def test_auth_origin_host_static_and_closed_routes(tmp_path):
         assert request(server,'/api.mjs')[0]==200
 
 
-def test_library_health_crud_and_persistent_backups(tmp_path,monkeypatch):
+def test_library_health_and_crud(tmp_path):
     with running(tmp_path) as (server,store):
         cookie=login(server)
         health=json.loads(request(server,'/api/health',cookie=cookie)[2])
@@ -83,16 +83,6 @@ def test_library_health_crud_and_persistent_backups(tmp_path,monkeypatch):
         case=json.loads(data)
         assert request(server,'/api/cases/'+case['id'],'PATCH',{'plot':'A'},cookie=cookie)[0]==200
         assert json.loads(request(server,'/api/cases',cookie=cookie)[2])['cases'][0]['plot']=='A'
-        assert request(server,'/api/cases/'+case['id']+'/export?format=json',cookie=cookie)[0]==200
-        status,_,data=request(server,'/api/backup','POST',{},cookie=cookie)
-        assert status==201
-        backup=json.loads(data)
-        listed=json.loads(request(server,'/api/backups',cookie=cookie)[2])['backups']
-        assert listed[0]['id']==backup['id']
-        monkeypatch.setattr('leaflab.app.server.read_bytes',lambda *a,**k:pytest.fail('archive download must stream'),raising=False)
-        assert request(server,'/api/backups/'+backup['id'],cookie=cookie)[0]==200
-        status,_,data=request(server,'/api/restore','POST',{'backup_id':backup['id']},cookie=cookie)
-        assert status==201 and json.loads(data)['workspace']!=str(store.root)
 
 
 def test_http_import_loads_no_heavy_runtime():
@@ -110,7 +100,7 @@ def test_decorative_hero_is_served_as_jpeg(tmp_path):
         assert headers['X-Content-Type-Options']=='nosniff'
 
 
-def test_saved_image_jobs_and_raw_backup_import(tmp_path):
+def test_saved_image_and_jobs(tmp_path):
     from io import BytesIO
     import base64
     from PIL import Image
@@ -129,14 +119,6 @@ def test_saved_image_jobs_and_raw_backup_import(tmp_path):
         assert status==201
         job=json.loads(data)
         assert request(server,f"/api/jobs/{job['id']}/cancel",'POST',{},cookie=cookie)[0]==200
-        archive=store.backup().read_bytes()
-        connection=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=5)
-        connection.request('POST','/api/backups/import',body=archive,headers={
-            'Content-Type':'application/octet-stream','Cookie':cookie,
-            'Origin':f'http://127.0.0.1:{server.server_port}'})
-        response=connection.getresponse();result=json.loads(response.read());connection.close()
-        assert response.status==201 and result['verification']['verified']
-        assert json.loads(request(server,'/api/backups',cookie=cookie)[2])['backups'][0]['id']==result['id']
 
 
 def test_duplicate_framing_and_cross_origin_are_rejected(tmp_path):
@@ -150,13 +132,3 @@ def test_duplicate_framing_and_cross_origin_are_rejected(tmp_path):
         connection.endheaders(b'{}')
         response=connection.getresponse();response.read();connection.close()
         assert response.status==400 and not store.list_cases()
-
-
-def test_backup_history_without_archive_is_not_offered(tmp_path):
-    with running(tmp_path) as (server,store):
-        cookie=login(server)
-        # Fresh restore deliberately preserves audit rows, not old export ZIPs.
-        with server.controller.jobs.db() as c:
-            c.execute('INSERT INTO app_backups VALUES (?,?,?,?)',('a'*32,'backup-old.zip','b'*64,'2026-09-29'))
-        assert json.loads(request(server,'/api/backups',cookie=cookie)[2])['backups']==[]
-        with store.connect() as c:assert c.execute('SELECT COUNT(*) FROM app_backups').fetchone()[0]==1

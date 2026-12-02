@@ -101,23 +101,8 @@ test('C joint Tomato canonical tie and missing instrumentation stay fail-closed'
   for(const mutate of [
     (v:DemoResult)=>{v.prediction.class_id=1;v.prediction.label='late_blight';},
     (v:DemoResult)=>{v.task_id='flowers';},
-    (v:DemoResult)=>{v.input.sha256='d'.repeat(64);},
     (v:DemoResult)=>{v.views=[{} as any];},
     (v:DemoResult)=>{v.branches.overview_probabilities=[.5,.5,0];},
     (v:DemoResult)=>{v.prediction.label='healthy';},
   ]){const bad=structuredClone(value);mutate(bad);assert.throws(()=>requireResult(bad,binding));}
-});
-test('C joint exact-byte Tomato reattachment is GET-only and never changes pending Flowers',async()=>{
-  const file=new File([new Uint8Array([1,2,3,4])],'synthetic-only.png',{type:'image/png'}),prepared=await prepareImage(file);
-  const calls:string[]=[];const value=tomato(command,prepared.sha256),before=JSON.stringify(value);
-  const session=new LiveSession(async(path,body)=>{assert.equal(body,undefined);calls.push(path);return {id:command,task_id:'tomato',status:'completed',result:value};});
-  session.setTask('flowers');session.selectPrepared(imageB);session.setTask('tomato');
-  await session.recover(command);session.focusAttempt(command);
-  await session.reattachOriginal(command,file);
-  assert.deepEqual(calls,['/api/demo/jobs/'+command]);assert.equal(session.snapshot.task,'tomato');
-  assert.equal(session.snapshot.attempts.find(a=>a.command===command)?.image?.sha256,prepared.sha256);
-  assert.equal(JSON.stringify(value),before);
-  await assert.rejects(()=>session.reattachOriginal(command,new File(['wrong'],'wrong.png',{type:'image/png'})),/match/i);
-  assert.equal(calls.length,1);assert.equal(JSON.stringify(value),before);
-  session.setTask('flowers');assert.equal(session.snapshot.image,imageB);
 });

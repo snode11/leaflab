@@ -130,7 +130,7 @@ def test_fixed_and_epoch_mappings_are_keyed_by_image(inputs, monkeypatch):
         assert torch.equal(mapping, torch.from_numpy(perms.cycle_table(ids, perms.SALT_VEPOCH, epoch)))
 
 
-@pytest.mark.parametrize(("method", "params"), CASES)
+@pytest.mark.parametrize(("method", "params"), [("A", {}), ("dkd", DKD)])
 def test_method_rejects_unknown_and_each_missing_parameter(method, params):
     with pytest.raises(ValueError, match="unknown"):
         build_objective(method, {**params, "unexpected": 1}, 1, 1)

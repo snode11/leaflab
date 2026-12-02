@@ -2,15 +2,7 @@
 
 | Directory | Coverage |
 | --- | --- |
-| [leaflab/](leaflab/README.md) | Application, storage, and workstation tests. This suite has its own layout guide. |
-| [repo/](repo/) | The `project.py` command, storage guard, and pre-commit hook. |
-| [experiments/](experiments/) | Standalone experiment modules, the demo benchmark, and visual collection selection. |
-| [analysis/](analysis/) | Leaf core comparison reporting and second-opinion feasibility analysis. |
-| [leaf_reference/](leaf_reference/) | Reference models, evaluators, exports, and the investigator and full-refinement rental kits. |
-| [leaf_refinement/](leaf_refinement/) and [leaf_adaptation/](leaf_adaptation/) | Refinement and adaptation training, evaluation, and campaign runners. |
-| [leaf_adaptation_rental/](leaf_adaptation_rental/) and [leaf_dino_followup/](leaf_dino_followup/) | Rental operations, checkpoint relocation, and DINO follow-up experiments and benchmarks. |
-| [leaf_second_opinion/](leaf_second_opinion/) | Collection, campaign supervision, analysis, and export. |
-| [leaf_inference/](leaf_inference/) and [leaf_interactive/](leaf_interactive/) | Prediction backends, interactive sessions, and reference retrieval. |
-| [presentation/](presentation/) | The expert packet, Decision Playground, and counterexample workshop. |
-
-Look for shared builders and fake backends in a suite’s `_support.py` or `_support/` package. Pytest discovers shared fixtures through `conftest.py`. The [standalone acceptance scripts](../scripts/acceptance/) exercise upload descriptions and visual assistant workflows.
+| [ravd/](ravd/) | Core RAVD losses, objectives, weights, views, datasets, splits, students, teacher fitting, evaluation, statistics, selection, configs, and training. Shared synthetic builders live in [ravd/_support.py](ravd/_support.py). |
+| [leaflab/](leaflab/README.md) | Core LeafLab application server, storage, jobs, recognition geometry/model, and prediction contract tests. |
+| [leaf_reference/](leaf_reference/) | Deployment HTTP app (`test_deployment_app.py`) and CPU benchmark wrapper (`test_deployment_cpu.py`). |
+| [repo/](repo/) | The `project.py` CLI entry point (`test_project.py`) and Git storage guard (`test_storage_guard.py`). |

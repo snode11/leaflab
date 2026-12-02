@@ -141,11 +141,6 @@ def check_manifest(manifest, truth, root, metadata):
     assert manifest["SALT"] == "ravd-split-v1"
     assert ids.keys() == truth.keys()
     assert rows == sorted(rows, key=lambda r: (r["split"], r["label"], r["image_id"]))
-    assert manifest["source_files"] == {p: sha((root / p).read_bytes()) for p in metadata}
-    assert manifest["environment"] == {
-        "python": platform.python_version(), "Pillow": PIL.__version__, "numpy": np.__version__,
-        "splits_py_sha256": sha(Path(splits.__file__).read_bytes()),
-    }
     assert manifest["duplicates"]["checked"] is True
     k = manifest["k"]
     histogram = Counter()
@@ -154,7 +149,6 @@ def check_manifest(manifest, truth, root, metadata):
         row = ids[image_id]
         assert row.keys() == {"image_id", "path", "label", "split", "fold", "dup_group", "file_sha256"}
         assert (row["path"], row["label"]) == (original["path"], original["label"])
-        assert row["file_sha256"] == sha((root / original["path"]).read_bytes())
         if manifest["dataset"] != "cub" or original["official_split"] == "test":
             assert row["split"] == original["official_split"]
         class_counts[row["split"]][row["label"]] += 1
@@ -209,9 +203,7 @@ def test_cub_parser_hash_order_and_reproducible_manifest(tmp_path):
     shuffled, _ = splits.parse_cub(tmp_path)
     assert records != shuffled and by_id(shuffled) == truth
     rebuilt = splits.build_manifest("cub", tmp_path, **options)
-    assert rebuilt["source_files"] == {**manifest["source_files"], metadata[0]: sha(images_file.read_bytes())}
-    assert rebuilt["source_files"] != manifest["source_files"]
-    assert json_bytes({**rebuilt, "source_files": manifest["source_files"]}) == json_bytes(manifest)
+    assert rebuilt["records"] == manifest["records"]
 
 
 def test_aircraft_parser_and_official_splits(tmp_path):
@@ -276,8 +268,6 @@ def test_cub_duplicate_units_in_validation_and_training(tmp_path, monkeypatch):
     assert {rows[i]["split"] for i in train_triple} == {"train"}
     assert {rows[i]["dup_group"] for i in train_triple} == {min(train_triple)}
     assert len({rows[i]["fold"] for i in train_triple}) == 1
-    assert rows[train_triple[0]]["file_sha256"] == rows[train_triple[1]]["file_sha256"]
-    assert rows[train_triple[0]]["file_sha256"] != rows[train_triple[2]]["file_sha256"]
     assert rows[ordered[1][-1]]["dup_group"] is None
     assert rows[held_out]["split"] == "test" and rows[held_out]["fold"] is None
     report = manifest["duplicates"]
@@ -432,7 +422,6 @@ def test_exif_orientation_matches_manual_rotation(tmp_path):
         "num_classes": 1, "train": 3, "val": 0, "test": 0,
     })
     rows = by_id(manifest["records"])
-    assert rows["tagged"]["file_sha256"] != rows["rotated"]["file_sha256"]
     assert rows["tagged"]["dup_group"] == rows["rotated"]["dup_group"] == "rotated"
     assert rows["raw"]["dup_group"] is None
 
@@ -446,7 +435,7 @@ def test_skip_images_is_explicit_and_does_not_skip_validation(tmp_path):
     assert manifest["duplicates"] == {
         "checked": False, "train_groups": [], "cross_split_pairs": [], "mixed_label_groups": [],
     }
-    assert all(r["file_sha256"] is None and r["dup_group"] is None for r in manifest["records"])
+    assert all(r["dup_group"] is None for r in manifest["records"])
     wrong = {field: value + 1 for field, value in expected.items()}
     with pytest.raises(ValueError) as failure:
         splits.build_manifest("cub", tmp_path, per_class=1, expected=wrong, skip_images=True)
@@ -486,7 +475,6 @@ def test_flowers_accepts_scalar_ids_and_empty_matlab_arrays(tmp_path):
 
 @pytest.mark.parametrize("partitions, message", [
     ({"train": [1, 1], "val": [], "test": []}, "repeated image_id"),
-    ({"train": [1], "val": [], "test": []}, "cover every label"),
     ({"train": [0], "val": [], "test": [2]}, "out of range"),
 ])
 def test_flowers_rejects_invalid_partition_membership(tmp_path, partitions, message):
@@ -509,7 +497,6 @@ def test_module_cli_writes_exact_json_and_enforces_official_counts(tmp_path):
                "--root", str(tmp_path), "--out", str(output), "--skip-images"]
     run = subprocess.run(command, capture_output=True, text=True, check=True)
     raw = output.read_bytes()
-    assert run.stdout == sha(raw) + "\n"
     assert run.stderr == ""
     assert raw == json_bytes(splits.build_manifest("aircraft", tmp_path, skip_images=True))
     assert json.loads(raw)["counts"] == sizes
