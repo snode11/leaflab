@@ -1,7 +1,7 @@
 """Manifest-ordered local distillation weights and their matched controls.
 
-Each index entry's CV describes its own archive. For a JS family, achieved_cv
-describes the matched base weights, including in the entries for Wm and Ws.
+Each index entry's CV describes its own archive. JS Wm and Ws entries carry
+the base JS match. Wraw entries record the match to their paired base table.
 """
 from __future__ import annotations
 
@@ -115,6 +115,22 @@ def table_filename(kind, gamma):
     return f"{kind}_g{gamma:g}.npz"
 
 
+def _match_raw(scores, paired_weights):
+    target_cv = weights.coefficient_of_variation(paired_weights)
+    try:
+        gamma, _ = weights.match_gamma(scores, target_cv)
+    except (RuntimeError, ValueError) as exc:
+        reason = str(exc)
+        endpoints = [(g, weights.normalise(scores, g)) for g in (1e-3, 64.0)]
+        gamma, values = min(endpoints, key=lambda item: abs(weights.coefficient_of_variation(item[1]) - target_cv))
+    else:
+        values = weights.normalise(scores, gamma)
+        reason = None
+    achieved_cv = weights.coefficient_of_variation(values)
+    return values, {"gamma_raw": gamma, "target_cv": target_cv, "achieved_cv": achieved_cv,
+                    "residual": achieved_cv - target_cv, "reachable": reason is None, "reason": reason}
+
+
 def generate_weight_tables(teacher_dir, manifest_path, out, gammas):
     """Publish a complete directory, with a failure entry for each unreachable JS control."""
     out = Path(out).resolve()
@@ -129,8 +145,9 @@ def generate_weight_tables(teacher_dir, manifest_path, out, gammas):
     data = load_training_inputs(teacher_dir, manifest_path)
     r = weights.true_class_scores(data.oof_logits[:, 1:], data.tau_per_image, data.labels)
     s_js = weights.js_consistency_scores(data.oof_logits, data.tau_per_image)
-    r_raw = weights.true_class_scores(data.formal_logits[:, 1:],
-                                     np.full(len(data.ids), data.formal_temperature), data.labels)
+    raw_tau = np.full(len(data.ids), data.formal_temperature)
+    r_raw = weights.true_class_scores(data.formal_logits[:, 1:], raw_tau, data.labels)
+    s_js_raw = None
     ws_mapping = perms.cycle_table(data.ids, perms.SALT_WS)
     index = {"input_sha256": data.input_sha256, "tables": [], "failed_tables": []}
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -138,26 +155,29 @@ def generate_weight_tables(teacher_dir, manifest_path, out, gammas):
         stage = Path(work) / "tables"
         stage.mkdir()
 
-        def save(kind, gamma, values, **match):
-            name = table_filename(kind, gamma)
+        def save(table_type, gamma, values, **match):
+            name = table_filename(table_type, gamma)
             mean = float(values.mean())
             if not np.isfinite(values).all() or abs(mean - 1.0) > 1e-12:
                 raise ValueError(f"{name}: expected finite weights of unit mean, got mean {mean}")
             np.savez(stage / name, image_ids=data.ids, weights=values)
             index["tables"].append({
-                "filename": name, "sha256": file_sha256(stage / name), "type": kind,
+                "filename": name, "sha256": file_sha256(stage / name), "type": table_type,
                 "gamma": gamma, **match, "mean": mean, "cv": weights.coefficient_of_variation(values),
                 "min": float(values.min()), "max": float(values.max()),
             })
 
-        for gamma in gammas:
+        def save_raw(kind, gamma, scores, paired_kind, paired_weights):
             try:
-                raw_weights = weights.normalise(r_raw, gamma)
+                values, match = _match_raw(scores, paired_weights)
             except ValueError as exc:
                 raise ValueError(f"Wraw scores: {exc}") from exc
+            save(kind, gamma, values, kind=kind, paired_table=table_filename(paired_kind, gamma), **match)
+
+        for gamma in gammas:
             bw = weights.normalise(r, gamma)
             save("bw_tc", gamma, bw)
-            save("wraw", gamma, raw_weights)
+            save_raw("wraw_match", gamma, r_raw, "bw_tc", bw)
             save("wm_tc", gamma, weights.image_mean_weights(bw))
             save("ws_tc", gamma, weights.permute_weights(bw, ws_mapping))
 
@@ -177,6 +197,9 @@ def generate_weight_tables(teacher_dir, manifest_path, out, gammas):
             match = {"gamma_js": gamma_js, "target_cv": target_cv, "achieved_cv": achieved_cv}
             js = weights.normalise(s_js, gamma_js)
             save("js_match", gamma, js, **match)
+            if s_js_raw is None:
+                s_js_raw = weights.js_consistency_scores(data.formal_logits, raw_tau)
+            save_raw("wraw_js_match", gamma, s_js_raw, "js_match", js)
             save("wm_js_match", gamma, weights.image_mean_weights(js), **match)
             save("ws_js_match", gamma, weights.permute_weights(js, ws_mapping), **match)
 

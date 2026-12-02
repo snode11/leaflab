@@ -46,13 +46,20 @@ def validate_config(config: dict | str | Path) -> dict:
         config = json.loads(Path(config).read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise ValueError("config must be a JSON object")
-    missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - {"input_resolution"}
+    optional = {"input_resolution", "view_target_logits_path"}
+    missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
         raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
     resolution = student_input_resolution(config)
     if resolution is not None and config["method"] not in ("L", "A"):
         raise ValueError("single-view method must be L or A")
     validate_method(config["method"], config["method_params"])
+    if "view_target_logits_path" in config:
+        if config["method"] != "B":
+            raise ValueError("view_target_logits_path is only valid for method B")
+        path = config["view_target_logits_path"]
+        if not isinstance(path, str) or not path.strip() or "\0" in path:
+            raise ValueError("view_target_logits_path must be a nonempty path string without NUL")
     weighted = config["method"] in ("weighted", "C_w")
     if weighted != (config["weight_table_path"] is not None):
         raise ValueError("weight_table_path must be supplied exactly for weighted and C_w")
@@ -131,6 +138,8 @@ def _provenance(config, device):
     root = Path(__file__).resolve().parent
     code = {p.relative_to(root).as_posix(): file_sha256(p) for p in sorted(root.rglob("*.py"))}
     inputs = {k: file_sha256(config[k]) if config[k] is not None else None for k in _INPUT_FILES}
+    if "view_target_logits_path" in config:
+        inputs["view_target_logits_path"] = file_sha256(config["view_target_logits_path"])
     for key in ("teacher_global_cache", "teacher_view_cache"):
         inputs[key + "_sidecar"] = file_sha256(Path(config[key]).with_suffix(".json"))
     gpu = torch.cuda.get_device_properties(device) if device.type == "cuda" else None

@@ -67,24 +67,25 @@ def generate(paths_file, out, *, gpu, num_workers, gpu_hour_budget, ferkd_score_
     paths = configs.load_paths(paths_file)
     if not {"flowers", "cub"} <= paths["datasets"].keys():
         raise ValueError("calibration requires flowers and cub in the paths file")
-    report_path = paths["datasets"]["flowers"]["teacher_report_path"]
+    flowers = paths["datasets"]["flowers"]
     try:
-        score_t = cub_dev._ferkd_temperature(ferkd_score_T, report_path)
+        score_t = cub_dev._ferkd_temperature(ferkd_score_T, flowers["teacher_report_path"])
     except (OSError, ValueError) as exc:
         raise ValueError(f"Flowers FerKD requires --ferkd-score-T or formal_raw_temperature: {exc}") from exc
     out = Path(out)
     runs = out / "runs"
     run_root = runs if runs.is_absolute() else os.path.relpath(runs, jobs.REPO_ROOT)
 
-    def config(dataset, label, method, params=None, *, epochs, table=None, backbone=_DEFAULT_BACKBONE, rep=None):
-        base = configs.base_config(paths, dataset, backbone, 17, label, run_root, epochs=epochs)
+    def config(dataset, label, method, params=None, *, epochs, table=None, backbone=_DEFAULT_BACKBONE,
+               rep=None, **overrides):
+        base = configs.base_config(paths, dataset, backbone, 17, label, run_root, epochs=epochs, **overrides)
         if rep is not None:
             base["run_name"] += f"_rep{rep}"
         coef_a = configs._SINGLE_VIEW_COEF_A if "input_resolution" in base else 0.25
         return configs.method_config(base, method, params or {}, coef_a, table)
 
     smoke = [config("flowers", "smoke_" + m, m, epochs=1) for m in ("L", "A", "B", "Vmean", "Vfixed")]
-    for label, kind in (("B_w", "bw_tc"), ("Wraw", "wraw"), ("Wm", "wm_tc"), ("Ws", "ws_tc")):
+    for label, kind in (("B_w", "bw_tc"), ("Wraw", "wraw_match"), ("Wm", "wm_tc"), ("Ws", "ws_tc")):
         smoke.append(config("flowers", "smoke_" + label, "weighted", epochs=1,
                             table=weight_tables.table_filename(kind, 1)))
     baselines = {
@@ -95,6 +96,8 @@ def generate(paths_file, out, *, gpu, num_workers, gpu_hour_budget, ferkd_score_
     }
     smoke.extend(config("flowers", "smoke_" + m, m, params, epochs=1) for m, params in baselines.items())
     smoke.append(config("flowers", "smoke_B", "B", backbone="resnet18", epochs=1))
+    smoke.append(config("flowers", "smoke_B_oof", "B", epochs=1,
+                        view_target_logits_path=configs.oof_view_logits_path(flowers["formal_head_path"])))
     control = config("flowers", "control_B", "B", epochs=20)
     groups = {"smoke": (1, smoke), "flowers_b": (1, [control])}
     for name, (dataset, backbone, k) in _BENCHMARKS.items():

@@ -92,7 +92,7 @@ def base_config(paths: dict, dataset: str, backbone: str, seed: int, run_name: s
         "trainable_stages": list(_RESNET_STAGES) if backbone == "resnet18" else None,
         **_SINGLE_VIEW_DEFAULTS.get(backbone, {}),
     }
-    unknown = overrides.keys() - common.keys()
+    unknown = overrides.keys() - common.keys() - {"view_target_logits_path"}
     if unknown:
         raise ValueError(f"unknown base_config overrides: {sorted(unknown)}")
     return {
@@ -104,6 +104,10 @@ def base_config(paths: dict, dataset: str, backbone: str, seed: int, run_name: s
         "run_name": f"{dataset}_{_BACKBONES[backbone]}_{run_name}_s{seed}",
         "output_dir": os.fspath(output_dir),
     }
+
+
+def oof_view_logits_path(formal_head_path: str) -> str:
+    return str(Path(formal_head_path).with_name("oof_view_logits.npz"))
 
 
 def method_config(base: dict, method: str, method_params: dict, coef_a: float,

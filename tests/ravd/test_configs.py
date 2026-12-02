@@ -1,12 +1,23 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 
 import pytest
 
 from experiments.ravd import configs, train
+
+
+def published_config_digest(paths):
+    """Include each job's exact JSON bytes and canonical config SHA256 in filename order."""
+    digest = hashlib.sha256()
+    for path in sorted(paths):
+        raw = path.read_bytes()
+        digest.update(raw)
+        digest.update(train.config_sha256(json.loads(raw)).encode())
+    return digest.hexdigest()
 
 
 def make_paths(root):
@@ -61,7 +72,13 @@ def test_ten_view_config_sha256(tmp_path, monkeypatch):
     paths = configs.load_paths(make_paths(Path(".")))
     base = configs.base_config(paths, "cub", "mobilenet_v3_small", 29, "B_a0.5", "runs")
     cfg = configs.method_config(base, "B", {}, 0.5)
+    assert "view_target_logits_path" not in cfg
     assert train.config_sha256(cfg) == "e71aa8e01ab2312a634cf537a493f75ddc7f9ff8df471f7e925f7b6b85a4694d"
+    explicit = configs.base_config(paths, "cub", "mobilenet_v3_small", 29, "B_a0.5", "runs",
+                                   view_target_logits_path="teacher/oof.npz")
+    oof = configs.method_config(explicit, "B", {}, .5)
+    assert oof == {**cfg, "view_target_logits_path": "teacher/oof.npz"}
+    assert train.config_sha256(oof) != train.config_sha256(cfg)
 
 
 @pytest.mark.parametrize("backbone", ["mobilenet_v3_small", "resnet18"])

@@ -15,14 +15,14 @@ from experiments.ravd import perms, teacher, views, weight_tables, weights
 from experiments.ravd.data.dataset import RAVDDataset
 
 
-def make_teacher(root):
+def make_teacher(root, *, theory_example=False, n_val=6):
     """Small, hand-built five-fold teacher artifacts, including an unsupported validation class."""
     directory = root / "teacher"
     directory.mkdir()
     rng = np.random.default_rng(1407)
     classes = ["甲", "乙", "丙", "丁"]
     train_labels = np.array([2, 0, 1, 2, 3, 0, 3, 1, 2, 3, 0, 1, 2, 3, 0])
-    val_labels = np.array([2, 1, 1, 0, 1, 2])
+    val_labels = np.resize([2, 1, 1, 0, 1, 2], n_val)
     folds = (np.arange(len(train_labels)) * 2 + 3) % 5
     records = []
     for split, labels in (("train", train_labels), ("val", val_labels)):
@@ -43,10 +43,16 @@ def make_teacher(root):
     W = rng.normal(scale=.8, size=(len(classes), dim))
     b = rng.normal(scale=.2, size=len(classes))
     lam = 0.01
-    np.savez(directory / "formal_head.npz", W=W, b=b, lam=lam)
     fold_W = rng.normal(scale=.6, size=(5, len(classes), dim))
     fold_b = rng.normal(scale=.25, size=(5, len(classes)))
     tau = np.array([.75, 1.35, 1.9, .95, 1.55])
+    if theory_example:
+        W = np.eye(len(classes), dim)
+        b = np.full(len(classes), 7.0)
+        fold_W = np.array([1, 0, -1, 2, .5])[:, None, None] * W
+        fold_b = np.tile(b, (5, 1))
+        tau = np.array([.5, 1, 1.5, 2, 2.5])
+    np.savez(directory / "formal_head.npz", W=W, b=b, lam=lam)
     np.savez(directory / "oof_heads.npz", W=fold_W, b=fold_b, tau=tau,
              **{f"train_indices_{k}": np.flatnonzero(folds != k) for k in range(5)})
     features = {}
@@ -66,6 +72,9 @@ def make_teacher(root):
             name = f"{split}_{kind}"
             shape = (len(rows), 10, dim) if kind == "views" else (len(rows), dim)
             features[name] = rng.normal(size=shape).astype(np.float32)
+            if theory_example and name == "train_views":
+                features[name][:, 1:] = 0
+                features[name][np.arange(len(rows)), 1:, meta["labels"]] = [-12, -8, -6, -3, 0, 3, 6, 8, 12]
             boxes = [views.grid_boxes(w, h) if kind == "views" else [(0, 0, w, h)] for w, h in sizes]
             teacher.save_cache(directory / f"{name}.npz", {"features": features[name]},
                                {**meta, "view_boxes": boxes})
@@ -109,7 +118,7 @@ def test_cli_tables_equal_reference_and_are_catalogued(tmp_path):
     assert index["input_sha256"] == {k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in inputs.items()}
     assert index["failed_tables"] == []
     entries = {entry["filename"]: entry for entry in index["tables"]}
-    assert len(entries) == len(index["tables"]) == 21
+    assert len(entries) == len(index["tables"]) == 24
     assert set(entries) == {p.name for p in out.glob("*.npz")}
     rows = [r for r in json.loads(manifest_path.read_text())["records"] if r["split"] == "train"]
     ids, labels = np.array([r["image_id"] for r in rows]), np.array([r["label"] for r in rows])
@@ -118,7 +127,9 @@ def test_cli_tables_equal_reference_and_are_catalogued(tmp_path):
         js_score = weights.js_consistency_scores(oof["logits"], oof["tau_per_image"])
         with np.load(directory / "oof_heads.npz") as heads:
             raw_tau = teacher.formal_raw_temperature([{"fold": k, "tau": t} for k, t in enumerate(heads["tau"])])
-        raw = weights.true_class_scores(formal["logits"][:, 1:], np.full(len(ids), raw_tau), labels)
+        raw_taus = np.full(len(ids), raw_tau)
+        raw = weights.true_class_scores(formal["logits"][:, 1:], raw_taus, labels)
+        raw_js = weights.js_consistency_scores(formal["logits"], raw_taus)
     mapping = perms.cycle_table(ids, perms.SALT_WS)
     for g in (.5, 1., 2.):
         bw = weights.normalise(r, g)
@@ -126,10 +137,21 @@ def test_cli_tables_equal_reference_and_are_catalogued(tmp_path):
         gamma_js, achieved = weights.match_gamma(js_score, target_cv=target)
         js = weights.normalise(js_score, gamma_js)
         assert abs(weights.coefficient_of_variation(js) - target) <= 1e-9
-        expected = {"bw_tc": bw, "wraw": weights.normalise(raw, g),
+        expected = {"bw_tc": bw,
                     "wm_tc": weights.image_mean_weights(bw), "ws_tc": weights.permute_weights(bw, mapping),
                     "js_match": js, "wm_js_match": weights.image_mean_weights(js),
                     "ws_js_match": weights.permute_weights(js, mapping)}
+        for kind, scores, pair in (("wraw_match", raw, "bw_tc"), ("wraw_js_match", raw_js, "js_match")):
+            raw_target = weights.coefficient_of_variation(expected[pair])
+            matched_gamma, _ = weights.match_gamma(scores, raw_target)
+            expected[kind] = weights.normalise(scores, matched_gamma)
+            entry = entries[f"{kind}_g{g:g}.npz"]
+            assert (entry["kind"], entry["paired_table"]) == (kind, f"{pair}_g{g:g}.npz")
+            assert entry["reachable"] is True and entry["reason"] is None
+            assert (entry["gamma_raw"], entry["target_cv"]) == (matched_gamma, raw_target)
+            assert entry["achieved_cv"] == entry["cv"]
+            assert entry["residual"] == entry["achieved_cv"] - raw_target
+            assert abs(entry["residual"]) < 1e-8
         for kind, values in expected.items():
             name = f"{kind}_g{g:g}.npz"
             entry = entries[name]
@@ -146,7 +168,7 @@ def test_cli_tables_equal_reference_and_are_catalogued(tmp_path):
             assert abs(entry["mean"] - 1) <= 1e-12
             assert (entry["cv"], entry["min"], entry["max"]) == (values.std() / values.mean(),
                                                                 values.min(), values.max())
-            if "js_match" in kind:
+            if kind in ("js_match", "wm_js_match", "ws_js_match"):
                 assert (entry["gamma_js"], entry["achieved_cv"], entry["target_cv"]) == (gamma_js, achieved, target)
 
 
@@ -200,8 +222,9 @@ def test_js_failure_records_three_reasons_and_continues_with_next_gamma(tmp_path
     assert {x["filename"] for x in failures} == {f"{k}_g0.npz" for k in ("js_match", "wm_js_match", "ws_js_match")}
     assert all(x["target_cv"] == 0 and "outside reachable range" in x["reason"] for x in failures)
     assert all(not (out / x["filename"]).exists() for x in failures)
-    assert len(index["tables"]) == 4 + 7
-    assert all((out / f"{k}_g0.npz").is_file() for k in ("bw_tc", "wraw", "wm_tc", "ws_tc"))
+    assert len(index["tables"]) == 4 + 8
+    assert all((out / f"{k}_g0.npz").is_file() for k in ("bw_tc", "wraw_match", "wm_tc", "ws_tc"))
+    assert not (out / "wraw_js_match_g0.npz").exists()
     assert (out / "js_match_g1.npz").is_file()
     assert json.loads((out / "index.json").read_text())["failed_tables"] == failures
 
@@ -214,8 +237,46 @@ def test_constant_js_with_varying_true_class_scores_skips_only_js(tmp_path):
     replace_arrays(path, logits=same_views)
     index = weight_tables.generate_weight_tables(directory, manifest, tmp_path / "weights", [.5, 1, 2])
     assert len(index["tables"]) == 12 and len(index["failed_tables"]) == 9
-    assert all(e["type"] in {"bw_tc", "wraw", "wm_tc", "ws_tc"} for e in index["tables"])
+    assert all(e["type"] in {"bw_tc", "wraw_match", "wm_tc", "ws_tc"} for e in index["tables"])
     assert all(e["target_cv"] > 0 and "not increasing" in e["reason"] for e in index["failed_tables"])
+
+
+@pytest.mark.parametrize("constant,endpoint", [(True, 1e-3), (False, 64.0)])
+def test_unreachable_raw_controls_use_closest_endpoint_in_both_families(tmp_path, constant, endpoint):
+    directory, manifest = make_teacher(tmp_path)
+    path = directory / "formal_view_logits.npz"
+    labels = [r["label"] for r in json.loads(manifest.read_bytes())["records"] if r["split"] == "train"]
+    with np.load(path) as archive:
+        logits = archive["logits"] * .001
+    if constant:
+        logits.fill(0)
+        logits[np.arange(len(labels)), :, labels] = 100
+    replace_arrays(path, logits=logits)
+    with np.load(directory / "oof_heads.npz") as archive:
+        tau = np.full(len(labels), archive["tau"].mean())
+    out = tmp_path / "weights"
+    weight_tables.generate_weight_tables(directory, manifest, out, [1])
+    entries = {e["filename"]: e for e in json.loads((out / "index.json").read_bytes())["tables"]}
+    for kind, pair, scores in (
+        ("wraw_match", "bw_tc", weights.true_class_scores(logits[:, 1:], tau, labels)),
+        ("wraw_js_match", "js_match", weights.js_consistency_scores(logits, tau)),
+    ):
+        entry = entries[f"{kind}_g1.npz"]
+        target = entries[f"{pair}_g1.npz"]["cv"]
+        with pytest.raises(RuntimeError) as failure:
+            weights.match_gamma(scores, target)
+        assert entry["reachable"] is False and entry["reason"] == str(failure.value)
+        assert (entry["kind"], entry["paired_table"], entry["gamma"]) == (kind, f"{pair}_g1.npz", 1)
+        assert (entry["gamma_raw"], entry["target_cv"]) == (endpoint, target)
+        diffs = [abs(weights.coefficient_of_variation(weights.normalise(scores, g)) - target) for g in (1e-3, 64)]
+        if constant:
+            assert diffs[0] == diffs[1]
+        else:
+            assert diffs[0] > diffs[1]
+        with np.load(out / entry["filename"]) as archive:
+            np.testing.assert_array_equal(archive["weights"], weights.normalise(scores, endpoint))
+            assert entry["achieved_cv"] == entry["cv"] == weights.coefficient_of_variation(archive["weights"])
+        assert entry["residual"] == entry["achieved_cv"] - target
 
 
 @pytest.mark.parametrize("field", ["folds", "tau_per_image"])

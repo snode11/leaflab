@@ -42,9 +42,12 @@ class _Candidate:
     coef_a: float | None = None
     params: dict = field(default_factory=dict)
     weight_table: str | None = None
+    view_target_logits_path: str | None = None
 
     def config(self, paths, seed, output_dir, *, template):
         base = configs.base_config(paths, _DATASET, _BACKBONE, seed, self.label, output_dir)
+        if self.view_target_logits_path is not None:
+            base["view_target_logits_path"] = self.view_target_logits_path
         # Validate the template's fixed fields with a legal grid value before inserting the token.
         coef_a = _A_GRID[0] if template else self.coef_a
         config = configs.method_config(base, self.method, self.params, coef_a, self.weight_table)
@@ -65,7 +68,7 @@ def _step1():
     }
 
 
-def _step2(score_T):
+def _step2(score_T, oof_path):
     groups = {
         "B_w": [_weighted(kind, gamma) for kind, gamma in _SCORING_TABLES],
         "dkd": [_Candidate(f"dkd_beta{beta}", "dkd", params={**_DKD_FIXED, "beta": beta})
@@ -73,6 +76,7 @@ def _step2(score_T):
         "ls": [_Candidate(f"ls_kd{w}", "ls", params={"kd_weight": w}) for w in _LS_WEIGHTS],
         "sdd": [_Candidate(f"sdd_{mode}", "sdd", params={"weight_mode": mode})
                 for mode in _SDD_MODES],
+        "B_oof": [_Candidate("B_oof", "B", view_target_logits_path=oof_path)],
     }
     if score_T is not None:
         groups["ferkd"] = [
@@ -98,7 +102,7 @@ def _ferkd_temperature(override, report_path):
     return float(value)
 
 
-def _step3(result_path, train_wraw):
+def _step3(result_path):
     result = selection._json(result_path.read_bytes())
     if not isinstance(result, dict) or result.get("stage") != "B_w":
         raise ValueError("expected a selection result for stage B_w")
@@ -119,14 +123,11 @@ def _step3(result_path, train_wraw):
             break
     else:
         raise ValueError(f"weight_table_path does not name a frozen B_w scoring table: {path!r}")
-    if train_wraw and family != "tc":
-        raise ValueError("Wraw tables exist only for the tc scoring family. B_w selected js_match.")
     a = chosen["coef_a"]
+    raw_kind = "wraw_match" if family == "tc" else "wraw_js_match"
     controls = [_Candidate("Vfixed", "Vfixed", a), _weighted(f"wm_{family}", gamma, a),
-                _weighted(f"ws_{family}", gamma, a)]
-    if train_wraw:
-        controls.append(_weighted("wraw", gamma, a))
-    controls.append(_Candidate("Vmean", "Vmean", a))
+                _weighted(f"ws_{family}", gamma, a), _weighted(raw_kind, gamma, a),
+                _Candidate("Vmean", "Vmean", a)]
     return {None: controls}
 
 
@@ -201,9 +202,6 @@ def main(argv=None):
         command.add_argument("--num-workers", type=int, required=True)
     templates.add_argument("--ferkd-score-T", metavar="T", help="override the formal head temperature")
     controls.add_argument("--selection", type=Path, required=True, help="B_w selection result JSON")
-    decision = controls.add_mutually_exclusive_group(required=True)
-    decision.add_argument("--train-wraw", action="store_true", dest="train_wraw")
-    decision.add_argument("--no-wraw", action="store_false", dest="train_wraw")
     args = parser.parse_args(argv)
     try:
         paths = configs.load_paths(args.paths)
@@ -212,16 +210,17 @@ def main(argv=None):
         if args.action == "step1":
             groups = _step1()
         elif args.action == "step3":
-            groups = _step3(args.selection, args.train_wraw)
+            groups = _step3(args.selection)
         else:
+            dataset = paths["datasets"][_DATASET]
+            oof_path = configs.oof_view_logits_path(dataset["formal_head_path"])
             try:
-                report_path = paths["datasets"][_DATASET]["teacher_report_path"]
-                score_T = _ferkd_temperature(args.ferkd_score_T, report_path)
+                score_T = _ferkd_temperature(args.ferkd_score_T, dataset["teacher_report_path"])
             except (ValueError, OSError, OverflowError) as exc:
-                _write(args, paths, _step2(None))
+                _write(args, paths, _step2(None, oof_path))
                 raise ValueError("FerKD templates require the pending v0 score_T. Supply --ferkd-score-T "
                                  f"or formal_raw_temperature in teacher_report_path. {exc}") from exc
-            groups = _step2(score_T)
+            groups = _step2(score_T, oof_path)
         _write(args, paths, groups)
         return 0
     except (ValueError, OSError) as exc:

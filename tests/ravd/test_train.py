@@ -88,6 +88,38 @@ def test_determinism_flags_and_cuda_environment(monkeypatch):
     assert not torch.backends.cudnn.allow_tf32 and not torch.backends.cuda.matmul.allow_tf32
 
 
+def test_view_target_logits_config_and_training_provenance(tmp_path):
+    config = make_job(tmp_path)
+    config.update(epochs=1, lr_head=0, lr_encoder=0)
+    field = "view_target_logits_path"
+    for bad in (None, "", "   ", 17, "a\0b"):
+        with pytest.raises(ValueError, match=field):
+            train.validate_config({**config, field: bad})
+    path = tmp_path / "oof_view_logits.npz"
+    for method in ("L", "A", "Vmean", "weighted", "C_w"):
+        with pytest.raises(ValueError, match=field):
+            train.validate_config({**config, field: str(path), "method": method,
+                                   "weight_table_path": "w.npz" if method in ("weighted", "C_w") else None})
+    normal_inputs = _run(config)["input_sha256"]
+    assert set(normal_inputs) == {"manifest_path", "teacher_global_cache", "teacher_view_cache",
+                                  "formal_head_path", "weight_table_path", "pretrained_state_path",
+                                  "teacher_global_cache_sidecar", "teacher_view_cache_sidecar"}
+    data = RAVDDataset(config, "train")
+    np.savez(path, image_ids=data.image_ids, logits=-data.t_views.numpy(), tau_per_image=np.full(len(data), 2))
+    oof = {**config, field: str(path), "run_name": "B_oof"}
+    record = _run(oof)
+    assert record["status"] == "completed" and record["config_sha256"] == train.config_sha256(oof)
+    assert record["input_sha256"] == {**normal_inputs, field: hashlib.sha256(path.read_bytes()).hexdigest()}
+    terms = []
+    for job in (config, oof):
+        history = json.loads((Path(job["output_dir"]) / job["run_name"] / "history.json").read_bytes())
+        terms.append(history[0]["loss_components"])
+    formal, cross_fitted = terms
+    assert formal.keys() == cross_fitted.keys() == {"H", "K", "V", "total"}
+    assert (formal["H"], formal["K"]) == (cross_fitted["H"], cross_fitted["K"])
+    assert formal["V"] != cross_fitted["V"]
+
+
 def test_paired_runs_initialization_batching_and_artifacts(tmp_path):
     template = make_job(tmp_path)
     ids = RAVDDataset(template, "train").image_ids

@@ -1,8 +1,9 @@
 """Frozen linear classifiers, out-of-fold teacher scores and feature caches for RAVD."""
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass
 import fcntl
 import hashlib
 import json
@@ -16,7 +17,7 @@ from scipy.special import log_softmax
 import torch
 
 from . import weights
-from .views import PREPROCESSING_ID
+from .views import PREPROCESSING_ID, preprocessing_id
 
 
 LAMBDA_GRID = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0)
@@ -222,6 +223,48 @@ def load_dinov2_vitb14(hub_dir: str | Path, weights_path: str | Path) -> torch.n
     return encoder
 
 
+class TorchvisionViTCLS(torch.nn.Module):
+    """Expose the torchvision encoder's final class token for feature extraction."""
+
+    def __init__(self, model: torch.nn.Module):
+        super().__init__()
+        self.model = model
+
+    def forward_features(self, x: torch.Tensor) -> dict[str, torch.Tensor]:
+        patches = self.model._process_input(x)
+        cls = self.model.class_token.expand(patches.shape[0], -1, -1)
+        encoded = self.model.encoder(torch.cat((cls, patches), dim=1))
+        return {"x_norm_clstoken": encoded[:, 0]}
+
+
+def load_tv_vit_b16(weights_path: str | Path) -> TorchvisionViTCLS:
+    """Load the local IMAGENET1K_V1 state dict, vit_b_16-c867db91.pth."""
+    try:
+        import torchvision
+    except ImportError as exc:
+        raise ImportError("tv_vit_b16 requires torchvision with models.vit_b_16") from exc
+
+    model = torchvision.models.vit_b_16(weights=None)
+    model.load_state_dict(torch.load(weights_path, map_location="cpu"), strict=True)
+    assert model.image_size == 224, f"tv_vit_b16 requires image_size 224, got {model.image_size}"
+    return TorchvisionViTCLS(model)
+
+
+@dataclass(frozen=True)
+class TeacherSpec:
+    size: int
+    requires_hub_dir: bool
+    load: Callable[[Path | None, Path], torch.nn.Module]
+
+
+TEACHERS = {
+    "dinov2_vitb14": TeacherSpec(448, requires_hub_dir=True,
+                                 load=lambda hub_dir, weights_path: load_dinov2_vitb14(hub_dir, weights_path)),
+    "tv_vit_b16": TeacherSpec(224, requires_hub_dir=False,
+                              load=lambda _hub_dir, weights_path: load_tv_vit_b16(weights_path)),
+}
+
+
 _CACHE_FIELDS = {
     "dataset", "image_ids", "labels", "class_order_sha256", "preprocessing_id", "view_boxes",
     "oriented_sizes", "encoder_sha256", "head_sha256", "split_manifest_sha256", "code_sha256",
@@ -274,7 +317,8 @@ def save_cache(path_npz: str | Path, arrays: dict, meta: dict) -> None:
     """
     meta = {"preprocessing_id": PREPROCESSING_ID, **meta}
     _check_cache_meta(meta)
-    if meta["preprocessing_id"] != PREPROCESSING_ID:
+    recipe = meta["preprocessing_id"]
+    if not isinstance(recipe, str) or recipe not in (preprocessing_id(spec.size) for spec in TEACHERS.values()):
         raise ValueError("preprocessing_id does not match the teacher view recipe")
     path = Path(path_npz)
     if path.suffix != ".npz":

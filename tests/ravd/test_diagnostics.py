@@ -1,16 +1,19 @@
 from __future__ import annotations
 
+from itertools import combinations
 import json
 import subprocess
 import sys
 
 import numpy as np
 import pytest
+from scipy.special import log_softmax
+from scipy.stats import spearmanr
 import torch
 
 from experiments.ravd import baselines
 from experiments.ravd import diagnostics, losses, perms, views, weight_tables
-from experiments.ravd.data.dataset import RAVDDataset
+from experiments.ravd.data.dataset import RAVDDataset, file_sha256
 from test_weight_tables import make_teacher, replace_arrays
 
 
@@ -51,7 +54,7 @@ def test_cli_scores_cvs_and_validation(prepared, tmp_path):
     raw = out.read_text(encoding="utf-8")
     report = json.loads(raw)
     assert raw == json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-    assert set(report) == {"caches_and_scores", "within_between", "mismatch", "ferkd"}
+    assert set(report) == {"caches_and_scores", "within_between", "mismatch", "ferkd", "theory"}
     assert report["mismatch"]["epochs"] == 20
     section = report["caches_and_scores"]
     assert section["image_ids_match_manifest"] == {name + ".npz": True for name in
@@ -79,7 +82,7 @@ def test_cli_scores_cvs_and_validation(prepared, tmp_path):
     assert len(section["wraw_vs_bw_tc"]) == 2
     for ratio in section["wraw_vs_bw_tc"]:
         g = ratio["gamma"]
-        raw_cv, bw_cv = cvs[f"wraw_g{g:g}.npz"], cvs[f"bw_tc_g{g:g}.npz"]
+        raw_cv, bw_cv = cvs[f"wraw_match_g{g:g}.npz"], cvs[f"bw_tc_g{g:g}.npz"]
         assert ratio == {"gamma": g, "wraw_cv": raw_cv, "bw_tc_cv": bw_cv, "cv_ratio": raw_cv / bw_cv}
 
 
@@ -251,8 +254,29 @@ def test_zero_bw_cv_and_skipped_js_are_reportable(tmp_path):
     report = diagnostics.run_diagnostics(directory, manifest, tables, tmp_path / "out.json", epochs=1)
     assert set(report["within_between"]) == {"bw_tc_g0.npz"}
     ratio, = report["caches_and_scores"]["wraw_vs_bw_tc"]
-    assert ratio["bw_tc_cv"] == 0 and ratio["wraw_cv"] == 0
+    assert ratio["bw_tc_cv"] == 0
+    with np.load(tables / "wraw_match_g0.npz") as table:
+        assert ratio["wraw_cv"] == table["weights"].std() / table["weights"].mean() > 0
     assert ratio["cv_ratio"] is None and "zero" in ratio["cv_ratio_reason"]
+
+
+def test_diagnostics_can_read_archived_same_gamma_wraw(tmp_path):
+    directory, manifest = make_teacher(tmp_path)
+    tables = tmp_path / "weights"
+    index = weight_tables.generate_weight_tables(directory, manifest, tables, [0])
+    entry = next(row for row in index["tables"] if row["type"] == "wraw_match")
+    matched = tables / entry["filename"]
+    with np.load(matched) as archive:
+        ids, uniform = archive["image_ids"], np.ones_like(archive["weights"])
+    matched.unlink()
+    raw = tables / "wraw_g0.npz"
+    np.savez(raw, image_ids=ids, weights=uniform)
+    entry.clear()
+    entry.update(filename=raw.name, type="wraw", gamma=0, sha256=file_sha256(raw), mean=1, cv=0, min=1, max=1)
+    (tables / "index.json").write_text(json.dumps(index))
+    report = diagnostics.run_diagnostics(directory, manifest, tables, tmp_path / "report.json", epochs=1)
+    ratio, = report["caches_and_scores"]["wraw_vs_bw_tc"]
+    assert ratio["wraw_cv"] == ratio["bw_tc_cv"] == 0 and ratio["cv_ratio"] is None
 
 
 def test_saturated_targets_retain_finite_logit_kl_and_histogram_tail():
@@ -383,7 +407,7 @@ def test_ferkd_report_matches_dataset_and_cli_temperature(prepared, tmp_path):
     diagnostics.main(["--teacher-dir", str(directory), "--manifest", str(manifest), "--weights-dir", str(tables),
                       "--epochs", "1", "--out", str(explicit_path), "--ferkd-score-T", "4.0"])
     explicit = json.loads(explicit_path.read_text())
-    for key in ("caches_and_scores", "within_between", "mismatch"):
+    for key in ("caches_and_scores", "within_between", "mismatch", "theory"):
         assert default[key] == explicit[key]
     tau = json.loads((directory / "teacher_report.json").read_text())["formal_raw_temperature"]
     for report, temperature, source in ((default, tau, "formal_raw_temperature"), (explicit, 4.0, "explicit")):
@@ -406,3 +430,172 @@ def test_ferkd_nonfinite_training_scores_cannot_count_as_dropped():
     logits[..., 0] = 1e40
     with pytest.raises(ValueError, match="non-finite FerKD scores"):
         diagnostics.ferkd_diagnostics(logits, [0], 1.0)
+
+
+def assert_delta_summary(summary, values):
+    assert summary["n"] == values.size
+    np.testing.assert_allclose([summary["mean"], summary["std"]], [values.mean(), values.std()],
+                               rtol=1e-12, atol=2e-15)
+    assert list(summary["quantiles"]) == [format(p, "g") for p in LEVELS[1:-1]]
+    np.testing.assert_allclose(list(summary["quantiles"].values()), np.quantile(values, LEVELS[1:-1]),
+                               rtol=1e-12, atol=2e-15)
+
+
+def assert_spearman(result, x, y):
+    coefficient, p = spearmanr(x, y)
+    np.testing.assert_allclose([result["coefficient"], result["p_value"]], [coefficient, p],
+                               rtol=1e-12, atol=2e-15)
+
+
+def test_theory_against_five_heads_and_known_saturation_counts(tmp_path, monkeypatch):
+    directory, manifest = make_teacher(tmp_path, theory_example=True)
+    tables = tmp_path / "weights"
+    weight_tables.generate_weight_tables(directory, manifest, tables, [1])
+    cache_names = []
+    load_cache = diagnostics.teacher.load_cache
+
+    def checked_cache(path, **kwargs):
+        assert path.name in {"train_global.npz", "train_views.npz", "val_views.npz"}
+        cache_names.append(path.name)
+        return load_cache(path, **kwargs)
+
+    monkeypatch.setattr(diagnostics.teacher, "load_cache", checked_cache)
+    report = diagnostics.run_diagnostics(directory, manifest, tables, tmp_path / "report.json", epochs=1)["theory"]
+    assert set(cache_names) == {"train_global.npz", "train_views.npz", "val_views.npz"}
+    assert report["validation_reason"] is None
+    records = json.loads(manifest.read_bytes())["records"]
+    y, val_y = (np.array([r["label"] for r in records if r["split"] == split]) for split in ("train", "val"))
+    rows = np.arange(len(y))
+    with np.load(directory / "formal_view_logits.npz") as formal, np.load(directory / "oof_view_logits.npz") as oof:
+        scale = oof["tau_per_image"][:, None, None]
+        d_tr = (log_softmax(formal["logits"][:, 1:] / scale, axis=-1)[rows, :, y]
+                - log_softmax(oof["logits"][:, 1:] / scale, axis=-1)[rows, :, y])
+    with np.load(directory / "formal_head.npz") as formal, np.load(directory / "oof_heads.npz") as oof:
+        W, b, fold_W, fold_b, tau = formal["W"], formal["b"], oof["W"], oof["b"], oof["tau"]
+    with np.load(directory / "train_global.npz") as cache:
+        global_logits = cache["features"].astype(np.float64) @ W.T + b
+    p_global_y = probability(global_logits)[rows, y]
+    e1, e2, e3 = report["E1"], report["E2"], report["E3"]
+    assert_delta_summary(e1["D_tr"], d_tr)
+    np.testing.assert_allclose([e1["within_image_std_mean"], e1["between_image_std"]],
+                               [d_tr.std(axis=1).mean(), d_tr.mean(axis=1).std()], rtol=1e-12, atol=2e-15)
+    assert_spearman(e1["residual_spearman"], d_tr.mean(axis=1), 1 - p_global_y)
+    assert e2["formal_W_frobenius"] == 2
+    assert e2["train_global_top1"] == np.mean(global_logits.argmax(axis=-1) == y)
+    assert e2["train_global_nll"] == pytest.approx(-np.log(p_global_y).mean(), rel=1e-14)
+    # For four classes with only the true logit offset by z, p_y = exp(z)/(3 + exp(z)).
+    # Four of nine offsets saturate at mean tau. The five fold counts are 8, 0, 4, 6, 0.
+    assert e2["formal_saturated_fraction"] == 4 / 9
+    assert e2["oof_saturated_fraction"] == (8 + 0 + 4 + 6 + 0) / 45
+
+    with np.load(directory / "val_views.npz") as cache:
+        x = cache["features"][:, 1:].astype(np.float64)
+    formal = x @ W.T + b
+    correct = formal.argmax(-1) == val_y[:, None]
+    val_rows = np.arange(len(val_y))
+    ps = [probability((x @ wk.T + bk) / t) for wk, bk, t in zip(fold_W, fold_b, tau)]
+    py = [p[val_rows, :, val_y] for p in ps]
+    d_val = np.stack([
+        log_softmax(formal / t, axis=-1)[val_rows, :, val_y]
+        - log_softmax((x @ wk.T + bk) / t, axis=-1)[val_rows, :, val_y]
+        for wk, bk, t in zip(fold_W, fold_b, tau)
+    ], axis=-1)
+    actual_d, _, _ = diagnostics._validation_crop_scores(x, val_y, formal, fold_W, fold_b, tau)
+    np.testing.assert_array_equal(actual_d[..., 0], np.zeros_like(correct))
+    assert np.any(actual_d[..., 1:] != 0)
+    assert_delta_summary(e1["D_val"], d_val)
+    assert e1["mean_gap"] == pytest.approx(d_tr.mean() - d_val.mean(), rel=1e-12, abs=2e-15)
+
+    scores = np.mean(py, axis=0).ravel()
+    pairwise = []
+    for p, q in combinations(ps, 2):
+        midpoint = (p + q) / 2
+        pairwise.append(.5 * (p * np.log(p / midpoint) + q * np.log(q / midpoint)).sum(axis=-1))
+    js = np.mean(pairwise, axis=0).ravel()
+    ordered = sorted(range(len(scores)), key=lambda i: (scores[i], i))
+    accuracies, divergences = [], []
+    assert len(e3["groups"]) == 10
+    for i, idx in enumerate(np.array_split(ordered, 10)):
+        row = e3["groups"][i]
+        assert (row["group"], row["n"]) == (i + 1, len(idx))
+        accuracies.append(correct.ravel()[idx].mean())
+        divergences.append(js[idx].mean())
+        np.testing.assert_allclose([row["mean_r_val"], row["formal_top1"], row["mean_pairwise_js"]],
+                                   [scores[idx].mean(), accuracies[-1], divergences[-1]], rtol=1e-12, atol=2e-15)
+    assert_spearman(e3["formal_top1_spearman"], np.arange(1, 11), accuracies)
+    assert_spearman(e3["pairwise_js_spearman"], np.arange(1, 11), divergences)
+
+
+@pytest.mark.parametrize("n", [9, 27])
+def test_theory_stable_rank_ties_and_empty_groups(n):
+    shape = (n // 9, 9)
+    scores = np.full(shape, .5)
+    js = np.full(shape, .125)
+    correct = (np.arange(n) % 4 == 0).reshape(shape)
+    result = diagnostics._reliability_groups(scores, js, correct)
+    assert len(result["groups"]) == 10
+    for row, positions in zip(result["groups"], np.array_split(np.arange(n), 10)):
+        assert row["n"] == len(positions)
+        if len(positions):
+            assert row["formal_top1"] == np.mean(positions % 4 == 0)
+            assert row["mean_r_val"] == .5 and row["mean_pairwise_js"] == .125
+        else:
+            assert row["formal_top1"] is row["mean_r_val"] is row["mean_pairwise_js"] is None
+    assert result["pairwise_js_spearman"] == {"coefficient": None, "p_value": None}
+
+
+@pytest.mark.parametrize("filename", ["val_views.npz", "val_views.json"])
+def test_missing_validation_cache_preserves_train_theory(prepared, tmp_path, filename):
+    directory, _, _ = prepared
+    full = diagnostics.run_diagnostics(*prepared, tmp_path / "full.json", epochs=1)["theory"]
+    (directory / filename).unlink()
+    report = diagnostics.run_diagnostics(*prepared, tmp_path / "partial.json", epochs=1)
+    actual = report["theory"]
+    assert actual["E1"] == {**full["E1"], "D_val": None, "mean_gap": None}
+    assert actual["E2"] == full["E2"] and actual["E3"] is None
+    assert filename in actual["validation_reason"]
+    caches = report["caches_and_scores"]
+    assert caches["val_view_top1"] is caches["val_view_macro_recall"] is None
+    assert actual["validation_reason"] == caches["val_view_metrics_reason"]
+
+
+def test_validation_feature_ids_are_checked_before_theory(prepared, tmp_path):
+    directory, _, _ = prepared
+    sidecar = directory / "val_views.json"
+    record = json.loads(sidecar.read_bytes())
+    record["meta"]["image_ids"].reverse()
+    sidecar.write_text(json.dumps(record))
+    with pytest.raises(ValueError, match="val_views.*image_ids"):
+        diagnostics.run_diagnostics(*prepared, tmp_path / "report.json", epochs=1)
+
+
+def test_validation_heads_score_features_in_bounded_blocks(tmp_path, monkeypatch):
+    n = 513
+    directory, manifest = make_teacher(tmp_path, n_val=n)
+    tables = tmp_path / "weights"
+    weight_tables.generate_weight_tables(directory, manifest, tables, [1])
+    head_logits = diagnostics.teacher.head_logits
+    batch_sizes = []
+
+    def checked_logits(x, W, b):
+        if x.ndim == 3:
+            assert x.shape[1] == 9 and x.dtype == np.float64 and 0 < len(x) <= 512
+            batch_sizes.append(len(x))
+        return head_logits(x, W, b)
+
+    monkeypatch.setattr(diagnostics.teacher, "head_logits", checked_logits)
+    theory = diagnostics.run_diagnostics(directory, manifest, tables, tmp_path / "report.json", epochs=1)["theory"]
+    assert sum(batch_sizes) == 6 * n
+    assert theory["E1"]["D_val"]["n"] == n * 9 * 5
+    assert sum(row["n"] for row in theory["E3"]["groups"]) == n * 9
+
+
+def test_pairwise_js_for_saturated_validation_heads():
+    features = np.ones((1, 9, 1))
+    fold_W = np.zeros((5, 2, 1))
+    fold_b = np.array([[1500., 0]] * 3 + [[0., 1500]] * 2)
+    formal = np.broadcast_to(fold_b[0], (1, 9, 2))
+    delta, scores, js = diagnostics._validation_crop_scores(features, np.array([0]), formal, fold_W, fold_b, np.ones(5))
+    assert np.isfinite(delta).all()
+    np.testing.assert_array_equal(scores, np.full((1, 9), 3 / 5))
+    np.testing.assert_allclose(js, 6 / 10 * np.log(2), rtol=1e-15, atol=0)

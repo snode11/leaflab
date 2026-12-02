@@ -48,12 +48,52 @@ def test_training_views_row_numbers_and_float64_formal_head(tmp_path):
 
 def test_validation_reads_only_its_own_images(tmp_path):
     config = make_job(tmp_path)
-    for key in ("teacher_view_cache", "teacher_global_cache", "formal_head_path", "weight_table_path"):
+    for key in ("teacher_view_cache", "teacher_global_cache", "formal_head_path", "weight_table_path",
+                "view_target_logits_path"):
         config[key] = str(tmp_path / "absent")
     dataset = RAVDDataset(config, "val")
     assert dataset.t_glob is dataset.t_views is dataset.weights is None
     assert set(dataset[0]) == {"image_id", "views", "row_index", "y"}
     assert dataset[0]["image_id"].startswith("val-")
+
+
+def test_oof_targets_replace_all_ten_views_and_preserve_global_target(tmp_path):
+    config = make_job(tmp_path)
+    formal = RAVDDataset(config, "train")
+    path = tmp_path / "oof_view_logits.npz"
+    logits = np.arange(formal.t_views.numel(), dtype=np.float64).reshape(formal.t_views.shape) / 7
+    np.savez(path, image_ids=formal.image_ids, logits=logits, tau_per_image=np.full(len(formal), 3.5))
+    oof = RAVDDataset({**config, "view_target_logits_path": str(path), "teacher_view_cache": "unused"}, "train")
+    assert torch.equal(oof.t_glob, formal.t_glob) and not torch.equal(oof.t_views, formal.t_views)
+    assert oof.t_views.dtype == torch.float32 and oof.weights is None
+    np.testing.assert_array_equal(oof.t_views.numpy(), logits.astype(np.float32))
+    for i in range(len(oof)):
+        assert torch.equal(oof[i]["t_views"], oof.t_views[i])
+
+
+@pytest.mark.parametrize("damage,error", [
+    ("order", "image_ids"), ("missing_image", "shape"), ("overview", "shape"), ("classes", "shape"),
+    ("nan", "finite"), ("inf", "finite"), ("overflow", "finite"),
+])
+def test_oof_view_target_archive_checks(tmp_path, damage, error):
+    config = make_job(tmp_path)
+    formal = RAVDDataset(config, "train")
+    ids = formal.image_ids
+    logits = np.ones(formal.t_views.shape, dtype=np.float64)
+    if damage == "order":
+        ids = ids[::-1]
+    elif damage == "missing_image":
+        logits = logits[:-1]
+    elif damage == "overview":
+        logits = logits[:, 1:]
+    elif damage == "classes":
+        logits = logits[..., :-1]
+    else:
+        logits[-1, -1, -1] = {"nan": np.nan, "inf": np.inf, "overflow": 1e100}[damage]
+    path = tmp_path / "oof_view_logits.npz"
+    np.savez(path, image_ids=ids, logits=logits)
+    with pytest.raises(ValueError, match=error):
+        RAVDDataset({**config, "view_target_logits_path": str(path)}, "train")
 
 
 @pytest.mark.parametrize("key", ["teacher_global_cache", "teacher_view_cache"])

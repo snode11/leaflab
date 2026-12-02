@@ -1,11 +1,34 @@
 from __future__ import annotations
 
+from functools import partial
+
 from PIL import Image
 import pytest
 import torch
 import torch.nn.functional as F
 
 from experiments.ravd import views
+
+
+def test_preprocessing_id_changes_only_the_teacher_sizes():
+    expected = (
+        "ravd-exif-transpose-rgb-uint8/255-float32;overview+row-major-3x3;"
+        "origins=0,1/4,1/2;extent=1/2;left,top=floor;right,bottom=ceil;"
+        "direct-square-bilinear-student224-teacher448;"
+        "global-bicubic-short448-long=floor-clamp[0,1]-center=round-half-even;"
+        "align_corners=False;antialias=True;mean=(0.485, 0.456, 0.406);std=(0.229, 0.224, 0.225)"
+    )
+    assert views.preprocessing_id(448) == views.PREPROCESSING_ID == expected
+    assert views.preprocessing_id(224) == expected.replace("teacher448", "teacher224").replace("short448", "short224")
+
+
+def test_default_teacher_tensors_match_explicit_448_bit_for_bit():
+    image = Image.frombytes("RGB", (11, 7), bytes(range(231)))
+    pixels = views.to_float_tensor(image)
+    for make_view, source in ((views.teacher_views, image), (views.teacher_center_crop, pixels)):
+        default, explicit = make_view(source), make_view(source, 448)
+        assert default.dtype == explicit.dtype == torch.float32
+        assert torch.equal(default.view(torch.int32), explicit.view(torch.int32))
 
 
 def test_grid_boxes_odd_dimensions_in_row_order():
@@ -110,11 +133,14 @@ def test_all_aligned_views_use_imagenet_normalization(make_views, size):
                                rtol=0, atol=1e-6)
 
 
-@pytest.mark.parametrize(("make_views", "size"), [(views.student_views, 224), (views.teacher_views, 448)])
+@pytest.mark.parametrize(("make_views", "size"), [
+    (views.student_views, 224), (views.teacher_views, 448), (partial(views.teacher_views, size=224), 224),
+])
 def test_aligned_view_order_and_full_overview(make_views, size):
     width, height = 8, 4
     image = Image.frombytes("RGB", (width, height), bytes(range(3 * width * height)))
     actual = make_views(image)
+    assert actual.shape == (10, 3, size, size)
     pixels = views.to_float_tensor(image)
     boxes = [(0, 0, 8, 4)] + [(x, y, x + 4, y + 2) for y in (0, 1, 2) for x in (0, 2, 4)]
     for i, box in enumerate(boxes):

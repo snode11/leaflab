@@ -46,7 +46,7 @@ def _publish(staged, directory, names):
             raise
 
 
-def _read_manifest(path, encoder_sha256):
+def _read_manifest(path, encoder_sha256, teacher_size: int = 448):
     raw = Path(path).read_bytes()
     manifest = json.loads(raw)
     if manifest["schema"] != "ravd_split_manifest_v1":
@@ -56,7 +56,7 @@ def _read_manifest(path, encoder_sha256):
     common = {"dataset": manifest["dataset"], "encoder_sha256": encoder_sha256, "head_sha256": "none",
               "split_manifest_sha256": hashlib.sha256(raw).hexdigest(),
               "class_order_sha256": hashlib.sha256(class_order).hexdigest(),
-              "preprocessing_id": views.PREPROCESSING_ID}
+              "preprocessing_id": views.preprocessing_id(teacher_size)}
     rows, metadata = {}, {}
     for split in ("train", "val"):
         rows[split] = [r for r in manifest["records"] if r["split"] == split]
@@ -74,9 +74,10 @@ def _read_manifest(path, encoder_sha256):
 
 
 class _TeacherImages(Dataset):
-    def __init__(self, root, rows, kinds):
+    def __init__(self, root, rows, kinds, teacher_size):
         self.paths = [root / row["path"] for row in rows]
         self.kinds = kinds
+        self.teacher_size = teacher_size
 
     def __len__(self):
         return len(self.paths)
@@ -85,9 +86,10 @@ class _TeacherImages(Dataset):
         with views.load_oriented_rgb(self.paths[index]) as image:
             sample = {"size": torch.tensor(image.size)}
             if "global" in self.kinds:
-                sample["global"] = views.normalize(views.teacher_center_crop(views.to_float_tensor(image)))
+                center = views.teacher_center_crop(views.to_float_tensor(image), self.teacher_size)
+                sample["global"] = views.normalize(center)
             if "views" in self.kinds:
-                sample["views"] = views.teacher_views(image)
+                sample["views"] = views.teacher_views(image, self.teacher_size)
         return sample
 
 
@@ -96,8 +98,8 @@ def _numpy_batch(samples):
     return {key: np.stack([sample[key].numpy() for sample in samples]) for key in samples[0]}
 
 
-def _extract(root, rows, kinds, encoder, device, batch_size, num_workers):
-    loader = DataLoader(_TeacherImages(root, rows, kinds), batch_size=batch_size, shuffle=False,
+def _extract(root, rows, kinds, encoder, device, batch_size, num_workers, teacher_size):
+    loader = DataLoader(_TeacherImages(root, rows, kinds, teacher_size), batch_size=batch_size, shuffle=False,
                         num_workers=num_workers, prefetch_factor=1 if num_workers else None,
                         collate_fn=_numpy_batch if num_workers and sys.platform == "darwin" else None,
                         generator=torch.Generator())
@@ -129,7 +131,7 @@ def _check_features(features, kind, n, dim):
     return features.shape[-1]
 
 
-def _feature_caches(directory, root, rows, metadata, encoder, device, batch_size, num_workers):
+def _feature_caches(directory, root, rows, metadata, encoder, device, batch_size, num_workers, teacher_size):
     features, split_sizes = {}, {}
     dim = None
     for split, meta in metadata.items():
@@ -161,7 +163,7 @@ def _feature_caches(directory, root, rows, metadata, encoder, device, batch_size
         missing = [kind for kind in _KINDS if (split, kind) not in features]
         if not missing:
             continue
-        extracted, sizes = _extract(root, rows[split], missing, encoder, device, batch_size, num_workers)
+        extracted, sizes = _extract(root, rows[split], missing, encoder, device, batch_size, num_workers, teacher_size)
         if split in split_sizes and sizes != split_sizes[split]:
             raise ValueError(f"{split}: oriented image sizes differ from the existing cache")
         for kind, array in extracted.items():
@@ -223,14 +225,16 @@ def _fit_and_score(staged, features, metadata, folds, num_classes):
     }
 
 
-def run_pipeline(manifest_path, image_root, out_dir, *, encoder, encoder_sha256, device, batch_size, num_workers):
+def run_pipeline(manifest_path, image_root, out_dir, *, encoder, encoder_sha256, device, batch_size, num_workers,
+                 teacher_size: int = 448):
     """Build or reuse train/val feature caches and publish a new set of heads, logits and metrics."""
     directory = Path(out_dir)
     directory.mkdir(parents=True, exist_ok=True)
     outputs = (*_ARCHIVES, _REPORT)
     _require_absent(directory, outputs)
-    rows, metadata, folds, num_classes = _read_manifest(manifest_path, encoder_sha256)
-    features = _feature_caches(directory, Path(image_root), rows, metadata, encoder, device, batch_size, num_workers)
+    rows, metadata, folds, num_classes = _read_manifest(manifest_path, encoder_sha256, teacher_size)
+    features = _feature_caches(directory, Path(image_root), rows, metadata, encoder, device,
+                               batch_size, num_workers, teacher_size)
     with TemporaryDirectory(dir=directory) as tmp:
         staged = Path(tmp)
         report = _fit_and_score(staged, features, metadata, folds, num_classes)
@@ -244,18 +248,25 @@ def run_pipeline(manifest_path, image_root, out_dir, *, encoder, encoder_sha256,
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    for flag in ("manifest", "image-root", "hub-dir", "weights", "out"):
+    for flag in ("manifest", "image-root", "weights", "out"):
         parser.add_argument(f"--{flag}", required=True, type=Path)
+    parser.add_argument("--teacher", choices=teacher.TEACHERS, default="dinov2_vitb14")
+    parser.add_argument("--hub-dir", type=Path, help="local torch.hub directory for dinov2_vitb14")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--num-workers", type=int, default=4)
     args = parser.parse_args(argv)
+    spec = teacher.TEACHERS[args.teacher]
+    if spec.requires_hub_dir and args.hub_dir is None:
+        parser.error(f"--hub-dir is required for {args.teacher}")
+    if not spec.requires_hub_dir and args.hub_dir is not None:
+        parser.error(f"--hub-dir cannot be used with {args.teacher}")
     if torch.device(args.device).type == "cuda":
         os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     digest = file_sha256(args.weights)
-    encoder = teacher.load_dinov2_vitb14(args.hub_dir, args.weights)
+    encoder = spec.load(args.hub_dir, args.weights)
     run_pipeline(args.manifest, args.image_root, args.out, encoder=encoder, encoder_sha256=digest,
-                 device=args.device, batch_size=args.batch_size, num_workers=args.num_workers)
+                 device=args.device, batch_size=args.batch_size, num_workers=args.num_workers, teacher_size=spec.size)
     print(args.out / _REPORT)
 
 
