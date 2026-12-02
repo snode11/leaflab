@@ -1,0 +1,162 @@
+"""Fused student predictions and checkpoint evaluation under the RAVD test lock."""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from fractions import Fraction
+import hashlib
+from io import BytesIO
+import json
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import numpy as np
+import torch
+
+from . import students
+from .data.dataset import RAVDDataset, _ImageRows, file_sha256, make_loader
+
+
+@contextmanager
+def atomic_output(path: Path):
+    """Publish a complete artifact by replacing its destination on the same filesystem."""
+    temp = NamedTemporaryFile(dir=path.parent, delete=False)
+    try:
+        with temp as stream:
+            yield stream
+        Path(temp.name).replace(path)
+    finally:
+        Path(temp.name).unlink(missing_ok=True)
+
+
+def write_json(path, value):
+    with atomic_output(path) as stream:
+        stream.write((json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8"))
+
+
+def write_predictions(path, predictions):
+    with atomic_output(path) as stream:
+        np.savez(stream, **predictions)
+
+
+@torch.inference_mode()
+def evaluate_model(model, loader, device) -> tuple[dict, dict]:
+    """Return ordered prediction arrays and photograph-level metrics."""
+    model.eval()
+    ids, labels, over, pooled, probabilities = [], [], [], [], []
+    for batch in loader:
+        out = model(batch["views"].to(device))
+        s_over = out["s_over"].cpu()
+        detail = out["pooled"].cpu()
+        probs = students.fused_probs(out).cpu()
+        y = batch["y"]
+        if not probs.isfinite().all() or (probs.gather(1, y[:, None]) <= 0).any():
+            raise FloatingPointError("non-finite fused probability or NLL")
+        ids.extend(batch["image_ids"])
+        labels.append(y.numpy())
+        over.append(s_over.numpy())
+        pooled.append(detail.numpy())
+        probabilities.append(probs.numpy())
+    if not labels:
+        raise ValueError("evaluation requires at least one photograph")
+    predictions = {"image_ids": np.asarray(ids), "labels": np.concatenate(labels),
+                   "s_over": np.concatenate(over), "pooled": np.concatenate(pooled),
+                   "fused_probs": np.concatenate(probabilities)}
+    truth = predictions["labels"]
+    fused = predictions["fused_probs"]
+    correct = fused.argmax(axis=1) == truth
+    support = np.bincount(truth, minlength=predictions["s_over"].shape[1])
+    hits = np.bincount(truth[correct], minlength=len(support))
+    recalls = [Fraction(int(h), int(n)) for h, n in zip(hits, support) if n]
+    true_probs = fused[np.arange(len(truth)), truth].astype(np.float64)
+    metrics = {"macro_recall": float(sum(recalls) / len(recalls)),
+               "accuracy": float(correct.mean()), "nll": float(-np.log(true_probs).mean())}
+    return predictions, metrics
+
+
+def _read_frozen_checkpoint(config, checkpoint, entries):
+    from .train import config_sha256
+
+    path = Path(checkpoint)
+    config_digest = config_sha256(config)
+    allowed = {entry["checkpoint_sha256"] for entry in entries
+               if entry["run_name"] == config["run_name"] and entry["config_sha256"] == config_digest
+               and entry["checkpoint_name"] == path.name}
+    if not allowed:
+        raise ValueError("run_name, config_sha256 and checkpoint_name are not listed together in test_checkpoints")
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest not in allowed:
+        raise ValueError("checkpoint SHA256 does not match test_checkpoints")
+    return BytesIO(raw), digest
+
+
+def _load_test_images(config, checkpoint, frozen_config_path, unlock_path):
+    from . import freeze
+    from .train import validate_config
+
+    if frozen_config_path is None or unlock_path is None:
+        raise PermissionError("test evaluation requires a frozen config and an unlock file")
+    try:
+        token = Path(unlock_path).read_text(encoding="ascii").strip().lower()
+        digest = file_sha256(frozen_config_path)
+        if digest != token:
+            raise ValueError("test unlock SHA256 does not match the frozen config")
+        frozen, loaded_digest = freeze.load_frozen(frozen_config_path)
+        if loaded_digest != digest:
+            raise ValueError("frozen config SHA256 changed during test authorization")
+        if frozen["label"] != "v2":
+            raise ValueError("test evaluation requires label v2")
+        config = validate_config(config)
+        source, checkpoint_digest = _read_frozen_checkpoint(config, checkpoint, frozen["test_checkpoints"])
+        dataset = frozen["datasets"].get(config["dataset"])
+        if dataset is None:
+            raise ValueError(f"dataset {config['dataset']!r} is missing from the frozen config")
+        raw = Path(config["manifest_path"]).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != dataset["manifest_sha256"]:
+            raise ValueError("manifest SHA256 does not match the frozen dataset")
+        report = freeze.verify_frozen(frozen_config_path, expected_sha256=digest)
+        if not report["ok"]:
+            raise ValueError(f"frozen code SHA256 mismatch: {report['code_mismatch']}")
+
+        manifest = json.loads(raw.decode("utf-8"))
+        if manifest["schema"] != "ravd_split_manifest_v1" or manifest["dataset"] != config["dataset"]:
+            raise ValueError("manifest schema or dataset does not match the job")
+        rows = [(i, row) for i, row in enumerate(manifest["records"]) if row["split"] == "test"]
+        if freeze.test_ids_sha256(row["image_id"] for _, row in rows) != dataset["test_ids_sha256"]:
+            raise ValueError("test_ids_sha256 does not match the frozen dataset")
+        data = _ImageRows(manifest, config["image_root"], rows)
+    except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
+        raise PermissionError(f"test evaluation denied: {error}") from error
+    return config, data, source, {"frozen_config_sha256": digest, "checkpoint_sha256": checkpoint_digest}
+
+
+def evaluate_checkpoint(config, checkpoint, split, frozen_config_path=None, unlock_path=None,
+                        device="cuda:0", *, num_workers=4, student_factory=students.ViewStudent) -> dict:
+    """Write <split>_{predictions,metrics}_<checkpoint stem> in the run directory and return metrics."""
+    from .train import apply_determinism, validate_config
+
+    if split == "test":
+        config, data, source, lock_metrics = _load_test_images(config, checkpoint, frozen_config_path, unlock_path)
+    else:
+        config = validate_config(config)
+        if split != "val":
+            raise ValueError("checkpoint evaluation accepts only val or test")
+        data = RAVDDataset(config, "val")
+        source, lock_metrics = None, {}
+
+    apply_determinism(device)
+    checkpoint = Path(checkpoint)
+    saved = torch.load(checkpoint if source is None else source, map_location="cpu", weights_only=True)
+    del source
+    model = student_factory(num_classes=data.num_classes, backbone=config["student_backbone"],
+                            pretrained_state=None, trainable_stages=config["trainable_stages"])
+    model.load_state_dict(saved["model_state_dict"], strict=True)
+    model.to(device=device, dtype=torch.float32)
+    loader = make_loader(data, config["batch_size"], num_workers=num_workers)
+    predictions, metrics = evaluate_model(model, loader, device)
+    metrics.update(lock_metrics)
+    directory = Path(config["output_dir"]) / config["run_name"]
+    directory.mkdir(parents=True, exist_ok=True)
+    write_predictions(directory / f"{split}_predictions_{checkpoint.stem}.npz", predictions)
+    write_json(directory / f"{split}_metrics_{checkpoint.stem}.json", metrics)
+    return metrics

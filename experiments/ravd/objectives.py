@@ -1,0 +1,109 @@
+"""RAVD method names, required parameters and unscaled loss components."""
+from __future__ import annotations
+
+import torch
+
+from . import baselines, losses, perms
+
+
+_PARAMS = {
+    "L": (), "A": (), "B": (), "Vmean": (), "Vfixed": (), "Vepoch": (), "weighted": (),
+    "dkd": ("alpha", "beta", "target_mode", "warmup_epochs"),
+    "ls": ("kd_weight",),
+    "sdd": ("weight_mode",),
+    "ferkd": ("score_type", "score_T", "lower", "calib_upper", "upper", "apply_to",
+              "epsilon", "denominator"),
+    "C": (), "D": ("salt",), "M": (), "C_w": (),
+}
+FERKD_COUNTS = ("dropped", "calibrated", "kept")
+
+
+def validate_method(method: str, method_params: dict) -> None:
+    if method not in _PARAMS:
+        raise ValueError(f"unknown method {method!r}")
+    if not isinstance(method_params, dict):
+        raise ValueError("method_params must be a dict")
+    required = set(_PARAMS[method])
+    missing = required - method_params.keys()
+    unknown = method_params.keys() - required
+    if missing or unknown:
+        raise ValueError(f"{method} method_params: missing {sorted(missing)}, unknown {sorted(unknown)}")
+    if method == "dkd" and not method_params["warmup_epochs"] > 0:
+        raise ValueError("warmup_epochs must be positive")
+
+
+def _mapping(t_views, batch, salt, epoch=None):
+    table = perms.cycle_table(batch["image_ids"], salt, epoch)
+    return torch.as_tensor(table, device=t_views.device)
+
+
+def _view_term(method, params, out, batch, epoch, components):
+    teacher = batch["t_views"]
+    args = (teacher, out["s_over"], out["s_det"])
+    if method == "dkd":
+        targets = baselines.dkd_targets(batch["y"], teacher, params["target_mode"])
+        warmup = min(epoch / params["warmup_epochs"], 1.0)
+        return method, baselines.dkd_view(*args, targets, params["alpha"], params["beta"], warmup=warmup)
+    if method == "ls":
+        return method, baselines.ls_view(*args, kd_weight=params["kd_weight"])
+    if method == "sdd":
+        weights = baselines.sdd_weights(teacher, batch["y"], params["weight_mode"])
+        return method, baselines.sdd_view(*args, weights)
+    if method == "ferkd":
+        scores = baselines.ferkd_scores(teacher, batch["y"], params["score_type"], params["score_T"])
+        plan = baselines.ferkd_plan(scores, params["lower"], params["calib_upper"], params["upper"],
+                                    params["apply_to"])
+        components.update({name: float(count) for name, count in baselines.ferkd_stats(plan).items()})
+        return method, baselines.ferkd_view(*args, batch["y"], plan, params["epsilon"],
+                                            denominator=params["denominator"])
+
+    options = {}
+    if method == "Vmean":
+        options["local_targets"] = losses.mean_local_targets(teacher)
+    elif method in ("Vfixed", "Vepoch"):
+        mapping = (_mapping(teacher, batch, perms.SALT_VFIXED) if method == "Vfixed"
+                   else _mapping(teacher, batch, perms.SALT_VEPOCH, epoch))
+        options["local_targets"] = losses.permuted_local_targets(teacher, mapping)
+    elif method in ("weighted", "C_w"):
+        options["local_weights"] = batch["weights"]
+    return "V", losses.view_kd(*args, **options)
+
+
+def build_objective(method: str, method_params: dict, coef_a: float, coef_b: float):
+    """Return objective(out, batch, epoch), reporting each term used by this method."""
+    validate_method(method, method_params)
+    params = method_params.copy()
+
+    def objective(out, batch, epoch) -> tuple[torch.Tensor, dict[str, float]]:
+        if epoch < 1:
+            raise ValueError("epoch numbering starts at 1")
+        over, pooled, y = out["s_over"], out["pooled"], batch["y"]
+        if method == "L":
+            hard = losses.hard_loss(over, pooled, y)
+            return hard, {"H": hard.detach().item()}
+
+        total = losses.base_objective(batch["t_glob"], over, pooled, y)
+        with torch.no_grad():
+            components = {"H": losses.hard_loss(over, pooled, y).item(),
+                          "K": losses.global_kd(batch["t_glob"], over, pooled).item()}
+        if method == "A":
+            return total, components
+
+        name, view = _view_term(method, params, out, batch, epoch, components)
+        components[name] = view.detach().item()
+        total = total + coef_a * view
+        if method in ("C", "D", "M", "C_w"):
+            teacher = batch["t_views"]
+            options = {}
+            if method == "D":
+                options["mapping"] = _mapping(teacher, batch, params["salt"], epoch)
+            elif method == "M":
+                options["mean"] = True
+            elif method == "C_w":
+                options["local_weights"] = batch["weights"]
+            relative = losses.relative_kd(teacher, over, out["s_det"], **options)
+            components["R"] = relative.detach().item()
+            total = total + coef_b * relative
+        return total, components
+
+    return objective

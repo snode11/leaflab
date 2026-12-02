@@ -1,0 +1,270 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+from experiments.ravd import evaluate, freeze, train, views
+from tests.ravd.test_freeze import write_spec
+from tests.ravd.test_train import StubStudent
+from tests.ravd.test_train_integration import make_job
+
+
+def _checkpoint(config, path):
+    torch.manual_seed(29)
+    model = StubStudent(3, config["student_backbone"], config["pretrained_state_path"])
+    torch.save({"model_state_dict": model.state_dict(), "epoch": 3}, path)
+    return model.eval()
+
+
+def _build_lock(root, config, checkpoint, *, label="v2"):
+    frozen, unlock = root / "frozen.json", root / "TEST_UNLOCK.sha256"
+    freeze.build_frozen(write_spec(root, config, checkpoint, label=label), frozen)
+    freeze.write_unlock(frozen, unlock)
+    return frozen, unlock
+
+
+def _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, reason, *, parse_manifest=False):
+    manifest = Path(config["manifest_path"]).read_bytes()
+    manifest_inputs = (manifest, manifest.decode("utf-8"))
+    parsed, opened = [], []
+    loads = json.loads
+
+    def observe_parse(raw, *args, **kwargs):
+        if raw in manifest_inputs:
+            parsed.append(True)
+            if not parse_manifest:
+                pytest.fail("parsed test rows before the lock admitted the manifest")
+        return loads(raw, *args, **kwargs)
+
+    def forbid_image(path):
+        opened.append(path)
+        pytest.fail(f"opened a locked test image {path}")
+
+    monkeypatch.setattr(json, "loads", observe_parse)
+    monkeypatch.setattr(views, "load_oriented_rgb", forbid_image)
+    with pytest.raises(PermissionError, match=reason):
+        evaluate.evaluate_checkpoint(config, checkpoint, "test", frozen, unlock,
+                                     device="cpu", num_workers=0, student_factory=StubStudent)
+    assert parsed == ([True] if parse_manifest else [])
+    assert opened == []
+    assert not Path(config["output_dir"]).exists()
+
+
+def test_failed_test_lock_cannot_reach_test_paths(tmp_path, monkeypatch):
+    config = make_job(tmp_path)
+    manifest_path = Path(config["manifest_path"])
+    manifest = json.loads(manifest_path.read_text())
+    for row in manifest["records"]:
+        if row["split"] == "test":
+            row["path"] = "missing-directory/forbidden.png"
+    manifest_path.write_text(json.dumps(manifest))
+    reads = []
+
+    def forbidden(path):
+        reads.append(path)
+        raise AssertionError(f"opened a locked test image {path}")
+
+    monkeypatch.setattr(views, "load_oriented_rgb", forbidden)
+    frozen, unlock = tmp_path / "frozen.json", tmp_path / "TEST_UNLOCK.sha256"
+    original = b'{"frozen": true}\n'
+    frozen.write_bytes(original)
+    missing = tmp_path / "absent"
+    for config_path, unlock_path in ((None, None), (frozen, None), (None, unlock), (frozen, missing),
+                                     (missing, unlock), (frozen, unlock)):
+        unlock.write_text("0" * 64)
+        with pytest.raises(PermissionError):
+            evaluate.evaluate_checkpoint(config, missing, "test", config_path, unlock_path,
+                                         device="cpu", num_workers=0, student_factory=StubStudent)
+    unlock.write_text(hashlib.sha256(original).hexdigest())
+    frozen.write_bytes(original.rstrip())
+    with pytest.raises(PermissionError, match="SHA256"):
+        evaluate.evaluate_checkpoint(config, missing, "test", frozen, unlock, device="cpu",
+                                     num_workers=0, student_factory=StubStudent)
+    with pytest.raises(PermissionError, match="unlock SHA256"):
+        evaluate.evaluate_checkpoint(missing, missing, "test", frozen, unlock, device="cpu",
+                                     num_workers=0, student_factory=StubStudent)
+    assert reads == [] and not Path(config["output_dir"]).exists()
+
+
+@pytest.mark.parametrize(("fault", "reason"), [
+    ("unlock", "unlock SHA256"), ("v1", "label v2"), ("job", "config_sha256"),
+    ("invalid job", "epochs"), ("run", "run_name"), ("name", "checkpoint_name"), ("bytes", "checkpoint SHA256"),
+    ("manifest", "manifest SHA256"),
+])
+def test_unregistered_inputs_deny_access_before_parsing_manifest(tmp_path, monkeypatch, fault, reason):
+    config = make_job(tmp_path)
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    frozen, unlock = _build_lock(tmp_path, config, checkpoint, label="v1" if fault == "v1" else "v2")
+    if fault == "unlock":
+        unlock.write_text("0" * 64)
+    elif fault == "job":
+        config["seed"] += 1
+    elif fault == "invalid job":
+        config["epochs"] = 0
+    elif fault == "run":
+        config["run_name"] = "unregistered"
+    elif fault == "name":
+        checkpoint = checkpoint.rename(tmp_path / "last.pt")
+    elif fault == "bytes":
+        with checkpoint.open("ab") as stream:
+            stream.write(b"modified")
+    elif fault == "manifest":
+        with Path(config["manifest_path"]).open("ab") as stream:
+            stream.write(b"\n")
+    _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, reason)
+
+
+def test_checkpoint_digest_registered_only_for_another_job_is_denied(tmp_path, monkeypatch):
+    config = make_job(tmp_path)
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    expected = tmp_path / "trial" / checkpoint.name
+    expected.parent.mkdir()
+    expected.write_bytes(b"trial checkpoint")
+    spec_path = write_spec(tmp_path, config, expected)
+    other = tmp_path / "other.json"
+    other.write_text(json.dumps({**config, "run_name": "other"}))
+    spec = json.loads(spec_path.read_bytes())
+    spec["job_configs"].append(other.name)
+    spec["test_checkpoints"].append({"config": other.name, "checkpoint": checkpoint.name})
+    spec_path.write_text(json.dumps(spec))
+    frozen, unlock = tmp_path / "frozen.json", tmp_path / "TEST_UNLOCK.sha256"
+    freeze.build_frozen(spec_path, frozen)
+    freeze.write_unlock(frozen, unlock)
+    _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, "checkpoint SHA256")
+
+
+@pytest.mark.parametrize(("fault", "reason"), [
+    ("format", "canonical"), ("schema", "schema"), ("dataset", "dataset"),
+    ("ids", "test_ids_sha256"), ("code", "code SHA256"),
+])
+def test_matching_unlock_still_requires_registered_evidence(tmp_path, monkeypatch, fault, reason):
+    config = make_job(tmp_path)
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    frozen, unlock = _build_lock(tmp_path, config, checkpoint)
+    obj, _ = freeze.load_frozen(frozen)
+    if fault == "schema":
+        obj.pop("schema")
+    elif fault == "dataset":
+        obj["datasets"].pop(config["dataset"])
+    elif fault == "ids":
+        obj["datasets"][config["dataset"]]["test_ids_sha256"] = hashlib.sha256(b"test-01\ntest-00\n").hexdigest()
+    elif fault == "code":
+        obj["code"]["files"]["evaluate.py"] = hashlib.sha256(b"other code").hexdigest()
+        obj["code"]["sha256"] = train._json_sha256(obj["code"]["files"])
+    raw = json.dumps(obj).encode() if fault == "format" else freeze.canonical_bytes(obj)
+    frozen.write_bytes(raw)
+    unlock.write_text(hashlib.sha256(raw).hexdigest() + "\n")
+    _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, reason, parse_manifest=fault == "ids")
+
+
+def test_code_verification_uses_the_unlocked_frozen_file(tmp_path, monkeypatch):
+    config = make_job(tmp_path)
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    frozen, unlock = _build_lock(tmp_path, config, checkpoint)
+    replacement, _ = freeze.load_frozen(frozen)
+    replacement["selection_rules"] = {"other": True}
+    verify = freeze.verify_frozen
+
+    def replace_before_verify(path, **kwargs):
+        frozen.write_bytes(freeze.canonical_bytes(replacement))
+        return verify(path, **kwargs)
+
+    monkeypatch.setattr(freeze, "verify_frozen", replace_before_verify)
+    _assert_denied(config, checkpoint, frozen, unlock, monkeypatch, "frozen config SHA256")
+
+
+def test_evaluation_consumes_the_checkpoint_and_manifest_bytes_it_hashed(tmp_path, monkeypatch):
+    config = make_job(tmp_path)
+    checkpoint = tmp_path / "selected.pt"
+    _checkpoint(config, checkpoint)
+    frozen, unlock = _build_lock(tmp_path, config, checkpoint)
+    checkpoint_digest = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+    verify = freeze.verify_frozen
+
+    def replace_inputs_after_verify(path, **kwargs):
+        report = verify(path, **kwargs)
+        assert report["ok"]
+        checkpoint.write_bytes(b"replacement")
+        Path(config["manifest_path"]).write_bytes(b"{}")
+        return report
+
+    monkeypatch.setattr(freeze, "verify_frozen", replace_inputs_after_verify)
+    metrics = evaluate.evaluate_checkpoint(config, checkpoint, "test", frozen, unlock,
+                                           device="cpu", num_workers=0, student_factory=StubStudent)
+    assert metrics["checkpoint_sha256"] == checkpoint_digest
+    path = Path(config["output_dir"]) / config["run_name"] / "test_predictions_selected.npz"
+    with np.load(path, allow_pickle=False) as predictions:
+        np.testing.assert_array_equal(predictions["image_ids"], ["test-00", "test-01"])
+
+
+@pytest.mark.parametrize("split", ["val", "test"])
+def test_checkpoint_predictions_and_metrics_follow_the_manifest(tmp_path, split):
+    config = make_job(tmp_path, n_val=4, n_test=2)
+    checkpoint = tmp_path / "selected.pt"
+    model = _checkpoint(config, checkpoint)
+    for key in ("teacher_global_cache", "teacher_view_cache", "formal_head_path", "pretrained_state_path"):
+        Path(config[key]).unlink()
+    reads = []
+    manifest = json.loads(Path(config["manifest_path"]).read_text())
+    for row in manifest["records"]:
+        if row["split"] != split:
+            row["path"] = "missing-directory/excluded.png"
+    Path(config["manifest_path"]).write_text(json.dumps(manifest))
+    kwargs = {}
+    if split == "test":
+        frozen, unlock = _build_lock(tmp_path, config, checkpoint)
+        unlock.write_text("  " + hashlib.sha256(frozen.read_bytes()).hexdigest().upper() + "\n")
+        kwargs = {"frozen_config_path": frozen, "unlock_path": unlock}
+    metrics = evaluate.evaluate_checkpoint(config, checkpoint, split, device="cpu", num_workers=0,
+                                           student_factory=StubStudent, **kwargs)
+    directory = Path(config["output_dir"]) / config["run_name"]
+    assert json.loads((directory / f"{split}_metrics_selected.json").read_text()) == metrics
+    if split == "test":
+        assert metrics["frozen_config_sha256"] == hashlib.sha256(frozen.read_bytes()).hexdigest()
+        assert metrics["checkpoint_sha256"] == hashlib.sha256(checkpoint.read_bytes()).hexdigest()
+    rows = [r for r in manifest["records"] if r["split"] == split]
+    for row in rows:
+        with views.load_oriented_rgb(Path(config["image_root"]) / row["path"]) as image:
+            reads.append(views.student_views(image))
+    with torch.no_grad():
+        outputs = [model(batch) for batch in torch.stack(reads).split(config["batch_size"])]
+        over = torch.cat([out["s_over"] for out in outputs])
+        pooled = torch.cat([out["pooled"] for out in outputs])
+        expected_probs = (over.softmax(-1) + pooled.softmax(-1)) / 2
+    with np.load(directory / f"{split}_predictions_selected.npz", allow_pickle=False) as saved:
+        assert set(saved.files) == {"image_ids", "labels", "s_over", "pooled", "fused_probs"}
+        np.testing.assert_array_equal(saved["image_ids"], [r["image_id"] for r in rows])
+        labels = saved["labels"]
+        np.testing.assert_array_equal(labels, [r["label"] for r in rows])
+        np.testing.assert_array_equal(saved["s_over"], over.numpy())
+        np.testing.assert_array_equal(saved["pooled"], pooled.numpy())
+        np.testing.assert_array_equal(saved["fused_probs"], expected_probs.numpy())
+        correct = saved["fused_probs"].argmax(axis=1) == labels
+        assert metrics["accuracy"] == correct.mean()
+        assert metrics["macro_recall"] == np.mean([correct[labels == c].mean() for c in np.unique(labels)])
+        true_probs = saved["fused_probs"][np.arange(len(rows)), labels].astype(np.float64)
+        assert metrics["nll"] == -np.log(true_probs).mean()
+
+
+def test_zero_fused_true_class_probability_reports_nonfinite_nll():
+    model = StubStudent(3, "mobilenet_v3_small")
+    with torch.no_grad():
+        for p in model.parameters():
+            p.zero_()
+        model.overview_head.bias.copy_(torch.tensor([1000., -1000., 400.]))
+        model.detail_values.bias.copy_(torch.tensor([-900., -1000., 1000.]))
+    batch = {"views": torch.zeros(1, 10, 3, 1, 1).expand(1, 10, 3, 224, 224),
+             "y": torch.tensor([1]), "image_ids": ["underflow"]}
+    out = model(batch["views"])
+    assert (out["s_over"].softmax(-1) + out["pooled"].softmax(-1))[0, 1] == 0
+    with pytest.raises(FloatingPointError, match="NLL"):
+        evaluate.evaluate_model(model, [batch], "cpu")
