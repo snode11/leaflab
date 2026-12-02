@@ -88,9 +88,8 @@ All documentation for `leaflab` is organized below by role and compatibility sta
 
 - [`presenter-live/`](presenter-live/) — Live presenter scripts (`INTEGRATION.md`, `PRESENTATION_RUN_OF_SHOW.md`, `PRESENTER_SCRIPT.md`) consumed by `apps/presenter/`.
 - [`expert_demo_handoff/2026-10-30-ambitious/`](expert_demo_handoff/2026-10-30-ambitious/) — External expert demo commission brief (`00_`–`09_*.md`) and review/verification scripts (`RUN_REVIEW.py`, `VERIFY_PACKAGE.py`) consumed by `tools/workshop/serve_decision_playground.py` and `tests/presentation/`.
-- [`presentation/`](presentation/) — Code- and test-referenced presentation narrations, Member 1–3 Flower Lab scripts, rehearsal cues, Q&A sources, and demo guides (20 protected `.md` files).
-- [`superpowers/specs/`](superpowers/specs/) — Protected Flower Lab release specs: [`2026-11-02-flowers-presentation-focus.md`](superpowers/specs/2026-11-02-flowers-presentation-focus.md), [`2026-11-03-flowers-coherent-release.md`](superpowers/specs/2026-11-03-flowers-coherent-release.md).
-- Root code/tool-referenced handoff & QA documents *(protected)*: [`FLOWERS_CASE_ASSETS.md`](FLOWERS_CASE_ASSETS.md), [`FLOWER_LAB_IMAGE_STAGE_HANDOFF_20261103.md`](FLOWER_LAB_IMAGE_STAGE_HANDOFF_20261103.md), [`LIVE_FIRST_OPERATOR_GUIDE_20261101.md`](LIVE_FIRST_OPERATOR_GUIDE_20261101.md), [`LIVE_FIRST_RELEASE_README_20261101.md`](LIVE_FIRST_RELEASE_README_20261101.md), [`PRESENTATION_MEMBER_SCRIPTS_20261031.md`](PRESENTATION_MEMBER_SCRIPTS_20261031.md), [`SIMPLE_SCRIPTS_README_20261102.md`](SIMPLE_SCRIPTS_README_20261102.md), [`TEMPLATE_FIFTY_PRESENTATION_QA_20261030.md`](TEMPLATE_FIFTY_PRESENTATION_QA_20261030.md), [`WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md`](WHOLE_DEMO_PRESENTATION_AUDIT_20261102.md), [`WHOLE_DEMO_PRESENTATION_RELEASE_20261102.md`](WHOLE_DEMO_PRESENTATION_RELEASE_20261102.md), [`WORKSHOP_KEEP_REMOVE_20261031.md`](WORKSHOP_KEEP_REMOVE_20261031.md), [`WORKSHOP_OPEN_IMAGES_20261030.md`](WORKSHOP_OPEN_IMAGES_20261030.md), [`WORKSHOP_SCAN_ZOOM_20261031.md`](WORKSHOP_SCAN_ZOOM_20261031.md), [`AMBITIOUS_DEMO_EXPERT_BRIEF_REVIEW_20261030.md`](AMBITIOUS_DEMO_EXPERT_BRIEF_REVIEW_20261030.md), [`PRESENTATION_DEMO_RUN_20261030.md`](PRESENTATION_DEMO_RUN_20261030.md), [`READABLE_COHERENT_DEMO_QA_20261030.md`](READABLE_COHERENT_DEMO_QA_20261030.md), [`TEACHING_CONNECTIONS_PRESENTATION_REVIEW_20261028.md`](TEACHING_CONNECTIONS_PRESENTATION_REVIEW_20261028.md), [`TEACHING_TRIAL_QA_20261028.md`](TEACHING_TRIAL_QA_20261028.md).
+- [`superpowers/specs/`](superpowers/specs/) — Protected Flower Lab release spec: [`2026-11-03-flowers-coherent-release.md`](superpowers/specs/2026-11-03-flowers-coherent-release.md).
+- Root code/tool-referenced handoff & QA documents *(protected)*: [`FLOWERS_CASE_ASSETS.md`](FLOWERS_CASE_ASSETS.md), [`FLOWER_LAB_IMAGE_STAGE_HANDOFF_20261103.md`](FLOWER_LAB_IMAGE_STAGE_HANDOFF_20261103.md), [`LIVE_FIRST_OPERATOR_GUIDE_20261101.md`](LIVE_FIRST_OPERATOR_GUIDE_20261101.md), [`LIVE_FIRST_RELEASE_README_20261101.md`](LIVE_FIRST_RELEASE_README_20261101.md), [`WORKSHOP_KEEP_REMOVE_20261031.md`](WORKSHOP_KEEP_REMOVE_20261031.md), [`WORKSHOP_OPEN_IMAGES_20261030.md`](WORKSHOP_OPEN_IMAGES_20261030.md), [`WORKSHOP_SCAN_ZOOM_20261031.md`](WORKSHOP_SCAN_ZOOM_20261031.md), [`AMBITIOUS_DEMO_EXPERT_BRIEF_REVIEW_20261030.md`](AMBITIOUS_DEMO_EXPERT_BRIEF_REVIEW_20261030.md), [`READABLE_COHERENT_DEMO_QA_20261030.md`](READABLE_COHERENT_DEMO_QA_20261030.md), [`TEACHING_CONNECTIONS_PRESENTATION_REVIEW_20261028.md`](TEACHING_CONNECTIONS_PRESENTATION_REVIEW_20261028.md), [`TEACHING_TRIAL_QA_20261028.md`](TEACHING_TRIAL_QA_20261028.md).
 
 ---
 
@@ -104,34 +103,23 @@ All documentation for `leaflab` is organized below by role and compatibility sta
   - [`2026-10-28_teaching_and_field_guide.md`](archive/demo-iterations/2026-10-28_teaching_and_field_guide.md) *(9 files)*
   - [`2026-10-29_connected_demo_and_unified_workbench.md`](archive/demo-iterations/2026-10-29_connected_demo_and_unified_workbench.md) *(7 files)*
   - [`2026-10-30_decision_playground.md`](archive/demo-iterations/2026-10-30_decision_playground.md) *(6 files)*
-- [`archive/superpowers/`](archive/superpowers/) — 117 unpinned design specs and implementation plans from `docs/superpowers/` merged into 6 thematic archives:
+- [`archive/superpowers/`](archive/superpowers/) — Unpinned design specs and implementation plans from `docs/superpowers/` merged into 4 thematic archives:
   - [`demo_and_teaching_workbench.md`](archive/superpowers/demo_and_teaching_workbench.md) *(36 files)*
   - [`workshop_and_instruments.md`](archive/superpowers/workshop_and_instruments.md) *(29 files)*
   - [`flower_lab_application.md`](archive/superpowers/flower_lab_application.md) *(15 files)*
-  - [`presentation_and_scripts.md`](archive/superpowers/presentation_and_scripts.md) *(30 files)*
-  - [`botanical_design_and_proof.md`](archive/superpowers/botanical_design_and_proof.md) *(4 files)*
   - [`research_and_paper_plans.md`](archive/superpowers/research_and_paper_plans.md) *(3 files)*
-- Root & `docs/demo/` iteration logs merged by theme (83 files → 8 thematic archives):
+- Root & `docs/demo/` iteration logs merged by theme (6 thematic archives):
   - [`archive/live_first_iterations.md`](archive/live_first_iterations.md) *(7 files)*
   - [`archive/workshop_iterations.md`](archive/workshop_iterations.md) *(13 files)*
   - [`archive/flower_lab_iterations.md`](archive/flower_lab_iterations.md) *(11 files, including `docs/demo/`)*
   - [`archive/demo_controls_and_meaning.md`](archive/demo_controls_and_meaning.md) *(18 files)*
-  - [`archive/presentation_reviews_and_qa.md`](archive/presentation_reviews_and_qa.md) *(17 files)*
-  - [`archive/template_deck_reviews.md`](archive/template_deck_reviews.md) *(5 files)*
   - [`archive/expert_commission_summaries.md`](archive/expert_commission_summaries.md) *(7 files)*
   - [`archive/teaching_and_project_reviews.md`](archive/teaching_and_project_reviews.md) *(5 files, including 2 Nov `rubric_matrix.md`)*
-- [`archive/presentation/`](archive/presentation/) — 41 unpinned presentation iterations and template/theme expert briefs merged into 5 thematic archives:
-  - [`botanical_editorial_and_character_proof.md`](archive/presentation/botanical_editorial_and_character_proof.md) *(10 files)*
-  - [`team_guides_and_qa_editions.md`](archive/presentation/team_guides_and_qa_editions.md) *(7 files)*
-  - [`member3_rehearsal_and_scripts.md`](archive/presentation/member3_rehearsal_and_scripts.md) *(7 files)*
-  - [`defense_alignment_and_handoffs.md`](archive/presentation/defense_alignment_and_handoffs.md) *(9 files)*
-  - [`template_and_theme_expert_briefs.md`](archive/presentation/template_and_theme_expert_briefs.md) *(8 files)*
-- [`archive/expert-handoffs/`](archive/expert-handoffs/) — 44 unpinned external expert commission briefs across `docs/expert_*` merged into 5 thematic archives:
+- [`archive/expert-handoffs/`](archive/expert-handoffs/) — Unpinned external expert commission briefs across `docs/expert_*` merged into 4 thematic archives:
   - [`playable_product_commission.md`](archive/expert-handoffs/playable_product_commission.md) *(9 files)*
   - [`whole_demo_review_commission.md`](archive/expert-handoffs/whole_demo_review_commission.md) *(8 files)*
   - [`flowers_final_refinement_commission.md`](archive/expert-handoffs/flowers_final_refinement_commission.md) *(11 files)*
   - [`final_demo_and_additions_commissions.md`](archive/expert-handoffs/final_demo_and_additions_commissions.md) *(8 files)*
-  - [`slide_concepts_commission.md`](archive/expert-handoffs/slide_concepts_commission.md) *(8 files)*
 
 ---
 
