@@ -57,7 +57,17 @@ def test_small_source_and_evidence_admitted(guard, repo, name):
 
 
 @pytest.mark.parametrize("name", [
-    "forced.PT", "outputs/checkpoints/config.json",
+    "forced.PT", "w.PTH", "x.safetensors", "weights.BIN", "x.gguf", "x.npz",
+    "x.npy", "x.f32", "x.ckpt", "x.onnx", "x.tar", "x.TAR.GZ", "x.tar.weird",
+    "x.GGML", "x.PT2", "x.pkl", "x.pickle", "x.joblib", "x.msgpack", "x.h5",
+    "x.hdf5", "x.tflite", "x.engine", "x.arrow", "x.parquet", "x.feather",
+    "x.zip", "x.tgz", "x.part", "x.partial", "x.7z", "x.range-recovery-candidate",
+    "cache/receipt.json", "outputs/hf_cache/config.json", ".codex/session.json",
+    ".env.local", "config/private.key", "state.sqlite3-wal", "node_modules/a.js",
+    ".venv/pyvenv.cfg", "models/config.json", "outputs/checkpoints/config.json",
+    "huggingface/hub/models--synthetic/config.json",
+    "outputs/HuggingFace/Hub/models--synthetic/config.json",
+    ".huggingface/token", "outputs/.huggingface/config.json",
 ])
 def test_force_added_forbidden_paths_refused(guard, repo, name):
     add(repo, name)
@@ -144,7 +154,7 @@ def test_staged_symlink_refused(guard, repo):
         guard.check_staged(repo)
 
 
-@pytest.mark.parametrize("incoming", [-1, "1"])
+@pytest.mark.parametrize("incoming", [-1, True, 1.5, "1", 2**63])
 def test_preflight_rejects_invalid_integer(guard, repo, incoming):
     with pytest.raises(guard.GuardError, match="integer"):
         guard.check_preflight(repo, incoming)
@@ -232,7 +242,10 @@ def test_git_inspection_disables_lazy_fetch_and_object_replacement(guard, repo, 
     assert all(e.get("GIT_NO_REPLACE_OBJECTS") == "1" for e in observed)
 
 
-@pytest.mark.parametrize("args", [[], ["--preflight", "--incoming-bytes", "-1"]])
+@pytest.mark.parametrize("args", [[], ["--incoming-bytes", "1"],
+    ["--preflight", "--incoming-bytes", "-1"],
+    ["--preflight", "--incoming-bytes", "1.2"],
+    ["--preflight", "--incoming-bytes", "+1"]])
 def test_cli_invalid_usage_refused(guard, repo, args):
     run = subprocess.run([sys.executable, str(SCRIPT), *args], cwd=repo,
                          capture_output=True)
