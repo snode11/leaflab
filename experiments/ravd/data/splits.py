@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from contextlib import ExitStack
 import hashlib
 from io import BytesIO
 import json
 from operator import itemgetter
-from pathlib import Path, PurePosixPath
+import os
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import platform
+import re
+import stat
 from tempfile import NamedTemporaryFile
 from typing import Literal, TypedDict
 
@@ -175,6 +179,73 @@ def parse_flowers(root: str | Path) -> tuple[list[Record], list[str]]:
     return _load_metadata("flowers", Path(root))[:2]
 
 
+def _inventory_object(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("repeated JSON fields in development inventory")
+    return fields
+
+
+def _load_development_inventory(dataset, path):
+    raw = Path(path).read_bytes()
+    inventory = json.loads(raw, object_pairs_hook=_inventory_object)
+    if not isinstance(inventory, dict) or inventory.get("schema") != "ravd_development_inventory_v1":
+        raise ValueError("expected schema ravd_development_inventory_v1")
+    if inventory.get("dataset") != dataset:
+        raise ValueError("development inventory dataset differs from the requested dataset")
+    names = inventory.get("class_names")
+    if (not isinstance(names, list) or not all(isinstance(n, str) and n.strip() for n in names)
+            or len(names) != len(set(names))):
+        raise ValueError("class_names must be an ordered list of unique nonempty names")
+    sources = inventory.get("source_files")
+    if (not isinstance(sources, dict) or not sources
+            or any(not name.strip() or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest)
+                   for name, digest in sources.items())):
+        raise ValueError("source_files must map logical source names to SHA-256 digests")
+    records = inventory.get("records")
+    if not isinstance(records, list):
+        raise ValueError("development inventory records must be a list")
+    allowed = ("train",) if dataset == "cub" else ("train", "val")
+    seen = set()
+    for row in records:
+        if not isinstance(row, dict) or row.keys() != {"image_id", "path", "label", "official_split"}:
+            raise ValueError("development record fields must be image_id, path, label and official_split")
+        image_id, name = row["image_id"], row["path"]
+        if not isinstance(image_id, str) or not image_id.strip():
+            raise ValueError("image_id must be a nonempty string")
+        if image_id in seen:
+            raise ValueError(f"{dataset}: repeated image_id {image_id!r}")
+        seen.add(image_id)
+        if row["official_split"] not in allowed:
+            raise ValueError(f"{dataset} image {image_id}: official_split must be one of {allowed}")
+        if type(row["label"]) is not int or not 0 <= row["label"] < len(names):
+            raise ValueError(f"{dataset} image {image_id}: label outside the class catalog")
+        path = PurePosixPath(name) if isinstance(name, str) else None
+        if (path is None or not path.parts or not name.strip() or "\\" in name or "\0" in name
+                or path.is_absolute() or ".." in path.parts or PureWindowsPath(name).drive):
+            raise ValueError(f"{dataset} image {image_id}: path must be relative to the development root")
+    return records, names, sources, hashlib.sha256(raw).hexdigest()
+
+
+def _read_development_image(root, root_fd, name):
+    """Read a regular file beneath the pinned root, including an in-root link target."""
+    path = (root / name).resolve()
+    if path == root or not path.is_relative_to(root):
+        raise ValueError(f"image path leaves the development root: {name}")
+    parts = path.relative_to(root).parts
+    with ExitStack() as descriptors:
+        directory = root_fd
+        for part in parts[:-1]:
+            directory = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            descriptors.callback(os.close, directory)
+        fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        descriptors.callback(os.close, fd)
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"development image must be a regular file: {name}")
+        with open(fd, "rb", closefd=False) as image:
+            return image.read()
+
+
 class _UnionFind:
     def __init__(self, size):
         self.parents = list(range(size))
@@ -210,8 +281,8 @@ def _near_pairs(hashes, threshold):
             yield start + row, start + col, int(distances[row, col])
 
 
-def _duplicates(records, root, near_threshold, skip_images):
-    """Match across the full catalog for reporting and within each split for allocation."""
+def _duplicates(records, read_image, near_threshold, skip_images):
+    """Match the supplied records and keep allocation units within an official split."""
     within_split = _UnionFind(len(records))
     all_matches = _UnionFind(len(records))
     file_hashes = [None] * len(records)
@@ -225,7 +296,7 @@ def _duplicates(records, root, near_threshold, skip_images):
     hashes = np.empty((len(records), 8), dtype=np.uint8)
     by_sha = {}
     for i, record in enumerate(records):
-        raw = (root / record["path"]).read_bytes()
+        raw = read_image(record["path"])
         sha = hashlib.sha256(raw).hexdigest()
         file_hashes[i] = sha
         if sha not in by_sha:
@@ -256,6 +327,34 @@ def _duplicates(records, root, near_threshold, skip_images):
                 "image_ids": [records[i]["image_id"] for i in group], "labels": labels,
             })
     return within_split.groups(), file_hashes, report
+
+
+def _development_duplicates(records, root, near_threshold):
+    indices = defaultdict(list)
+    for i, row in enumerate(records):
+        indices[row["official_split"]].append(i)
+    all_groups, mixed = [], []
+    hashes = [None] * len(records)
+    root = root.resolve(strict=True)
+    root_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        def read_image(name):
+            return _read_development_image(root, root_fd, name)
+
+        for members in indices.values():
+            batch = [records[i] for i in members]
+            groups, batch_hashes, report = _duplicates(batch, read_image, near_threshold, False)
+            for group in groups:
+                all_groups.append([members[i] for i in group])
+            for i, digest in zip(members, batch_hashes):
+                hashes[i] = digest
+            mixed.extend(report["mixed_label_groups"])
+    finally:
+        os.close(root_fd)
+    return all_groups, hashes, {
+        "within_official_split_checked": True, "cross_split_status": "deferred_until_test_unlock",
+        "cross_split_pairs": None, "train_groups": [], "mixed_label_groups": mixed,
+    }
 
 
 def _quota_subset(profiles, labels, target):
@@ -339,13 +438,17 @@ def _count_errors(expected, actual, names, val_counts=()):
     return errors
 
 
-def _check_inventory(dataset, records, names, expected, per_class):
+def _check_inventory(dataset, records, names, expected, per_class, *, development=False):
     official = Counter(record["official_split"] for record in records)
-    totals = {"num_classes": len(names), "test": official["test"]}
+    totals = {"num_classes": len(names)}
+    if not development:
+        totals["test"] = official["test"]
     errors = []
     val_counts = ()
     if dataset == "cub":
-        totals.update(official_train=official["train"], official_test=official["test"])
+        totals["official_train"] = official["train"]
+        if not development:
+            totals["official_test"] = official["test"]
         pool = Counter(r["label"] for r in records if r["official_split"] == "train")
         for label, name in enumerate(names):
             if pool[label] < per_class:
@@ -365,10 +468,12 @@ def _check_inventory(dataset, records, names, expected, per_class):
 
 def build_manifest(dataset: str, root: str | Path, *, k: int = 5, per_class: int = 5,
                    near_threshold: int = 4, skip_images: bool = False,
-                   expected: dict | None = None) -> dict:
-    """Build a manifest. An expected override has the fields of EXPECTED[dataset].
+                   expected: dict | None = None, development_inventory: str | Path | None = None) -> dict:
+    """Build a full-catalog manifest or a sealed-test manifest from a development inventory.
 
-    Per-class and fold count lists are indexed by zero-based label and fold.
+    An expected override for full catalogs has the fields of EXPECTED[dataset].
+    Development inventories use official counts and compare images within each official split.
+    Per-class and fold counts are indexed by zero-based label and fold.
     dup_group identifies a within-official-split component by its first image ID
     in string order. Singletons have a null dup_group.
     """
@@ -379,15 +484,31 @@ def build_manifest(dataset: str, root: str | Path, *, k: int = 5, per_class: int
     if type(near_threshold) is not int or not 0 <= near_threshold <= 64:
         raise ValueError("near_threshold must be an integer in [0, 64]")
     root = Path(root)
-    records, names, source_files = _load_metadata(dataset, root)
+    development = development_inventory is not None
+    scope = {}
+    if development:
+        if dataset not in EXPECTED:
+            raise ValueError(f"Unknown dataset {dataset!r}")
+        if k != 5 or (dataset == "cub" and per_class != 5) or skip_images:
+            raise ValueError("development requires image hashes, five folds and a CUB quota of five per class")
+        if expected is not None and expected != EXPECTED[dataset]:
+            raise ValueError("development counts must match the official dataset counts")
+        records, names, source_files, digest = _load_development_inventory(dataset, development_inventory)
+        scope = {"scope": "development", "test_sealed": True, "development_inventory_sha256": digest}
+    else:
+        records, names, source_files = _load_metadata(dataset, root)
     records.sort(key=itemgetter("image_id"))
     if expected is None:
         expected = EXPECTED[dataset]
     if expected.keys() != EXPECTED[dataset].keys():
         raise ValueError(f"expected fields for {dataset}: {', '.join(EXPECTED[dataset])}")
-    _check_inventory(dataset, records, names, expected, per_class)
+    _check_inventory(dataset, records, names, expected, per_class, development=development)
 
-    groups, file_hashes, duplicates = _duplicates(records, root, near_threshold, skip_images)
+    if development:
+        groups, file_hashes, duplicates = _development_duplicates(records, root, near_threshold)
+    else:
+        groups, file_hashes, duplicates = _duplicates(
+            records, lambda name: (root / name).read_bytes(), near_threshold, skip_images)
     keys = [key(dataset, record["image_id"]) for record in records]
     train_units = [group for group in groups if records[group[0]]["official_split"] == "train"]
     train_units.sort(key=lambda unit: (min(records[i]["label"] for i in unit),
@@ -414,7 +535,9 @@ def build_manifest(dataset: str, root: str | Path, *, k: int = 5, per_class: int
         if len(group) > 1:
             for i in group:
                 group_ids[i] = records[group[0]]["image_id"]
-    per_class_counts = {split: [0] * len(names) for split in _SPLITS}
+    if development and not all(fold_counts):
+        raise ValueError("development training groups must populate all five folds")
+    per_class_counts = {split: [0] * len(names) for split in (("train", "val") if development else _SPLITS)}
     rows = []
     for i, record in enumerate(records):
         split = "val" if i in val else record["official_split"]
@@ -430,7 +553,7 @@ def build_manifest(dataset: str, root: str | Path, *, k: int = 5, per_class: int
     if errors:
         raise ValueError("\n".join(errors))
     return {
-        "schema": "ravd_split_manifest_v1", "dataset": dataset, "SALT": SALT,
+        "schema": "ravd_split_manifest_v1", "dataset": dataset, "SALT": SALT, **scope,
         "k": k, "per_class": per_class, "near_threshold": near_threshold,
         "source_files": source_files, "class_names": names, "counts": counts,
         "per_class_counts": per_class_counts, "fold_counts": fold_counts,
@@ -448,13 +571,16 @@ def main(argv=None):
     parser.add_argument("--dataset", required=True, choices=tuple(EXPECTED))
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--development-inventory", type=Path,
+                        help="read a development inventory and compare images within official train or val only")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--per-class", type=int, default=5)
     parser.add_argument("--near-threshold", type=int, default=4)
     parser.add_argument("--skip-images", action="store_true")
     args = parser.parse_args(argv)
     manifest = build_manifest(args.dataset, args.root, k=args.k, per_class=args.per_class,
-                              near_threshold=args.near_threshold, skip_images=args.skip_images)
+                              near_threshold=args.near_threshold, skip_images=args.skip_images,
+                              development_inventory=args.development_inventory)
     raw = json.dumps(manifest, sort_keys=True, ensure_ascii=False, indent=1).encode("utf-8")
     output = NamedTemporaryFile(dir=args.out.parent, delete=False)
     temp_path = Path(output.name)
