@@ -94,6 +94,7 @@ outputs/ravd/returns/<日期>_<任务名>/
 | 环境与数据 | `outputs/ravd/returns/20261202_环境与数据/` | 三个数据集的开发清单：CUB 4,994 / 1,000，Aircraft 3,334 / 3,333，Flowers 1,020 / 1,020 |
 | 教师缓存（DINOv2 与第二教师 ViT-B/16） | `outputs/ravd/returns/20261203_教师缓存_GPU/`、`20261203_DINOv2重跑/` | 五组回传通过本地验收；DINOv2 正式头验证集 Flowers 1,016/1,020（与冻结记录一致）、CUB 899/1,000、Aircraft 2,533/3,333；ViT-B/16 CUB 726/1,000、Aircraft 1,597/3,333；120 张权重表全部生成 |
 | 管线检查与吞吐标定 | `outputs/ravd/returns/20261203_DINOv2重跑/后续队列/summary/` | 15 个冒烟全部完成；Flowers B（种子 17）验证集宏平均召回率 0.91667；五组数据集 × 骨干的同卡并发 1、2、4、6 吞吐 |
+| CUB 开发（含修订的 D-RAVD 与 B_oof,w） | `outputs/ravd/returns/20261203_CUB开发/` | 105 次拟合全部完成，本地独立重算与九个选择阶段一致；最终候选 B_w，B_w − B = −0.30 pp（SE 0.51），**未过开发门槛**；B_w − Vfixed +1.20 pp、B_w − Vmean +1.17 pp（详见研究方案“CUB 开发结果”） |
 
 ### CUB 开发结果回传前须写定
 
