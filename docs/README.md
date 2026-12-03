@@ -1,4 +1,4 @@
-# LeafLab Documentation Index
+# Documentation Index
 
 ## Current Research (`docs/current/`)
 
@@ -9,11 +9,8 @@
 - [`current/RAVD_RELATIVE_TERM_DERIVATION.md`](current/RAVD_RELATIVE_TERM_DERIVATION.md) — Full derivation of the C/D/M relative-term gradient identity, numerical checks, and runnable recomputation code; linked from the research plan.
 - [`current/FINAL_THESIS_FILES.md`](current/FINAL_THESIS_FILES.md) — Pointer to the LaTeX final thesis edition and record of the signed thesis submission files.
 
-## Developer Guides (`docs/guides/`)
+## Guides (`docs/guides/`)
 
-- [`guides/SETUP.md`](guides/SETUP.md) — Local Python environment setup, model-free checks, and focused test commands.
-- [`guides/CONTRIBUTING.md`](guides/CONTRIBUTING.md) — Contribution workflow, repository conventions, and scientific boundary rules.
-- [`guides/ASSETS_AND_RIGHTS.md`](guides/ASSETS_AND_RIGHTS.md) — Obtaining optional datasets and model checkpoints along with attribution and admission boundaries.
 - [`guides/GIT_STORAGE.md`](guides/GIT_STORAGE.md) — Git storage guardrails, preflight disk limits, and cleanup policy.
 
 ## Related Indexes
@@ -22,5 +19,3 @@
 - Experiments: [`../experiments/README.md`](../experiments/README.md)
 - Outputs: [`../outputs/README.md`](../outputs/README.md)
 - Tests: [`../tests/README.md`](../tests/README.md)
-
-Earlier documents and removed demos can be recovered from Git history (for example, `git log --diff-filter=D --name-only -- docs apps`).
