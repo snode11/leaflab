@@ -144,7 +144,7 @@
       "title": "Flowers Study 1 — fixed teaching",
       "task": "flowers102",
       "archived_phase": "Phase I",
-      "report": "docs/research/FLOWERS102_FINAL_TEST_FINDINGS.md",
+      "report": null,
       "arms": {
         "A": {
           "id": "flowers_fixed:A",
@@ -1222,7 +1222,7 @@
       "title": "Flowers Study 2 — adaptive teaching",
       "task": "flowers102",
       "archived_phase": "Phase II",
-      "report": "docs/research/PHASE_II_TEACHING_NORMALIZED_STUDY_RESULTS_20261020.md",
+      "report": null,
       "arms": {
         "R": {
           "id": "flowers_adaptive:R",
@@ -1932,22 +1932,6 @@
     "outputs/research_notes/2026-10-14_leaflab_shared_error_audit.md": {
       "bytes": 8544,
       "sha256": "87a4ece0f295fb7551ffe804df7051b101b80aee0e141b43cc3010edcf92d678"
-    },
-    "docs/research/FLOWERS102_FINAL_TEST_FINDINGS.md": {
-      "bytes": 23530,
-      "sha256": "1c48a7f76755d2ab157452c02c79c9d20ba976f582036c62ac1d240339d635b4"
-    },
-    "docs/research/PHASE_II_TEACHING_NORMALIZED_STUDY_RESULTS_20261020.md": {
-      "bytes": 11456,
-      "sha256": "3eb4ff50b847bde4d402cca20f61e27977990f51e51a7ebaef0a7ca3571638a9"
-    },
-    "docs/research/FLOWERS102_VIEW_TRANSFER_METHODS.md": {
-      "bytes": 23095,
-      "sha256": "9e347194aee588d9ec5648b19eda6d4990949a4f9b029be256c949983ea66697"
-    },
-    "docs/research/FLOWERS102_FINAL_TEST_METHODS.md": {
-      "bytes": 31240,
-      "sha256": "6ef84f2fc3d84ce058adb607b1b2e80ce247c6af4b72da6fcf01c011c266ce5b"
     },
     "outputs/leaf_recognition/shared_error_audit_20261014/summary.json": {
       "bytes": 9384,

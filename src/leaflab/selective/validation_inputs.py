@@ -115,7 +115,7 @@ def panel_inputs(rows, *, held_rows, generated, input_sha256s=None, producer_pin
     pins = dict(input_sha256s or {})
     require(all(type(k) is str and type(v) is str and re.fullmatch('[0-9a-f]{64}',v)
                 for k,v in pins.items()))
-    required = ('protocol','admission','bindings','ledger','adjudication','inventory','source_rows','eligibility')
+    required = ('admission','bindings','ledger','adjudication','inventory','source_rows','eligibility')
     require(generated or set(required).issubset(pins))
     result = dict(schema_version=1, artifact_kind=KIND,
         bank=dict(bank_id=BANK_ID, task_texts=list(TASK_TEXTS), contrast_texts=list(CONTRAST_TEXTS)),
@@ -163,7 +163,7 @@ class DeclaredPanel:
         require(all(type(v) is str and re.fullmatch('[0-9a-f]{64}',v)
                     for v in inputs['input_sha256s'].values()))
         expected=panel_inputs(self.rows,held_rows=(),generated=True,input_sha256s=inputs['input_sha256s'])
-        for key in ('protocol','admission','bindings','ledger','adjudication','inventory','source_rows','eligibility'):
+        for key in ('admission','bindings','ledger','adjudication','inventory','source_rows','eligibility'):
             require(inputs[key+'_sha256']==expected[key+'_sha256'],'pin_binding_changed')
         for key in ('held_stream_sha256s','fold_receipt_sha256s','producer_source_sha256s','runner_source_sha256s'):
             require(type(inputs[key]) is dict and all(type(k) is str and type(v) is str

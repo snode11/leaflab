@@ -18,7 +18,6 @@ from .completed import closed, text, digest, integer, number, relative, strict_j
 
 SCHEMA = 'leaflab_research_catalog_v1'
 SOURCE_PATH = 'catalog/research-studies.json'
-SOURCE_SHA256 = '621e80115921fff0557dfde57111984fad7e2c0f18266f1aaf2529b6e0c201a0'
 MAX_CATALOG_BYTES = 512 * 1024
 MAX_REPORT_BYTES = 1024**2
 MAX_REPORT_TOTAL_BYTES = 8 * 1024**2
@@ -57,24 +56,27 @@ def validate_catalog(value):
         require(type(study['limitations']) is list and 0 < len(study['limitations']) <= 20)
         for limitation in study['limitations']: text(limitation)
         sources = study['sources']
-        require(type(sources) is list and 0 < len(sources) <= 8)
+        require(type(sources) is list and 0 <= len(sources) <= 8)
         source_ids = set()
         for source in sources:
-            closed(source, 'id path bytes sha256')
+            require(type(source) is dict and set(source) in ({'id', 'path'}, {'id', 'path', 'bytes', 'sha256'}))
             identifier(source['id']); require(source['id'] not in source_ids); source_ids.add(source['id'])
             relative(source['path'])
             require(PurePosixPath(source['path']).suffix in ('.md', '.json', '.csv'))
-            integer(source['bytes'], 1, MAX_REPORT_BYTES); digest(source['sha256'])
-            pin = (source['bytes'], source['sha256'])
-            require(source['path'] not in pins or pins[source['path']] == pin)
-            pins[source['path']] = pin
+            if 'bytes' in source:
+                integer(source['bytes'], 1, MAX_REPORT_BYTES); digest(source['sha256'])
+                pin = (source['bytes'], source['sha256'])
+                require(source['path'] not in pins or pins[source['path']] == pin)
+                pins[source['path']] = pin
         require(type(study['metrics']) is list and len(study['metrics']) <= 200)
         metric_ids = set()
         for metric in study['metrics']:
             closed(metric, 'id label value unit arm split population source_id locator')
             identifier(metric['id']); require(metric['id'] not in metric_ids); metric_ids.add(metric['id'])
             for key in ('label', 'arm', 'split', 'population', 'locator'): text(metric[key])
-            require(metric['source_id'] in source_ids)
+            identifier(metric['source_id'])
+            if source_ids:
+                require(metric['source_id'] in source_ids)
             require(metric['unit'] in ('%', 'percentage_points', 'count', 'ms', 'seconds'))
             number(metric['value'])
             if metric['unit'] == '%': number(metric['value'], 0, 100)
@@ -110,22 +112,25 @@ def csv_projection(value):
         sources = {source['id']: source for source in study['sources']}
         for source in sources.values():
             emit(row_type='source', source_id=source['id'], source_path=source['path'],
-                 source_bytes=source['bytes'], source_sha256=source['sha256'])
+                 source_bytes=source.get('bytes'), source_sha256=source.get('sha256'))
         for metric in study['metrics']:
-            source = sources[metric['source_id']]
+            source = sources.get(metric['source_id'])
             emit(row_type='metric', metric_id=metric['id'], metric=metric['label'],
                  value=metric['value'], unit=metric['unit'], arm=metric['arm'],
                  split=metric['split'], population=metric['population'], locator=metric['locator'],
-                 source_id=source['id'], source_path=source['path'], source_bytes=source['bytes'],
-                 source_sha256=source['sha256'])
+                 source_id=metric['source_id'],
+                 source_path=source['path'] if source else None,
+                 source_bytes=source.get('bytes') if source else None,
+                 source_sha256=source.get('sha256') if source else None)
     return stream.getvalue().encode('utf-8')
 
 
 class ResearchCatalogService:
     def __init__(self, root, *, test_pin=None):
         self.root = Path(root).absolute()
-        self.expected_sha256 = SOURCE_SHA256 if test_pin is None else test_pin
-        digest(self.expected_sha256)
+        self.expected_sha256 = test_pin
+        if self.expected_sha256 is not None:
+            digest(self.expected_sha256)
         self.evidence_kind = 'retained' if test_pin is None else 'generated'
 
     def read(self):

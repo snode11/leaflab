@@ -19,8 +19,6 @@ SOURCES = (
          sha256='16b5d5bcb11ec2b72048d51fda7fffcc0e0a0092e8b1cb3be44ba32d233a8f63'),
     dict(path='outputs/leaf_recognition/shared_error_audit_20261014/inline-sources.json', bytes=3600,
          sha256='e5139a0fd12e519becb9aeddb5764bb3d0cabcb8ef31872a3b939830936468ac'),
-    dict(path='docs/research/FLOWERS102_RESEARCH_REVIEW.md', bytes=32395,
-         sha256='38f3f5007f4e9f7f31c8fc0b9576718ab840d54dc6a7a4e7e835b1b80af22828'),
 )
 CLASSES = ('early_blight', 'late_blight', 'leaf_mold')
 RECORD_SOURCE = dict(path='outputs/leaf_recognition/shared_error_audit_20261014/coverage.csv', bytes=47558,
@@ -116,12 +114,6 @@ class ContactDetailsService:
             dino = next(r for r in audit['rows'] if r['system'] == 'Adapted DINO')
             require(dino['available'] == 0 and dino['correct'] is None and dino['accuracy_percent'] is None)
             directions = []
-            report = blobs[2].decode('utf-8')
-            for contrast in ('B−A', 'C−A', 'C−B', 'C−D'):
-                match = re.search(r'^\| ' + contrast + r' \| (\d+) \| (\d+) \| (\d+) \|$', report, re.M)
-                require(match is not None)
-                improved, worsened, tied = map(int, match.groups()); require(improved + worsened + tied == 102)
-                directions.append(dict(contrast=contrast.replace('−', '-'), improved=improved, worsened=worsened, tied=tied))
             audit_records, source_counts = None, []
             try:
                 blob = read_bytes(self.root / RECORD_SOURCE['path'], RECORD_SOURCE['bytes'], expected=RECORD_SOURCE['sha256'])

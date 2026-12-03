@@ -25,7 +25,6 @@ from leaflab.app.assistant import execute_assistant_job
 from . import understand, observation_first as candidate
 
 COMPARISON_ID='observation_first_20261001'
-SPEC='docs/superpowers/specs/2026-10-01-observation-first-description-design.md'
 CASES=(dict(case_id='c01',item_id='3d107e7f636bcad6d06ea4e21b2d5957',
     input_sha256='19b4612394db43d9a0862de724f99cabeda49743688447a75ad1ad870f90425b',
     filename='5f14b46a718416d2dfd9e1a641664e154068219c0587d12665354a1bf7ea549f.jpg'),
@@ -95,8 +94,7 @@ def freeze_manifest(legacy_root):
                     ('candidate',candidate.SYSTEM,candidate.PROMPT))}
         _require(prompts['candidate']['prompt_sha256']=='59d43980d85adfacecb7319af51cc3949e14120c8c0a0ec64c97525007e313d5')
         value=dict(schema_version=1,kind='observation_first_comparison_manifest',comparison_id=COMPARISON_ID,
-            policy_id=candidate.POLICY_ID,spec=dict(path=SPEC,
-                sha256=hashlib.sha256(read_bytes(Path(legacy_root)/SPEC,256*1024)).hexdigest()),
+            policy_id=candidate.POLICY_ID,
             baseline=prompts['baseline'],candidate=prompts['candidate'],source_sha256s=sources,
             cases=[dict(c,source='plantseg',split='train') for c in CASES],slots=_planned_rows(),
             anchors=ANCHORS,profile=PROFILE,weights_sha256={k:v[1] for k,v in understand.SHARDS.items()},

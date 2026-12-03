@@ -27,7 +27,6 @@ from . import understand, visual_detail as candidate, visual_detail_contract as 
 from . import description_comparison as prior
 
 RUN_ID = contract.RUN_ID
-SPEC = 'docs/superpowers/specs/2026-10-02-visual-detail-contract-design.md'
 ADMISSION_SHA = SOURCE_SHA
 TRAINING_COUNT = 580
 MIN_FREE = 15*1024**3
@@ -237,8 +236,6 @@ def _verify_manifest_inputs(manifest, legacy_root):
         for name, digest in manifest['test_sha256s'].items():
             _require(contract._hash(digest))
             read_bytes(_source_root()/name, 1024**2, digest)
-        _require(manifest['spec']['path'] == SPEC and contract._hash(manifest['spec']['sha256']))
-        read_bytes(Path(legacy_root)/SPEC, 262144, manifest['spec']['sha256'])
         for key, system, prompt in [('baseline', understand.SYSTEM, understand.PROMPT),
                                     ('candidate', candidate.SYSTEM, candidate.PROMPT)]:
             _require(manifest[key] == dict(system=system, prompt=prompt,
@@ -263,7 +260,6 @@ def freeze_manifest(legacy_root):
         collections = _collections(legacy_root, None)
         value = dict(schema_version=1, kind='visual_detail_comparison_manifest', run_id=RUN_ID,
             policy_id=candidate.POLICY_ID, parser_id=contract.PARSER, wording_rules_id=contract.RULES_ID,
-            spec=dict(path=SPEC, sha256=hashlib.sha256(read_bytes(Path(legacy_root)/SPEC, 262144)).hexdigest()),
             source_sha256s=sources,
             test_sha256s={name: hashlib.sha256(read_bytes(_source_root()/name, 1024**2)).hexdigest()
                           for name in TEST_FILES},

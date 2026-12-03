@@ -82,8 +82,6 @@ def payload_pins(root):
     from .campaign import code_hashes
     result.update(code_hashes())
     names = [PACKAGE+'/README.md', HISTORY_ROOT+'/preparation.json',
-             'docs/superpowers/specs/2026-09-26-dino-followup-design.md',
-             'docs/superpowers/plans/2026-09-26-dino-followup.md',
              'outputs/guides/2026-09-26_dino_followup_gpu_run.md',
              'outputs/guides/2026-09-26_dino_followup_monitor.md']
     names.extend(str(p.relative_to(root)) for p in sorted((root/PACKAGE).glob('*.py')))

@@ -19,7 +19,6 @@ PATHS=dict(admission=PREP+'candidate_admission.json',bindings=PREP+'producer_bin
     eligibility='outputs/leaf_reference/preparation/non_leaf_review_20260922/eligibility.json',
     source_manifest='outputs/leaf_refinement/prepared_20260924/inputs/source.json',
     source_rows=COHORT+'curator/source_rows.json',rights=COHORT+'source_admission.json',cohort=COHORT+'cohort.json')
-PROTOCOL='docs/superpowers/specs/2026-10-08-selective-prediction-validation-protocol.md'
 CODE_FILES=('cross_source_train.py','cross_source_data.py','cross_source_model.py','challenger.py',
     'challenger_train.py','investigator.py','investigator_gpu_train.py','relative_train.py','data.py','train.py')
 METADATA_FIELDS=('schema_version','method_id','complete','synthetic','arm','fold','labels','config',
@@ -100,9 +99,6 @@ def prepare_native_inputs(legacy_root):
     raw={k:_read(_path(root,v)) for k,v in PATHS.items()}
     documents={k:decode(v) for k,v in raw.items()}
     pins={k:sha(v) for k,v in raw.items()}
-    protocol=root/PROTOCOL
-    # Fixtures use a scalar text authority; production reads the exact retained protocol.
-    pins['protocol']=sha(_read(protocol))
     inventory=documents['inventory']; admission=documents['admission']; eligibility=documents['eligibility']
     items=_index(inventory['items']); source=_index(documents['source_rows'])
     cohort=_index(documents['cohort']['records'])

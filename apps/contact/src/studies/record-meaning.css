@@ -1,8 +1,0 @@
-/* Reader explanation is visually distinct from the unchanged source finding. */
-.record-meaning{border-block:1px solid var(--rule);margin:18px 0;padding:14px 0;font-size:15px;line-height:1.5}
-.record-meaning dl{margin:0;display:grid;gap:13px}.record-meaning dl>div{display:grid;grid-template-columns:minmax(110px,.35fr) minmax(0,1fr);gap:16px}
-.record-meaning dt{font:12px/1.5 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:0}
-.record-meaning dd{margin:0;max-width:75ch;overflow-wrap:anywhere}.record-meaning dl>div:last-child dd{font-weight:600}
-.record-meaning .record-meaning-absence{font-size:13px;line-height:1.5;margin:15px 0 0;color:var(--muted)}
-.ev-atlas-open .record-meaning dl>div{grid-template-columns:1fr;gap:4px}
-@media(max-width:760px){.record-meaning dl>div{grid-template-columns:1fr;gap:4px}.record-meaning{font-size:14px}.record-meaning dt{font-size:11px}}

@@ -1,4 +1,0 @@
-.walk-botanical{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;margin:0;min-width:0;isolation:isolate}
-.walk-botanical>div{min-height:180px;background-position:center;background-repeat:no-repeat;background-size:contain}
-.walk-botanical figcaption{font:italic 13px/1.4 'Instrument Serif',Georgia,serif;text-align:right;color:#53665a;padding:8px 8px 0;letter-spacing:.01em}
-@media(prefers-reduced-motion:reduce){.walk-botanical,.walk-botanical>div{animation:none;transition:none}}

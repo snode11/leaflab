@@ -1,7 +1,6 @@
 """Local pinned Qwen/Gemma/Pixtral generation for leaf guidance, never downloads.
 
 Uses the already acquired family formats. No industrial workflow dependency.
-API references are pinned in docs/guides/leaflab-guided-review.md.
 """
 import hashlib
 import importlib

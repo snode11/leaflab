@@ -37,8 +37,7 @@ ALLOWLIST = (
       ('__init__','contracts','admission','native_preflight','qwen_native','cuda_kit','cuda_monitor')),
     'experiments/leaf_reference/qwen_runtime.py','experiments/leaf_reference/data.py',
     'src/leaflab/__init__.py','src/leaflab/assistant/__init__.py','src/leaflab/assistant/understand.py',
-    *(f'src/leaflab/storage/{name}.py' for name in ('__init__','errors','files','store','images','schema')),
-    'docs/guides/2026-10-04_second_opinion_cuda_kit.md')
+    *(f'src/leaflab/storage/{name}.py' for name in ('__init__','errors','files','store','images','schema')))
 
 
 def _utc():

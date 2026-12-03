@@ -12,9 +12,6 @@ SOURCE_FILES = (
     'src/leaflab/__init__.py',
     *(f'src/leaflab/recognition/{name}.py' for name in MODULES),
     'experiments/leaf_reference/data.py', 'experiments/leaf_reference/qwen_runtime.py',
-    'docs/superpowers/specs/2026-10-14-leaflab-balanced-guidance-design.md',
-    'docs/superpowers/plans/2026-10-14-leaflab-balanced-guidance.md',
-    'docs/research/LEAFLAB_BALANCED_GUIDANCE_RUN.md',
     *(f'tests/leaflab/recognition/test_recognition_{name}.py' for name in
       ('balanced','balanced_native','balanced_run','balanced_kit')),
 )
