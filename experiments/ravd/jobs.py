@@ -234,6 +234,7 @@ class _Runner:
                 self.archive(job, "crash")
             else:
                 job["status"] = "failed"
+                self.archive(job, "failed")
         self.save()
 
     def launch(self, job, gpu):

@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 import fcntl
 from fractions import Fraction
+import glob
 import hashlib
 from io import BytesIO
 import json
@@ -145,6 +146,11 @@ class _Run:
 def _load_run(directory, seed, image_ids, labels, num_classes):
     name = directory.name
     reasons = []
+    if not os.path.lexists(directory):
+        archived = sorted(p.name for p in directory.parent.glob(f"{glob.escape(name)}.failed*"))
+        if archived:
+            return _Run(name, None, None, None, {"run_record_sha256": None, "predictions_sha256": None},
+                        [f"failed (archived as {', '.join(archived)})"])
 
     def read(filename):
         try:
@@ -168,8 +174,8 @@ def _load_run(directory, seed, image_ids, labels, num_classes):
         if not isinstance(record, dict):
             raise ValueError(f"{name}: run_record.json must contain an object")
         status = record.get("status")
-        if status == "nan":
-            reasons.append("status=nan")
+        if status in ("nan", "failed"):
+            reasons.append(f"status={status}")
         elif status != "completed":
             raise ValueError(f"{name}: unexpected run_record status {status!r}")
         if config is not None and record.get("config_sha256") != train.config_sha256(config):
