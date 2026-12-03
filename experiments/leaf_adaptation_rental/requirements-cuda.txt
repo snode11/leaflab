@@ -1,7 +1,0 @@
-# Install the explicit torch==2.11.0+cu126 wheel first from the official index,
-# using the command in README. This file pins the additional direct dependencies.
-# No torchvision, xformers, transformers, VLM bases or model downloads are needed.
-numpy==1.26.4
-Pillow==12.2.0
-# Generated Linux process-tree gate only; not used by scientific training.
-pytest==8.4.1
