@@ -3,8 +3,6 @@
   "labels": ["early_blight", "late_blight", "leaf_mold"],
   "evidence": [
     {"id":"legacy_index","location":{"root":"repo","relative":"catalog/project.json"}},
-    {"id":"architecture","location":{"root":"repo","relative":"docs/superpowers/specs/2026-09-29-leaflab-modular-architecture-design.md"}},
-    {"id":"dino_guide","location":{"root":"repo","relative":"docs/PLAIN_DINO_CORE.md"}},
     {"id":"dino_cpu_receipt","location":{"root":"repo","relative":"outputs/leaf_adaptation/followup_laptop_b_20260926/cpu_b.json"}},
     {"id":"dino_fit_receipt","location":{"root":"repo","relative":"outputs/leaf_adaptation/followup_laptop_b_20260926/final-20260926-B/receipt.json"}},
     {"id":"dino_fit_admission","location":{"root":"repo","relative":"outputs/leaf_adaptation/followup_laptop_b_20260926/final-20260926-B/admission.json"}},
@@ -22,7 +20,7 @@
       "location":{"root":"repo","relative":"outputs/leaf_reference/deployment_20260924/model/selected.pt"},
       "recorded_sha256":"cf9f5767562bd2bebb16b0c7315a21b63b4d18c95cd72d7b6f3c88273f7043ad",
       "references":[{"id":"leaf_cohort_20260922","kind":"cohort"}],
-      "evidence_ids":["legacy_index","compact_bundle","architecture"],
+      "evidence_ids":["legacy_index","compact_bundle"],
       "facts":{"arm":"cross_source","seed":20260926,"current_app_default":"yes","recorded_bytes":5073159},
       "observations":[],
       "limitations":["Existing app default is not a new release approval.","Reference only: no checkpoint read, fresh hash, adapter parity or installed compatibility established.","Producer/dependency closure remains in the original bundle manifest; no executable module selection from this catalog."]
@@ -33,9 +31,9 @@
       "location":{"root":"repo","relative":"outputs/leaf_adaptation/followup_laptop_b_20260926/final-20260926-B/adapted.pt"},
       "recorded_sha256":"316147c9fcc06f9eaaec3e3bb840b10f0faae86311652267b32938ef84782da6",
       "references":[{"id":"leaf_cohort_20260922","kind":"cohort"},{"id":"dino_base_admission","kind":"asset"}],
-      "evidence_ids":["dino_guide","dino_cpu_receipt","dino_fit_receipt","dino_fit_admission"],
+      "evidence_ids":["dino_cpu_receipt","dino_fit_receipt","dino_fit_admission"],
       "facts":{"arm":"B","base_seed":20260926,"current_app_default":"no","recorded_bytes":88564637,"preprocessing":"leaf_dino280_v1","execution":"cpu/float32; recorded prior engineering check"},
-      "observations":[{"axis":"deployment","value":"explicit_candidate","source":"dino_guide","observed_at":null,"scope":"Explicit selectable local core; exact designation timestamp not recorded."}],
+      "observations":[],
       "limitations":["Not the app default or universal best model.","Prior CPU receipt is historical evidence, not a new LeafLab compatibility check.","Base admission and both fit receipts remain required originals; no asset acquisition or tensor read."]
     },
     {
@@ -51,7 +49,7 @@
     {
       "id":"dino_base_admission","kind":"asset","labels":[],
       "location":{"root":"repo","relative":"outputs/leaf_refinement/assets/dinov2_vits14/admission.json"},
-      "recorded_sha256":null,"references":[],"evidence_ids":["dino_guide"],
+      "recorded_sha256":null,"references":[],"evidence_ids":[],
       "facts":{"purpose":"Original base asset admission dependency"},"observations":[],
       "limitations":["Pointer only; admission contents and model files are not loaded by the catalog."]
     },

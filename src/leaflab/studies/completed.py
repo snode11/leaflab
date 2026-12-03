@@ -17,8 +17,7 @@ import statistics
 from leaflab.storage import StorageError
 from leaflab.storage.files import read_bytes
 
-SOURCE_PATH='docs/finishing/2026-10-20/evidence-register.json'
-SOURCE_SHA256='78096a6a294fb38f9fa1c8696c77f53c97116fa9f37dba0f51eb1a4866568764'
+SOURCE_PATH='catalog/data/evidence-register.json'
 MAX_SOURCE_BYTES=1024**2
 SCHEMA='leaflab_completed_studies_v1'
 STUDIES=('tomato_case','flowers_fixed','flowers_adaptive')
@@ -246,7 +245,7 @@ def validate_register(value):
         relative(path);closed(pin,'bytes sha256');integer(pin['bytes'],1);digest(pin['sha256'])
     require(type(value['studies']) is list and [s['id'] for s in value['studies']]==list(STUDIES))
     for study in value['studies']:
-        require(study['report'] in sources);text(study['title']);text(study['claim_status'])
+        require(study['report'] is None or study['report'] in sources);text(study['title']);text(study['claim_status'])
         require(type(study['limitations']) is list and bool(study['limitations']))
         for limitation in study['limitations']:text(limitation)
     tomato,fixed,adaptive=value['studies']
@@ -356,8 +355,9 @@ def csv_projection(envelope):
 class CompletedStudiesService:
     def __init__(self,root,*,test_pin=None,bridge=None):
         self.root=Path(root).absolute()
-        self.expected_sha256=SOURCE_SHA256 if test_pin is None else test_pin
-        digest(self.expected_sha256)
+        self.expected_sha256=test_pin
+        if self.expected_sha256 is not None:
+            digest(self.expected_sha256)
         self.evidence_kind='retained' if test_pin is None else 'generated'
         from .bridge import BridgeStudiesService
         self.bridge=BridgeStudiesService(self.root) if bridge is None else bridge

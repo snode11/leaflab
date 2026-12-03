@@ -40,8 +40,7 @@ SOURCE_FILES = (
     'experiments/leaf_second_opinion/__init__.py',
     'experiments/leaf_second_opinion/contracts.py','experiments/leaf_second_opinion/cuda_monitor.py',
     'src/leaflab/__init__.py','src/leaflab/reliability/__init__.py',
-    'src/leaflab/reliability/contracts.py','src/leaflab/reliability/native_contracts.py',
-    'docs/guides/reliability-teacher-generated-compatibility.md')
+    'src/leaflab/reliability/contracts.py','src/leaflab/reliability/native_contracts.py')
 
 
 def require(ok,message):

@@ -49,7 +49,7 @@ def add(repo, name, content=b"small\n"):
 
 
 @pytest.mark.parametrize("name", [
-    "src/models/adapter.py", "docs/report.md",
+    "src/models/adapter.py", "docs/guides/SETUP.md",
 ])
 def test_small_source_and_evidence_admitted(guard, repo, name):
     add(repo, name)
