@@ -1,7 +1,7 @@
 # Project Record
 
 **20 October — completed research; LeafLab finishing integration.**
-The active [completion index](docs/finishing/2026-10-20/README.md) connects the
+The active completion index connects the
 Tomato application case study, Flowers Study 1 fixed-view teaching and Flowers
 Study 2 adaptive teaching. Study 1's main teaching improvement and smaller
 relative increment stand; the pairing mechanism remains unresolved. Study 2's
@@ -15,7 +15,7 @@ this documentation milestone. Earlier pending-study entries are dated history.
 **17 October — final-test evaluation is complete; consolidated review available.**
 The completed A/B/C/D test supports B−A/C−A/C−B under the frozen conditional
 analysis; C−D remains unresolved. Exact56274021 was independently verified stopped
-after Mac custody. The [research review](docs/research/FLOWERS102_RESEARCH_REVIEW.md)
+after Mac custody. The research review
 now assembles what was done, methods, results, resolved problems and open gaps
 for Initiator assessment. Earlier pending-test/host statements below are dated
 history. No new training, promotion or GPU operation accompanies this review.
@@ -45,7 +45,7 @@ eval/inference mode and original tolerance retained. All 47 generated checks pas
 in source and sealed code; all 1,076 archive members pass byte readback. Original
 checkpoints/references and scientific payloads are unchanged. No GPU/test action.
 Next: fresh bounded validation execution, then a separate protected-test decision.
-Earlier entries remain history. [Readiness](docs/research/FLOWERS102_EVALUATOR_V2_READINESS.md).
+Earlier entries remain history. Readiness.
 
 ## Current milestone — 16 October 14:31 UTC: bounded compatibility diagnosis complete
 
@@ -56,8 +56,6 @@ parent/reference outputs and the original matrix-dispatch path. 18 forwards,
 payloads/10,481,901 bytes verified on Mac before one Stop of 56255665;
 provider Exited/Stopped verified at 14:31:40 UTC. Full twelve-checkpoint parity
 remains unpassed; no automatic recovery/test release.
-[Findings](docs/research/FLOWERS102_PARITY_COMPATIBILITY_FINDINGS.md) ·
-[Methods](docs/research/FLOWERS102_PARITY_COMPATIBILITY_METHODS.md).
 
 ## Current milestone — 16 October: final-evaluation attempt closed; test still closed
 
@@ -65,9 +63,6 @@ Attempt 1 on 56251240 failed the frozen validation numerical gate: all 12,240
 predicted labels matched, but two detail-logit scalars exceeded tolerance.
 No held-test access or retry. All 68 unique remote payloads were verified on
 Mac before one Stop; provider Exited/Stopped confirmed at 13:43 UTC.
-[Findings](docs/research/FLOWERS102_FINAL_EVALUATION_FINDINGS.md),
-[methods](docs/research/FLOWERS102_FINAL_EVALUATION_METHODS.md) and
-[all-class replay](docs/research/FLOWERS102_FINAL_EVALUATION_CLASSES.md).
 Earlier milestones below are historical. No active GPU work or automatic recovery.
 
 ## Current milestone — 16 October: final-evaluation package verified, execution locked
@@ -75,7 +70,7 @@ Earlier milestones below are historical. No active GPU work or automatic recover
 Main completes the explicitly approved evaluation-only build: 46 generated
 checks pass, all12 selected checkpoints are pinned, and the closed-data archive
 passes full count/size/SHA readback. No held-test data, real local model/image
-execution or GPU/provider action. [Readiness](docs/research/FLOWERS102_FINAL_EVALUATION_READINESS.md).
+execution or GPU/provider action. Readiness.
 Next: fresh bounded GPU authority and native validation parity; test still needs
 an explicit release. Prior scientific reports/protocol/demo remain unchanged.
 
@@ -85,7 +80,7 @@ The Initiator approves local protocol preparation only. Main pins all twelve
 A/B/C/D selected checkpoints and fixes metrics, paired contrasts, overlap
 sensitivities and conditional uncertainty before any test outcomes. No refit,
 GPU/provider action, test access or demo promotion. The
-[protocol](docs/research/FLOWERS102_FINAL_EVALUATION_PROTOCOL.md) is ready for
+protocol is ready for
 human review; a generated-tested evaluator and explicit execution release remain.
 Completed view-transfer findings and all prior history are preserved.
 
@@ -96,9 +91,6 @@ A ordinary KD 88.4314%, B view-matched 92.2222%, C relative 92.9739%, D disrupte
 92.9085%. C−B gains +15/+2/+6 correct meet the development floor; C−D +2/−1/+1
 does not establish the intended correspondence-specific mechanism. All 1,158
 payloads were verified on the Mac; exact56207047 is Exited/Stopped, not deleted.
-[Findings](docs/research/FLOWERS102_VIEW_TRANSFER_FINDINGS.md),
-[methods](docs/research/FLOWERS102_VIEW_TRANSFER_METHODS.md),
-[all classes](docs/research/FLOWERS102_VIEW_TRANSFER_CLASSES.md).
 No new run, test release or demo promotion is authorized. Older entries are history.
 
 ## Current milestone — 16 October: approved view-transfer package ready
@@ -108,7 +100,6 @@ four-arm/twelve-fit implementation passes104generated/affected checks; its421.7M
 sealed kit has complete independent byte readback. New10200train-view targets
 and all real fits remain future GPU work. No GPU/SSH/provider/download/demo action.
 Fresh exact-host bounded execution authority is next, not old-window reuse.
-[Readiness and gates](docs/research/FLOWERS102_VIEW_TRANSFER_READINESS.md).
 Older proposal/pending statements below are preserved history.
 
 ## Current milestone — 16 October: ordinary KD retained, view transfer proposed
@@ -118,7 +109,7 @@ matched supervised86.7647% exposed validation. It is the established small-model
 reference. The Initiator's review requests a precise next transfer design, not
 another KD grid. Main proposes matched-view/relative-evidence/disrupted controls;
 equations and fixed coefficients await review. No new implementation, extraction,
-GPU action or test/demo change. [Design proposal](docs/research/FLOWERS102_VIEW_TRANSFER_SPEC.md).
+GPU action or test/demo change. Design proposal.
 Earlier package-ready/no-result statements below are preserved history.
 
 ## Active milestone — 16 October: ordinary distillation package ready, GPU off
@@ -127,7 +118,7 @@ Frozen DINO Stage1 is complete (99.6078% exposed validation), backed up and
 Stopped. The Initiator now approves source preparation of15fresh Compact fits:
 matched supervised versus four ordinary KD settings across17/29/43. The kit is
 source-tested and sealed; no student results or GPU restart. Protected test and
-tomato demo remain unchanged. [Current readiness](docs/research/FLOWERS102_DISTILLATION_READINESS.md).
+tomato demo remain unchanged. Current readiness.
 Older preparation-only DINO entries below are preserved history.
 
 ## Active milestone — 16 October 2026: stronger frozen-DINO Flowers recognizer
@@ -137,7 +128,6 @@ linear-classifier comparison. Compact is the baseline to beat, not an architectu
 restriction. Source/package preparation is complete; no new GPU run or accuracy
 is claimed. Keep Flowers official test protected and tomato demo unchanged.
 Distillation is deferred until a useful teacher advantage is measured.
-[Readiness and remaining execution authority](docs/research/FLOWERS102_DINOV2_READINESS.md).
 Earlier Compact-only direction entries remain history, superseded on that point.
 
 ## Active scope — 15 October 2026: Flowers 102 primary benchmark approved
@@ -154,7 +144,6 @@ to 102 categories versus overview-only, using official train/validation splits.
 The protected official test split is excluded from the initial run package.
 One refinement will be chosen from train/validation evidence, not invented now.
 This scope approval is not paid execution or final-test authorization.
-[Preparation plan](docs/superpowers/plans/2026-10-15-flowers102-preparation.md).
 Older active-direction statements below are dated history superseded where they
 make fresh tomato field evaluation a prerequisite for this new benchmark track.
 
@@ -222,7 +211,6 @@ LeafLab: distinguish disease-evidence use from label and background shortcuts.
 Reuse retained pretrained/adapted models and existing app/results; any new regional
 adaptation follows the audit, not an assumed improvement. The additive audit and
 generated walkthrough are source-tested; real masks and paired outputs remain.
-[Protocol](docs/research/EVIDENCE_PROTOCOL.md) · [Demo guide](docs/guides/leaflab-evidence-audit.md).
 The trained guided student and its neutral matched-control findings are retained,
 not erased. Anomaly work stays paused. Both earlier leaf-run authority and its
 completed Stop are history; no new paid run is released by this implementation.
@@ -240,8 +228,8 @@ separate workstream and returns the active FYP to existing LeafLab. Build on the
 Compact/DINO classifiers, reference evidence, saved cases and reports with a
 teacher-guided regional/reference-aware reliability student. Dataset labels
 supervise correctness; VLMs provide auxiliary training guidance, not ground truth.
-The app's original class predictions remain unchanged. Detailed design is at
-[LeafLab guided reliability](docs/superpowers/specs/2026-10-13-leaflab-guided-reliability-design.md),
+The app's original class predictions remain unchanged. Detailed design is in
+LeafLab guided reliability,
 with [Main checkpoint](outputs/research_notes/2026-10-13_leaflab_guided_reliability.md).
 Direction is approved; detailed design review precedes new implementation/native
 training. No trained gain, untouched-test admission or new demo is claimed yet.
@@ -258,7 +246,7 @@ Compare against matched labels/score/cheap/shuffled controls on held VisA
 categories and a separately admitted MVTec AD source. The goal is fewer wrong
 accepted decisions at comparable coverage, not improved raw PatchCore detection.
 The Initiator approves this design and implementation with “okay finish fast”.
-[Approved design](docs/superpowers/specs/2026-10-12-spatial-evidence-reliability-design.md)
+Approved design
 and [current implementation](outputs/research_notes/2026-10-12_spatial_evidence_implementation.md)
 govern; full study/native/GPU readiness remains separately measured and frozen.
 
@@ -284,7 +272,7 @@ Inspector**. Local descriptions use the fixed pretrained Qwen producer on the
 verified Mac workflow; no label or prompt is required, and content may be wrong.
 Inspector opens Qwen4B before/after evidence, exposes gains/regressions and saves
 faithful reports without new images or model runs. The delivered read-only
-[Research view](docs/RESEARCH_VIEW.md) presents fifteen conditions across three
+Research view presents fifteen conditions across three
 separate datasets, qualified runtime and development findings. The benchmark is evidence for these comparison
 workflows, not proof of general-domain classification or diagnosis.
 The Initiator removed an arbitrary model-size cap on 24 September 2026; model
@@ -317,7 +305,7 @@ study is initial exposed-panel evidence, not independent external validation.
 Its semantic conjunction did not demonstrate the intended joint benefit; the
 completed cached diagnosis explains saved decision changes without tuning a
 policy. The [reviewed Results and Limitations](outputs/reports/2026-10-08_semantic_abstention_results_limitations.md)
-and [academic handoff](docs/ACADEMIC_HANDOFF.md) retain both the result and its
+and academic handoff retain both the result and its
 exposure/calibration limits. Independent validation remains unestablished, and
 the deployed selective policy remains unavailable.
 
@@ -358,9 +346,9 @@ Historical tomato contract:
 - Historical mixed-organ protocols stay separate from leaf-only comparisons.
 - Failed source gates and negative controls remain part of the contribution.
 
-Current numbers and source links are in [RESULTS](docs/RESULTS.md) and the
+Current numbers and source links are in RESULTS and the
 [comparison](outputs/reports/2026-09-27_leaf_core_comparison.md).
-Current implementation state is in [project status](docs/project_status.md).
+Current implementation state is in project status.
 
 ## Contribution and ownership
 

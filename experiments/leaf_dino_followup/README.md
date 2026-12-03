@@ -62,7 +62,6 @@ records and required operator records. Do not return base weights, datasets,
 environments, optimizers, caches or duplicate historical checkpoints. Check
 incoming size and at least15GiB laptop headroom before transfer.
 
-Binding design: `docs/superpowers/specs/2026-09-26-dino-followup-design.md`.
 Run guide: `outputs/guides/2026-09-26_dino_followup_gpu_run.md`.
 Monitoring guide: `outputs/guides/2026-09-26_dino_followup_monitor.md`.
 

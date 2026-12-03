@@ -52,9 +52,7 @@ Store one necessary full adapted state per fold, no optimizer/cache/base-model
 copies. The six-state size is estimated around 0.53 GB, not a measured export.
 Trained CPU latency and memory must be measured before deployment selection.
 
-Controlling records:
-`docs/superpowers/specs/2026-09-25-trainable-dino-core-design.md`,
-`docs/superpowers/plans/2026-09-25-trainable-dino-core.md`,
+Controlling record:
 `outputs/research_notes/2026-09-25_trainable_dino_implementation.md`.
 
 Attribution: [L2-SP, Li et al.](https://proceedings.mlr.press/v80/li18a.html) and
