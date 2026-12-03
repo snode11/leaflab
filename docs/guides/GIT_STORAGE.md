@@ -70,7 +70,7 @@ policy. Existing admitted model files were not modified or downloaded.
 
 The existing LeafLab case-store 2 GiB quota and 15 GiB free-space floor are
 unchanged; this new 25 GiB project-write reserve is separate. The instruction
-is persistent in [AGENTS.md](../AGENTS.md). No scheduled cleaner or automatic
+is persistent in `AGENTS.md`. No scheduled cleaner or automatic
 archive/model deletion is installed.
 
 ---

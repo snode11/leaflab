@@ -1,8 +1,7 @@
 # Setup and bounded generated checks
 
 Updated 6 October 2026. Clone/access instructions are in [README.md](../../README.md).
-Use [earlier handoff overview](../archive/2026-10-06_earlier_handoff_overview.md) for the current delivery and checks;
-the original manifest/verification are historical, not current-tree certificates.
+Historical delivery manifests and verification records are not current-tree certificates.
 Commands here are teammate instructions. This documentation refresh does not
 install dependencies, start the app, run tests or certify a fresh machine.
 
@@ -86,7 +85,7 @@ and Imtiaz, selected checkpoint/runtime evidence, and source-study negatives and
 second-opinion findings. **Inspect Qwen4B changes** within Research opens the
 separate retained 940-case pair; it is not a per-case inspector for all 15
 conditions. Saved reports and missing historical previews do not trigger
-inference. See [earlier handoff overview (Research view)](../archive/2026-10-06_earlier_handoff_overview.md) for metric/population limits.
+inference. See the earlier handoff overview (Research view) for metric/population limits.
 
 **Leaf comparison** is a separate new-image classification workflow, not a
 description mode or a reliable healthy/unknown screening test. It needs its own
@@ -141,11 +140,9 @@ Generated fixture disk thresholds may differ from unchanged production limits.
 Keep sibling test helpers together. Do not run the entire historical test tree as
 a setup requirement: it includes omitted assets/platform-specific research work.
 
-The original `VERIFICATION.json` records dated relocated results and runtime
+Historical verification receipts record dated relocated results and runtime
 versions, not results for today's edited checkout. No pass count or fresh-machine
-certificate is inferred from that historical receipt. Use
-[earlier handoff overview](../archive/2026-10-06_earlier_handoff_overview.md) for Main's current verification and
-its optional generated research-check command. Main's
+certificate is inferred from those historical receipts. Main's
 [requirements-research.txt](../../requirements-research.txt) includes the development
 pins plus SciPy 1.17.1 and scikit-learn 1.7.1; it is a direct-pin list, not a
 complete ML environment lock. Use that documented subset, not the full native

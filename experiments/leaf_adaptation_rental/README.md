@@ -161,8 +161,6 @@ from the rental.
 
 ## Evidence and handoff
 
-Binding spec: `docs/superpowers/specs/2026-09-25-dino-rental-kit-design.md`.
-Method spec: `docs/superpowers/specs/2026-09-25-trainable-dino-core-design.md`.
 Main verification and independent review are separate required readiness records.
 TDD/generated tests prove software behavior, not a GPU fit, runtime guarantee,
 accuracy improvement, external validity or novel regularization algorithm.

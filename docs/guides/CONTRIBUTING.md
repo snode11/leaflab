@@ -3,7 +3,6 @@
 This is the existing private `oba00/leaflab` repository, not an instruction to
 create a new remote. Request access from the owner. Keep repository visibility
 private; invitations, public releases and license decisions remain owner-managed.
-See [Earlier handoff overview](../archive/2026-10-06_earlier_handoff_overview.md) before choosing a task.
 
 ## Small, reviewable changes
 
@@ -68,8 +67,8 @@ introduce recomputed results, automatic routing or model calls while browsing.
 
 Use generated/fake boundaries for UI and API regressions. Passing them is not
 fresh-device runtime admission, model accuracy evidence or permission to obtain
-assets. See [SETUP.md](SETUP.md) for focused checks and
-[Earlier handoff overview (Research view)](../archive/2026-10-06_earlier_handoff_overview.md) for the displayed evidence boundaries.
+assets. See [SETUP.md](SETUP.md) for focused checks and the
+earlier handoff overview (Research view) for the displayed evidence boundaries.
 
 ## Protect evidence and private state
 
@@ -79,9 +78,7 @@ IDs, modify expected hashes or silently substitute a different checkpoint to pas
 a check. Propose a separately versioned contract when a scientific change is
 needed. Historical links can refer to omitted owner-held records.
 
-Keep `HANDOFF_MANIFEST.json` and `VERIFICATION.json` as the unchanged 3 October
-delivery baseline. Later commits have their own verification scope in
-[Earlier handoff overview](../archive/2026-10-06_earlier_handoff_overview.md); the old receipts do not certify new bytes.
+Later commits have their own verification scope; earlier historical receipts do not certify new bytes.
 
 Use a private app workspace outside the checkout. Never commit databases,
 WAL/SHM files, session URLs/tokens, credentials, active run authority, native
@@ -97,8 +94,7 @@ conversion; use LF for new documentation.
 
 ## Research and optional execution
 
-The 5 October source study is complete and negative for net routing benefit.
-[Earlier handoff overview (Research plan)](../archive/2026-10-06_earlier_handoff_overview.md) records that outcome and future gates; it is
+The 5 October source study is complete and negative for net routing benefit; it is
 not a training or rental queue. Do not retune prompts, select a new winner or
 enable automatic overrides from the observed results.
 

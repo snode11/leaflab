@@ -238,5 +238,4 @@ readiness need their own actual evidence; generated tests do not establish them.
 Member B owns this package/tests, A owns the predictor, and Main owns admission,
 startup and integration. Rubric impact is reproducibility, usable software and
 honest interpretation. The controlling sources are the approved
-[design](../../docs/superpowers/specs/2026-09-24-substantive-leaf-refinement-design.md)
-and [plan](../../docs/superpowers/plans/2026-09-24-substantive-leaf-refinement.md).
+design and plan.

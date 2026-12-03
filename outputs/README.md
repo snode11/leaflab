@@ -2,25 +2,20 @@
 
 This directory stores two strictly separated classes of artifacts:
 
-1. **Git-tracked compact evidence receipts & reports (51 files, ~4.7 MB):** explicitly allowlisted in `.gitignore` and verified by exact path/SHA256 in `catalog/research-studies.json`, `src/leaflab/research/catalog.py`, and `apps/contact/src/walk/data/pins.json`.
-2. **Gitignored local demo assets (75 files, ~58.2 MB):** private retained outputs and demo images provisioned outside Git (see `docs/team_demo_assets.json` and `docs/CURRENT_DEMO_20261102.md`).
+1. **Git-tracked compact evidence receipts & reports (51 files, ~4.7 MB):** explicitly allowlisted in `.gitignore` and verified by exact path/SHA256 in `catalog/research-studies.json` and `src/leaflab/research/catalog.py`.
+2. **Gitignored local assets:** private retained outputs and images provisioned outside Git.
 
-> **Do not move, rename, or edit pinned files in place.** The app's research catalog and contact/demo loaders perform strict `O_NOFOLLOW` path checks and SHA256/byte-size verification; altering pinned files causes HTTP `503` verification failures.
+> **Do not move, rename, or edit pinned files in place.** The app's research catalog and evidence loaders perform strict `O_NOFOLLOW` path checks and SHA256/byte-size verification; altering pinned files causes HTTP `503` verification failures.
 
 ---
 
-## 1. Live Demo Archive (Gitignored)
+## 1. Local Gitignored Asset Directories
 
 | Directory | Files | Size | Role |
 |---|---:|---:|---|
-| `decision-playground-assets/` | 1 | ~43.7 MB | Holds `LeafLab_Open_Demo_Expert_Commission_2026-10-30.zip`, read in place by `tools/workshop/serve_counterexample_workshop.py --archive ...` (see [`docs/CURRENT_DEMO_20261102.md`](../docs/CURRENT_DEMO_20261102.md)). |
-
-## 2. Private Demo Evidence Pack (Gitignored, SHA256-Pinned by `docs/team_demo_assets.json`)
-
-| Directory | Files | Size | Role |
-|---|---:|---:|---|
-| `experiment_studio/` | 1 | ~5.8 MB | `20261024/native-session.raw.json` — saved Tomato trial records for Claim Test & Decision Microscope (`src/leaflab/app/saved_trials.py`). |
-| `team_demo/` | 46 | ~3.4 MB | Context-sensitivity images (`context_inputs/01–12`) and historical Tomato demo thumbnails (`historical/T006–T088`). |
+| `decision-playground-assets/` | 1 | ~43.7 MB | Local archive storage outside Git. |
+| `experiment_studio/` | 1 | ~5.8 MB | `20261024/native-session.raw.json` — saved Tomato trial records (`src/leaflab/app/saved_trials.py`). |
+| `team_demo/` | 46 | ~3.4 MB | Context-sensitivity images (`context_inputs/01–12`) and historical Tomato thumbnails (`historical/T006–T088`). |
 | `preservation/` | 2 | ~3.3 MB | Retained Flowers102 final-test outputs (`canonical.json`, `scoring-labels.json`) used by teaching comparison views. |
 | `datasets/` | 10 | ~1.9 MB | `tomato_unseen_public_20261024/` — 10 public unseen Tomato leaf photographs (Bugwood/Wikimedia/EPPO). |
 | `contact_redesign/` | 1 | ~1.2 MB | `20261022/study-first/session-preservation/flowers-*.json` — retained Flowers study-first session fixture. |
@@ -28,7 +23,7 @@ This directory stores two strictly separated classes of artifacts:
 | `context_trial/` | 5 | ~119 KB | `20261023/run12/` — 12-photo background-sensitivity trial cohort, outlines, scores, and summary (`src/leaflab/app/context_demo.py`). |
 | `tomato_unseen/` | 5 | ~49 KB | `20261024/` — unseen public Tomato evaluation cohort, predictions, scores, summary, and verification (`src/leaflab/app/tomato_review.py`). |
 
-## 3. Tracked Research Evidence, Reports & Notes (Git-Tracked, Path/SHA256-Pinned)
+## 2. Tracked Research Evidence, Reports & Notes (Git-Tracked, Path/SHA256-Pinned)
 
 | Directory | Files | Size | Role & Pin Authority |
 |---|---:|---:|---|

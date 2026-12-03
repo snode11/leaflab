@@ -2,9 +2,9 @@
 
 Member A owns the method/runner and generated tests. Member C owns
 `assets.py`, `analysis.py`, their tests and the
-[asset admission record](../../docs/research/FLOWERS_FEATURE_TRANSFER_ASSETS_20261027.md).
-The [27 October contract](../../docs/superpowers/specs/2026-10-27-flowers-feature-transfer.md)
-and [plan](../../docs/superpowers/plans/2026-10-27-flowers-feature-transfer.md)
+asset admission record.
+The 27 October contract
+and plan
 are authoritative. Main owns resource pricing, integration and the combined CV
 review. None of these files authorizes rental, transfer, extraction or training.
 
@@ -204,7 +204,7 @@ C's separate 41-test result and 3,111-file byte-admission findings are recorded
 in its own report; Main still owns the combined suite and independent review.
 
 Same-review M1 correction, 27 October: the
-[combined CV review](../../docs/research/FLOWERS_FEATURE_TRANSFER_REVIEW_20261027.md)
+combined CV review
 identified the inherited unbounded identity query. The worker-owned replacement
 was developed with generated/fake-process RED→GREEN: **12 failed / 9 deselected**
 before the fix, then **12 passed / 9 deselected**. Cases cover the five-second
