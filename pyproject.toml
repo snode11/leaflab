@@ -1,27 +1,5 @@
-[build-system]
-requires = ["setuptools==79.0.1"]
-build-backend = "setuptools.build_meta"
-
 [project]
-name = "leaflab"
+name = "fyp-ravd"
 version = "1.0.0"
-description = "Offline leaf case workspace with retained research-model interfaces"
+description = "Reliability-aware view-matched distillation (RAVD) research code"
 requires-python = ">=3.11"
-dependencies = []
-
-[project.optional-dependencies]
-demo-test = ["pytest==8.4.1", "Pillow==12.2.0"]
-
-[project.scripts]
-leaflab = "leaflab.app.launcher:main"
-
-[tool.setuptools.package-data]
-leaflab = ["web/*.html", "web/*.mjs", "web/*.css", "web/*.jpg",
-           "web/contact/index.html", "web/contact/static-manifest.json",
-           "web/contact/assets/*.js", "web/contact/assets/*.css",
-           "web/contact/assets/*.txt", "web/contact/assets/*.png",
-           "web/contact/fonts/*.woff2", "web/contact/fonts/*.txt"]
-
-[tool.setuptools.packages.find]
-where = ["src"]
-include = ["leaflab*"]

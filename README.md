@@ -1,57 +1,28 @@
-# LeafLab
+# RAVD Research & Thesis
 
-Private research repository for fine-grained plant recognition and per-view knowledge distillation (RAVD), together with the LeafLab Python application and preserved historical experiment packages.
+本仓库包含可靠性感知视角匹配蒸馏（RAVD）研究代码、实验记录与毕业论文源码。
 
-## Current research (`docs/current/`)
+## 目录结构
 
-Active research focuses on reliability-aware view-matched distillation (RAVD) in [`experiments/ravd/`](experiments/ravd/) with tests in [`tests/ravd/`](tests/ravd/):
+| 路径 | 说明 |
+| --- | --- |
+| [`experiments/ravd/`](experiments/ravd/) | RAVD 核心研究代码（配置、数据集与划分、教师/学生管线、损失、评测与诊断）。 |
+| [`tests/ravd/`](tests/ravd/) | RAVD 自动化测试套件。 |
+| [`docs/current/`](docs/current/) | 当前研究计划、执行方案、冻结配置 v0、理论推导与论文索引（见 [`docs/README.md`](docs/README.md)）。 |
+| [`outputs/ravd/`](outputs/ravd/) | RAVD 输出目录；`frozen/` 存放受跟踪的预登记记录，`returns/` 为被忽略的本地服务器结果。 |
+| [`paper/`](paper/) | 毕业论文 LaTeX 源码、图表与投稿稿件（[`paper/final/README.md`](paper/final/README.md)）。 |
+| [`tools/storage_guard.py`](tools/storage_guard.py) | 仓库大文件与磁盘空间防护脚本（配合 `.githooks/pre-commit` 与 [`docs/guides/GIT_STORAGE.md`](docs/guides/GIT_STORAGE.md)）。 |
 
-- [Research plan](docs/current/FLOWERS102_DISTILLATION_RESEARCH_PLAN.md) — overall hypotheses, baselines, and evaluation design.
-- [Execution plan](docs/current/RAVD_EXECUTION_PLAN.md) — local/server workflow, staging, and acceptance gates.
-- [Frozen configuration v0](docs/current/RAVD_CONFIG_V0.md) — frozen hyperparameter, dataset, and baseline settings.
-- [Theory](docs/current/RAVD_THEORY.md) — propositions, lemmas, and pre-training diagnostics.
-- [Final thesis files](docs/current/FINAL_THESIS_FILES.md) — pointer to the LaTeX thesis edition in [`paper/final/`](paper/final/README.md) and signed submission records.
-
-**Thesis raw-data release:** the [private Flowers102 raw-data release](https://github.com/oba00/leaflab/releases/tag/flowers102-thesis-raw-2026-12-01) contains the original training and final-test archives, all 12 selected checkpoints, and a tested [recovery and analysis guide](https://github.com/oba00/leaflab/releases/download/flowers102-thesis-raw-2026-12-01/START_HERE.md). If an old record refers to `/workspace/flowers102_view_transfer_56207047_20261016`, extract the training archive anywhere and open its `run/` folder (ask Virayatta separately for the recovery key; it is not on GitHub).
-
-## Local LeafLab application (`src/leaflab/` & `apps/leaflab/`)
-
-`src/leaflab/` provides the local Python application server, storage layer, and retained-evidence views. Real image descriptions and new-image classification are optional and remain unavailable until their exact local assets, provenance, and platform-specific runtime admission are satisfied. No model weights, datasets, or private app workspaces are bundled in Git.
-
-### Clone and start (macOS source launch)
+## 本地测试
 
 ```bash
-git clone https://github.com/snode11/leaflab.git
-cd leaflab
-export LEAF_PYTHON="$(command -v python3.11)"
-test -n "$LEAF_PYTHON" && test -x "$LEAF_PYTHON"
-"$LEAF_PYTHON" --version
-export LEAF_LEGACY_ROOT="$PWD"
-export LEAF_WORKSPACE="$HOME/Library/Application Support/LeafLab-team"
-bash 'apps/leaflab/Launch LeafLab.command'
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest tests/ravd -q -p no:cacheprovider
 ```
 
-Python 3.11 with SQLite, a browser, a non-symlink checkout, and at least 15 GiB free disk are required. See [SETUP.md](docs/guides/SETUP.md) for environment setup, model-free checks, and focused test commands.
+运行全部仓库测试（含 `tests/repo/test_storage_guard.py`）：
 
-## Documentation and repository map
+```bash
+PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m pytest tests -q -p no:cacheprovider
+```
 
-- **Documentation index:** [docs/README.md](docs/README.md)
-- **Setup and focused checks:** [docs/guides/SETUP.md](docs/guides/SETUP.md)
-- **Contribution workflow:** [docs/guides/CONTRIBUTING.md](docs/guides/CONTRIBUTING.md)
-- **Optional assets and rights:** [docs/guides/ASSETS_AND_RIGHTS.md](docs/guides/ASSETS_AND_RIGHTS.md)
-- **Git storage rules:** [docs/guides/GIT_STORAGE.md](docs/guides/GIT_STORAGE.md)
-
-| Directory | Contents |
-| --- | --- |
-| `experiments/` | Research packages and scripts, including `experiments/ravd/` ([index](experiments/README.md)). |
-| `src/leaflab/` | Python application server, evidence/studies services, recognition utilities, and web assets. |
-| `tests/` | Automated test suites for RAVD, LeafLab app/recognition, deployment reference, and repository tools ([index](tests/README.md)). |
-| `apps/leaflab/` | macOS source launcher scripts for the local LeafLab application. |
-| `catalog/` | Research study catalogs and preserved JSON evidence data (`catalog/data/`). |
-| `outputs/` | Tracked compact evidence receipts, reports, notes, and RAVD frozen records ([index](outputs/README.md)). |
-| `paper/` | Final thesis LaTeX sources and figures ([paper/final/README.md](paper/final/README.md)). |
-| `scripts/` & `tools/` | Bounded helper scripts and Git storage guardrails ([tools/README.md](tools/README.md)). |
-
-## Boundaries
-
-Large models, raw datasets, private session workspaces, and caches stay out of Git (enforced by [`tools/storage_guard.py`](tools/storage_guard.py)). There is no bundled `.app`, trained checkpoint, image archive, turnkey training command, or blanket license grant. Native Windows is unsupported; WSL and Linux browser bootstrap are unverified.
+旧 LeafLab app、旧实验和结果见 git 标签 leaflab-final。
