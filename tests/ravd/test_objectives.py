@@ -146,3 +146,22 @@ def test_unknown_method_non_dict_and_undefined_warmup():
         build_objective("A", [], 1, 1)
     with pytest.raises(ValueError, match="warmup_epochs"):
         build_objective("dkd", {**DKD, "warmup_epochs": 0}, 1, 1)
+
+
+@pytest.mark.parametrize("value", [0, 2, True, None, float("nan")])
+def test_ferkd_rejects_invalid_calibration_temperature(value):
+    with pytest.raises(ValueError, match="calib_T"):
+        build_objective("ferkd", {**FERKD, "calib_T": value}, 1, 1)
+
+
+@pytest.mark.parametrize("value", [0, -1, True, None, float("inf"), float("nan")])
+def test_ls_rejects_invalid_temperature(value):
+    with pytest.raises(ValueError, match="finite positive"):
+        build_objective("ls", {"kd_weight": 9, "T": value}, 1, 1)
+
+
+def test_ls_objective_uses_requested_temperature(inputs):
+    out, batch = inputs
+    _, terms = build_objective("ls", {"kd_weight": 9, "T": 2}, 1, 1)(out, batch, 1)
+    direct = baselines.ls_view(batch["t_views"], out["s_over"], out["s_det"], T=2, kd_weight=9)
+    assert terms["ls"] == direct.item()

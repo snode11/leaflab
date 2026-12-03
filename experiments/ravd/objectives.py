@@ -18,6 +18,7 @@ _PARAMS = {
               "epsilon", "denominator"),
     "C": (), "D": ("salt",), "M": (), "C_w": (),
 }
+_OPTIONAL_PARAMS = {"ferkd": ("calib_T",), "ls": ("T",)}
 FERKD_COUNTS = ("dropped", "calibrated", "kept")
 
 
@@ -28,11 +29,17 @@ def validate_method(method: str, method_params: dict) -> None:
         raise ValueError("method_params must be a dict")
     required = set(_PARAMS[method])
     missing = required - method_params.keys()
-    unknown = method_params.keys() - required
+    unknown = method_params.keys() - required.union(_OPTIONAL_PARAMS.get(method, ()))
     if missing or unknown:
         raise ValueError(f"{method} method_params: missing {sorted(missing)}, unknown {sorted(unknown)}")
     if method == "dkd" and not method_params["warmup_epochs"] > 0:
         raise ValueError("warmup_epochs must be positive")
+    if method == "ferkd" and "calib_T" in method_params:
+        baselines._validate_calib_T(method_params["calib_T"])
+    if method == "ls" and "T" in method_params:
+        temperature = method_params["T"]
+        if type(temperature) not in (float, int) or not math.isfinite(temperature) or temperature <= 0:
+            raise ValueError("ls T must be a finite positive number")
     if method == "dravd":
         beta_nc = method_params["beta_nc"]
         if type(beta_nc) not in (float, int) or not math.isfinite(beta_nc) or beta_nc <= 0:
@@ -55,7 +62,7 @@ def _view_term(method, params, out, batch, epoch, components):
         warmup = min(epoch / params["warmup_epochs"], 1.0)
         return method, baselines.dkd_view(*args, targets, params["alpha"], params["beta"], warmup=warmup)
     if method == "ls":
-        return method, baselines.ls_view(*args, kd_weight=params["kd_weight"])
+        return method, baselines.ls_view(*args, **params)
     if method == "sdd":
         weights = baselines.sdd_weights(teacher, batch["y"], params["weight_mode"])
         return method, baselines.sdd_view(*args, weights)
@@ -65,7 +72,7 @@ def _view_term(method, params, out, batch, epoch, components):
                                     params["apply_to"])
         components.update({name: float(count) for name, count in baselines.ferkd_stats(plan).items()})
         return method, baselines.ferkd_view(*args, batch["y"], plan, params["epsilon"],
-                                            denominator=params["denominator"])
+                                            denominator=params["denominator"], calib_T=params.get("calib_T"))
 
     options = {}
     if method == "Vmean":
