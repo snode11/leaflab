@@ -31,7 +31,7 @@ _BENCHMARKS = {
 }
 _QUEUES = ("smoke", "flowers_b", *_BENCHMARKS)
 _TEMPLATE = "workload.template.json"
-_PLAN = "docs/research/RAVD_EXECUTION_PLAN.md §6"
+_PLAN = "docs/current/RAVD_EXECUTION_PLAN.md §6"
 _FIELDS = {
     "smoke": "逐轮有限性取 history.json 的 loss_components 和 nonfinite，"
              "FerKD 计数取 ferkd_counts。作业耗时与峰值显存取 run_record.json 的 total_seconds 和 peak_memory_bytes。",

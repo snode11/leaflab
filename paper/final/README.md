@@ -14,4 +14,4 @@ After editing a panel, export the SVG to a single-page PDF with the same name in
 
 ## Relation to the signed submission
 
-The team edited and signed the final version in Word. This edition carries over the final manuscript text, model equations, figure and table values, and references. LaTeX recalculates line breaks, page numbers and lists; it is **not a facsimile or a newly signed declaration**. The author names and declaration text are included, but student identifiers and signature images are not published here. The [record of the signed files](../../docs/research/FINAL_THESIS_FILES.md) identifies the unchanged Word/PDF originals.
+The team edited and signed the final version in Word. This edition carries over the final manuscript text, model equations, figure and table values, and references. LaTeX recalculates line breaks, page numbers and lists; it is **not a facsimile or a newly signed declaration**. The author names and declaration text are included, but student identifiers and signature images are not published here. The [record of the signed files](../../docs/current/FINAL_THESIS_FILES.md) identifies the unchanged Word/PDF originals.
