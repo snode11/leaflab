@@ -79,8 +79,7 @@ and 0/2,820/5,640 comparison predictions. Scientific failure is preserved, not r
 by changing thresholds. No-go retains the accepted old model. Final trained states
 must pass their own deployment check; the initialized benchmark does not grant it.
 
-The controlling [spec](../../docs/superpowers/specs/2026-09-24-substantive-leaf-refinement-design.md)
-and [implementation plan](../../docs/superpowers/plans/2026-09-24-substantive-leaf-refinement.md)
+The controlling spec and implementation plan
 define all gates. New scientific execution requires an accepted complete package
 and bounded execution/resource decision. No GPU or paid API is started by this
 README or by importing this package.

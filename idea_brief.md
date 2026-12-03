@@ -7,14 +7,14 @@ allocation. Tomato is an exposed application case study; Flowers Study 1 is the
 completed frozen official-test study; Flowers Study 2 is the completed exposed-
 validation investigation with failed overall benefit hurdles. Architecture and
 procedure connect the stages, not tomato-weight transfer or disease confirmation.
-The [finishing route](docs/finishing/2026-10-20/README.md) adds no training and
+The finishing route adds no training and
 keeps application delivery, full writing and human review explicit. Original
 Phase I/II names and earlier prospective statements remain archival history.
 
 **17 October — current evidence and review stage.**
 The frozen final test is complete: view-matched teaching improves ordinary KD,
 with a smaller supported relative-term increment and unresolved pairing control.
-The [full review](docs/research/FLOWERS102_RESEARCH_REVIEW.md) records the research
+The full review records the research
 sequence, exact claim boundaries and questions for changes. Originality and
 additional comparison needs remain for human assessment. Earlier prospective
 test milestones below are historical; this update starts no new experiment.
@@ -42,12 +42,12 @@ internal-score tolerances; final test was not released. This is not evidence of
 lost recognition gain, nor final confirmation. GPU 56251240 is stopped and all
 unique outputs are verified locally. A separately scoped compatibility diagnosis
 and recovery decision precede any new native run; no tolerance change or retry
-is implied. [Actual outcome](docs/research/FLOWERS102_FINAL_EVALUATION_FINDINGS.md).
+is implied. Actual outcome.
 
 ## Current next step — 16 October: engineering ready for fixed confirmation
 
 The separate twelve-checkpoint evaluator is implemented and generated-verified.
-The [closed-data kit](docs/research/FLOWERS102_FINAL_EVALUATION_READINESS.md) preserves
+The closed-data kit preserves
 A/B/C/D, every seed, primary macro recall and both overlap sensitivities.
 This is not another training intervention or a measured test gain. Native parity,
 explicit test release and final results remain; GPU stays off during preparation.
@@ -56,7 +56,7 @@ explicit test release and final results remain; GPU stays off during preparation
 
 Keep view-matched B as the stronger simple reference, C as the higher-scoring
 empirical candidate and D as the required mechanism control. Main prepares the
-[fixed A/B/C/D test protocol](docs/research/FLOWERS102_FINAL_EVALUATION_PROTOCOL.md)
+fixed A/B/C/D test protocol
 using existing checkpoints, with no test opening or retraining. Review the
 written rules before implementation and a separate execution decision.
 Unknown subject/pretraining overlap and the unresolved mechanism remain explicit.
@@ -68,7 +68,6 @@ The completed matched study raises Compact mean validation accuracy from
 but differs from its disrupted control by only0.0654pp. This is useful empirical
 progress, not demonstrated correspondence-specific novelty or held-test success.
 Keep the strong control and all outcomes; human review precedes any further scope.
-[Full findings](docs/research/FLOWERS102_VIEW_TRANSFER_FINDINGS.md).
 
 ## Current question — 16 October: test the approved relative-view transfer candidate
 
@@ -77,14 +76,14 @@ twelve fresh matched fits, no new deployment mechanism or teacher at inference.
 Preparation passes104checks and seals a verified kit; no new accuracy is known.
 Does the relative term improve beyond both ordinaryKD and matched-viewKD?
 That remains the experiment, not an assumed contribution. Fresh bounded native
-authority is required. [Ready package](docs/research/FLOWERS102_VIEW_TRANSFER_READINESS.md).
+authority is required. Ready package.
 
 ## Current question — 16 October: improve beyond working ordinary distillation
 
 Ordinary KD now improves matched Compact by1.6667pp mean exposed validation.
 Can a training-only objective transfer changes in class preference between
 corresponding overview/detail views better than both global KD and ordinary
-view matching? The [proposed four-arm specification](docs/research/FLOWERS102_VIEW_TRANSFER_SPEC.md)
+view matching? The proposed four-arm specification
 defines this question without assuming benefit or novelty. New crop targets,
 implementation and native execution remain unperformed; no GPU is queued.
 
@@ -94,7 +93,7 @@ DINO's stronger recognizer is established on exposed validation, not a forecast.
 Can ordinary output distillation improve matched Compact controls at unchanged
 student deployment structure? The approved15-fit package is ready with GPU off;
 all settings/seeds will be reported and one setting selected jointly. This tests
-established KD before any custom contribution. [Readiness](docs/research/FLOWERS102_DISTILLATION_READINESS.md).
+established KD before any custom contribution. Readiness.
 
 ## Active question — 16 October: establish a stronger recognizer before transfer
 
@@ -104,7 +103,6 @@ seed, and at what measured deployment cost? The approved Stage1source package
 is ready, but no native result exists yet. A separate student-distillation study
 depends on useful teacher evidence; ordinary distillation must remain a control.
 No test-driven tuning, automatic promotion or architecture-only causality claim.
-[Prepared comparison](docs/research/FLOWERS102_DINOV2_READINESS.md).
 
 ## Active question — 15 October: Compact under limited labeled supervision
 
@@ -117,7 +115,6 @@ gain. Keep official test outcomes protected until methods/protocol are frozen.
 Tomato remains an unchanged application and retrospective study, not independent
 validation repaired by switching benchmarks. Qwen remains a comparator, with no
 new flower Qwen training or paid execution authorized during CPU preparation.
-[Approved scope/run preparation](docs/superpowers/plans/2026-10-15-flowers102-preparation.md).
 
 ## Active research question — 15 October: improve the strong Compact baseline
 
@@ -148,7 +145,7 @@ alternative, then test whether consistency improves beyond crop diversity alone.
 Compare against equal-budget continued training, not just the old checkpoint.
 Keep automatic three-view deployment unchanged. Source package is ready; actual
 training and independent confirmation are unrun. Completed score/crop diagnostics
-did not show a consistent simple-rule gain. [Design](docs/superpowers/specs/2026-10-14-leaflab-crop-consistent-sft.md).
+did not show a consistent simple-rule gain. Design.
 
 ## Approved next diagnostic — 14 October
 
@@ -173,7 +170,7 @@ are missing. [Assessment](outputs/research_notes/2026-10-14_leaflab_post_v2_asse
 Ask **what adaptation teaches the model**, not only which model is more accurate.
 Compare recognition, disease-versus-control removal, background dependence and
 label-order behaviour on matched development inputs, by source. Reuse LeafLab's
-classifiers, retained Qwen conditions and saved demo. [Audit protocol](docs/research/EVIDENCE_PROTOCOL.md).
+classifiers, retained Qwen conditions and saved demo. Audit protocol.
 The audit software/generated demonstration are implemented; real audit collection
 is pending. Guided-reliability results remain valid retained development evidence,
 including no demonstrated guidance benefit. A targeted adapter is a later option,
@@ -187,7 +184,7 @@ with regional/reference comparison guidance from VLM teachers, then deploy it
 without live VLM inference. The contribution is a tested training mechanism and
 matched controls, not a chatbot wrapper or an assumed accuracy gain. Integrate
 reference comparison, a separate review recommendation and faithful saved reports.
-See the [current design](docs/superpowers/specs/2026-10-13-leaflab-guided-reliability-design.md).
+See the current design.
 
 Anomaly detection is paused and preserved separately; the earlier adopted scope
 below is historical. New detailed leaf training/data admission and the trained
@@ -209,7 +206,7 @@ products and a separately admitted MVTec AD dataset. Build an inspection/review
 workbench with traceable comparisons; raw PatchCore predictions stay unchanged.
 The Initiator approves this direction/implementation (“okay finish fast”), not
 guaranteed superiority, grade or an automatically released expensive study.
-Use the [adopted design](docs/superpowers/specs/2026-10-12-spatial-evidence-reliability-design.md).
+Use the adopted design.
 
 The paragraphs below preserve the earlier tomato case study and delivered app
 as background; they do not supersede the adopted industrial direction.
@@ -251,6 +248,6 @@ evidence intake, not authoritative prose. Human review, attribution and any
 institutional AI-disclosure requirements remain necessary.
 
 The rubric's Excellent criteria are a quality target, not a guaranteed grade.
-See [PROJECT](PROJECT.md), [current status](docs/project_status.md) and
+See [PROJECT](PROJECT.md), current status and
 [roadmap](PLANS.md). The [original bootstrap brief](archive/project_records_20260924/idea_brief.md)
 is preserved; its old “no experimental code” sentence is not current project status.
