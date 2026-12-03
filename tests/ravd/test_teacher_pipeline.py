@@ -377,11 +377,12 @@ def test_module_cli_with_local_hub_weights_and_worker(case, tmp_path):
     path, image_root, out = case
     hub = tmp_path / "hub"
     hub.mkdir()
-    (hub / "hubconf.py").write_text(
+    (hub / "ravd_fixture_backbone.py").write_text(
         "from tests.ravd.test_teacher_pipeline import ProjectionEncoder\n\n"
         "def dinov2_vitb14(*, pretrained):\n"
         "    assert not pretrained\n"
         "    return ProjectionEncoder()\n", encoding="utf-8")
+    (hub / "hubconf.py").write_text("from ravd_fixture_backbone import dinov2_vitb14\n", encoding="utf-8")
     weights_path = tmp_path / "weights.pt"
     encoder = ProjectionEncoder()
     encoder.projection.mul_(0.5)

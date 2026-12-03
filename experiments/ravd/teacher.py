@@ -218,7 +218,7 @@ def extract_cls_features(encoder: torch.nn.Module, batches: Iterable[torch.Tenso
 
 
 def load_dinov2_vitb14(hub_dir: str | Path, weights_path: str | Path) -> torch.nn.Module:
-    encoder = torch.hub.load(hub_dir, "dinov2_vitb14", source="local", pretrained=False)
+    encoder = torch.hub.load(os.fspath(hub_dir), "dinov2_vitb14", source="local", pretrained=False)
     encoder.load_state_dict(torch.load(weights_path, map_location="cpu"), strict=True)
     return encoder
 
