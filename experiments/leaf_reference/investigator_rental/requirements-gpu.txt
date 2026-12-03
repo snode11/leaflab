@@ -1,4 +1,0 @@
-# Same tested runtime family as the previous L40S producer.
-# CUDA wheels are installed separately by setup.sh from PyTorch's cu126 index.
-numpy==1.26.4
-Pillow==12.2.0

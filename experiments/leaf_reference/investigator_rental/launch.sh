@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-cd "$(dirname "$0")/../../.."
-export OMP_NUM_THREADS=2
-export MKL_NUM_THREADS=2
-export OPENBLAS_NUM_THREADS=2
-export PYTHONUNBUFFERED=1
-exec .venv/bin/python -m experiments.leaf_reference.investigator_rental launch "$@"

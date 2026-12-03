@@ -1,5 +1,0 @@
-# Optional generated second-opinion research checks; no Torch/model runtime.
-# Direct pins observed in the accepted study, not a complete transitive lock.
--r requirements-dev.txt
-scipy==1.17.1
-scikit-learn==1.7.1
