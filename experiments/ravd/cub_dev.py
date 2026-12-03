@@ -7,12 +7,12 @@ and each select_<stage>.json to selection select.
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import math
 import os
 from pathlib import Path
 
-from . import configs, jobs, selection, weight_tables
+from . import configs, jobs, objectives, selection, weight_tables
 
 
 # RAVD_CONFIG_V0.md §1.
@@ -25,6 +25,7 @@ _A_GRID = (0.25, 0.5, 1, 2)
 _SELECTED_A = "${selected:B_a:coef_a}"
 # RAVD_CONFIG_V0.md §4. For js_match the filename's gamma identifies the TC target CV.
 _SCORING_TABLES = (("bw_tc", 1), ("bw_tc", 0.5), ("bw_tc", 2), ("js_match", 1))
+_DRAVD_TC = weight_tables.table_filename("bw_tc", 1)
 # RAVD_CONFIG_V0.md §6. Each grid is in the frozen selection order.
 _DKD_FIXED = {"alpha": 1, "target_mode": "image_label", "warmup_epochs": 1}
 _DKD_BETAS = (1, 2, 4, 8)
@@ -43,14 +44,23 @@ class _Candidate:
     params: dict = field(default_factory=dict)
     weight_table: str | None = None
     view_target_logits_path: str | None = None
+    weight_table_nc: str | None = None
+    source_config: dict = field(default_factory=dict)
 
     def config(self, paths, seed, output_dir, *, template):
         base = configs.base_config(paths, _DATASET, _BACKBONE, seed, self.label, output_dir)
+        # Controls inherit the selected training settings and inputs across all three seeds.
+        base.update({k: v for k, v in self.source_config.items()
+                     if k in base and k not in ("seed", "run_name", "output_dir", "weights_dir")})
+        table_dir = os.path.dirname(self.source_config.get("weight_table_path", ""))
+        if table_dir:
+            base["weights_dir"] = table_dir
         if self.view_target_logits_path is not None:
             base["view_target_logits_path"] = self.view_target_logits_path
         # Validate the template's fixed fields with a legal grid value before inserting the token.
         coef_a = _A_GRID[0] if template else self.coef_a
-        config = configs.method_config(base, self.method, self.params, coef_a, self.weight_table)
+        config = configs.method_config(base, self.method, self.params, coef_a,
+                                       self.weight_table, self.weight_table_nc)
         if template:
             config["coef_a"] = _SELECTED_A
         return config
@@ -102,33 +112,91 @@ def _ferkd_temperature(override, report_path):
     return float(value)
 
 
-def _step3(result_path):
+def _selection_result(result_path, stage, method):
     result = selection._json(result_path.read_bytes())
-    if not isinstance(result, dict) or result.get("stage") != "B_w":
-        raise ValueError("expected a selection result for stage B_w")
+    if not isinstance(result, dict) or result.get("stage") != stage:
+        raise ValueError(f"expected a selection result for stage {stage}")
     if "schema" in result and result["schema"] != "ravd_selection_result_v1":
         raise ValueError("expected schema ravd_selection_result_v1")
     chosen = result.get("chosen_config")
     if not isinstance(chosen, dict) or "coef_a" not in chosen:
-        raise ValueError("B_w chosen_config must contain coef_a")
-    for key, expected in (("method", "weighted"), ("dataset", _DATASET), ("student_backbone", _BACKBONE)):
+        raise ValueError(f"{stage} chosen_config must contain coef_a")
+    for key, expected in (("method", method), ("dataset", _DATASET), ("student_backbone", _BACKBONE)):
         if key in chosen and chosen[key] != expected:
-            raise ValueError(f"B_w chosen_config.{key} must be {expected}")
+            raise ValueError(f"{stage} chosen_config.{key} must be {expected}")
+    return result
+
+
+def _bw_table(chosen):
     path = chosen.get("weight_table_path")
     if not isinstance(path, str) or "\0" in path:
         raise ValueError("B_w chosen_config must contain a weight_table_path filename")
     for kind, gamma in _SCORING_TABLES:
         if os.path.basename(path) == weight_tables.table_filename(kind, gamma):
-            family = "tc" if kind == "bw_tc" else "js_match"
-            break
-    else:
-        raise ValueError(f"weight_table_path does not name a frozen B_w scoring table: {path!r}")
+            return kind, gamma
+    raise ValueError(f"weight_table_path does not name a frozen B_w scoring table: {path!r}")
+
+
+def _step3(result_path):
+    chosen = _selection_result(result_path, "B_w", "weighted")["chosen_config"]
+    kind, gamma = _bw_table(chosen)
+    family = "tc" if kind == "bw_tc" else "js_match"
     a = chosen["coef_a"]
     raw_kind = "wraw_match" if family == "tc" else "wraw_js_match"
     controls = [_Candidate("Vfixed", "Vfixed", a), _weighted(f"wm_{family}", gamma, a),
                 _weighted(f"ws_{family}", gamma, a), _weighted(raw_kind, gamma, a),
                 _Candidate("Vmean", "Vmean", a)]
     return {None: controls}
+
+
+def _dravd_grid(coef_a):
+    return [_Candidate(f"dravd_js{gamma:g}_b{beta}", "dravd", coef_a, {"beta_nc": beta},
+                       weight_table=_DRAVD_TC, weight_table_nc=weight_tables.table_filename("js_match", gamma))
+            for beta in (1, 2) for gamma in (1, 0.5)]
+
+
+def _chosen_runs(result, label, paths, out):
+    """Use the selected run identities, or the CUB generator names for a compact choice."""
+    if "candidates" not in result:
+        return {str(seed): configs.base_config(paths, _DATASET, _BACKBONE, seed, label, out)["run_name"]
+                for seed in _SEEDS}
+    try:
+        per_seed = result["candidates"][label]["per_seed"]
+        return {seed: entry["run_name"] for seed, entry in per_seed.items()}
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(f"{result['stage']}: missing per_seed run names for {label}") from exc
+
+
+def _amend_step3(args, paths):
+    bw_result = _selection_result(args.bw_selection, "B_w", "weighted")
+    d_result = _selection_result(args.dravd_selection, "D_ravd", "dravd")
+    bw_config, d_config = bw_result["chosen_config"], d_result["chosen_config"]
+    kind, gamma = _bw_table(bw_config)
+    bw = _weighted(kind, gamma, bw_config["coef_a"])
+    if bw_result.get("chosen", bw.label) != bw.label:
+        raise ValueError("B_w chosen label differs from the selected weight table")
+    grid = {c.label: c for c in _dravd_grid(d_config["coef_a"])}
+    label = d_result.get("chosen")
+    if not isinstance(label, str) or label not in grid:
+        raise ValueError("D_ravd chosen label must belong to the frozen grid")
+    d = grid[label]
+    params = d_config.get("method_params")
+    objectives.validate_method("dravd", params)
+    if params != d.params:
+        raise ValueError("D_ravd chosen label and beta_nc disagree")
+    for key, filename in (("weight_table_path", d.weight_table), ("weight_table_nc_path", d.weight_table_nc)):
+        if key in d_config and (not isinstance(d_config[key], str) or os.path.basename(d_config[key]) != filename):
+            raise ValueError(f"D_ravd chosen label and {key} disagree")
+
+    head = bw_config.get("formal_head_path", paths["datasets"][_DATASET]["formal_head_path"])
+    controls = [replace(bw, label="B_oof_w", view_target_logits_path=configs.oof_view_logits_path(head),
+                        source_config=bw_config)]
+    if d.params["beta_nc"] == 2:
+        controls.append(replace(d, label="dravd_same", params=params, weight_table_nc=d.weight_table,
+                                source_config=d_config))
+    final_runs = {bw.label: _chosen_runs(bw_result, bw.label, paths, args.out),
+                  d.label: _chosen_runs(d_result, d.label, paths, args.out)}
+    return {None: controls}, final_runs
 
 
 def _spec_path(path, directory):
@@ -138,12 +206,23 @@ def _spec_path(path, directory):
     return os.path.join(os.path.relpath(jobs.REPO_ROOT, directory.resolve()), path)
 
 
-def _write(args, paths, groups):
+def _selection_spec(stage, run_names, manifest, output_dir, directory):
+    spec = {
+        "schema": "ravd_selection_v1", "stage": stage, "seeds": list(_SEEDS),
+        "manifest_path": _spec_path(manifest, directory), "output_dir": _spec_path(output_dir, directory),
+        "order": list(run_names), "candidates": run_names,
+    }
+    selection._validate_spec(spec)
+    return spec
+
+
+def _write(args, paths, groups, *, final_runs=None):
     template = args.action == "step2_templates"
     output_dir = args.output_dir
     if output_dir is None:
         runs = args.out / "runs"
         output_dir = str(runs) if runs.is_absolute() else os.path.relpath(runs, jobs.REPO_ROOT)
+    manifest = paths["datasets"][_DATASET]["manifest_path"]
     files, entries = {}, []
     for stage, candidates in groups.items():
         run_names = {}
@@ -158,14 +237,9 @@ def _write(args, paths, groups):
                 by_seed[str(seed)] = name
             run_names[candidate.label] = by_seed
         if stage is not None:
-            spec = {
-                "schema": "ravd_selection_v1", "stage": stage, "seeds": list(_SEEDS),
-                "manifest_path": _spec_path(paths["datasets"][_DATASET]["manifest_path"], args.out),
-                "output_dir": _spec_path(output_dir, args.out),
-                "order": list(run_names), "candidates": run_names,
-            }
-            selection._validate_spec(spec)
-            files[f"select_{stage}.json"] = spec
+            files[f"select_{stage}.json"] = _selection_spec(stage, run_names, manifest, output_dir, args.out)
+    if final_runs is not None:
+        files["select_final.json"] = _selection_spec("final", final_runs, manifest, output_dir, args.out)
 
     queue_file = None
     if not template:
@@ -191,26 +265,37 @@ def main(argv=None):
     first = actions.add_parser("step1", help="generate the L, A and B queue")
     templates = actions.add_parser("step2_templates", help="generate RAVD and baseline templates")
     controls = actions.add_parser("step3", help="generate controls using the selected B_w")
-    for command in (first, templates, controls):
+    amend2 = actions.add_parser("amend_step2", help="generate the D-RAVD queue using the selected B_a")
+    amend3 = actions.add_parser("amend_step3", help="generate control jobs and the final selection spec")
+    for command in (first, templates, controls, amend2, amend3):
         command.add_argument("--paths", type=Path, required=True, help="ravd_paths_v1 JSON")
         command.add_argument("--out", type=Path, required=True, help="directory for generated JSON")
         command.add_argument("--output-dir", help="training run directory (default: OUT/runs)")
-    for command in (first, controls):
+    for command in (first, controls, amend2, amend3):
         command.add_argument("--gpus", type=int, nargs="+", required=True)
         command.add_argument("--per-gpu", type=int, required=True)
         command.add_argument("--gpu-hour-budget", type=float, required=True)
         command.add_argument("--num-workers", type=int, required=True)
     templates.add_argument("--ferkd-score-T", metavar="T", help="override the formal head temperature")
     controls.add_argument("--selection", type=Path, required=True, help="B_w selection result JSON")
+    amend2.add_argument("--selection", type=Path, required=True, help="B_a selection result JSON")
+    amend3.add_argument("--bw-selection", type=Path, required=True, help="B_w selection result JSON")
+    amend3.add_argument("--dravd-selection", type=Path, required=True, help="D_ravd selection result JSON")
     args = parser.parse_args(argv)
     try:
         paths = configs.load_paths(args.paths)
         if _DATASET not in paths["datasets"]:
             raise ValueError("cub is missing from the paths file")
+        final_runs = None
         if args.action == "step1":
             groups = _step1()
         elif args.action == "step3":
             groups = _step3(args.selection)
+        elif args.action == "amend_step2":
+            result = _selection_result(args.selection, "B_a", "B")
+            groups = {"D_ravd": _dravd_grid(result["chosen_config"]["coef_a"])}
+        elif args.action == "amend_step3":
+            groups, final_runs = _amend_step3(args, paths)
         else:
             dataset = paths["datasets"][_DATASET]
             oof_path = configs.oof_view_logits_path(dataset["formal_head_path"])
@@ -221,7 +306,7 @@ def main(argv=None):
                 raise ValueError("FerKD templates require the pending v0 score_T. Supply --ferkd-score-T "
                                  f"or formal_raw_temperature in teacher_report_path. {exc}") from exc
             groups = _step2(score_T, oof_path)
-        _write(args, paths, groups)
+        _write(args, paths, groups, final_runs=final_runs)
         return 0
     except (ValueError, OSError) as exc:
         parser.exit(1, f"{exc}\n")

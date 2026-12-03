@@ -110,23 +110,29 @@ def oof_view_logits_path(formal_head_path: str) -> str:
     return str(Path(formal_head_path).with_name("oof_view_logits.npz"))
 
 
+def _weight_table_path(directory, table, field):
+    filename = os.fspath(table)
+    _path_string(filename, field)
+    if os.path.basename(filename) != filename or filename in (".", ".."):
+        raise ValueError(f"{field} must be a single filename in weights_dir")
+    return os.path.join(directory, filename)
+
+
 def method_config(base: dict, method: str, method_params: dict, coef_a: float,
-                  weight_table: str | Path | None = None) -> dict:
+                  weight_table: str | Path | None = None, weight_table_nc: str | Path | None = None) -> dict:
     """Complete a training config. Single-view L and A require zero coef_a.
 
-    A weight table is a filename in weights_dir.
+    Both weight tables take single filenames in weights_dir.
     """
     config = deepcopy(base)
     directory = config.pop("weights_dir")
     table_path = None
     if weight_table is not None:
-        filename = os.fspath(weight_table)
-        _path_string(filename, "weight_table")
-        if os.path.basename(filename) != filename or filename in (".", ".."):
-            raise ValueError("weight_table must be a single filename in weights_dir")
-        table_path = os.path.join(directory, filename)
+        table_path = _weight_table_path(directory, weight_table, "weight_table")
     config.update(method=method, method_params=deepcopy(method_params), coef_a=coef_a,
                   weight_table_path=table_path)
+    if weight_table_nc is not None:
+        config["weight_table_nc_path"] = _weight_table_path(directory, weight_table_nc, "weight_table_nc")
     config = train.validate_config(config)
     if config["student_backbone"] in _SINGLE_VIEW_DEFAULTS and config["coef_a"] != _SINGLE_VIEW_COEF_A:
         raise ValueError("coef_a must be zero for a single-view student")

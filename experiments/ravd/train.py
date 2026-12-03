@@ -46,7 +46,7 @@ def validate_config(config: dict | str | Path) -> dict:
         config = json.loads(Path(config).read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise ValueError("config must be a JSON object")
-    optional = {"input_resolution", "view_target_logits_path"}
+    optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path"}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
         raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
@@ -54,15 +54,19 @@ def validate_config(config: dict | str | Path) -> dict:
     if resolution is not None and config["method"] not in ("L", "A"):
         raise ValueError("single-view method must be L or A")
     validate_method(config["method"], config["method_params"])
-    if "view_target_logits_path" in config:
-        if config["method"] != "B":
-            raise ValueError("view_target_logits_path is only valid for method B")
-        path = config["view_target_logits_path"]
+    if "view_target_logits_path" in config and config["method"] not in ("B", "weighted"):
+        raise ValueError("view_target_logits_path is only valid for B and weighted")
+    if (config["method"] == "dravd") != ("weight_table_nc_path" in config):
+        raise ValueError("weight_table_nc_path must be supplied exactly for dravd")
+    for key in ("view_target_logits_path", "weight_table_nc_path"):
+        if key not in config:
+            continue
+        path = config[key]
         if not isinstance(path, str) or not path.strip() or "\0" in path:
-            raise ValueError("view_target_logits_path must be a nonempty path string without NUL")
-    weighted = config["method"] in ("weighted", "C_w")
+            raise ValueError(f"{key} must be a nonempty path string without NUL")
+    weighted = config["method"] in ("weighted", "C_w", "dravd")
     if weighted != (config["weight_table_path"] is not None):
-        raise ValueError("weight_table_path must be supplied exactly for weighted and C_w")
+        raise ValueError("weight_table_path must be supplied exactly for weighted, C_w and dravd")
     for key in (*_INPUT_FILES, "image_root", "output_dir", "dataset", "run_name"):
         if key == "weight_table_path" and not weighted:
             continue
@@ -138,8 +142,9 @@ def _provenance(config, device):
     root = Path(__file__).resolve().parent
     code = {p.relative_to(root).as_posix(): file_sha256(p) for p in sorted(root.rglob("*.py"))}
     inputs = {k: file_sha256(config[k]) if config[k] is not None else None for k in _INPUT_FILES}
-    if "view_target_logits_path" in config:
-        inputs["view_target_logits_path"] = file_sha256(config["view_target_logits_path"])
+    for key in ("view_target_logits_path", "weight_table_nc_path"):
+        if key in config:
+            inputs[key] = file_sha256(config[key])
     for key in ("teacher_global_cache", "teacher_view_cache"):
         inputs[key + "_sidecar"] = file_sha256(Path(config[key]).with_suffix(".json"))
     gpu = torch.cuda.get_device_properties(device) if device.type == "cuda" else None

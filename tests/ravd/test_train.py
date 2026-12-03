@@ -90,10 +90,10 @@ def test_view_target_logits_config_and_training_provenance(tmp_path):
         with pytest.raises(ValueError, match=field):
             train.validate_config({**config, field: bad})
     path = tmp_path / "oof_view_logits.npz"
-    for method in ("L", "A", "Vmean", "weighted", "C_w"):
+    for method in ("L", "A", "Vmean", "C_w"):
         with pytest.raises(ValueError, match=field):
             train.validate_config({**config, field: str(path), "method": method,
-                                   "weight_table_path": "w.npz" if method in ("weighted", "C_w") else None})
+                                   "weight_table_path": "w.npz" if method == "C_w" else None})
     normal_inputs = _run(config)["input_sha256"]
     assert set(normal_inputs) == {"manifest_path", "teacher_global_cache", "teacher_view_cache",
                                   "formal_head_path", "weight_table_path", "pretrained_state_path",
