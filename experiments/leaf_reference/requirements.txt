@@ -1,6 +1,0 @@
-# Versions exercised locally on Python 3.11.15, macOS ARM64.
-# CUDA compatibility is a later bounded check, not established by these pins.
-numpy==1.26.4
-Pillow==12.2.0
-torch==2.11.0
-torchvision==0.26.0
