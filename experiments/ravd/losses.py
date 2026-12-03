@@ -87,6 +87,30 @@ def view_kd(t_views, s_over, s_det, T: float = TEMPERATURE, local_weights=None, 
     return T * T / N_VIEWS * (kl_over + kl_local.sum(1)).mean()
 
 
+def _decoupled_log_probs(scaled, index, mask):
+    """Return log probabilities for (true, other) and for the conditional other classes."""
+    other = scaled.masked_fill(mask, -torch.inf)
+    binary = torch.cat((scaled.gather(-1, index), other.logsumexp(-1, keepdim=True)), dim=-1)
+    return F.log_softmax(binary, -1), F.log_softmax(other, -1)
+
+
+def decoupled_view_kd(t_views, s_over, s_det, y, w_tc, w_nc, beta_nc, T=TEMPERATURE) -> torch.Tensor:
+    """Keep the overview KL and weight the two chain-rule terms of each crop KL separately."""
+    teacher = t_views.detach() / T
+    kl_over = kl_from_probs(teacher[:, 0].softmax(-1), s_over, T)
+    index = y.long()[:, None, None].expand(-1, s_det.shape[1], 1)
+    mask = torch.arange(s_det.shape[-1], device=s_det.device) == index
+    log_q_binary, log_q_nc = _decoupled_log_probs(teacher[:, 1:], index, mask)
+    log_p_binary, log_p_nc = _decoupled_log_probs(s_det / T, index, mask)
+
+    q_binary = log_q_binary.exp()
+    tc = F.kl_div(log_p_binary, q_binary, reduction="none").sum(-1)
+    # The excluded class has zero target mass. Give its product a finite student log probability.
+    nc = F.kl_div(log_p_nc.masked_fill(mask, 0), log_q_nc.exp(), reduction="none").sum(-1)
+    local = w_tc.detach() * tc + beta_nc * w_nc.detach() * q_binary[..., 1] * nc
+    return T * T / N_VIEWS * (kl_over + local.sum(1)).mean()
+
+
 def relative_targets(t_views: torch.Tensor, T: float = TEMPERATURE, mapping=None, mean: bool = False) -> torch.Tensor:
     """r^T_j = softmax((t_j - t_0)/T). mapping permutes teacher crops (D); mean shares their average (M)."""
     t = t_views.detach()
