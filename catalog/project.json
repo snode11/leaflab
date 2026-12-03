@@ -39,13 +39,6 @@
       "verification": "Dated reconciliation of accepted JSON evidence with original file/field bindings; see the workflow implementation checkpoint for verification status."
     },
     {
-      "id": "offline-prediction-guide",
-      "kind": "usage_guide",
-      "status": "current",
-      "path": "docs/PREDICT.md",
-      "description": "Explicit pinned DINO or compact CPU prediction for one image or a flat folder; fresh JSONL export, no website/default or scientific recipe change."
-    },
-    {
       "id": "leaf-comparison",
       "kind": "report",
       "status": "retained_earlier_comparison",

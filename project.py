@@ -19,7 +19,6 @@ FOCUSED_TESTS = ['tests/repo/test_project.py', 'tests/leaf_reference/test_deploy
                  'tests/leaf_reference/test_deployment_cpu.py']
 REFINEMENT_TESTS = ['tests/repo/test_project.py']
 REFINEMENT_PATHS = {
-    'plan': 'docs/superpowers/plans/2026-09-24-substantive-leaf-refinement.md',
     'model code': 'experiments/leaf_refinement',
     'interactive code': 'experiments/leaf_interactive',
     'asset admission record': 'outputs/leaf_refinement/assets/dinov2_vits14/admission.json',

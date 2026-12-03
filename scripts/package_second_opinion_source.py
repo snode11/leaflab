@@ -9,7 +9,6 @@ import stat
 import sys
 
 ALLOWLIST = (
-    'docs/guides/2026-10-04_second_opinion_source_campaign.md',
     'scripts/package_second_opinion_source.py',
     'scripts/second_opinion_source_campaign.py',
     'experiments/leaf_adaptation/__init__.py',

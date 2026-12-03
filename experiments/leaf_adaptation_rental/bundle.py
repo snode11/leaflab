@@ -26,8 +26,6 @@ OPERATOR_FILES = tuple(PACKAGE+'/'+name for name in (
 PROVENANCE_FILES = (
     'tests/leaf_adaptation_rental/test_operator.py',
     ASSET_ROOT+'/ACQUISITION.md', PREPARED+'/preparation.json',
-    'docs/superpowers/specs/2026-09-25-trainable-dino-core-design.md',
-    'docs/superpowers/specs/2026-09-25-dino-rental-kit-design.md',
     'outputs/leaf_reference/preparation/non_leaf_review_20260922/non_leaf_images.txt',
     'outputs/leaf_reference/preparation/non_leaf_review_20260922/eligibility.json',
     'outputs/leaf_reference/preparation/non_leaf_review_20260922/validation.json',

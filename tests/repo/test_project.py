@@ -173,7 +173,6 @@ def test_refinement_status_is_metadata_only_not_a_deployment_claim(fixture, monk
     assert m.main(['refinement'], root=root) == 0
     output=capsys.readouterr().out
     assert 'Not a trained model' in output and 'unchanged' in output
-    assert 'substantive-leaf-refinement.md' in output
     assert 'missing' in output
 
 
