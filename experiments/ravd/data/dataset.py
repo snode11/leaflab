@@ -110,6 +110,16 @@ def _view_target_logits(path, image_ids, num_classes):
     return torch.from_numpy(logits)
 
 
+def _load_weights(path, image_ids):
+    with np.load(path, allow_pickle=False) as table:
+        if table["image_ids"].tolist() != image_ids:
+            raise ValueError("weight table image_ids differ in identity or order")
+        weights = table["weights"]
+    if weights.shape != (len(image_ids), N_LOCAL):
+        raise ValueError("weights must have shape (N, 9)")
+    return torch.from_numpy(weights.astype(np.float32, copy=False))
+
+
 class RAVDDataset(_ImageRows):
     """Train or validation images. row_index is zero-based in the full manifest."""
 
@@ -119,7 +129,7 @@ class RAVDDataset(_ImageRows):
         manifest = _read_manifest(config)
         rows = ((i, r) for i, r in enumerate(manifest["records"]) if r["split"] == split)
         super().__init__(manifest, config["image_root"], rows, input_resolution=student_input_resolution(config))
-        self.t_glob = self.t_views = self.weights = None
+        self.t_glob = self.t_views = self.weights = self.weights_nc = None
         if split == "val":
             return
 
@@ -136,13 +146,9 @@ class RAVDDataset(_ImageRows):
             self.t_views = _teacher_logits(config["teacher_view_cache"], *args, (len(self), N_VIEWS))
 
         if config["weight_table_path"] is not None:
-            with np.load(config["weight_table_path"], allow_pickle=False) as table:
-                if table["image_ids"].tolist() != self.image_ids:
-                    raise ValueError("weight table image_ids differ in identity or order")
-                weights = table["weights"]
-            if weights.shape != (len(self), N_LOCAL):
-                raise ValueError("weights must have shape (N, 9)")
-            self.weights = torch.from_numpy(weights.astype(np.float32, copy=False))
+            self.weights = _load_weights(config["weight_table_path"], self.image_ids)
+        if "weight_table_nc_path" in config:
+            self.weights_nc = _load_weights(config["weight_table_nc_path"], self.image_ids)
 
     def __getitem__(self, index):
         sample = super().__getitem__(index)
@@ -150,6 +156,8 @@ class RAVDDataset(_ImageRows):
             sample.update(t_glob=self.t_glob[index], t_views=self.t_views[index])
         if self.weights is not None:
             sample["weights"] = self.weights[index]
+        if self.weights_nc is not None:
+            sample["weights_nc"] = self.weights_nc[index]
         return sample
 
 

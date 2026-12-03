@@ -1,6 +1,8 @@
 """RAVD method names, required parameters and unscaled loss components."""
 from __future__ import annotations
 
+import math
+
 import torch
 
 from . import baselines, losses, perms
@@ -8,6 +10,7 @@ from . import baselines, losses, perms
 
 _PARAMS = {
     "L": (), "A": (), "B": (), "Vmean": (), "Vfixed": (), "Vepoch": (), "weighted": (),
+    "dravd": ("beta_nc",),
     "dkd": ("alpha", "beta", "target_mode", "warmup_epochs"),
     "ls": ("kd_weight",),
     "sdd": ("weight_mode",),
@@ -30,6 +33,10 @@ def validate_method(method: str, method_params: dict) -> None:
         raise ValueError(f"{method} method_params: missing {sorted(missing)}, unknown {sorted(unknown)}")
     if method == "dkd" and not method_params["warmup_epochs"] > 0:
         raise ValueError("warmup_epochs must be positive")
+    if method == "dravd":
+        beta_nc = method_params["beta_nc"]
+        if type(beta_nc) not in (float, int) or not math.isfinite(beta_nc) or beta_nc <= 0:
+            raise ValueError("beta_nc must be a finite positive number")
 
 
 def _mapping(t_views, batch, salt, epoch=None):
@@ -40,6 +47,9 @@ def _mapping(t_views, batch, salt, epoch=None):
 def _view_term(method, params, out, batch, epoch, components):
     teacher = batch["t_views"]
     args = (teacher, out["s_over"], out["s_det"])
+    if method == "dravd":
+        return "V", losses.decoupled_view_kd(*args, batch["y"], batch["weights"], batch["weights_nc"],
+                                             params["beta_nc"])
     if method == "dkd":
         targets = baselines.dkd_targets(batch["y"], teacher, params["target_mode"])
         warmup = min(epoch / params["warmup_epochs"], 1.0)
