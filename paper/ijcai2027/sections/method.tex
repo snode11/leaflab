@@ -1,0 +1,136 @@
+\section{Method and Analysis}
+\label{sec:method}
+
+\subsection{Setting}
+
+\paragraph{Views and student.}
+Each training image $i$ with label $y_i$ yields ten views after EXIF orientation:
+the full image ($j=0$) and nine local crops ($j=1,\dots,9$) whose width and height are
+half of the image, with grid origins at $0$, $1/4$ and $1/2$ of each axis.
+Each rectangle is resized independently (student $224^2$, teacher $448^2$).
+The student emits logits $s_{ij}$ for every view, aggregates the local views with
+class-wise attention, and predicts the arithmetic mean of the overview distribution and
+the aggregated local distribution. Every training-time objective below shares this
+inference structure, so all compared students have identical inference cost.
+
+\paragraph{Teacher cache.}
+A frozen teacher encoder (DINOv2-B/14; ImageNet-supervised ViT-B/16 for replication)
+produces a global feature $\phi_i$ from a center crop and a feature $x_{ij}$ for every view.
+A linear head $\theta=(W,b)$ is fitted on $\phi_i$ by minimizing mean cross-entropy plus
+$\frac{\lambda}{2}\lVert W\rVert^2$. The \emph{formal head} $\theta_F$ uses all training
+images; the $k$-th \emph{out-of-fold head} $\theta_{-k}$ omits fold $k$ of a five-fold
+split, and is temperature-calibrated on its held-out fold ($\tau_k$).
+Teacher targets always come from the formal head: $q_{ij}=\mathrm{softmax}(z_{\theta_F}(x_{ij})/T)$.
+
+\paragraph{Objectives.}
+All objectives share the base loss $G=0.75\,H+0.25\,K$ (label cross-entropy $H$ and a global
+KD term $K$, $T=4$). Per-view supervision adds
+\begin{equation}
+  V_w=\frac{T^2}{10}\Big[\mathrm{KL}(q_{i0}\Vert p_{i0})+\sum_{j=1}^{9}w_{ij}\,\mathrm{KL}(q_{ij}\Vert p_{ij})\Big],
+  \qquad p_{ij}=\mathrm{softmax}(s_{ij}/T),
+\end{equation}
+and the training loss is $G+a\,V_w$. Uniform per-view supervision (B) sets $w_{ij}=1$.
+The local term does not pass through the attention weights, so the allocation of local
+supervision across the nine crops is controlled entirely by $w_{ij}$; with targets fixed,
+$w_{ij}$ is a variable that can be studied in isolation.
+
+\paragraph{Reliability weights (RAVD).}
+The score of a crop is the out-of-fold, calibrated true-class probability
+$r_{ij}=\mathrm{softmax}\big(z_{\theta_{-k(i)}}(x_{ij})/\tau_{k(i)}\big)_{y_i}$, where $k(i)$ is
+the fold containing $i$, and
+\begin{equation}
+  w_{ij}=r_{ij}^{\gamma}\Big/\operatorname{mean}_{(i',j')}r_{i'j'}^{\gamma},
+\end{equation}
+normalized over all training crops so that the mean weight is one (B$_w$). The out-of-fold
+prediction is used only as a \emph{weight}; the target remains the formal head's. The
+alternative role---using the out-of-fold prediction as the \emph{target} with unit weights,
+as in cross-fitted distillation~\cite{dao2021knowledge}---is the control B$_\text{oof}$, and
+B$_\text{oof,w}$ completes the $2\times2$ design.
+
+\paragraph{Controls.}
+W$_\text{raw}$ scores with the formal head at its mean temperature, matched to B$_w$ in
+coefficient of variation; W$_m$ replaces each weight by its image mean (between-image
+reallocation only); W$_s$ permutes weights within an image by a fixed nine-cycle keyed on
+the image ID (same weight multiset, broken position correspondence); V$_\text{fixed}$
+pairs each crop with the teacher target of another crop of the same image.
+D-RAVD gates the target-class and non-target parts of the local KL separately (non-target part
+weighted by $\beta_\text{nc}$ times an out-of-fold overview--crop consistency score) and reduces to B$_w$ when the two weight tables coincide and $\beta_\text{nc}=1$.
+
+\subsection{What a crop weight can change}
+
+The following results are exact unless marked; proofs and synthetic checks are in the
+supplement.
+
+\paragraph{Weighting is distillation under a tilted crop distribution.}
+With $\pi_\gamma(i,j)\propto r_{ij}^\gamma$ over the pool of local crops,
+$\sum_{i,j\ge1}w_{ij}\mathrm{KL}(q_{ij}\Vert p_{ij})=9n\,\mathbb E_{\pi_\gamma}[\mathrm{KL}(q\Vert p)]$
+(Proposition~1): $\gamma$ sets how strongly the objective concentrates on high-score crops,
+and $\tau$ only calibrates the score.
+
+\paragraph{When weights are inert.}
+Let $Z$ be what the student can see of a crop and suppose it can output any distribution per
+$Z$. With target $Q$ and weight $W>0$, the weighted optimum is
+$p_W^*(Z)=\mathbb E[WQ\mid Z]/\mathbb E[W\mid Z]$, which differs from the unweighted optimum by
+$\mathrm{Cov}(W,Q\mid Z)/\mathbb E[W\mid Z]$ (Proposition~2). Weights change what the student
+should learn only when crops that look alike to the student receive different targets that
+covary with the weight, and an explicit counterexample shows the change can increase label
+cross-entropy. Weighting therefore acts through parameter sharing, limited capacity and the
+interaction with $G$, not through the per-crop optimum.
+
+\paragraph{What changing the scoring head changes.}
+For a fold of $m$ images and a common $\lambda$, the same-temperature score difference between
+the formal and out-of-fold heads has an exact path-integral form (Proposition~3b): a term
+from the formal head having fitted the fold, plus a regularization-strength correction present
+for training and unseen images alike. Global normalization removes only the mean of this
+difference, so a change of scoring head acts on between-image and within-image relative weights.
+
+\paragraph{How reallocation enters the gradient.}
+With $g_{ij}$ the gradient of the $(i,j)$ local KL at a fixed student state and
+$K=9aT^2/10$ (Proposition~4),
+\begin{equation}
+  \nabla L_{B_w}-\nabla L_{W_m}=K\,\mathbb E_i\mathrm{Cov}_j(w_{ij},g_{ij}),\qquad
+  \nabla L_{W_m}-\nabla L_{B}=K\,\mathrm{Cov}_i(\bar w_i,\bar g_i),
+\end{equation}
+and a uniformly random nine-cycle gives
+$\mathbb E_\sigma[\nabla L_{B_w}-\nabla L_{W_s}]=\tfrac98(\nabla L_{B_w}-\nabla L_{W_m})$.
+B$_w-$W$_m$ isolates within-image reallocation and W$_m-$B between-image reallocation.
+Lemma~A bounds the first:
+$\lVert\mathbb E_i\mathrm{Cov}_j(w_{ij},g_{ij})\rVert\le\mathrm{CV}_\text{within}(w)\,
+\big(\mathbb E_{i,j}\lVert g_{ij}-\bar g_i\rVert^2\big)^{1/2}$, so nearly constant weights within
+an image cannot move the gradient far from W$_m$. The bound is a necessary condition only.
+
+\paragraph{What true-class weighting suppresses.}
+By the target/non-target decomposition of KL~\cite{zhao2022decoupled}, the non-target part of a
+weighted local term has coefficient proportional to $w_{ij}(1-q_{ij,y})$; for a shared head and
+temperature this is $q_y^\gamma(1-q_y)$, maximized at $q_y=\gamma/(\gamma+1)$ (Proposition~5).
+Lemma~B gives $\partial\log w_{ij}/\partial\gamma=\log r_{ij}-\mathbb E_{\pi_\gamma}[\log r]$:
+raising $\gamma$ lowers every crop whose log-score is below the tilted mean, whether it shows
+background or a discriminative part on which the teacher is unsure. This is a cost of the
+method, tested through confusion between pre-locked neighbouring classes.
+
+\subsection{Pre-training diagnostics}
+\label{sec:diagnostics}
+
+Three predictions are measured on the teacher cache before any student is trained
+(Table~\ref{tab:diagnostics}).
+\textbf{E1} (memorization): the same-temperature log-score difference $D$ between the formal and
+out-of-fold heads, on training crops and on validation crops. Neither head saw the validation
+images, so the difference of the two means estimates the part due to the formal head having fitted
+the image.
+\textbf{E2} (saturation): in-sample global accuracy and the share of crop scores outside $(0.01,0.99)$.
+\textbf{E3} (score validity): validation crops grouped into deciles of the mean out-of-fold
+true-class probability, with the formal head's crop-level top-1 in each decile.
+
+\input{tables/diagnostics}
+
+The memorization term is positive for every teacher and dataset and grows as the teacher weakens:
+the formal head systematically over-scores the images it was fitted on, which is the measured
+reason to score with out-of-fold heads. Its spread is larger between images than within them,
+and image-level differences correlate with the in-sample residual, so a change of scoring head
+mainly shifts whole images. All five formal heads separate their training images perfectly; on
+Flowers almost all crop scores are saturated, so continuous weighting there is close to hard
+selection. Teacher crop accuracy rises monotonically with the out-of-fold score in every case.
+E3 shows that the score tells whether the teacher is right on a crop; it does not show that
+down-weighting such crops helps the student, and on CUB development it did not
+(Section~\ref{sec:results}): a reliable score and a useful reweighting are different claims,
+as Proposition~2 predicts.

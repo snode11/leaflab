@@ -1,0 +1,53 @@
+\section{Experimental Protocol}
+\label{sec:setup}
+
+\paragraph{Data and splits.}
+CUB-200-2011 keeps the official train/test boundary; five training images per class
+(1{,}000 in total) are held out by a fixed seed for validation, leaving 4{,}994 for training.
+FGVC-Aircraft uses its official splits. The test sets stay locked until the frozen
+configuration~v2 (below) is written. Flowers-102 test images were used to form the
+hypotheses of earlier work and are reported only as a public benchmark, outside every
+confirmatory claim.
+
+\paragraph{Training.}
+All students share one recipe: AdamW (head learning rate $10^{-3}$, encoder $10^{-4}$,
+weight decay $10^{-4}$), batch 12, 20 epochs, no augmentation or schedule, FP32 with
+deterministic kernels; MobileNetV3-Small trains \texttt{features[8:]} with frozen batch-norm
+statistics, and ResNet-18 trains \texttt{layer4}. The epoch is selected by validation macro
+recall. Baselines replace only the per-view term $V$ and inherit the selected coefficient $a$,
+so every method has the same overall supervision strength.
+
+\paragraph{Development and selection.}
+On CUB $\times$ MobileNetV3-Small with paired seeds 17, 29 and 43, each method receives at most
+four configurations listed in advance, in a fixed simple-to-complex order. A script selects the
+configuration with the highest three-seed mean validation macro recall; when the leader beats an
+earlier configuration by less than the image-sampling standard error of their difference, the
+earlier one is kept. The selected configurations form the frozen configuration~v1 and are applied
+unchanged to every other dataset, student and teacher.
+A development gate decided whether the weighting direction would receive further investment:
+the final candidate had to beat B by at least $+0.5$\,pp in three-seed mean, with at least two
+positive seeds.
+
+\paragraph{Post hoc baseline corrections.}
+After the CUB development results were inspected, two baselines were corrected and selected again
+on the same development runs: the FerKD-style adaptation~\cite{ferkd} now scores calibrated views
+with a unit-temperature KL without the $T^2$ factor, as in the original method, and logit
+standardization~\cite{sun2024logit} adds a $T=2$ configuration. Confirmation and replication use
+these corrected baselines; we report them as post hoc corrections and also report the original
+settings on CUB development. Both corrections strengthen the baselines rather than the proposed
+weighting.
+
+\paragraph{Confirmation and replication.}
+CUB $\times$ MobileNet adds seeds 61 and 83 (five seeds). Aircraft $\times$ MobileNet and
+CUB $\times$ ResNet-18 rerun the first-layer comparisons with five seeds, and the second teacher
+reruns A, B, B$_w$ and the FerKD-style baseline on CUB and Aircraft. Success conditions were
+registered before these runs started; the registration records that it was written after the
+CUB development results were seen.
+
+\paragraph{Statistics.}
+Differences are paired by seed. Intervals use a paired bootstrap over test images with one shared
+index set for all methods (10{,}000 resamples). The primary superiority family is
+Holm-corrected; a superiority claim requires a five-seed mean of at least $+0.5$\,pp, at least
+four positive seeds and a corrected lower bound above zero. Equivalence uses a TOST with a
+$\pm0.5$\,pp margin. The family's composition, the test-image list and the statistics code are
+fixed in configuration~v2 before the test sets are opened.
