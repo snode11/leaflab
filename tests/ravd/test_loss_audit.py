@@ -125,6 +125,15 @@ def test_ls_matches_numpy_sample_std_per_view(batch):
     _assert_reference(got, weight * _mean_kd(_zscore(teacher), _zscore(student), temp))
 
 
+def test_ls_registered_temperatures(batch):
+    teacher, student, _ = batch
+    t, over, detail, _ = _inputs(*batch)
+    assert torch.equal(baselines.ls_view(t, over, detail, kd_weight=9),
+                       baselines.ls_view(t, over, detail, T=4, kd_weight=9))
+    _assert_reference(baselines.ls_view(t, over, detail, T=2, kd_weight=9),
+                      9 * _mean_kd(_zscore(teacher), _zscore(student), 2))
+
+
 def test_sdd_correctness_and_prediction_groups(tied_predictions):
     t, y = tied_predictions
     label = baselines.sdd_weights(t, y, "label")
@@ -199,10 +208,11 @@ def test_calibrated_targets(epsilon):
 
 @pytest.mark.parametrize("denominator", ["fixed10", "kept"])
 @pytest.mark.parametrize("epsilon", [0.0, 0.137, 1.0])
-def test_ferkd_matches_numpy_with_an_empty_image(batch, denominator, epsilon):
+@pytest.mark.parametrize("calib_T", [None, 1])
+def test_ferkd_matches_numpy_with_an_empty_image(batch, denominator, epsilon, calib_T):
     teacher, student, labels = batch
     t, s_over, s_det, y = _inputs(*batch)
-    temp = 2.5
+    temp = 2.5 if calib_T is None else 4.0
     plan = np.array([[0] * 10, [0, 1, 0, 2, 0, 0, 1, 0, 0, 0], [2, 1, 2, 0, 2, 2, 2, 2, 0, 1]])
     expected = []
     for t_image, s_image, label, states in zip(teacher, student, labels, plan):
@@ -215,11 +225,13 @@ def test_ferkd_matches_numpy_with_an_empty_image(batch, denominator, epsilon):
                 q[label] = 1 - epsilon
             else:
                 q = np.exp(_log_probs(t_row / temp))
-            total += temp**2 * _kl(q, _log_probs(s_row / temp))
+            student_T = calib_T if state == 1 and calib_T is not None else temp
+            total += student_T**2 * _kl(q, _log_probs(s_row / student_T))
         kept = np.count_nonzero(states)
         divisor = 10 if denominator == "fixed10" else kept
         expected.append(total / divisor if kept else 0.0)
-    got = baselines.ferkd_view(t, s_over, s_det, y, torch.from_numpy(plan), epsilon, temp, denominator)
+    options = {} if calib_T is None else {"calib_T": calib_T}
+    got = baselines.ferkd_view(t, s_over, s_det, y, torch.from_numpy(plan), epsilon, temp, denominator, **options)
     _assert_reference(got, np.mean(expected))
 
 

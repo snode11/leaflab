@@ -25,6 +25,7 @@ _SPEC_FIELDS = {"schema", "stage", "output_dir", "manifest_path", "seeds", "orde
 _QUEUE_SETTINGS = {"gpus", "per_gpu", "gpu_hour_budget", "num_workers"}
 _PREDICTIONS = "val_predictions_selected.npz"
 _RESULT_SCHEMA = "ravd_selection_result_v1"
+_LS_T2_ORDER = ("ls_kd1", "ls_kd3", "ls_kd9", "ls_kd18", "ls_t2_kd9")
 _TOKEN = re.compile(r"\$\{selected:([^{}]+):([^:{}]+)\}")
 _RULE = (
     "Rank eligible configurations by the mean CUB validation macro recall over seeds 17, 29, 43. "
@@ -83,11 +84,15 @@ def _validate_spec(spec):
             or sorted(seeds) != [17, 29, 43]):
         raise ValueError("seeds must contain 17, 29 and 43 exactly once")
     order, candidates = spec["order"], spec["candidates"]
-    if (not isinstance(order, list) or not 1 <= len(order) <= 4
-            or any(not isinstance(c, str) or not c.strip() for c in order)
+    if spec["stage"] == "ls_t2":
+        if order != list(_LS_T2_ORDER):
+            raise ValueError(f"ls_t2 order must be {list(_LS_T2_ORDER)}")
+    elif not isinstance(order, list) or not 1 <= len(order) <= 4:
+        raise ValueError("order must list one to four candidates")
+    if (any(not isinstance(c, str) or not c.strip() for c in order)
             or len(set(order)) != len(order) or not isinstance(candidates, dict)
             or set(order) != set(candidates)):
-        raise ValueError("order must list each of one to four candidates exactly once")
+        raise ValueError("order must list each candidate exactly once")
     names = set()
     for candidate in order:
         runs = candidates[candidate]

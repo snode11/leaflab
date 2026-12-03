@@ -124,25 +124,41 @@ def calibrated_target(y: torch.Tensor, num_classes: int, epsilon: float | torch.
     return torch.where(classes == y[:, None], 1.0 - epsilon, epsilon / (num_classes - 1))
 
 
+def _validate_calib_T(value: float) -> None:
+    if type(value) not in (float, int) or value != 1:
+        raise ValueError("calib_T must be 1")
+
+
 def ferkd_view(t_views: torch.Tensor, s_over: torch.Tensor, s_det: torch.Tensor,
                y: torch.Tensor, plan: torch.Tensor, epsilon: float, T: float = TEMPERATURE,
-               denominator: str = "fixed10") -> torch.Tensor:
-    """Normalize each image by ten or by its total count of teacher and calibrated targets."""
+               denominator: str = "fixed10", *, calib_T: float | None = None) -> torch.Tensor:
+    """Use T²-scaled KD for retained views. calib_T=1 gives smoothed labels unit-temperature KL."""
     q = view_probs(t_views, T)
     calibrated = calibrated_target(y, q.shape[-1], q.new_tensor(epsilon))
-    q = torch.where((plan == 1).unsqueeze(-1), calibrated[:, None], q)
-
+    calibrate = plan == 1
     active = plan != 0
     s = _student_views(s_over, s_det)
-    active_kl = kl_from_probs(q[active], s[active], T)
-    per_image = active_kl.new_zeros(plan.shape).masked_scatter(active, active_kl).sum(dim=1)
     if denominator == "fixed10":
         divisor = N_VIEWS
     elif denominator == "kept":
         divisor = active.sum(dim=1).clamp_min(1)
     else:
         raise ValueError(f"unknown FerKD denominator {denominator!r}")
-    return T**2 * (per_image / divisor).mean()
+
+    if calib_T is None:
+        q = torch.where(calibrate.unsqueeze(-1), calibrated[:, None], q)
+        active_kl = kl_from_probs(q[active], s[active], T)
+        per_image = active_kl.new_zeros(plan.shape).masked_scatter(active, active_kl).sum(dim=1)
+        return T**2 * (per_image / divisor).mean()
+
+    _validate_calib_T(calib_T)
+    retain = plan == 2
+    retained_kl = T**2 * kl_from_probs(q[retain], s[retain], T)
+    targets = calibrated[:, None].expand_as(q)[calibrate]
+    calibrated_kl = kl_from_probs(targets, s[calibrate], calib_T)
+    per_view = retained_kl.new_zeros(plan.shape).masked_scatter(retain, retained_kl)
+    per_view = per_view.masked_scatter(calibrate, calibrated_kl)
+    return (per_view.sum(dim=1) / divisor).mean()
 
 
 def ferkd_stats(plan: torch.Tensor) -> dict[str, int]:
