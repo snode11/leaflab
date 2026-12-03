@@ -446,3 +446,37 @@ def test_module_cli_select_and_materialize(tmp_path):
     queue = jobs.load_queue(Path(made.stdout.strip()))
     assert (queue.queue_name, queue.gpus, queue.per_gpu, queue.gpu_hour_budget, queue.num_workers) == (
         "q", [0, 1], 2, 10, 4)
+
+
+def test_job_failed_twice_is_archived_and_excluded_from_selection(tmp_path):
+    """A seed whose job exits nonzero twice must not be selected, even with complete artifacts."""
+    path = make_spec(tmp_path)
+    target = tmp_path / "runs" / "late-17"
+    saved = tmp_path / "fixture_outputs"
+    target.rename(saved)
+    shutil.copy2(saved / "config.json", tmp_path / "candidate.json")
+    queue = put(tmp_path / "queue.json", {"schema": "ravd_job_queue_v1", "queue_name": "synthetic", "gpus": [0],
+                                          "per_gpu": 1, "gpu_hour_budget": 1, "num_workers": 0,
+                                          "jobs": [{"config": "candidate.json"}]})
+
+    def failed_child(config, gpu, workers):
+        return [sys.executable, "-B", "-c",
+                "import shutil,sys; shutil.copytree(sys.argv[1],sys.argv[2],dirs_exist_ok=True); sys.exit(1)",
+                str(saved), str(target)]
+
+    state = jobs.run_queue(queue, command=failed_child, poll_seconds=.01)
+    job = state["jobs"][0]
+    assert job["status"] == "failed" and [a["exit_code"] for a in job["attempts"]] == [1, 1]
+    assert not target.exists() and (tmp_path / "runs" / "late-17.failed1").is_dir()
+    report = selection.select(path)
+    assert report["chosen"] == "early"
+    assert report["ineligible"] == {"late": {"late-17": ["failed (archived as late-17.failed1)"]}}
+
+
+def test_explicit_failed_record_is_ineligible(tmp_path):
+    path = make_spec(tmp_path)
+    record = tmp_path / "runs/late-29/run_record.json"
+    put(record, {**get(record), "status": "failed"})
+    report = selection.select(path)
+    assert report["chosen"] == "early"
+    assert report["ineligible"]["late"]["late-29"] == ["status=failed"]
