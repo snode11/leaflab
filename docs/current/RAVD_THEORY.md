@@ -127,7 +127,7 @@ A 型的一致性权重明显高于背景，B 型不到 A 型的一半，介于 
 
 ## 7. 训练前可检验的预测（不训练学生）
 
-都在服务器的教师缓存上计算，在任何学生训练之前写入诊断。
+都在服务器的教师缓存上计算，在任何学生训练之前写入诊断。五个教师 / 数据集组合的实测结果见[训练前诊断 E1–E3](../../outputs/ravd/analysis/训练前诊断E1-E3.md)。
 
 - **E1（换头带来的分数变化）.** 训练裁剪：$D^{\rm tr}_{ij}=s_{\theta_F}(x_{ij},y_i;\tau_{k(i)})-s_{\theta_{-k(i)}}(x_{ij},y_i;\tau_{k(i)})$。验证裁剪：对每个折外头 $k$ 算同样的差 $D^{\rm val}_{ij,k}$。两个头都没见过验证图，所以 $D^{\rm val}$ 只含“训练量和正则不同”的部分；$D^{\rm tr}$ 与 $D^{\rm val}$ 分布之差，估计的就是“正式头学过这张图”带来的部分，不依赖任何近似。报告两组分布、$D^{\rm tr}$ 去掉全库均值后的离散、图内与图间离散，以及 $D^{\rm tr}$ 图均值与样本内残差 $1-p_{\theta_F}(y_i\mid\phi_i)$ 的 Spearman 相关。
 - **E2（饱和）.** 正式头的 $\lVert W\rVert$、训练全局视角上的样本内精度与平均交叉熵、训练裁剪样本内分数（温度 $\bar\tau$）落在 $(0.01,0.99)$ 之外的比例，以及折外分数的同一比例。
@@ -151,7 +151,7 @@ A 型的一致性权重明显高于背景，B 型不到 A 型的一半，介于 
 
 ## 附录　合成数据核对
 
-用 `teacher.fit_linear_head`（与正式头相同的目标函数）在合成数据上核对：命题 3(b) 的整折精确公式（同一个 $\lambda$ 删去整折重拟合）、命题 4 的两个恒等式与 9/8 关系（枚举全部 40,320 个九循环）、第 1 节反例、命题 5 的极大点、附录的两极化与超额方差公式。数据为合成，只核对推导，不是实验结果。在仓库根目录运行 `.venv/bin/python <脚本>`（Python 3.11）。
+用 `teacher.fit_linear_head`（与正式头相同的目标函数）在合成数据上核对：命题 3(b) 的整折精确公式（同一个 $\lambda$ 删去整折重拟合）、命题 4 的两个恒等式与 9/8 关系（枚举全部 40,320 个九循环）、第 1 节反例、命题 5 的极大点、附录的两极化与超额方差公式、引理 A 的上界（随机情形与取等情形）、引理 B 的导数（中心差分）。数据为合成，只核对推导，不是实验结果。在仓库根目录运行 `.venv/bin/python <脚本>`（Python 3.11）。
 
 <details>
 <summary>核对脚本与输出（Python / NumPy / SciPy）</summary>
@@ -295,6 +295,38 @@ for name, v in (("uniform", np.full(s2.size, 1 / s2.size)),
     excess = (s2 * v ** 2).sum() - (s2 * v_star ** 2).sum()
     print(f"excess variance {name}: direct = {excess:.6f}, formula = {(s2 * (v - v_star) ** 2).sum():.6f}, "
           f"ratio to optimum = {(s2 * v ** 2).sum() / (s2 * v_star ** 2).sum():.3f}")
+
+# 7. Lemma A: ||E_i Cov_j(w, g)|| <= CV_within(w) * sqrt(E_i E_j ||g - g_bar||^2), equality when aligned
+def lemma_a(w, g):
+    wc = w - w.mean(1, keepdims=True)
+    gc = g - g.mean(1, keepdims=True)
+    lhs = np.linalg.norm((wc[..., None] * gc).mean(1).mean(0))
+    rhs = np.sqrt((wc ** 2).mean()) * np.sqrt((gc ** 2).sum(-1).mean())
+    return lhs, rhs
+
+ratios = []
+for _ in range(200):
+    w = rng.gamma(rng.uniform(0.3, 5), size=(50, 9))
+    w /= w.mean()
+    g = rng.normal(size=(50, 9, 7)) + rng.uniform(0, 3) * w[..., None] * rng.normal(size=7)
+    lhs, rhs = lemma_a(w, g)
+    ratios.append(lhs / rhs)
+u = rng.normal(size=7)
+w = rng.gamma(2.0, size=(50, 9))
+w /= w.mean()
+lhs, rhs = lemma_a(w, 3.0 * (w - w.mean(1, keepdims=True))[..., None] * u + rng.normal(size=(50, 1, 7)))
+print(f"lemma A: max lhs/rhs over 200 random cases = {max(ratios):.4f}; aligned case lhs/rhs = {lhs / rhs:.12f}")
+
+# 8. Lemma B: d log w_ij / d gamma = log r_ij - E_{pi_gamma}[log r], central differences
+r = rng.beta(0.7, 0.9, size=(300, 9)).clip(1e-6, 1)
+for gamma in (0.5, 1.0, 2.0):
+    h = 1e-5
+    logw = lambda gm: gm * np.log(r) - np.log((r ** gm).mean())
+    numeric = (logw(gamma + h) - logw(gamma - h)) / (2 * h)
+    pi = r ** gamma / (r ** gamma).sum()
+    exact = np.log(r) - (pi * np.log(r)).sum()
+    print(f"lemma B gamma={gamma:g}: max |finite difference - formula| = {np.abs(numeric - exact).max():.1e}, "
+          f"share of crops whose weight falls = {(exact < 0).mean():.3f}")
 ```
 
 输出：
@@ -315,6 +347,10 @@ separable lambda=0.0001: min in-sample global r = 0.9990, share of crop r in (0.
 separable lambda=1e-06: min in-sample global r = 1.0000, share of crop r in (0.01, 0.99) = 0.329
 excess variance uniform: direct = 0.000277, formula = 0.000277, ratio to optimum = 2.955
 excess variance same order, power 6: direct = 0.000474, formula = 0.000474, ratio to optimum = 4.341
+lemma A: max lhs/rhs over 200 random cases = 0.9883; aligned case lhs/rhs = 1.000000000000
+lemma B gamma=0.5: max |finite difference - formula| = 6.3e-11, share of crops whose weight falls = 0.549
+lemma B gamma=1: max |finite difference - formula| = 5.7e-11, share of crops whose weight falls = 0.646
+lemma B gamma=2: max |finite difference - formula| = 2.4e-10, share of crops whose weight falls = 0.756
 ```
 
 </details>
