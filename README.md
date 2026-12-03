@@ -1,7 +1,7 @@
 # LeafLab — the image workbench
 
 **Thesis experiments:** the [private Flowers102 raw-data release](https://github.com/oba00/leaflab/releases/tag/flowers102-thesis-raw-2026-12-01) contains the original training and final-test archives, all 12 selected checkpoints, and a tested [recovery and analysis guide](https://github.com/oba00/leaflab/releases/download/flowers102-thesis-raw-2026-12-01/START_HERE.md).
-If an old record refers to `/workspace/flowers102_view_transfer_56207047_20261016`, extract the training archive anywhere and open its `run/` folder. Ask Virayatta separately for the recovery key; it is not on GitHub. The [thesis files](docs/research/FINAL_THESIS_FILES.md) and the presentation below are separate.
+If an old record refers to `/workspace/flowers102_view_transfer_56207047_20261016`, extract the training archive anywhere and open its `run/` folder. Ask Virayatta separately for the recovery key; it is not on GitHub. The [thesis files](docs/current/FINAL_THESIS_FILES.md) and the presentation below are separate.
 
 **Current team handoff, 9 November 2026:** use the
 [Flower Lab setup and presentation guide](docs/releases/FLOWER_LAB_TEAM_20261109.md).
