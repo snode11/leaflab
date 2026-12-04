@@ -8,20 +8,23 @@ from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
-from statistics import median
 import sys
 
 import numpy as np
 
 if __package__:
-    from .single_dev_jobs import MULTIPLIERS, STEP2_COMBO, STEP2_SINGLE, step2_config, step2_scales
+    from .single_dev_jobs import (BASELINE_VARIANTS, FERKD_RULES, MULTIPLIERS, STEP2_COMBO, STEP2_SINGLE,
+                                  step2_config, step2_scales)
 else:
-    from single_dev_jobs import MULTIPLIERS, STEP2_COMBO, STEP2_SINGLE, step2_config, step2_scales
+    from single_dev_jobs import (BASELINE_VARIANTS, FERKD_RULES, MULTIPLIERS, STEP2_COMBO, STEP2_SINGLE,
+                                 step2_config, step2_scales)
     sys.path.append(str(Path(__file__).resolve().parents[2]))
 
 
 SEEDS = (17, 29)
 REGIONAL = ("whole_ensemble", "region_uniform", "crop_replay", "patch_region")
+CSTAR_BASELINES = ("strong_augmentation", "G", "whole_ensemble", "crop_replay", "ferkd_replay",
+                   "region_uniform", "region_sdd", "region_ckd", "roi_align", "region_dkd", "explain_kd")
 SHUFFLE = "ravd-pixel-precheck-edges-v1"
 
 
@@ -123,6 +126,8 @@ def run_result(directory, expected, val, seed_ref):
         required = ("G", "replay", "ranking")
     elif method in STEP2_SINGLE:
         required = ("G", "ranking" if method in ("region_rank", "edge_rank") else method)
+    elif method in ("ferkd_replay", "roi_align", "explain_kd"):
+        required = ("G", method)
     for epoch, row in enumerate(hist, 1):
         check(row["epoch"] == epoch and row["samples"] == 4994 and row["steps"] == 417
               and row["order_sha256"] == seed_ref["order_sha256"][epoch-1]
@@ -158,7 +163,24 @@ def mean(pair):
     return sum(Fraction(r["macro_fraction"]) for r in pair) / len(pair)
 
 
-def students(root, control_dir):
+def _run_pair(configs, val, refs):
+    return [run_result(Path(c["output_dir"]) / c["run_name"], c, val, refs[c["seed"]]) for c in configs]
+
+
+def _source_configs(pair):
+    return {row["seed"]: read(Path(row["directory"]) / "config.json") for row in pair}
+
+
+def _scaled_candidates(work, out, method, sources, ratios, val, refs, multipliers=MULTIPLIERS):
+    candidates = {}
+    ratio = ratios[method.removeprefix("replay_")]
+    for x in multipliers:
+        configs = [step2_config(work, out, sources[s], method, x, ratio) for s in SEEDS]
+        candidates[f"{method}_x{int(100*x)}"] = _run_pair(configs, val, refs)
+    return candidates
+
+
+def _first_baselines(root, regional_methods):
     runs, work = root / "runs", root / "run/single-image-region-dev"
     region = runs / "single_image_region_dev"
     baselines = [runs / "confirmation_replication" / f"cub_mnv3l_sv_lr1e-04_s{s}" for s in SEEDS]
@@ -181,12 +203,9 @@ def students(root, control_dir):
     groups = {}
 
     def group(key, parent, name_template, **changes):
-        pairs = []
-        for s in SEEDS:
-            name = name_template.format(s=s)
-            cfg = {**base[s], "run_name": name, "output_dir": str(parent), **changes}
-            pairs.append(run_result(parent / name, cfg, val, refs[s]))
-        groups[key] = pairs
+        configs = [{**base[s], "run_name": name_template.format(s=s), "output_dir": str(parent), **changes}
+                   for s in SEEDS]
+        groups[key] = _run_pair(configs, val, refs)
 
     group("G_025", baselines[0].parent, "cub_mnv3l_sv_lr1e-04_s{s}")
     group("G_050", runs / "single_image_global_dev", "cub_mnv3l_g050_s{s}", method_params={"kd_weight": 0.5})
@@ -196,37 +215,34 @@ def students(root, control_dir):
     for m in ("mixup", "cutmix"):
         group(m, region, "cub_mnv3l_" + m + "_s{s}", method=m)
     chosen = {"G": g, "strong_augmentation": max(("mixup", "cutmix"), key=lambda k: mean(groups[k]))}
-    first96 = [train[i]["image_id"] for i in order(len(train), 17, 1)[:96]]
-    ratios = {}
-    for m in REGIONAL:
-        scale_path = work / "scales" / (m + ".json")
-        path = work / "targets" / ("patch.npz" if m == "patch_region" else "crop.npz")
-        scale = read(scale_path)
-        ratio = median(scale["global_norms"]) / median(scale["auxiliary_norms"])
-        check(len(scale["global_norms"]) == len(scale["auxiliary_norms"]) == 8
-              and min(scale["global_norms"] + scale["auxiliary_norms"]) > 0
-              and ratio == scale["ratio"] and scale["seed"] == 17
-              and scale["image_ids"] == [first96[i:i+12] for i in range(0, 96, 12)]
-              and scale["initial_state_sha256"] == refs[17]["initial_state_sha256"]
-              and scale["target_sha256"] == sha(path) and scale["kd_weight"] == selected_kd
-              and scale["method"] == m, f"gradient scale/target for {m}")
-        ratios[m] = ratio
-        candidates = []
-        for suffix, multiplier in (("x25", 0.25), ("x100", 1.0)):
-            key = f"{m}_{suffix}"
-            group(key, region, "cub_mnv3l_" + key + "_s{s}", method=m,
-                  method_params={"kd_weight": selected_kd, "scale_multiplier": multiplier},
-                  coef_a=multiplier * ratio, region_targets_path=str(path), gradient_scale_path=str(scale_path))
-            candidates.append(key)
+    sources = _source_configs(groups[g])
+    ratios = step2_scales(work, regional_methods, sources[17], train, refs[17]["initial_state_sha256"])
+    for m in regional_methods:
+        candidates = _scaled_candidates(work, region, m, sources, ratios, val, refs)
+        groups.update(candidates)
         chosen[m] = max(candidates, key=lambda k: mean(groups[k]))
+    return {"seeds": list(SEEDS), "class_support": [5]*200,
+            "validation_ids_labels_sha256": object_hash([[r["image_id"], r["label"]] for r in val]),
+            "manifest_path": str(manifest), "reference_by_seed": refs, "gradient_ratios": ratios,
+            "selected_candidates": chosen, "groups": groups}, train, val
+
+
+def students(root, control_dir):
+    first, _, val = _first_baselines(root, REGIONAL)
+    work, region = root / "run/single-image-region-dev", root / "runs/single_image_region_dev"
+    groups, chosen = first["groups"], first["selected_candidates"]
     uniform = chosen["region_uniform"]
     multiplier = groups[uniform][0]["method_params"]["scale_multiplier"]
     check(read(work / "uniform-selection.json")["multiplier"] == multiplier, "uniform selection")
     mismatch = uniform.replace("region_uniform", "region_vfixed")
+
     def matched_control(key, source_key, parent):
-        seed0_cfg = read(Path(groups[source_key][0]["directory"]) / "config.json")
-        group(key, parent, "cub_mnv3l_" + key + "_s{s}", method=key.rsplit("_x", 1)[0],
-              **{k: seed0_cfg[k] for k in ("method_params", "coef_a", "region_targets_path", "gradient_scale_path")})
+        configs = []
+        for row in groups[source_key]:
+            source = read(Path(row["directory"]) / "config.json")
+            configs.append({**source, "run_name": f"cub_mnv3l_{key}_s{row['seed']}", "output_dir": str(parent),
+                            "method": key.rsplit("_x", 1)[0]})
+        groups[key] = _run_pair(configs, val, first["reference_by_seed"])
         for old, new in zip(groups[source_key], groups[key]):
             a, b = [read(Path(r["directory"]) / "config.json") for r in (old, new)]
             differences = {k for k in a.keys() | b.keys() if a.get(k) != b.get(k)}
@@ -248,7 +264,7 @@ def students(root, control_dir):
     counts = [r for pair in groups.values() for r in pair]
     for k in ("directory", "config_sha256"):
         check(len({r[k] for r in counts}) == len(counts), f"duplicated run {k}")
-    contrasts = {k: paired(rows, groups[g]) for k, rows in groups.items()}
+    contrasts = {k: paired(rows, groups[chosen["G"]]) for k, rows in groups.items()}
     against_mismatch = {"region_uniform": paired(groups[uniform], groups[mismatch])}
     if not pending:
         against_mismatch["crop_replay"] = paired(groups[replay], groups[replay_tag])
@@ -262,10 +278,7 @@ def students(root, control_dir):
         gate = "await_corresponding_mismatch"
     else:
         gate = "report_soft_targets_only"
-    return {"valid_runs": len(counts), "seeds": list(SEEDS), "class_support": [5]*200,
-            "validation_ids_labels_sha256": object_hash([[r["image_id"], r["label"]] for r in val]),
-            "manifest_path": str(manifest), "reference_by_seed": refs, "gradient_ratios": ratios,
-            "selected_candidates": chosen, "groups": groups, "versus_selected_G": contrasts,
+    return {**first, "valid_runs": len(counts), "versus_selected_G": contrasts,
             "versus_corresponding_mismatch": against_mismatch,
             "replay_control": {"directory": None if control_dir is None else str(control_dir), "pending_seeds": pending,
                                "status": "pending" if pending else "verified"},
@@ -337,8 +350,7 @@ def step2(root, control_dir=None):
     check(first["decision"]["gate"] == "enter_second_step", "first-step regional signal gate did not pass")
     names = first["selected_candidates"]
     reference = {m: first["groups"][names[m]] for m in ("G", "region_uniform", "crop_replay")}
-    sources = {m: {r["seed"]: read(Path(r["directory"]) / "config.json") for r in reference[m]}
-               for m in ("G", "crop_replay")}
+    sources = {m: _source_configs(reference[m]) for m in ("G", "crop_replay")}
     check(read(work / "replay-selection.json")["multiplier"] == 0.25
           and all(cfg["method_params"]["scale_multiplier"] == 0.25 for cfg in sources["crop_replay"].values()),
           "audited replay differs from the frozen replay selection")
@@ -350,15 +362,8 @@ def step2(root, control_dir=None):
     groups, chosen = {}, {}
     for method in (*STEP2_SINGLE, *STEP2_COMBO):
         source = sources["crop_replay" if method in STEP2_COMBO else "G"]
-        candidates = []
-        for x in MULTIPLIERS:
-            key = f"{method}_x{int(100*x)}"
-            pair = []
-            for seed in SEEDS:
-                expected = step2_config(work, out, source[seed], method, x, scales[method.removeprefix("replay_")])
-                pair.append(run_result(out / expected["run_name"], expected, val, refs[seed]))
-            groups[key] = pair
-            candidates.append(key)
+        candidates = _scaled_candidates(work, out, method, source, scales, val, refs)
+        groups.update(candidates)
         chosen[method] = max(candidates, key=lambda key: mean(groups[key]))
     fits = [r for pair in groups.values() for r in pair]
     check(len({r["config_sha256"] for r in fits}) == len(fits) == 28
@@ -379,17 +384,60 @@ def step2(root, control_dir=None):
             **_main_candidates(selected, _pixel_gate(root, manifest, Path(sources["G"][17]["formal_head_path"])))}
 
 
+def cstar(root):
+    """Audit every main-table baseline candidate and the fixed replay + region ranking reference."""
+    root = Path(root).resolve()
+    sha.cache_clear()
+    work, runs = root / "run/single-image-region-dev", root / "runs"
+    first, train, val = _first_baselines(root, ("whole_ensemble", "crop_replay", "region_uniform"))
+    groups, chosen, refs = first["groups"], first["selected_candidates"], first["reference_by_seed"]
+    g = groups[chosen["G"]]
+    g_configs = _source_configs(g)
+    replay = _source_configs(groups["crop_replay_x25"])
+    second = ("region_sdd", "region_ckd", "region_dkd")
+    scales = step2_scales(work, (*second, "region_rank", *BASELINE_VARIANTS),
+                          g_configs[17], train, refs[17]["initial_state_sha256"])
+    for variant in (*second, *BASELINE_VARIANTS):
+        out = runs / ("single_image_step2" if variant in second else "single_image_baseline_dev")
+        candidates = _scaled_candidates(work, out, variant, g_configs, scales, val, refs)
+        groups.update(candidates)
+        if variant not in FERKD_RULES:
+            chosen[variant] = max(candidates, key=lambda k: mean(groups[k]))
+    # A tie first favors the smaller multiplier, then the first listed score rule.
+    ferkd = [f"{variant}_x{int(100*x)}" for x in MULTIPLIERS for variant in FERKD_RULES]
+    chosen["ferkd_replay"] = max(ferkd, key=lambda k: mean(groups[k]))
+
+    main = "replay_region_rank_x25"
+    groups.update(_scaled_candidates(work, runs / "single_image_step2", "replay_region_rank", replay,
+                                     scales, val, refs, multipliers=(0.25,)))
+    baselines = {}
+    for method in CSTAR_BASELINES:
+        key = chosen[method]
+        pair = groups[key]
+        baselines[method] = {"selected_candidate": key, "macro_recall_by_seed": [r["macro_recall"] for r in pair],
+                             "mean_macro_recall": float(mean(pair)), "vs_G": paired(pair, g),
+                             "vs_main": paired(pair, groups[main])}
+    winner = max(CSTAR_BASELINES, key=lambda m: mean(groups[chosen[m]]))
+    return {"seeds": list(SEEDS), "valid_runs": sum(map(len, groups.values())), "groups": groups,
+            "main_candidate": main, "baselines": baselines, "cstar": winner}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     roots = parser.add_mutually_exclusive_group(required=True)
     roots.add_argument("root", nargs="?", type=Path)
     roots.add_argument("--root", dest="root_option", type=Path)
     parser.add_argument("--control-dir", type=Path, help="directory containing the paired replay mismatch runs")
-    parser.add_argument("--step2", action="store_true", help="audit the regional candidates and select the main method")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--step2", action="store_true", help="audit the regional candidates and select the main method")
+    modes.add_argument("--cstar", action="store_true", help="select the strongest paired CUB main-table baseline")
     args = parser.parse_args(argv)
     root = (args.root or args.root_option).resolve()
     control = args.control_dir.resolve() if args.control_dir is not None else None
-    result = step2(root, control) if args.step2 else students(root, control)
+    if args.cstar:
+        result = cstar(root)
+    else:
+        result = step2(root, control) if args.step2 else students(root, control)
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))
 
 

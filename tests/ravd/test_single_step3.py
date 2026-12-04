@@ -491,10 +491,15 @@ def prepared(tmp_path_factory):
         out = root / f"{method}.json"
         training.calibrate(g, method, path, out, "cpu", 0)
         reports[method] = json.loads(out.read_bytes())
-    for method in (step3.FERKD_REPLAY, step3.ENTROPY_GATE, "control_region_ret"):
+    ferkd_reports = {}
+    for score_type in ("max", "true"):
+        out = root / f"ferkd_replay_{score_type}.json"
+        training.calibrate(g, "ferkd_replay", targets["crop_replay"], out, "cpu", 0, score_type=score_type)
+        ferkd_reports[score_type] = json.loads(out.read_bytes())
+    for method in (step3.ENTROPY_GATE, "control_region_ret"):
         with pytest.raises(ValueError, match="reuses"):
             training.calibrate(g, method, targets["crop_replay"], root / "invalid.json", "cpu", 0)
-    yield SimpleNamespace(root=root, g=g, raw=raw, targets=targets, reports=reports)
+    yield SimpleNamespace(root=root, g=g, raw=raw, targets=targets, reports=reports, ferkd_reports=ferkd_reports)
     patch.undo()
 
 
@@ -541,20 +546,33 @@ def test_calibrations_share_g_batches_and_initialization(prepared):
         assert report["target_sha256"] == file_sha256(prepared.targets[method])
 
 
+def _ferkd_config(p, score_type, multiplier):
+    return {**p.g, "method": "ferkd_replay", "coef_a": p.ferkd_reports[score_type]["ratio"] * multiplier,
+            "gradient_scale_path": str(p.root / f"ferkd_replay_{score_type}.json"),
+            "region_targets_path": p.targets["crop_replay"],
+            "method_params": {"kd_weight": 0.5, "scale_multiplier": multiplier, "score_type": score_type}}
+
+
 @pytest.mark.parametrize("method", sorted(step3.MAIN_METHODS) + ["ferkd_replay_max"])
 def test_step3_methods_train_with_checked_coefficients(prepared, method):
     score_type = "max" if method.endswith("_max") else "true"
     method = method.removesuffix("_max")
-    x = 0.25 if method == step3.FERKD_REPLAY else 1.0
-    cfg = _main_config(prepared, method, x)
+    cfg = (_ferkd_config(prepared, score_type, 0.25 if score_type == "max" else 1.0)
+           if method == step3.FERKD_REPLAY else _main_config(prepared, method, 1.0))
     cfg["run_name"] = f"{method}_{score_type}"
-    if method == step3.FERKD_REPLAY:
-        cfg["method_params"]["score_type"] = score_type
     with pytest.raises(ValueError, match="calibration"):
         training.training_objective({**cfg, "coef_a": np.nextafter(cfg["coef_a"], np.inf)})
     if method == step3.FERKD_REPLAY:
+        for field in ("seed", "initial_state_sha256", "image_ids", "global_norms", "scale_inputs", "target_sha256"):
+            assert prepared.ferkd_reports[score_type][field] == prepared.reports["crop_replay"][field]
+        other_rule = "true" if score_type == "max" else "max"
+        for wrong_scale in ("crop_replay", f"ferkd_replay_{other_rule}"):
+            path = prepared.root / f"{wrong_scale}.json"
+            matching_coef = json.loads(path.read_bytes())["ratio"] * cfg["method_params"]["scale_multiplier"]
+            with pytest.raises(ValueError, match="calibration"):
+                training.training_objective({**cfg, "gradient_scale_path": str(path), "coef_a": matching_coef})
         with pytest.raises(ValueError, match="multiplier"):
-            train.validate_config({**cfg, "method_params": {**cfg["method_params"], "scale_multiplier": 1.0}})
+            train.validate_config({**cfg, "method_params": {**cfg["method_params"], "scale_multiplier": 0.5}})
         data = training.SingleImageTrainingData(cfg)
         scores = baselines.ferkd_scores(torch.from_numpy(prepared.raw[:, 1:]).float().double(),
                                         torch.as_tensor([r["label"] for _, r in data.rows]), score_type, 0.8)

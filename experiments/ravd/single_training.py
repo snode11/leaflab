@@ -54,8 +54,7 @@ def _validate_step3(config):
     if ferkd and params["score_type"] not in step3.FERKD_SCORE_TYPES:
         raise ValueError("FerKD replay score_type must be max or true")
     _numeric_params({k: v for k, v in params.items() if k != "score_type"})
-    multipliers = (step3.SELECTED_REPLAY_MULTIPLIER,) if ferkd else (0.25, 1.0)
-    if params["kd_weight"] not in (0.25, 0.5) or params["scale_multiplier"] not in multipliers:
+    if params["kd_weight"] not in (0.25, 0.5) or params["scale_multiplier"] not in (0.25, 1.0):
         raise ValueError("unsupported KD weight or auxiliary scale multiplier")
     if (type(config["coef_a"]) not in (int, float) or not math.isfinite(config["coef_a"]) or config["coef_a"] <= 0
             or config["coef_b"] != 0):
@@ -355,6 +354,7 @@ def check_calibrations(config):
         if factor is not None:
             allowed *= factor
         if (report["method"] != expected or report["kd_weight"] != params["kd_weight"]
+                or (expected == step3.FERKD_REPLAY and report.get("score_type") != params["score_type"])
                 or report["target_sha256"] != file_sha256(target_path) or report["scale_inputs"] != inputs
                 or ((method in SINGLE_METHODS or method in REPLAY_RANK or method in step3.MAIN_METHODS)
                     and report["seed"] != 17)
@@ -440,12 +440,17 @@ def _norm(loss, parameters, retain_graph=False):
     return float(torch.linalg.vector_norm(torch.stack([torch.linalg.vector_norm(g) for g in gradients])))
 
 
-def calibrate(base_path, method, targets_path, out, device, workers):
+def calibrate(base_path, method, targets_path, out, device, workers, *, score_type=None):
     from . import train
     if method in REPLAY_RANK:
         raise ValueError("replay combinations reuse the replay and standalone ranking calibrations")
     if method in step3.SCALE_SOURCE or method in step3.CONTROLS:
         raise ValueError(f"{method} reuses the calibration of the term it modifies or inherits")
+    if method == step3.FERKD_REPLAY:
+        if score_type not in step3.FERKD_SCORE_TYPES:
+            raise ValueError("FerKD replay calibration requires score_type max or true")
+    elif score_type is not None:
+        raise ValueError("score_type applies only to FerKD replay calibration")
     base_config = train.validate_config(base_path)
     if base_config["method"] != "A" or base_config["seed"] != 17:
         raise ValueError("calibration uses the development G configuration with shared seed 17")
@@ -453,7 +458,9 @@ def calibrate(base_path, method, targets_path, out, device, workers):
     base = build_objective("A", {"kd_weight": kd_weight}, 0, 0)
     seed = base_config["seed"]
     train.apply_determinism(device)
-    data = SingleImageTrainingData({**base_config, "method": method, "region_targets_path": str(targets_path)})
+    rule = {"score_type": score_type} if score_type is not None else {}
+    data = SingleImageTrainingData({**base_config, "method": method, "region_targets_path": str(targets_path),
+                                    "method_params": {**base_config["method_params"], **rule}})
     order = epoch_order(len(data), seed, 1)
     random.seed(seed)
     np.random.seed(seed)
@@ -478,7 +485,7 @@ def calibrate(base_path, method, targets_path, out, device, workers):
             or any(not math.isfinite(x) or x <= 0 for x in glob_norms + aux_norms)):
         raise ValueError("expected eight full batches with positive finite backbone gradient norms")
     ratio = median(glob_norms) / median(aux_norms)
-    write_json(out, {"method": method, "kd_weight": kd_weight, "seed": seed,
+    write_json(out, {"method": method, **rule, "kd_weight": kd_weight, "seed": seed,
                      "initial_state_sha256": initial, "image_ids": image_ids, "global_norms": glob_norms,
                      "auxiliary_norms": aux_norms, "ratio": ratio, "scale_inputs": _scale_inputs(base_config),
                      "target_sha256": file_sha256(targets_path)})
@@ -489,6 +496,7 @@ def main():
     parser = argparse.ArgumentParser(description="Calibrate auxiliary losses on paired training minibatches.")
     parser.add_argument("--base", type=Path, required=True)
     parser.add_argument("--method", required=True, choices=sorted((set(AUXILIARY_METHODS) - MATCHED_METHOD.keys()) | step3.CALIBRATED))
+    parser.add_argument("--score-type", choices=step3.FERKD_SCORE_TYPES, help="required for ferkd_replay")
     parser.add_argument("--targets", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--device", default="cuda:0")
@@ -496,7 +504,7 @@ def main():
     args = parser.parse_args()
     if args.out.exists():
         parser.error(f"output exists: {args.out}")
-    calibrate(args.base, args.method, args.targets, args.out, args.device, args.num_workers)
+    calibrate(args.base, args.method, args.targets, args.out, args.device, args.num_workers, score_type=args.score_type)
 
 
 if __name__ == "__main__":

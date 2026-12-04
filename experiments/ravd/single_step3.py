@@ -17,14 +17,11 @@ from .single_region import _cell_overlap, pool_regions
 
 
 FERKD_REPLAY = "ferkd_replay"
-# Retained FerKD settings of the confirmed ten-view baseline (ferkd_true_e0.2_c1): four score bands
-# drop / smoothed true class / teacher target / drop, kept-count denominator and unit-temperature
-# KL for the smoothed targets. Only the score rule is a development candidate.
+# The four FerKD score bands use drop / smoothed true class / teacher target / drop.
+# The loss uses the kept-count denominator and unit-temperature KL for the smoothed targets.
 FERKD_BANDS = (0.15, 0.30, 0.95)
 FERKD_EPSILON = 0.2
 FERKD_SCORE_TYPES = ("max", "true")
-# The replay coefficient selected in step 1, the same value the replay combinations require.
-SELECTED_REPLAY_MULTIPLIER = 0.25
 
 ROI_ALIGN = "roi_align"
 EXPLAIN_KD = "explain_kd"
@@ -34,11 +31,11 @@ BUDGET_UNIFORM = "region_budget_uniform"
 # Refined logit distillation coefficients for sample confidence and masked correlation terms.
 RLD_ALPHA, RLD_BETA = 1.0, 4.0
 
-CALIBRATED = frozenset((ROI_ALIGN, EXPLAIN_KD, REGION_RLD))
+CALIBRATED = frozenset((FERKD_REPLAY, ROI_ALIGN, EXPLAIN_KD, REGION_RLD))
 GATED = frozenset((ENTROPY_GATE, BUDGET_UNIFORM))
-MAIN_METHODS = CALIBRATED | GATED | {FERKD_REPLAY}
+MAIN_METHODS = CALIBRATED | GATED
 # Methods without their own calibration reuse the gradient ratio of the term they modify.
-SCALE_SOURCE = {FERKD_REPLAY: "crop_replay", ENTROPY_GATE: "region_uniform", BUDGET_UNIFORM: "region_uniform"}
+SCALE_SOURCE = {ENTROPY_GATE: "region_uniform", BUDGET_UNIFORM: "region_uniform"}
 
 CONFUSER_CONTROLS = {"control_formal_confuser": "formal", "control_sampled_confuser": "oof_frequency"}
 TERM_CONTROLS = frozenset(("control_region_ret", "control_deletion_ce"))
