@@ -21,8 +21,8 @@ def _area(boxes):
     return (boxes[..., 2:] - boxes[..., :2]).clamp_min(0).prod(-1)
 
 
-def deletion_responses(head, features, strips, labels, confusers):
-    """Compute the change in margin per unit normalized strip area for each image."""
+def deleted_features(features, strips):
+    """Return the pooled overview followed by one pooled vector per strip replaced by the image mean."""
     height, width = features.shape[-2:]
     cells = features.flatten(2).transpose(1, 2).to(strips.dtype)
     # Center offsets from the first cell so a spatially constant map has exactly zero offsets.
@@ -35,8 +35,12 @@ def deletion_responses(head, features, strips, labels, confusers):
     coverage = (y.unsqueeze(-1) * x.unsqueeze(-2)).flatten(2)
     # Averaging the soft replacement only requires the covered sum of centered features.
     deleted = g - torch.bmm(coverage, centered) / (height * width)
-    pooled = torch.cat((g, deleted), dim=1).to(features.dtype)
-    margins = _margins(head(pooled), labels, confusers)
+    return torch.cat((g, deleted), dim=1).to(features.dtype)
+
+
+def deletion_responses(head, features, strips, labels, confusers):
+    """Compute the change in margin per unit normalized strip area for each image."""
+    margins = _margins(head(deleted_features(features, strips)), labels, confusers)
     area = _area(strips)
     return (margins[:, :1] - margins[:, 1:]) / area.masked_fill(area == 0, 1)
 

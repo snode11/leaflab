@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
-from scipy.special import log_softmax, softmax
+from scipy.special import log_softmax, softmax, xlogy
 import torch
 from torch.utils.data import DataLoader, Dataset
 
@@ -17,18 +18,26 @@ from .losses import TEMPERATURE
 from .single_comparisons import edge_geometry
 
 
-def local_temperatures(logits, labels, folds, global_tau):
-    """Compare out-of-fold local NLL. Each local temperature excludes its scoring fold."""
+def lofo_local_temperatures(logits, labels, folds):
+    """Fit one local temperature per scoring fold on the local logits of the other four folds."""
     if not np.array_equal(np.unique(folds), np.arange(5)):
         raise ValueError("expected five training folds")
-    local_tau = np.empty_like(global_tau, dtype=np.float64)
-    n, regions, classes = logits.shape
-    repeated_labels = np.repeat(labels, regions)
+    local_tau = np.empty(len(folds), dtype=np.float64)
+    classes = logits.shape[-1]
+    regions = logits.shape[1]
     for fold in range(5):
         fit = folds != fold
         local_tau[~fit] = weights.fit_temperature(
             logits[fit].reshape(-1, classes), np.repeat(labels[fit], regions)
         )
+    return local_tau
+
+
+def local_temperatures(logits, labels, folds, global_tau):
+    """Compare out-of-fold local NLL. Each local temperature excludes its scoring fold."""
+    local_tau = lofo_local_temperatures(logits, labels, folds)
+    n, regions, classes = logits.shape
+    repeated_labels = np.repeat(labels, regions)
     scores = {}
     for name, tau in (("global", global_tau), ("local_lofo", local_tau)):
         lp = log_softmax(logits / tau[:, None, None], axis=-1).reshape(n * regions, classes)
@@ -89,8 +98,47 @@ def crop_targets(manifest, directory, out):
     print(json.dumps(metadata), flush=True)
 
 
-def edge_targets(manifest, directory, out):
-    """Write OOF overview nominations and raw formal-head crop comparisons in training order."""
+CONFUSER_SOURCES = ("oof", "formal", "oof_frequency")
+SALT_CONFUSER_FREQUENCY = "ravd-single-confuser-frequency-v1"
+
+
+def _argmax_other(overview, labels):
+    """First class attaining the largest logit among the classes other than the label."""
+    overview = np.array(overview, dtype=np.float64, copy=True)
+    overview[np.arange(len(labels)), labels] = -np.inf
+    return overview.argmax(-1)
+
+
+def sampled_confusers(image_ids, labels, nominations, num_classes):
+    """Draw each image's confuser from the other images' nomination counts, excluding its label.
+
+    The draw for an image depends only on its ID, its label and the counts, so it does not
+    change with row order.
+    """
+    nominations = np.asarray(nominations)
+    labels = np.asarray(labels)
+    counts = np.bincount(nominations, minlength=num_classes).astype(np.float64)
+    drawn = np.empty(len(image_ids), dtype=np.int64)
+    for i, (image_id, label, own) in enumerate(zip(image_ids, labels, nominations)):
+        pool = counts.copy()
+        pool[own] -= 1
+        pool[label] = 0
+        if pool.sum() <= 0:
+            raise ValueError(f"no other image nominates a class other than the label of {image_id}")
+        digest = hashlib.sha256(f"{SALT_CONFUSER_FREQUENCY}|{image_id}".encode("utf-8")).digest()
+        rng = np.random.Generator(np.random.PCG64(int.from_bytes(digest[:16], "little")))
+        drawn[i] = rng.choice(num_classes, p=pool / pool.sum())
+    return drawn
+
+
+def edge_targets(manifest, directory, out, confusers="oof"):
+    """Write overview nominations and raw formal-head crop comparisons in training order.
+
+    confusers selects the nomination: the OOF overview head ("oof"), the formal overview head
+    ("formal"), or a draw from the other images' OOF nomination counts ("oof_frequency").
+    """
+    if confusers not in CONFUSER_SOURCES:
+        raise ValueError(f"unknown confuser source {confusers!r}")
     rows, report = _training_rows(manifest, directory)
     catalog = json.loads(manifest.read_bytes())
     ids = np.asarray([row["image_id"] for row in rows])
@@ -123,22 +171,67 @@ def edge_targets(manifest, directory, out):
             raise ValueError("invalid OOF overview logits")
         overview = logits[:, 0]
         overview[np.arange(len(rows)), labels] = -np.inf
-        confusers = overview.argmax(-1)
+        nominated = overview.argmax(-1)
     with np.load(_checked_file(directory, "formal_view_logits.npz", report), allow_pickle=False) as formal:
         if not np.array_equal(ids, formal["image_ids"]):
             raise ValueError("formal target rows differ from the manifest")
         logits = formal["logits"]
         if logits.shape != shape or logits.dtype.kind != "f" or not np.isfinite(logits).all():
             raise ValueError("invalid formal view logits")
+        if confusers == "formal":
+            nominated = _argmax_other(logits[:, 0], labels)
+        elif confusers == "oof_frequency":
+            nominated = sampled_confusers(ids.tolist(), labels, nominated, classes)
+        confusers_source, confusers = confusers, nominated
         local = logits[:, 1:]
         images = np.arange(len(rows))
         margins = local[images, :, labels].astype(np.float64) - local[images, :, confusers].astype(np.float64)
     targets = 0.5 * (1 + np.sign(margins[:, j.numpy()] - margins[:, k.numpy()]))
     metadata = {"kind": "edges", "manifest_sha256": report["split_manifest_sha256"],
                 "teacher_report_sha256": file_sha256(directory / "teacher_report.json")}
+    if confusers_source != "oof":
+        metadata["confuser_source"] = confusers_source
     with atomic_output(out) as stream:
         np.savez(stream, image_ids=ids, labels=labels, confusers=confusers, edge_targets=targets.astype("f4"),
                  valid_edges=valid.numpy(), oriented_sizes_wh=sizes, metadata=json.dumps(metadata))
+    print(json.dumps(metadata), flush=True)
+
+
+def entropy_gate(probs, labels):
+    """lambda = (1 - H(q)/log C) * min(1, exp(H(q)) q_y) per region, without renormalization."""
+    probs = np.asarray(probs, dtype=np.float64)
+    classes = probs.shape[-1]
+    if classes < 2:
+        raise ValueError("the entropy gate requires at least two classes")
+    entropy = -xlogy(probs, probs).sum(-1)
+    true = np.take_along_axis(probs, np.asarray(labels)[:, None, None], axis=-1)[..., 0]
+    return (1 - entropy / np.log(classes)) * np.minimum(1.0, np.exp(entropy) * true)
+
+
+def gate_targets(manifest, directory, out):
+    """Write per-region entropy gates from OOF local logits at leave-one-fold-out local temperatures."""
+    rows, report = _training_rows(manifest, directory)
+    ids = np.asarray([row["image_id"] for row in rows])
+    labels = np.asarray([row["label"] for row in rows])
+    folds = np.asarray([row["fold"] for row in rows])
+    metadata = json.loads(_checked_file(directory, "train_views.json", report).read_text())["meta"]
+    if metadata["image_ids"] != ids.tolist() or metadata["labels"] != labels.tolist():
+        raise ValueError("teacher cache and training rows differ")
+    with np.load(_checked_file(directory, "oof_view_logits.npz", report), allow_pickle=False) as oof:
+        if not np.array_equal(ids, oof["image_ids"]) or not np.array_equal(folds, oof["folds"]):
+            raise ValueError("OOF rows differ from the manifest")
+        local = oof["logits"][:, 1:].astype(np.float64)
+    if local.ndim != 3 or local.shape[:2] != (len(rows), 9) or not np.isfinite(local).all():
+        raise ValueError("invalid OOF local logits")
+    tau = lofo_local_temperatures(local, labels, folds)
+    gates = entropy_gate(softmax(local / tau[:, None, None], axis=-1), labels).astype("f4")
+    metadata = {"kind": "gate", "manifest_sha256": file_sha256(manifest),
+                "teacher_report_sha256": file_sha256(directory / "teacher_report.json"),
+                "distribution": "OOF local logits / leave-one-fold-out local temperature, T = 1",
+                "local_by_fold": [float(tau[folds == k][0]) for k in range(5)],
+                "lambda_mean": float(gates.astype(np.float64).mean())}
+    with atomic_output(out) as stream:
+        np.savez(stream, image_ids=ids, labels=labels, gate_weights=gates, metadata=json.dumps(metadata))
     print(json.dumps(metadata), flush=True)
 
 
@@ -211,25 +304,114 @@ def patch_targets(args):
     print(json.dumps(metadata), flush=True)
 
 
+def _last_block_input(encoder):
+    """The module whose output enters the attention of the encoder's final transformer block."""
+    blocks = [block for block in encoder.blocks.modules() if hasattr(block, "norm1")]
+    if not blocks:
+        raise ValueError("expected transformer blocks with norm1")
+    return blocks[-1].norm1
+
+
+def teacher_gradcam(encoder, pixels, weight, bias, classes, grid):
+    """GradCAM of fixed classes of the linear head on CLS, at the input tokens of the final block.
+
+    Channel weights are the patch-averaged gradients; the map is ReLU of their weighted sum over
+    the last grid*grid tokens, returned with its CLS feature as (cams, cls).
+    """
+    store = {}
+    handle = _last_block_input(encoder).register_forward_hook(lambda _m, _i, out: store.__setitem__("tokens", out))
+    try:
+        with torch.enable_grad():
+            features = encoder.forward_features(pixels)
+            cls = features["x_norm_clstoken"]
+            logits = cls.to(weight.dtype) @ weight.T + bias
+            score = logits.gather(1, classes[:, None]).sum()
+            tokens = store["tokens"]
+            gradient, = torch.autograd.grad(score, tokens)
+    finally:
+        handle.remove()
+    patches, gradient = tokens[:, -grid * grid:].detach(), gradient[:, -grid * grid:]
+    cams = (gradient.mean(1, keepdim=True) * patches).sum(-1).clamp_min(0)
+    return cams.reshape(len(pixels), grid, grid), cls.detach()
+
+
+def gradcam_targets(args):
+    """One teacher pass over each training overview at 448 for explanation distillation targets."""
+    from .train import apply_determinism
+
+    rows, report = _training_rows(args.manifest, args.teacher_dir)
+    ids = np.array([r["image_id"] for r in rows])
+    labels = np.array([r["label"] for r in rows])
+    if file_sha256(args.weights) != report["encoder_sha256"]:
+        raise ValueError("DINOv2 checkpoint differs from the frozen teacher")
+    with np.load(_checked_file(args.teacher_dir, "formal_head.npz", report)) as head:
+        weight, bias = head["W"], head["b"]
+    with np.load(_checked_file(args.teacher_dir, "formal_view_logits.npz", report), allow_pickle=False) as formal:
+        if not np.array_equal(formal["image_ids"], ids):
+            raise ValueError("formal target rows differ from the manifest")
+        classes = formal["logits"][:, 0].argmax(-1)
+    cache, _ = teacher.load_cache(_checked_file(args.teacher_dir, "train_views.npz", report), ids.tolist())
+    overview_cls = cache["features"][:, 0]
+    apply_determinism(args.device)
+    encoder = teacher.load_dinov2_vitb14(args.hub_dir, args.weights).to(args.device).eval()
+    head_w = torch.as_tensor(weight, dtype=torch.float64, device=args.device)
+    head_b = torch.as_tensor(bias, dtype=torch.float64, device=args.device)
+    loader = DataLoader(_OverviewDataset(rows, args.image_root), batch_size=args.batch_size,
+                        num_workers=args.num_workers, shuffle=False)
+    chunks = []
+    offset = 0
+    max_cls_error = 0.
+    for pixels, _ in loader:
+        batch_classes = torch.as_tensor(classes[offset:offset + len(pixels)], device=args.device)
+        cams, cls = teacher_gradcam(encoder, pixels.to(args.device), head_w, head_b, batch_classes, 32)
+        cls = cls.cpu().numpy()
+        reference = overview_cls[offset:offset + len(cls)]
+        max_cls_error = max(max_cls_error, float(np.abs(cls - reference).max()))
+        if not np.allclose(cls, reference, rtol=1e-3, atol=3e-4):
+            raise ValueError(f"overview CLS differs from the frozen aligned cache (max {max_cls_error})")
+        chunks.append(cams.cpu().numpy().astype("f4"))
+        offset += len(cls)
+        if len(chunks) % 40 == 0:
+            print(f"{offset}/{len(rows)}", flush=True)
+    metadata = {"kind": "gradcam", "manifest_sha256": file_sha256(args.manifest),
+                "teacher_report_sha256": file_sha256(args.teacher_dir / "teacher_report.json"),
+                "encoder_sha256": report["encoder_sha256"], "max_abs_overview_cls_error": max_cls_error,
+                "explained_class": "argmax of the formal overview logits",
+                "layer": "input tokens of the final block, 32 x 32 patch grid"}
+    with atomic_output(args.out) as stream:
+        np.savez(stream, image_ids=ids, labels=labels, classes=classes.astype(np.int64),
+                 cams=np.concatenate(chunks), metadata=json.dumps(metadata))
+    print(json.dumps(metadata), flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="kind", required=True)
-    crop, patch, edges = (commands.add_parser(name) for name in ("crop", "patch", "edges"))
-    for cmd in (crop, patch, edges):
+    crop, patch, edges, gate, gradcam = (commands.add_parser(name)
+                                         for name in ("crop", "patch", "edges", "gate", "gradcam"))
+    for cmd in (crop, patch, edges, gate, gradcam):
         for key in ("manifest", "teacher-dir", "out"):
             cmd.add_argument("--" + key, type=Path, required=True)
+    edges.add_argument("--confusers", choices=CONFUSER_SOURCES, default="oof")
     for key in ("image-root", "hub-dir", "weights", "crop-targets"):
         patch.add_argument("--" + key, type=Path, required=True)
-    patch.add_argument("--batch-size", type=int, default=12)
-    patch.add_argument("--num-workers", type=int, default=4)
-    patch.add_argument("--device", default="cuda:0")
+    for key in ("image-root", "hub-dir", "weights"):
+        gradcam.add_argument("--" + key, type=Path, required=True)
+    for cmd in (patch, gradcam):
+        cmd.add_argument("--batch-size", type=int, default=12)
+        cmd.add_argument("--num-workers", type=int, default=4)
+        cmd.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
     if args.out.exists():
         parser.error(f"output exists: {args.out}")
     if args.kind == "crop":
         crop_targets(args.manifest, args.teacher_dir, args.out)
     elif args.kind == "edges":
-        edge_targets(args.manifest, args.teacher_dir, args.out)
+        edge_targets(args.manifest, args.teacher_dir, args.out, args.confusers)
+    elif args.kind == "gate":
+        gate_targets(args.manifest, args.teacher_dir, args.out)
+    elif args.kind == "gradcam":
+        gradcam_targets(args)
     else:
         patch_targets(args)
 
