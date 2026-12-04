@@ -29,6 +29,39 @@ _FIELDS = set(_INPUT_FILES) | set("""
     epochs batch_size drop_last lr_head lr_encoder weight_decay selection_metric image_root output_dir
 """.split())
 _HEADS = ("overview_head", "detail_features", "detail_values", "detail_scores")
+WALL_CLOCK_LIMIT = "wall_clock_limit_seconds"
+
+
+def _epoch_training_seconds(entry: dict) -> float:
+    """Training plus validation seconds of one history entry (validation is absent after a NaN batch)."""
+    return entry["train_seconds"] + (entry["val_seconds"] or 0.0)
+
+
+def training_wall_seconds(run_record: dict, history: list) -> float:
+    """Wall-clock budget measured on a finished run: summed training plus validation seconds of every epoch.
+
+    Pass the run_record.json and history.json contents of the main-method run with the same dataset,
+    student and seed; the result is the value for ``wall_clock_limit_seconds`` of the comparison run.
+    """
+    if not isinstance(run_record, dict) or run_record.get("status") != "completed":
+        raise ValueError("the reference run must have status completed")
+    if not isinstance(history, list) or not history:
+        raise ValueError("the reference history must be a nonempty list")
+    if [entry.get("epoch") for entry in history] != list(range(1, len(history) + 1)):
+        raise ValueError("the reference history must list consecutive epochs from 1")
+    stopped = run_record.get("stopped_epoch")
+    if stopped is not None and stopped != len(history):
+        raise ValueError("the reference history does not match the run_record stopped_epoch")
+    total = 0.0
+    for entry in history:
+        for key in ("train_seconds", "val_seconds"):
+            value = entry.get(key)
+            if type(value) not in (float, int) or not math.isfinite(value) or value < 0:
+                raise ValueError(f"epoch {entry['epoch']} {key} must be a finite nonnegative number")
+        total += _epoch_training_seconds(entry)
+    if total <= 0:
+        raise ValueError("the reference run has no positive training wall-clock time")
+    return total
 
 
 def _json_sha256(value) -> str:
@@ -46,7 +79,8 @@ def validate_config(config: dict | str | Path) -> dict:
         config = json.loads(Path(config).read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise ValueError("config must be a JSON object")
-    optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", *single_training.TARGET_FILES}
+    optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", WALL_CLOCK_LIMIT,
+                *single_training.TARGET_FILES}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
         raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
@@ -109,6 +143,10 @@ def validate_config(config: dict | str | Path) -> dict:
             raise ValueError(f"{key} must be a finite number")
     if min(config[k] for k in ("lr_head", "lr_encoder", "weight_decay")) < 0:
         raise ValueError("AdamW learning rates and weight decay must be nonnegative")
+    if WALL_CLOCK_LIMIT in config:
+        limit = config[WALL_CLOCK_LIMIT]
+        if type(limit) not in (float, int) or not math.isfinite(limit) or limit <= 0:
+            raise ValueError(f"{WALL_CLOCK_LIMIT} must be a finite positive number of seconds")
     return config
 
 
@@ -234,6 +272,9 @@ def _run(config, directory, student_factory, num_workers, device):
     best = -math.inf
     selected_epoch = None
     status = "completed"
+    limit = config.get(WALL_CLOCK_LIMIT)
+    used_seconds = 0.0
+    stopped_by_limit = False
     for epoch in range(1, config["epochs"] + 1):
         epoch_start = perf_counter()
         if config["method"] in single_training.AUGMENTATIONS:
@@ -257,6 +298,7 @@ def _run(config, directory, student_factory, num_workers, device):
             entry["val_seconds"] = perf_counter() - val_start
         entry["wall_seconds"] = perf_counter() - epoch_start
         history.append(entry)
+        used_seconds += _epoch_training_seconds(entry)
         if "nonfinite" in entry:
             status = "nan"
             write_json(directory / "history.json", history)
@@ -270,7 +312,13 @@ def _run(config, directory, student_factory, num_workers, device):
         _save_checkpoint(directory / "last.pt", {**checkpoint, "optimizer_state_dict": optimizer.state_dict(),
                                                  "rng_state": _rng_state(device), "history": history})
         write_json(directory / "history.json", history)
+        if limit is not None and used_seconds >= limit:
+            stopped_by_limit = epoch < config["epochs"]
+            break
     peak = torch.cuda.max_memory_allocated(device) if device.type == "cuda" else 0
+    if limit is not None:
+        record.update({WALL_CLOCK_LIMIT: limit, "wall_clock_used_seconds": used_seconds,
+                       "stopped_epoch": len(history), "stopped_by_wall_clock": stopped_by_limit})
     record.update(status=status, selected_epoch=selected_epoch, peak_memory_bytes=peak,
                   total_seconds=perf_counter() - started)
     write_json(directory / "run_record.json", record)
