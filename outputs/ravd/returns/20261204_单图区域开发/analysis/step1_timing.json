@@ -1,0 +1,42 @@
+{
+ "crop_replay": {
+  "epochs": 80,
+  "median_epoch_wall_seconds": 74.8,
+  "median_fit_hours": 0.42
+ },
+ "crop_replay_vfixed": {
+  "epochs": 40,
+  "median_epoch_wall_seconds": 62.4,
+  "median_fit_hours": 0.35
+ },
+ "cutmix": {
+  "epochs": 40,
+  "median_epoch_wall_seconds": 14.5,
+  "median_fit_hours": 0.08
+ },
+ "mixup": {
+  "epochs": 40,
+  "median_epoch_wall_seconds": 14.4,
+  "median_fit_hours": 0.08
+ },
+ "patch_region": {
+  "epochs": 80,
+  "median_epoch_wall_seconds": 18.6,
+  "median_fit_hours": 0.1
+ },
+ "region_uniform": {
+  "epochs": 80,
+  "median_epoch_wall_seconds": 19.4,
+  "median_fit_hours": 0.11
+ },
+ "region_vfixed": {
+  "epochs": 40,
+  "median_epoch_wall_seconds": 15.3,
+  "median_fit_hours": 0.09
+ },
+ "whole_ensemble": {
+  "epochs": 80,
+  "median_epoch_wall_seconds": 16.8,
+  "median_fit_hours": 0.09
+ }
+}
