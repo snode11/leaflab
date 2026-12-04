@@ -150,11 +150,21 @@ class SingleViewStudent(_Student):
         self.overview_head = _overview_head(feature_dim, num_classes)
         self.train()
 
-    def forward(self, views: torch.Tensor) -> dict[str, torch.Tensor]:
+    @staticmethod
+    def _overview_pixels(views: torch.Tensor) -> torch.Tensor:
         if (views.ndim != 5 or views.shape[1:3] != (1, 3)
                 or views.shape[-1] != views.shape[-2] or views.shape[-1] < 1):
             raise ValueError("expected views with shape (B, 1, 3, r, r) and positive resolution")
-        logits = self.overview_head(self.encoder(views[:, 0]))
+        return views[:, 0]
+
+    def forward_with_features(self, views: torch.Tensor) -> tuple[dict[str, torch.Tensor], torch.Tensor]:
+        """Return ordinary overview logits and their final convolutional feature map in one encoding."""
+        features = self.encoder.features(self._overview_pixels(views))
+        logits = self.overview_head(self.encoder.avgpool(features).flatten(1))
+        return {"s_over": logits, "pooled": logits}, features
+
+    def forward(self, views: torch.Tensor) -> dict[str, torch.Tensor]:
+        logits = self.overview_head(self.encoder(self._overview_pixels(views)))
         return {"s_over": logits, "pooled": logits}
 
 
