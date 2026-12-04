@@ -42,6 +42,32 @@ def pool_regions(features: torch.Tensor, region_boxes: torch.Tensor) -> torch.Te
     return torch.bmm(weights, cells).to(features.dtype)
 
 
+def _target_kl(method, logits, targets, batch):
+    if targets.shape != logits.shape:
+        raise ValueError(f"{method} expects targets with shape {tuple(logits.shape)}")
+    if method in MATCHED_METHOD:
+        if len(batch["image_ids"]) != len(logits):
+            raise ValueError("a fixed mismatch requires one image ID per overview")
+        mapping = perms.cycle_table(batch["image_ids"], perms.SALT_VFIXED)
+        index = torch.as_tensor(mapping, device=targets.device).unsqueeze(-1).expand_as(targets)
+        targets = targets.gather(1, index)
+    kl = losses.kl_from_probs(targets.detach(), logits, losses.TEMPERATURE)
+    return losses.TEMPERATURE ** 2 * kl.mean()
+
+
+def replay_loss(model, batch, method="crop_replay", *, overview=None):
+    """Use the supplied overview when a regional readout already encoded the whole image."""
+    crops, views = batch["crop_views"], batch["views"]
+    if crops.shape != (views.shape[0], losses.N_LOCAL, *views.shape[2:]):
+        raise ValueError("crop_views must contain nine real crops at the overview resolution")
+    if overview is None:
+        overview = model(views)
+        logits = model(crops.flatten(0, 1).unsqueeze(1))["s_over"].unflatten(0, (len(views), losses.N_LOCAL))
+    else:
+        logits = torch.stack([model(crop.unsqueeze(1))["s_over"] for crop in crops.unbind(1)], dim=1)
+    return overview, _target_kl(method, logits, batch["region_targets"], batch)
+
+
 def auxiliary_loss(model: SingleViewStudent, batch: dict, method: str) -> tuple[dict, torch.Tensor]:
     """Return deployment logits and mean T² KL from fixed, temperature-calibrated probability targets.
 
@@ -56,25 +82,10 @@ def auxiliary_loss(model: SingleViewStudent, batch: dict, method: str) -> tuple[
         logits = out["s_over"]
         targets = batch["ensemble_targets"]
     elif method in REPLAY_METHODS:
-        crops = batch["crop_views"]
-        if crops.shape != (views.shape[0], losses.N_LOCAL, *views.shape[2:]):
-            raise ValueError("crop_views must contain nine real crops at the overview resolution")
-        out = model(views)
-        crop_logits = model(crops.flatten(0, 1).unsqueeze(1))["s_over"]
-        logits = crop_logits.unflatten(0, (views.shape[0], losses.N_LOCAL))
-        targets = batch["region_targets"]
+        return replay_loss(model, batch, method)
     else:
         out, features = model.forward_with_features(views)
         logits = model.overview_head(pool_regions(features, batch["region_boxes"]))
         targets = batch["region_targets"]
 
-    if targets.shape != logits.shape:
-        raise ValueError(f"{method} expects targets with shape {tuple(logits.shape)}")
-    if method in MATCHED_METHOD:
-        if len(batch["image_ids"]) != views.shape[0]:
-            raise ValueError("a fixed mismatch requires one image ID per overview")
-        mapping = perms.cycle_table(batch["image_ids"], perms.SALT_VFIXED)
-        index = torch.as_tensor(mapping, device=targets.device).unsqueeze(-1).expand_as(targets)
-        targets = targets.gather(1, index)
-    kl = losses.kl_from_probs(targets.detach(), logits, losses.TEMPERATURE)
-    return out, losses.TEMPERATURE ** 2 * kl.mean()
+    return out, _target_kl(method, logits, targets, batch)

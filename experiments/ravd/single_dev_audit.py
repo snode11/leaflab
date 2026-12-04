@@ -13,6 +13,12 @@ import sys
 
 import numpy as np
 
+if __package__:
+    from .single_dev_jobs import MULTIPLIERS, STEP2_COMBO, STEP2_SINGLE, step2_config, step2_scales
+else:
+    from single_dev_jobs import MULTIPLIERS, STEP2_COMBO, STEP2_SINGLE, step2_config, step2_scales
+    sys.path.append(str(Path(__file__).resolve().parents[2]))
+
 
 SEEDS = (17, 29)
 REGIONAL = ("whole_ensemble", "region_uniform", "crop_replay", "patch_region")
@@ -93,28 +99,36 @@ def metrics(path, val):
 
 def run_result(directory, expected, val, seed_ref):
     import torch
+    from experiments.ravd.train import config_sha256
     config = read(directory / "config.json")
     rec = read(directory / "run_record.json")
     hist = read(directory / "history.json")
     check(config == expected, f"unexpected configuration: {directory}")
     check(rec["status"] == "completed" and len(hist) == 20, f"incomplete run: {directory}")
     check(rec["initial_state_sha256"] == seed_ref["initial_state_sha256"], f"wrong initial weights: {directory}")
-    check(rec["config_sha256"] == object_hash({k: v for k, v in config.items() if k != "output_dir"})
+    check(rec["config_sha256"] == config_sha256(config)
           and rec["code_sha256"] == object_hash(rec["code_files_sha256"]), f"configuration/code digest: {directory}")
     input_paths = {k: config[k] for k in ("manifest_path", "pretrained_state_path", "formal_head_path",
                                           "teacher_global_cache", "teacher_view_cache", "weight_table_path")}
-    for k in ("region_targets_path", "gradient_scale_path"):
+    for k in ("region_targets_path", "gradient_scale_path", "edge_targets_path", "rank_gradient_scale_path"):
         if k in config:
             input_paths[k] = config[k]
     for k in ("teacher_global_cache", "teacher_view_cache"):
         input_paths[k + "_sidecar"] = str(Path(config[k]).with_suffix(".json"))
     check({k: sha(v) if v is not None else None for k, v in input_paths.items()} == rec["input_sha256"],
           f"input hashes: {directory}")
+    method = config["method"]
+    required = ()
+    if method in STEP2_COMBO:
+        required = ("G", "replay", "ranking")
+    elif method in STEP2_SINGLE:
+        required = ("G", "ranking" if method in ("region_rank", "edge_rank") else method)
     for epoch, row in enumerate(hist, 1):
         check(row["epoch"] == epoch and row["samples"] == 4994 and row["steps"] == 417
               and row["order_sha256"] == seed_ref["order_sha256"][epoch-1]
               and "nonfinite" not in row and np.isfinite(list(row["loss_components"].values())).all()
               and np.isfinite(list(row["val_metrics"].values())).all(), f"epoch {epoch}: {directory}")
+        check(all(key in row["loss_components"] for key in required), f"missing objective components: {directory}")
     scores = [row["val_metrics"]["macro_recall"] for row in hist]
     best_epochs = [i for i, s in enumerate(scores, 1) if s == max(scores)]
     epoch = best_epochs[0]
@@ -128,6 +142,7 @@ def run_result(directory, expected, val, seed_ref):
     names = ("config.json", "run_record.json", "history.json", "selected.pt", path.name)
     return {"directory": str(directory), "seed": config["seed"], "method": config["method"],
             "coef_a": config["coef_a"], "method_params": config["method_params"], "epoch": epoch,
+            **({"coef_b": config["coef_b"]} if "rank_gradient_scale_path" in config else {}),
             "tied_best_epochs": best_epochs, **scores, "initial_state_sha256": rec["initial_state_sha256"],
             "order_list_sha256": object_hash(seed_ref["order_sha256"]), "input_sha256": rec["input_sha256"],
             "code_sha256": rec["code_sha256"], "config_sha256": rec["config_sha256"],
@@ -255,3 +270,128 @@ def students(root, control_dir):
             "replay_control": {"directory": None if control_dir is None else str(control_dir), "pending_seeds": pending,
                                "status": "pending" if pending else "verified"},
             "decision": {"positive_vs_G": positives, "positive_vs_both": both, "gate": gate}}
+
+
+def _pixel_gate(root, manifest, head):
+    from experiments.ravd import pixel_precheck as pixel
+
+    directory = root / "runs/single_image_pixel_precheck/cub"
+    summary = read(directory / "summary.json")
+    selection = read(directory / "selection.json")
+    sources = selection["sources_sha256"]
+    _, rows = pixel.select_validation(read(manifest))
+    check(summary["dataset"] == selection["dataset"] == "cub" and summary["split"] == selection["split"] == "val"
+          and selection["rows"] == rows and sources["manifest"] == sha(manifest)
+          and sources["formal_head.npz"] == sha(head)
+          and sources["teacher_report.json"] == sha(head.with_name("teacher_report.json"))
+          and summary["selection_sha256"] == sha(directory / "selection.json")
+          and summary["raw_sha256"] == sha(directory / "raw.npz"), "CUB pixel precheck provenance")
+    with np.load(directory / "raw.npz", allow_pickle=False) as table:
+        raw = {k: table[k] for k in ("image_ids", "labels", "valid_edges", "area_pixels", "oriented_sizes_wh",
+                                     "formal_view_margins", "masked_margins", "mismatch_edge_indices")}
+    check(raw["image_ids"].tolist() == [r["image_id"] for r in rows]
+          and raw["labels"].tolist() == [r["label"] for r in rows]
+          and np.array_equal(raw["mismatch_edge_indices"], [pixel.mismatch_indices(r["image_id"]) for r in rows]),
+          "CUB pixel precheck rows or edge permutation")
+    pixel.score_agreements(raw)
+    result = pixel.summarize(raw, "cub")
+    check(all(summary[k] == v for k, v in result.items()) and type(result["cub_gate_passed"]) is bool,
+          "CUB pixel precheck summary differs from its interventions")
+    return result["cub_gate_passed"]
+
+
+def _main_candidates(selected, pixel_passed):
+    def qualifies(edge, baseline, *, strictly_positive):
+        differences = [Fraction(e["macro_fraction"]) - Fraction(b["macro_fraction"])
+                       for e, b in zip(selected[edge], selected[baseline])]
+        return (sum(differences) / len(differences) >= Fraction(1, 200)
+                and (min(differences) > 0 if strictly_positive else min(differences) >= 0))
+
+    baseline = max(("region_uniform", "region_rank"), key=lambda m: mean(selected[m]))
+    single = "region_uniform"
+    if pixel_passed:
+        single = "edge_rank" if qualifies("edge_rank", baseline, strictly_positive=False) else baseline
+    combo = ("replay_edge_rank" if qualifies("replay_edge_rank", "replay_region_rank", strictly_positive=True)
+             else "replay_region_rank")
+    replay_score = mean(selected["crop_replay"])
+    if mean(selected[single]) > replay_score:
+        category, winner = "single_forward", single
+    elif mean(selected[combo]) > replay_score:
+        category, winner = "replay_combo", combo
+    else:
+        category, winner = "analysis_paper", None
+    return {"pixel_precheck_passed": pixel_passed, "strongest_same_information_baseline": baseline,
+            "edge_vs_strongest_baseline": paired(selected["edge_rank"], selected[baseline]),
+            "replay_edge_vs_replay_region": paired(selected["replay_edge_rank"], selected["replay_region_rank"]),
+            "single_forward_candidate": single, "replay_combo_candidate": combo,
+            "main_method": category, "selected_method": winner}
+
+
+def step2(root, control_dir=None):
+    """Audit the paired CUB validation fits and select the method for confirmation."""
+    root = Path(root).resolve()
+    sha.cache_clear()
+    work, out = root / "run/single-image-region-dev", root / "runs/single_image_step2"
+    control = Path(control_dir).resolve() if control_dir is not None else root / "runs/single_image_replay_control"
+    first = students(root, control)
+    check(first["decision"]["gate"] == "enter_second_step", "first-step regional signal gate did not pass")
+    names = first["selected_candidates"]
+    reference = {m: first["groups"][names[m]] for m in ("G", "region_uniform", "crop_replay")}
+    sources = {m: {r["seed"]: read(Path(r["directory"]) / "config.json") for r in reference[m]}
+               for m in ("G", "crop_replay")}
+    check(read(work / "replay-selection.json")["multiplier"] == 0.25
+          and all(cfg["method_params"]["scale_multiplier"] == 0.25 for cfg in sources["crop_replay"].values()),
+          "audited replay differs from the frozen replay selection")
+    manifest = Path(first["manifest_path"])
+    train, val = dev_manifest(manifest, "cub")
+    refs = first["reference_by_seed"]
+    scales = step2_scales(work, (*STEP2_SINGLE, "crop_replay"), sources["G"][17], train,
+                          refs[17]["initial_state_sha256"])
+    groups, chosen = {}, {}
+    for method in (*STEP2_SINGLE, *STEP2_COMBO):
+        source = sources["crop_replay" if method in STEP2_COMBO else "G"]
+        candidates = []
+        for x in MULTIPLIERS:
+            key = f"{method}_x{int(100*x)}"
+            pair = []
+            for seed in SEEDS:
+                expected = step2_config(work, out, source[seed], method, x, scales[method.removeprefix("replay_")])
+                pair.append(run_result(out / expected["run_name"], expected, val, refs[seed]))
+            groups[key] = pair
+            candidates.append(key)
+        chosen[method] = max(candidates, key=lambda key: mean(groups[key]))
+    fits = [r for pair in groups.values() for r in pair]
+    check(len({r["config_sha256"] for r in fits}) == len(fits) == 28
+          and {Path(r["directory"]).name for r in fits} == {p.name for p in out.glob("cub_mnv3l_*") if p.is_dir()},
+          "second-step run roster differs")
+    selected = {**reference, **{m: groups[key] for m, key in chosen.items()}}
+
+    def scores(pair):
+        return {"macro_recall_by_seed": [r["macro_recall"] for r in pair], "mean_macro_recall": float(mean(pair)),
+                "vs_G": paired(pair, reference["G"]), "vs_replay": paired(pair, reference["crop_replay"])}
+
+    return {"valid_runs": len(fits), "seeds": list(SEEDS), "groups": groups,
+            "step1_references": {m: {"candidate": names[m], "runs": rows} for m, rows in reference.items()},
+            "candidate_scores": {key: scores(pair) for key, pair in groups.items()},
+            "methods": {m: {"selected_candidate": chosen.get(m, names.get(m)),
+                            "coef_a": pair[0]["coef_a"], "coef_b": pair[0].get("coef_b", 0),
+                            "method_params": pair[0]["method_params"], **scores(pair)} for m, pair in selected.items()},
+            **_main_candidates(selected, _pixel_gate(root, manifest, Path(sources["G"][17]["formal_head_path"])))}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    roots = parser.add_mutually_exclusive_group(required=True)
+    roots.add_argument("root", nargs="?", type=Path)
+    roots.add_argument("--root", dest="root_option", type=Path)
+    parser.add_argument("--control-dir", type=Path, help="directory containing the paired replay mismatch runs")
+    parser.add_argument("--step2", action="store_true", help="audit the regional candidates and select the main method")
+    args = parser.parse_args(argv)
+    root = (args.root or args.root_option).resolve()
+    control = args.control_dir.resolve() if args.control_dir is not None else None
+    result = step2(root, control) if args.step2 else students(root, control)
+    print(json.dumps(result, ensure_ascii=False, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
