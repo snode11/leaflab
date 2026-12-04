@@ -12,24 +12,41 @@ from statistics import median
 import numpy as np
 import torch
 
-from . import students, views
-from .data.dataset import _ImageRows, _read_manifest, _teacher_logits, epoch_order, file_sha256, make_loader
+from . import single_region, students, views
+from .data.dataset import (_ImageRows, _read_manifest, _teacher_logits, _view_target_logits,
+                           epoch_order, file_sha256, make_loader)
 from .evaluate import write_json
 from .losses import N_LOCAL
 from .objectives import build_objective
 from .single_augmentation import augmented_overview, mixed_loss
-from .single_region import AUXILIARY_METHODS, MATCHED_METHOD, REPLAY_METHODS, auxiliary_loss
+from .single_comparisons import COMPARISON_METHODS, comparison_loss
+from .single_ranking import RANK_METHODS, REPLAY_RANK, ranking_loss
+from .single_region import MATCHED_METHOD, REPLAY_METHODS
+from .single_targets import _checked_file
 
 AUGMENTATIONS = frozenset(("mixup", "cutmix"))
-METHODS = AUGMENTATIONS.union(AUXILIARY_METHODS)
-TARGET_FILES = ("region_targets_path", "gradient_scale_path")
+SINGLE_METHODS = frozenset(RANK_METHODS) | COMPARISON_METHODS
+AUXILIARY_METHODS = single_region.AUXILIARY_METHODS | SINGLE_METHODS
+METHODS = AUGMENTATIONS.union(AUXILIARY_METHODS, REPLAY_RANK)
+TARGET_FILES = ("region_targets_path", "gradient_scale_path", "edge_targets_path", "rank_gradient_scale_path")
 
 
 def validate_settings(config):
     method, params = config["method"], config["method_params"]
+    if method in SINGLE_METHODS or method in REPLAY_RANK:
+        if not isinstance(params, dict) or any(type(v) not in (int, float) for v in params.values()):
+            raise ValueError("regional KD weights and scale multipliers must be numbers")
     if method in AUGMENTATIONS:
         if params != {} or config["coef_a"] != 0 or config["coef_b"] != 0:
             raise ValueError("strong augmentation uses mixed hard labels without a KD term")
+    elif method in REPLAY_RANK:
+        if (set(params) != {"kd_weight", "scale_multiplier", "rank_scale_multiplier"}
+                or params["kd_weight"] not in (0.25, 0.5) or params["scale_multiplier"] != 0.25
+                or params["rank_scale_multiplier"] not in (0.25, 1.0)):
+            raise ValueError("a replay combination requires the selected replay and a supported ranking multiplier")
+        if any(type(config[k]) not in (int, float) or not math.isfinite(config[k]) or config[k] <= 0
+               for k in ("coef_a", "coef_b")):
+            raise ValueError("a replay combination requires positive replay and ranking coefficients")
     elif method in AUXILIARY_METHODS:
         if not isinstance(params, dict) or set(params) != {"kd_weight", "scale_multiplier"}:
             raise ValueError("regional KD requires kd_weight and scale_multiplier")
@@ -38,7 +55,9 @@ def validate_settings(config):
         if not math.isfinite(config["coef_a"]) or config["coef_a"] <= 0 or config["coef_b"] != 0:
             raise ValueError("regional KD requires a positive auxiliary coefficient and zero relative coefficient")
     for key in TARGET_FILES:
-        if (key in config) != (method in AUXILIARY_METHODS):
+        required = method in REPLAY_RANK or (method in AUXILIARY_METHODS
+                                             and key in ("region_targets_path", "gradient_scale_path"))
+        if (key in config) != required:
             raise ValueError(f"{key} is required only for single-image regional distillation")
         if key in config and (not isinstance(config[key], str) or not config[key] or "\x00" in config[key]):
             raise ValueError(f"invalid {key}")
@@ -64,22 +83,55 @@ class SingleImageTrainingData(_ImageRows):
         if self.method in AUGMENTATIONS:
             return
         labels = [row["label"] for _, row in rows]
+        teacher_dir = Path(config["formal_head_path"]).parent
         with np.load(config["formal_head_path"], allow_pickle=False) as head:
             self.t_glob = _teacher_logits(config["teacher_global_cache"], config["dataset"],
                                           self.image_ids, labels, head["W"], head["b"], (len(self),))
-        with np.load(config["region_targets_path"], allow_pickle=False) as table:
+        manifest_hash = file_sha256(config["manifest_path"])
+        report_hash = file_sha256(teacher_dir / "teacher_report.json")
+
+        def check_table(table, kind):
             meta = json.loads(str(table["metadata"]))
-            expected_kind = "patch" if self.method == "patch_region" else "crop"
             if (table["image_ids"].tolist() != self.image_ids or table["labels"].tolist() != labels
-                    or meta["kind"] != expected_kind or meta["T"] != 4
-                    or meta["manifest_sha256"] != file_sha256(config["manifest_path"])
-                    or meta["teacher_report_sha256"] != file_sha256(
-                        Path(config["formal_head_path"]).with_name("teacher_report.json"))):
+                    or meta["kind"] != kind or (kind != "edges" and meta["T"] != 4)
+                    or meta["manifest_sha256"] != manifest_hash or meta["teacher_report_sha256"] != report_hash):
                 raise ValueError("teacher target rows or provenance differ from the training inputs")
-            self.target_key = "ensemble_targets" if self.method == "whole_ensemble" else "region_targets"
-            shape = (len(self), self.num_classes) if self.method == "whole_ensemble" else (
-                len(self), N_LOCAL, self.num_classes)
-            self.targets = _check_probs(table[self.target_key], shape)
+
+        self.extra_targets = {}
+        if self.method in RANK_METHODS or self.method in REPLAY_RANK:
+            path = config["edge_targets_path"] if self.method in REPLAY_RANK else config["region_targets_path"]
+            with np.load(path, allow_pickle=False) as table:
+                check_table(table, "edges")
+                c, edges, valid = (table[key] for key in ("confusers", "edge_targets", "valid_edges"))
+                if (c.shape != (len(self),) or c.dtype.kind not in "iu" or (c == labels).any()
+                        or (c < 0).any() or (c >= self.num_classes).any()
+                        or edges.shape != (len(self), 12) or not np.isin(edges, (0, 0.5, 1)).all()
+                        or valid.shape != edges.shape or valid.dtype != np.bool_):
+                    raise ValueError("invalid confusers, edge targets or edge validity")
+                self.edge_sizes = table["oriented_sizes_wh"]
+                if (self.edge_sizes.shape != (len(self), 2) or self.edge_sizes.dtype.kind not in "iu"
+                        or (self.edge_sizes <= 0).any()):
+                    raise ValueError("invalid oriented sizes in the edge table")
+                self.extra_targets.update(confusers=torch.from_numpy(c.astype(np.int64, copy=False)),
+                                          edge_targets=torch.from_numpy(edges.astype(np.float32, copy=False)),
+                                          valid_edges=torch.from_numpy(valid))
+        if self.method not in RANK_METHODS:
+            with np.load(config["region_targets_path"], allow_pickle=False) as table:
+                check_table(table, "patch" if self.method == "patch_region" else "crop")
+                self.target_key = "ensemble_targets" if self.method == "whole_ensemble" else "region_targets"
+                shape = (len(self), self.num_classes) if self.method == "whole_ensemble" else (
+                    len(self), N_LOCAL, self.num_classes)
+                self.targets = _check_probs(table[self.target_key], shape)
+                if self.method == "region_dkd" and "tau" in table:
+                    tau = torch.from_numpy(table["tau"])
+                    if tau.shape != (len(self),) or not (torch.isfinite(tau) & (tau > 0)).all():
+                        raise ValueError("invalid regional temperatures in crop targets")
+                    self.extra_targets["region_tau"] = tau
+        if self.method in COMPARISON_METHODS:
+            report = json.loads((teacher_dir / "teacher_report.json").read_bytes())
+            path = _checked_file(teacher_dir, "formal_view_logits.npz", report)
+            raw = _view_target_logits(path, self.image_ids, self.num_classes)
+            self.extra_targets.update(teacher_overview_logits=raw[:, 0], teacher_region_logits=raw[:, 1:])
 
     def __getitem__(self, index):
         row_number, row = self.rows[index]
@@ -92,15 +144,30 @@ class SingleImageTrainingData(_ImageRows):
             boxes = views.grid_boxes(*image.size)
             pixels = views.to_float_tensor(image)
             sample["views"] = views.normalize(views.direct_view(pixels, boxes[0], size)).unsqueeze(0)
-            if self.method in REPLAY_METHODS:
+            if self.method in RANK_METHODS or self.method in REPLAY_RANK:
+                if image.size != tuple(self.edge_sizes[index]):
+                    raise ValueError("oriented image size differs from the teacher edge geometry")
+            if self.method in REPLAY_METHODS or self.method in REPLAY_RANK:
                 sample["crop_views"] = views.normalize(torch.stack([
                     views.direct_view(pixels, box, size) for box in boxes[1:]
                 ]))
-            elif self.method != "whole_ensemble":
+            if self.method not in REPLAY_METHODS and self.method != "whole_ensemble":
                 sample["region_boxes"] = torch.tensor(boxes[1:]) / torch.tensor(list(image.size) * 2)
         sample["t_glob"] = self.t_glob[index]
-        sample[self.target_key] = self.targets[index]
+        if self.method not in RANK_METHODS:
+            sample[self.target_key] = self.targets[index]
+        sample.update({key: values[index] for key, values in self.extra_targets.items()})
         return sample
+
+
+def auxiliary_loss(model, batch, method):
+    if method not in SINGLE_METHODS:
+        return single_region.auxiliary_loss(model, batch, method)
+    out, features = model.forward_with_features(batch["views"])
+    if method in RANK_METHODS:
+        return out, ranking_loss(method, model.overview_head, features, out["s_over"], batch)
+    logits = model.overview_head(single_region.pool_regions(features, batch["region_boxes"]))
+    return out, comparison_loss(method, logits, batch)
 
 
 def training_objective(config):
@@ -112,19 +179,43 @@ def training_objective(config):
         return augmented
 
     params = config["method_params"]
-    report = json.loads(Path(config["gradient_scale_path"]).read_text())
-    matched = MATCHED_METHOD.get(method, method)
-    if (report["method"] != matched or report["kd_weight"] != params["kd_weight"]
-            or report["target_sha256"] != file_sha256(config["region_targets_path"])
-            or report["scale_inputs"] != _scale_inputs(config)
-            or config["coef_a"] != report["ratio"] * params["scale_multiplier"]):
-        raise ValueError("requested auxiliary coefficient differs from its calibration")
-    base = build_objective("A", {"kd_weight": params["kd_weight"]}, 0, 0)
+    inputs = _scale_inputs(config)
+
+    def check_scale(scale_path, expected, target_path, coefficient, multiplier):
+        report = json.loads(Path(scale_path).read_bytes())
+        if (report["method"] != expected or report["kd_weight"] != params["kd_weight"]
+                or report["target_sha256"] != file_sha256(target_path) or report["scale_inputs"] != inputs
+                or ((method in SINGLE_METHODS or method in REPLAY_RANK) and report["seed"] != 17)
+                or coefficient != report["ratio"] * multiplier):
+            raise ValueError(f"requested auxiliary coefficient differs from its calibration for {expected}")
+        return report
+
+    source = "crop_replay" if method in REPLAY_RANK else MATCHED_METHOD.get(method, method)
+    primary = check_scale(config["gradient_scale_path"], source, config["region_targets_path"],
+                          config["coef_a"], params["scale_multiplier"])
+    if method in REPLAY_RANK:
+        ranking = check_scale(config["rank_gradient_scale_path"], REPLAY_RANK[method], config["edge_targets_path"],
+                              config["coef_b"], params["rank_scale_multiplier"])
+        if (params["scale_multiplier"] != 0.25
+                or any(primary[key] != ranking[key] for key in ("image_ids", "initial_state_sha256"))):
+            raise ValueError("replay and ranking require paired calibrations and the selected replay scale")
+    return _regional_objective(method, params["kd_weight"], config["coef_a"], config["coef_b"])
+
+
+def _regional_objective(method, kd_weight, coef_a, coef_b):
+    base = build_objective("A", {"kd_weight": kd_weight}, 0, 0)
 
     def regional(model, batch, epoch):
-        out, aux = auxiliary_loss(model, batch, method)
+        out, aux = auxiliary_loss(model, batch, REPLAY_RANK.get(method, method))
         glob, components = base(out, batch, epoch)
-        return glob + config["coef_a"] * aux, {**components, "local": aux.detach().item()}
+        if method in REPLAY_RANK:
+            _, replay = single_region.replay_loss(model, batch, overview=out)
+            return glob + coef_a * replay + coef_b * aux, {
+                **components, "G": glob.item(), "replay": replay.item(), "ranking": aux.item()}
+        if method in SINGLE_METHODS:
+            key = "ranking" if method in RANK_METHODS else method
+            return glob + coef_a * aux, {**components, "G": glob.item(), key: aux.item()}
+        return glob + coef_a * aux, {**components, "local": aux.detach().item()}
 
     return regional
 
@@ -142,6 +233,8 @@ def _norm(loss, parameters, retain_graph=False):
 
 def calibrate(base_path, method, targets_path, out, device, workers):
     from . import train
+    if method in REPLAY_RANK:
+        raise ValueError("replay combinations reuse the replay and standalone ranking calibrations")
     base_config = train.validate_config(base_path)
     if base_config["method"] != "A" or base_config["seed"] != 17:
         raise ValueError("calibration uses the development G configuration with shared seed 17")

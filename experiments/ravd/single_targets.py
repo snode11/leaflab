@@ -14,6 +14,7 @@ from . import teacher, views, weights
 from .data.dataset import file_sha256
 from .evaluate import atomic_output
 from .losses import TEMPERATURE
+from .single_comparisons import edge_geometry
 
 
 def local_temperatures(logits, labels, folds, global_tau):
@@ -85,6 +86,59 @@ def crop_targets(manifest, directory, out):
         np.savez(stream, image_ids=ids, labels=labels, tau=tau, region_targets=probs.astype("f4"),
                  ensemble_targets=((overview + probs.mean(axis=1)) * 0.5).astype("f4"),
                  metadata=json.dumps(metadata))
+    print(json.dumps(metadata), flush=True)
+
+
+def edge_targets(manifest, directory, out):
+    """Write OOF overview nominations and raw formal-head crop comparisons in training order."""
+    rows, report = _training_rows(manifest, directory)
+    catalog = json.loads(manifest.read_bytes())
+    ids = np.asarray([row["image_id"] for row in rows])
+    labels = np.asarray([row["label"] for row in rows])
+    folds = np.asarray([row["fold"] for row in rows])
+    classes = len(catalog["class_names"])
+    if (not len(rows) or len(np.unique(ids)) != len(rows) or classes < 2 or labels.dtype.kind not in "iu"
+            or ((labels < 0) | (labels >= classes)).any()):
+        raise ValueError("invalid training identities or class labels for the edge table")
+    meta = json.loads(_checked_file(directory, "train_views.json", report).read_bytes())["meta"]
+    if (meta["image_ids"] != ids.tolist() or meta["labels"] != labels.tolist()
+            or meta["split"] != "train" or meta["dataset"] != catalog["dataset"]
+            or meta["split_manifest_sha256"] != report["split_manifest_sha256"]):
+        raise ValueError("teacher cache rows or provenance differ from the manifest")
+    sizes = np.asarray(meta["oriented_sizes"])
+    if sizes.shape != (len(rows), 2) or sizes.dtype.kind not in "iu" or (sizes <= 0).any():
+        raise ValueError("invalid oriented training image sizes")
+    boxes = np.asarray([views.grid_boxes(w, h) for w, h in sizes])
+    if not np.array_equal(boxes, meta["view_boxes"]):
+        raise ValueError("cached training boxes differ from the oriented grid")
+    normalized = boxes[:, 1:] / np.tile(sizes, (1, 2))[:, None, :]
+    j, k, _, _, valid = edge_geometry(torch.from_numpy(normalized))
+
+    shape = (len(rows), 10, classes)
+    with np.load(_checked_file(directory, "oof_view_logits.npz", report), allow_pickle=False) as oof:
+        if not np.array_equal(ids, oof["image_ids"]) or not np.array_equal(folds, oof["folds"]):
+            raise ValueError("OOF rows differ from the manifest")
+        logits = oof["logits"]
+        if logits.shape != shape or logits.dtype.kind != "f" or not np.isfinite(logits[:, 0]).all():
+            raise ValueError("invalid OOF overview logits")
+        overview = logits[:, 0]
+        overview[np.arange(len(rows)), labels] = -np.inf
+        confusers = overview.argmax(-1)
+    with np.load(_checked_file(directory, "formal_view_logits.npz", report), allow_pickle=False) as formal:
+        if not np.array_equal(ids, formal["image_ids"]):
+            raise ValueError("formal target rows differ from the manifest")
+        logits = formal["logits"]
+        if logits.shape != shape or logits.dtype.kind != "f" or not np.isfinite(logits).all():
+            raise ValueError("invalid formal view logits")
+        local = logits[:, 1:]
+        images = np.arange(len(rows))
+        margins = local[images, :, labels].astype(np.float64) - local[images, :, confusers].astype(np.float64)
+    targets = 0.5 * (1 + np.sign(margins[:, j.numpy()] - margins[:, k.numpy()]))
+    metadata = {"kind": "edges", "manifest_sha256": report["split_manifest_sha256"],
+                "teacher_report_sha256": file_sha256(directory / "teacher_report.json")}
+    with atomic_output(out) as stream:
+        np.savez(stream, image_ids=ids, labels=labels, confusers=confusers, edge_targets=targets.astype("f4"),
+                 valid_edges=valid.numpy(), oriented_sizes_wh=sizes, metadata=json.dumps(metadata))
     print(json.dumps(metadata), flush=True)
 
 
@@ -160,8 +214,8 @@ def patch_targets(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="kind", required=True)
-    crop, patch = commands.add_parser("crop"), commands.add_parser("patch")
-    for cmd in (crop, patch):
+    crop, patch, edges = (commands.add_parser(name) for name in ("crop", "patch", "edges"))
+    for cmd in (crop, patch, edges):
         for key in ("manifest", "teacher-dir", "out"):
             cmd.add_argument("--" + key, type=Path, required=True)
     for key in ("image-root", "hub-dir", "weights", "crop-targets"):
@@ -174,6 +228,8 @@ def main():
         parser.error(f"output exists: {args.out}")
     if args.kind == "crop":
         crop_targets(args.manifest, args.teacher_dir, args.out)
+    elif args.kind == "edges":
+        edge_targets(args.manifest, args.teacher_dir, args.out)
     else:
         patch_targets(args)
 
