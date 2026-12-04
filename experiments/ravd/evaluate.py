@@ -106,8 +106,8 @@ def _load_test_images(config, checkpoint, frozen_config_path, unlock_path):
         frozen, loaded_digest = freeze.load_frozen(frozen_config_path)
         if loaded_digest != digest:
             raise ValueError("frozen config SHA256 changed during test authorization")
-        if frozen["label"] != "v2":
-            raise ValueError("test evaluation requires label v2")
+        if frozen["label"] not in ("v2", "v3"):
+            raise ValueError("test evaluation requires label v2 or v3")
         config = validate_config(config)
         source, checkpoint_digest = _read_frozen_checkpoint(config, checkpoint, frozen["test_checkpoints"])
         dataset = frozen["datasets"].get(config["dataset"])
@@ -165,7 +165,7 @@ def evaluate_checkpoint(config, checkpoint, split, frozen_config_path=None, unlo
 
 
 def main(argv=None):
-    """Evaluate one checkpoint; split test requires the frozen v2 config and its unlock file."""
+    """Evaluate one checkpoint; split test requires a frozen v2 or v3 config and its unlock file."""
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
