@@ -95,12 +95,15 @@ outputs/ravd/returns/<日期>_<任务名>/
 | 教师缓存（DINOv2 与第二教师 ViT-B/16） | `outputs/ravd/returns/20261203_教师缓存_GPU/`、`20261203_DINOv2重跑/` | 五组回传通过本地验收；DINOv2 正式头验证集 Flowers 1,016/1,020（与冻结记录一致）、CUB 899/1,000、Aircraft 2,533/3,333；ViT-B/16 CUB 726/1,000、Aircraft 1,597/3,333；120 张权重表全部生成 |
 | 管线检查与吞吐标定 | `outputs/ravd/returns/20261203_DINOv2重跑/后续队列/summary/` | 15 个冒烟全部完成；Flowers B（种子 17）验证集宏平均召回率 0.91667；五组数据集 × 骨干的同卡并发 1、2、4、6 吞吐 |
 | CUB 开发（含修订的 D-RAVD 与 B_oof,w） | `outputs/ravd/returns/20261203_CUB开发/` | 105 次拟合全部完成，本地独立重算与九个选择阶段一致；最终候选 B_w，B_w − B = −0.30 pp（SE 0.51），**未过开发门槛**；B_w − Vfixed +1.20 pp、B_w − Vmean +1.17 pp（详见研究方案“CUB 开发结果”） |
+| 基线修正、确认与复现、单视角学生 | `outputs/ravd/returns/20261204_确认与复现/` | 263 次拟合全部完成；FerKD 式与 LS 事后修正后重新选择（`ferkd_true_e0.2_c1`、`ls_kd1`），本地独立重算一致；B − Vfixed 三个设置全部成立；B_w − B 无可复现的正效应；B_w − FerKD 式只在 ResNet-18 复现；弱教师（ViT · Aircraft）下 B − A 为负；等算力单视角学生比十视角 B 高约 4.7 pp（详见研究方案“确认与复现、诊断和效率结果”） |
+| 训练前诊断、部位诊断、近邻类锁定、延迟测量 | `outputs/ravd/returns/20261204_确认与复现/analysis/`、`20261204_效率与部位/` | E1–E3 五组齐全；低分裁剪中含可见部位 67.0%（DINOv2）/ 73.3%（ViT），构成对降权动机的反证；两教师各锁定 50 对近邻类；单视角学生 GPU 延迟约为十视角的 1/3.7 |
+| 研究方向 | — | 当前框架只能写成范围受限的分析稿；主要比较家族、冻结配置 v2 与测试集解锁暂缓，待新方向确定（见研究方案“现状判断与风险”） |
 
 ### CUB 开发结果回传前须写定
 
 新增对照或变体只能在这个窗口内登记（理由见研究方案“事后追加变体的代价”）。
 
-- `outputs/ravd/frozen/replication_registration.md`：复现成功条件，目前尚未写。若采用按图内离散度排序的方向性预测，一并写入并写明推翻条件；只写在规划文档里不算预登记。
+- `outputs/ravd/frozen/replication_registration.md`：复现成功条件。实际写于 CUB 开发结果之后、任何复现学生结果之前，文件内注明写作时可见的信息；含图内离散度的方向性预测与推翻条件，以及 Vmean 进入复现后的判据（第 4 节）。只写在规划文档里不算预登记。
 - 现代训练配方稳健性检验的登记（研究方案“补强实验与理论”）。
 - 若另加第三教师或选定第三数据集，在看到学生结果前写明。
 
@@ -128,11 +131,12 @@ Claude 独立重算全部验证指标与选择结果，用逐图配对翻转估�
 
 ### 确认与复现（CUB 开发的选择结果一出即启动）
 
-复现的成功条件在 CUB 开发结果出来之前写入 `outputs/ravd/frozen/replication_registration.md`。CUB 开发选出的配置即冻结配置 v1，由脚本写出，不另作人工决定。随后同时启动（训练与验证集评估，测试集仍锁定）：
+复现的成功条件写在 `outputs/ravd/frozen/replication_registration.md`（写作时点与当时可见的信息见该文件）。CUB 开发选出的配置即冻结配置 v1，由脚本写出，不另作人工决定。随后同时启动（训练与验证集评估，测试集仍锁定）：
 
 - CUB × MobileNet 五种子：第一层各组补跑种子 61、83。
 - Aircraft × MobileNet 与 CUB × ResNet-18：沿用 CUB 冻结的权重规则与超参，五种子，跑满第一层。
 - 两个等算力单视角学生：取值见[冻结配置 v0](RAVD_CONFIG_V0.md) 第 8 节。
+- Vmean 补跑（12 次，不在冻结配置 v1 的复现队列内，另用一张交接卡排队）：CUB × MobileNet 种子 61、83，Aircraft × MobileNet 与 CUB × ResNet-18 各五种子；系数 a 取 CUB 开发选定值。判据见 `replication_registration.md` 第 4 节。
 - 第二教师：CUB、Aircraft 上复现 A、B、B_w、FerKD 式适配各五种子（最终候选为 D-RAVD 时另加 D-RAVD），沿用 CUB 冻结超参。
 - 端到端效率测量：在一张没有其他作业的 L40 上测 batch 1 的前向和端到端延迟，另测 CPU 单线程；安排在其他作业结束后。
 
@@ -164,13 +168,14 @@ Claude 独立重算全部验证指标与选择结果，用逐图配对翻转估�
 | Aircraft × MobileNet 跑满第一层 | 85 | 599.0（CUB 上实测） | 2.63 |
 | CUB × ResNet-18 跑满第一层 | 85 | 273.7 | 8.62 |
 | 第二教师（CUB、Aircraft） | 50 | 599.0 | 1.93 |
-| **合计** | **390** | | **20.56** |
+| Vmean 补跑：CUB × MobileNet / Aircraft × MobileNet / CUB × ResNet-18 | 2 / 5 / 5 | 599.0 / 599.0 / 273.7 | 0.09 / 0.15 / 0.51 |
+| **合计** | **402** | | **21.31** |
 
 4 张卡同时运行时，第一层与第二教师的训练约需 5 小时墙钟（同一口径的下界）。MobileNetV3-Small 在每卡 6 个作业时吞吐仍在上升（4 个时 437.2、6 个时 599.0 图/秒），ResNet-18 在 4 个与 6 个之间基本持平（261.8 与 273.7 图/秒）。每张卡按骨干取吞吐接近饱和的并发数，4 张卡同时排满。
 
 ## 7. 关键路径
 
-CUB 开发三步只能串行（B 的系数 a 必须先于 RAVD 评分配置选出，B_w 必须先于 Vmean、Vfixed、Wm、Ws、Wraw 选出）→ 冻结配置 v1 → 确认、复现与第二教师 → 冻结配置 v2 → 测试评估 → 选会。第三数据集的准备、写作、理论、TeDri 与 Flowers 旧归档不在关键路径上，与之并行。
+CUB 开发三步只能串行（B 的系数 a 必须先于 RAVD 评分配置选出，B_w 必须先于 Vmean、Vfixed、Wm、Ws、Wraw 选出）→ 冻结配置 v1 → 确认、复现与第二教师 → 冻结配置 v2 → 测试评估 → IJCAI 2027 投稿。第三数据集的准备、写作、理论、TeDri 与 Flowers 旧归档不在关键路径上，与之并行。
 
 ## 8. Flowers 旧归档
 
@@ -197,14 +202,14 @@ CUB 开发三步只能串行（B 的系数 a 必须先于 RAVD 评分配置选�
 | Wraw 的温度 | 取五个折外头温度 τₖ 的算术平均。正式头用全部训练图拟合，没有留出的训练侧数据，因此不单独为它拟合温度，也不用验证集拟合 |
 | 本地学生网络测试环境 | 本地 `.venv` 不装 torchvision；学生网络结构测试用本机已有的 Python 3.9（torch 2.8、torchvision 0.23）运行，正式数值以服务器环境为准 |
 | 代码由谁写 | 本地 Codex 按 Claude 的规格编写代码与单测（同时最多 3 个任务，文件互不重叠），Claude 独立运行测试并审查验收；Codex 额度不足时由 Claude 直接编写 |
-| 投稿目标 | IJCAI 2027 为主目标；结果齐全时若对 B、FerKD 式适配和 B_oof 都有可确认收益并在第二学生与第二教师上复现，改投 ICML 2027；IJCNN 2027 为后备 |
+| 投稿目标 | 唯一目标是 IJCAI 2027 主赛道录用；不考虑其他会议 |
 | B_oof 与 B_oof,w | 第一层对照：B_oof 的逐视角目标改用折外头 logits（T = 4），权重为 1，$G$ 不变；B_w − B_oof 进入主要比较家族。B_oof,w 同时换目标与权重（权重为选定 B_w 表），补齐 2×2，作支持性分析（修订第 1 节） |
 | 复现范围 | Aircraft × MobileNet 与 CUB × ResNet-18 均跑满第一层 |
 | 第二教师 | ImageNet 监督式 ViT-B/16（torchvision），CLIP 为备选；在 CUB、Aircraft 上复现 A、B、B_w、FerKD 式适配 |
 | 项目代码仓库 | https://github.com/snode11/leaflab |
 | 优效与小幅提升的判定 | 两个标签都要求同一假设同时满足：Holm 程序拒绝原假设（单调化后的调整 p 值 ≤ 0.05），且该假设在其 step-down 水平上的 bootstrap 百分位下界 > 0。优效另需五种子均值差 ≥ +0.5 pp、至少 4 个种子为正。“劣于”与“等效”的判定不变 |
 | 冻结配置 v0 | [RAVD_CONFIG_V0.md](RAVD_CONFIG_V0.md) 中各取值（20 轮、a 网格、一致性评分匹配 γ = 1、Wraw 按变异系数匹配并总是训练、基线网格与排队时机、ResNet-18 只训练 layer4、bootstrap 种子等）由用户授权 Claude 决定后确认；FerKD 的 `score_T` 数值待教师阶段回传 |
-| Vmean | 纳入 CUB 开发（3 次拟合），不进入五种子确认与复现 |
+| Vmean | 纳入 CUB 开发（3 次拟合）；进入 CUB × MobileNet 五种子确认，以及 Aircraft × MobileNet、CUB × ResNet-18 复现（补跑 12 次）；不进入第二教师 |
 | 最终候选 | B_w 或 D-RAVD，由 CUB 开发的 `final` 选择阶段决定（修订第 3 节）；C_w 与 C 列第二层，不进入 CUB 开发 |
 | Aircraft 数据 | 归档在两次独立传输中字节一致（SHA256 `e4e323d4…9834`，来源 ETag 与 Last-Modified 已记录），与发布方页面公布的 MD5 不符；按实测 SHA256 使用，教师缓存阶段与 Flowers、CUB 一起处理，论文的可复现性说明中列出该哈希与不符情况 |
 | 等算力单视角学生、单视角调参、js_match 与 Wraw | 见 [冻结配置 v0](RAVD_CONFIG_V0.md) 第 8 节 |
