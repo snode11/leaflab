@@ -1,4 +1,25 @@
-"""Build and verify immutable RAVD experiment configurations and test unlock files."""
+"""Build and verify immutable RAVD experiment configurations and test unlock files.
+
+Labels v0, v1 and v2 use the ``ravd_frozen_config_v1`` schema. Label v3 is the single-image
+confirmation record of the new research plan (step 3 and its statistics section) and uses the
+``ravd_single_frozen_config_v1`` schema:
+
+- ``methods``: name and configuration of the main method (``main``, with ``edge_ranking`` stating
+  whether it is the edge-ranking objective), the comparator C* (``comparator``), the fixed-mismatch
+  control (``fixed_mismatch``) and, exactly when the main method is edge ranking, the direct region
+  ranking control (``direct_region_ranking``).
+- ``primary_family`` (H1): exactly two comparisons, main − C* on ``cub`` and on ``aircraft``.
+- ``secondary_family`` (H2): main − fixed mismatch on ``cub``, plus main − direct region ranking on
+  ``cub`` when the main method is edge ranking.
+  Comparison entries are ``{"name", "a", "b", "dataset"}``; ``a`` and ``b`` are method names.
+- ``seeds``: the confirmation seeds 101, 211, 307, 401, 503; every test checkpoint comes from one of them.
+- ``time_limit``: ``epochs`` and ``wall_clock_seconds`` (a positive number, or null for no wall-clock cap).
+- ``statistics``: every setting of the confirmatory analysis written out (see ``_V3_STAT_FIXED``), with
+  the statistics script path and its code-snapshot digest.
+- ``test_checkpoints``: must be nonempty.
+
+The code snapshot, ``verify_frozen`` and the TEST_UNLOCK file work the same way for every label.
+"""
 from __future__ import annotations
 
 import argparse
@@ -17,6 +38,35 @@ from .data.dataset import file_sha256
 _SCHEMA = "ravd_frozen_config_v1"
 _CODE_ROOT = Path(__file__).resolve().parent
 _STAT_FIELDS = ("n_boot", "rng_seed", "alpha", "tost_margin_pp", "mean_threshold_pp", "required_positive")
+
+_SCHEMA_V3 = "ravd_single_frozen_config_v1"
+_V3_FIELDS = ("schema", "label", "datasets", "code", "jobs", "selection_rules", "methods", "primary_family",
+              "secondary_family", "seeds", "time_limit", "statistics", "test_checkpoints")
+_V3_SPEC_FIELDS = ("label", "manifests", "job_configs", "selection_rules", "methods", "primary_family",
+                   "secondary_family", "seeds", "time_limit", "statistics", "test_checkpoints")
+_V3_SEEDS = (101, 211, 307, 401, 503)
+_V3_H1_DATASETS = ("cub", "aircraft")
+_V3_H2_DATASET = "cub"
+# Settings the plan fixes for the confirmatory analysis. n_boot applies to each formal dataset;
+# all methods share one set of resampling indices; intervals are two-sided percentile intervals at
+# confidence 1 - familywise_alpha / family size (Bonferroni within each family).
+_V3_STAT_FIXED = {
+    "metric": "macro_recall",
+    "n_boot": 20000,
+    "image_resampling": "class_stratified",
+    "seed_resampling": "paired",
+    "shared_indices": True,
+    "interval": "percentile",
+    "sides": "two_sided",
+    "familywise_alpha": 0.05,
+    "correction": "bonferroni",
+}
+# H1 passes only with both lower bounds > 0 and both point estimates >= min_effect_pp;
+# H2 is tested only after H1 passes.
+_V3_H1_MIN_EFFECT_PP = 0.5
+# Supplementary interval: the five trained models stay fixed and only images are resampled.
+_V3_FIXED_MODELS = {"image_resampling": "class_stratified", "seed_resampling": "none"}
+_V3_STAT_FIELDS = (*_V3_STAT_FIXED, "rng_seed", "h1", "h2", "fixed_models_interval", "script", "script_sha256")
 
 
 def canonical_bytes(obj) -> bytes:
@@ -102,6 +152,15 @@ def _validate_statistics(stats, files):
         raise ValueError("statistics.stats_sha256 does not match code.files['stats.py']")
 
 
+def _validate_datasets(datasets):
+    for name, dataset in _object(datasets, "datasets").items():
+        _text(name, "datasets key")
+        field = f"datasets[{name!r}]"
+        _object(dataset, field, ("manifest_sha256", "test_ids_sha256"))
+        for key, digest in dataset.items():
+            _hex(digest, f"{field}.{key}")
+
+
 def _validate_jobs(jobs):
     by_name = {}
     for i, job in enumerate(_array(jobs, "jobs")):
@@ -147,6 +206,10 @@ def _validate_checkpoints(checkpoints, label, jobs):
     _array(checkpoints, "test_checkpoints")
     if bool(checkpoints) != (label == "v2"):
         raise ValueError("test_checkpoints must be nonempty for v2 and empty for v0/v1")
+    _validate_checkpoint_entries(checkpoints, jobs)
+
+
+def _validate_checkpoint_entries(checkpoints, jobs):
     for i, entry in enumerate(checkpoints):
         field = f"test_checkpoints[{i}]"
         _object(entry, field, ("run_name", "config_sha256", "checkpoint_name", "checkpoint_sha256"))
@@ -162,6 +225,8 @@ def _validate_checkpoints(checkpoints, label, jobs):
 
 def validate_frozen(obj) -> dict:
     """Validate a frozen record independently of the code currently on disk."""
+    if isinstance(obj, dict) and obj.get("label") == "v3":
+        return _validate_v3(obj)
     _object(obj, "frozen config", ("schema", "label", "datasets", "code", "jobs", "selection_rules",
                                    "primary_family", "statistics", "test_checkpoints"))
     if obj["schema"] != _SCHEMA:
@@ -169,18 +234,134 @@ def validate_frozen(obj) -> dict:
     label = obj["label"]
     if label not in ("v0", "v1", "v2"):
         raise ValueError("label must be v0, v1 or v2")
-    for name, dataset in _object(obj["datasets"], "datasets").items():
-        _text(name, "datasets key")
-        field = f"datasets[{name!r}]"
-        _object(dataset, field, ("manifest_sha256", "test_ids_sha256"))
-        for key, digest in dataset.items():
-            _hex(digest, f"{field}.{key}")
+    _validate_datasets(obj["datasets"])
     _validate_code(obj["code"])
     jobs = _validate_jobs(obj["jobs"])
     _json_object(obj["selection_rules"], "selection_rules")
     _validate_family(obj["primary_family"], label)
     _validate_statistics(obj["statistics"], obj["code"]["files"])
     _validate_checkpoints(obj["test_checkpoints"], label, jobs)
+    return obj
+
+
+def _stats_script(frozen):
+    """Return the statistics script path and the digest recorded for it."""
+    stats = frozen["statistics"]
+    if frozen["label"] == "v3":
+        return stats["script"], stats["script_sha256"]
+    return "stats.py", stats["stats_sha256"]
+
+
+def _fixed(value, expected, field):
+    if type(value) is not type(expected) or value != expected:
+        raise ValueError(f"{field} must be {expected!r}")
+
+
+def _confidence(value, expected, field):
+    if type(value) is not float or not math.isclose(value, expected, rel_tol=0, abs_tol=1e-12):
+        raise ValueError(f"{field} must be {expected!r} (two-sided Bonferroni over the family)")
+
+
+def _validate_v3_methods(methods):
+    _object(methods, "methods")
+    edge = _object(methods.get("main"), "methods.main").get("edge_ranking")
+    if type(edge) is not bool:
+        raise ValueError("methods.main.edge_ranking must be true or false")
+    roles = ("main", "comparator", "fixed_mismatch", *(("direct_region_ranking",) if edge else ()))
+    _object(methods, "methods", roles)
+    names = {}
+    for role in roles:
+        field = f"methods.{role}"
+        entry = _object(methods[role], field, ("name", "config", "edge_ranking") if role == "main"
+                        else ("name", "config"))
+        name = _text(entry["name"], f"{field}.name")
+        if name in names.values():
+            raise ValueError(f"{field}.name duplicates another method")
+        names[role] = name
+        _json_object(entry["config"], f"{field}.config")
+        if not entry["config"]:
+            raise ValueError(f"{field}.config must not be empty")
+    return names, edge
+
+
+def _validate_v3_family(family, field, expected, datasets, seen):
+    """Check comparison entries against the expected (a, b, dataset) triples, in any order."""
+    _array(family, field)
+    if len(family) != len(expected):
+        raise ValueError(f"{field} must contain exactly {len(expected)} comparisons")
+    found = []
+    for i, pair in enumerate(family):
+        entry = f"{field}[{i}]"
+        _object(pair, entry, ("name", "a", "b", "dataset"))
+        for key in ("name", "a", "b", "dataset"):
+            _text(pair[key], f"{entry}.{key}")
+        if pair["name"] in seen:
+            raise ValueError(f"{entry}.name must be unique across both families")
+        seen.add(pair["name"])
+        if pair["dataset"] not in datasets:
+            raise ValueError(f"{entry}.dataset {pair['dataset']!r} is missing from datasets")
+        found.append((pair["a"], pair["b"], pair["dataset"]))
+    if sorted(found) != sorted(expected):
+        raise ValueError(f"{field} must list exactly {sorted(expected)} as (a, b, dataset)")
+
+
+def _validate_v3_statistics(stats, files, primary_size, secondary_size):
+    _object(stats, "statistics", _V3_STAT_FIELDS)
+    for key, expected in _V3_STAT_FIXED.items():
+        _fixed(stats[key], expected, f"statistics.{key}")
+    if type(stats["rng_seed"]) is not int or stats["rng_seed"] < 0:
+        raise ValueError("statistics.rng_seed must be an integer >= 0")
+    alpha = _V3_STAT_FIXED["familywise_alpha"]
+    h1 = _object(stats["h1"], "statistics.h1", ("confidence", "min_effect_pp"))
+    _confidence(h1["confidence"], 1 - alpha / primary_size, "statistics.h1.confidence")
+    _fixed(h1["min_effect_pp"], _V3_H1_MIN_EFFECT_PP, "statistics.h1.min_effect_pp")
+    h2 = _object(stats["h2"], "statistics.h2", ("confidence", "requires"))
+    _confidence(h2["confidence"], 1 - alpha / secondary_size, "statistics.h2.confidence")
+    _fixed(h2["requires"], "h1", "statistics.h2.requires")
+    _object(stats["fixed_models_interval"], "statistics.fixed_models_interval", _V3_FIXED_MODELS)
+    for key, expected in _V3_FIXED_MODELS.items():
+        _fixed(stats["fixed_models_interval"][key], expected, f"statistics.fixed_models_interval.{key}")
+    script = _text(stats["script"], "statistics.script")
+    if script not in files:
+        raise ValueError(f"statistics.script {script!r} is not in code.files")
+    _hex(stats["script_sha256"], "statistics.script_sha256")
+    if stats["script_sha256"] != files[script]:
+        raise ValueError(f"statistics.script_sha256 does not match code.files[{script!r}]")
+
+
+def _validate_v3(obj):
+    _object(obj, "frozen config", _V3_FIELDS)
+    if obj["schema"] != _SCHEMA_V3:
+        raise ValueError(f"schema must be {_SCHEMA_V3} for label v3")
+    _validate_datasets(obj["datasets"])
+    _validate_code(obj["code"])
+    jobs = _validate_jobs(obj["jobs"])
+    _json_object(obj["selection_rules"], "selection_rules")
+    names, edge = _validate_v3_methods(obj["methods"])
+    seen = set()
+    primary = [(names["main"], names["comparator"], dataset) for dataset in _V3_H1_DATASETS]
+    _validate_v3_family(obj["primary_family"], "primary_family", primary, obj["datasets"], seen)
+    controls = ("fixed_mismatch", *(("direct_region_ranking",) if edge else ()))
+    secondary = [(names["main"], names[role], _V3_H2_DATASET) for role in controls]
+    _validate_v3_family(obj["secondary_family"], "secondary_family", secondary, obj["datasets"], seen)
+    seeds = _array(obj["seeds"], "seeds")
+    if len(seeds) != len(_V3_SEEDS) or any(type(s) is not int or s != e for s, e in zip(seeds, _V3_SEEDS)):
+        raise ValueError(f"seeds must be {list(_V3_SEEDS)}")
+    limit = _object(obj["time_limit"], "time_limit", ("epochs", "wall_clock_seconds"))
+    if type(limit["epochs"]) is not int or limit["epochs"] < 1:
+        raise ValueError("time_limit.epochs must be an integer >= 1")
+    wall = limit["wall_clock_seconds"]
+    if wall is not None and (type(wall) not in (int, float) or not math.isfinite(wall) or wall <= 0):
+        raise ValueError("time_limit.wall_clock_seconds must be a positive number or null")
+    _validate_v3_statistics(obj["statistics"], obj["code"]["files"], len(primary), len(secondary))
+    checkpoints = _array(obj["test_checkpoints"], "test_checkpoints")
+    if not checkpoints:
+        raise ValueError("test_checkpoints must be nonempty for v3")
+    _validate_checkpoint_entries(checkpoints, jobs)
+    job_seeds = {job["train_config"]["run_name"]: job["train_config"]["seed"] for job in obj["jobs"]}
+    for i, entry in enumerate(checkpoints):
+        if job_seeds[entry["run_name"]] not in _V3_SEEDS:
+            raise ValueError(f"test_checkpoints[{i}] must come from a job trained with one of the seeds")
     return obj
 
 
@@ -227,9 +408,11 @@ def _dataset_hashes(path):
 def build_frozen(spec_path, out_path) -> str:
     spec_path = Path(spec_path)
     base = spec_path.parent
-    spec = _object(json.loads(spec_path.read_text(encoding="utf-8")), "spec",
-                   ("label", "manifests", "job_configs", "selection_rules", "primary_family",
-                    "statistics", "test_checkpoints"))
+    spec = _object(json.loads(spec_path.read_text(encoding="utf-8")), "spec")
+    v3 = spec.get("label") == "v3"
+    _object(spec, "spec", _V3_SPEC_FIELDS if v3 else
+            ("label", "manifests", "job_configs", "selection_rules", "primary_family",
+             "statistics", "test_checkpoints"))
     manifests = _object(spec["manifests"], "manifests")
     datasets = {name: _dataset_hashes(base / _text(path, f"manifests[{name!r}]")) for name, path in manifests.items()}
     paths = _array(spec["job_configs"], "job_configs")
@@ -243,6 +426,20 @@ def build_frozen(spec_path, out_path) -> str:
         checkpoints.append({"run_name": job["train_config"]["run_name"], "config_sha256": job["config_sha256"],
                             "checkpoint_name": path.name, "checkpoint_sha256": file_sha256(path)})
     code = _code_snapshot()
+    if v3:
+        stats = _object(spec["statistics"], "statistics", _V3_STAT_FIELDS[:-1])
+        script = _text(stats["script"], "statistics.script")
+        if script not in code["files"]:
+            raise ValueError(f"statistics.script {script!r} is not in the code snapshot")
+        obj = {
+            "schema": _SCHEMA_V3, "label": "v3", "datasets": datasets, "code": code, "jobs": jobs,
+            **{key: spec[key] for key in ("selection_rules", "methods", "primary_family", "secondary_family",
+                                          "seeds", "time_limit")},
+            "statistics": {**stats, "script_sha256": code["files"][script]}, "test_checkpoints": checkpoints,
+        }
+        raw = canonical_bytes(validate_frozen(obj))
+        _write_new(out_path, raw)
+        return hashlib.sha256(raw).hexdigest()
     stats = _object(spec["statistics"], "statistics", _STAT_FIELDS)
     obj = {
         "schema": _SCHEMA, "label": spec["label"], "datasets": datasets, "code": code, "jobs": jobs,
@@ -267,7 +464,8 @@ def verify_frozen(frozen_path, *, expected_sha256=None) -> dict:
     current = _code_snapshot()
     files, recorded = current["files"], frozen["code"]["files"]
     mismatch = sorted(name for name in files.keys() | recorded.keys() if files.get(name) != recorded.get(name))
-    stats_match = files.get("stats.py") == frozen["statistics"]["stats_sha256"]
+    script, recorded_stats = _stats_script(frozen)
+    stats_match = files.get(script) == recorded_stats
     return {"ok": not mismatch and current["sha256"] == frozen["code"]["sha256"] and stats_match,
             "code_mismatch": mismatch, "stats_match": stats_match}
 
