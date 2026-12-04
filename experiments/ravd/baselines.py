@@ -133,11 +133,17 @@ def ferkd_view(t_views: torch.Tensor, s_over: torch.Tensor, s_det: torch.Tensor,
                y: torch.Tensor, plan: torch.Tensor, epsilon: float, T: float = TEMPERATURE,
                denominator: str = "fixed10", *, calib_T: float | None = None) -> torch.Tensor:
     """Use T²-scaled KD for retained views. calib_T=1 gives smoothed labels unit-temperature KL."""
-    q = view_probs(t_views, T)
+    return ferkd_prob_view(view_probs(t_views, T), _student_views(s_over, s_det), y, plan, epsilon, T,
+                           denominator, calib_T=calib_T)
+
+
+def ferkd_prob_view(q: torch.Tensor, s: torch.Tensor, y: torch.Tensor, plan: torch.Tensor, epsilon: float,
+                    T: float = TEMPERATURE, denominator: str = "fixed10", *,
+                    calib_T: float | None = None) -> torch.Tensor:
+    """FerKD loss for fixed probability targets q (B, V, C) at temperature T and student logits s (B, V, C)."""
     calibrated = calibrated_target(y, q.shape[-1], q.new_tensor(epsilon))
     calibrate = plan == 1
     active = plan != 0
-    s = _student_views(s_over, s_det)
     if denominator == "fixed10":
         divisor = N_VIEWS
     elif denominator == "kept":
