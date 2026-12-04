@@ -9,7 +9,7 @@ import re
 from . import jobs, selection, train
 
 
-# RAVD_CONFIG_V0.md §2 (optimizer, batching and epoch selection), §§3–6 (no relative loss).
+# RAVD冻结配置v0.md §2 (optimizer, batching and epoch selection), §§3–6 (no relative loss).
 _TRAIN_DEFAULTS = {
     "batch_size": 12,
     "epochs": 20,
@@ -20,14 +20,14 @@ _TRAIN_DEFAULTS = {
     "selection_metric": "macro_recall",
     "coef_b": 0,
 }
-# RAVD_CONFIG_V0.md §§2, 8. MobileNetV3-Small has fixed trainable blocks in students.py.
+# RAVD冻结配置v0.md §§2, 8. MobileNetV3-Small has fixed trainable blocks in students.py.
 _RESNET_STAGES = ("layer4",)
-# RAVD_CONFIG_V0.md §8. trainable_stages indexes the first trainable feature block.
+# RAVD冻结配置v0.md §8. trainable_stages indexes the first trainable feature block.
 _SINGLE_VIEW_DEFAULTS = {
     "mobilenet_v3_large": {"input_resolution": 352, "trainable_stages": 12},
     "efficientnet_b0": {"input_resolution": 256, "trainable_stages": 6},
 }
-# RAVD_CONFIG_V0.md §8. Single-view methods have no per-view loss term.
+# RAVD冻结配置v0.md §8. The single-view L and A baselines have no per-view loss term.
 _SINGLE_VIEW_COEF_A = 0
 _BACKBONES = {"mobilenet_v3_small": "mnv3s", "resnet18": "rn18",
               "mobilenet_v3_large": "mnv3l", "efficientnet_b0": "effb0"}
@@ -134,6 +134,7 @@ def method_config(base: dict, method: str, method_params: dict, coef_a: float,
     if weight_table_nc is not None:
         config["weight_table_nc_path"] = _weight_table_path(directory, weight_table_nc, "weight_table_nc")
     config = train.validate_config(config)
-    if config["student_backbone"] in _SINGLE_VIEW_DEFAULTS and config["coef_a"] != _SINGLE_VIEW_COEF_A:
+    if (config["student_backbone"] in _SINGLE_VIEW_DEFAULTS and method in ("L", "A")
+            and config["coef_a"] != _SINGLE_VIEW_COEF_A):
         raise ValueError("coef_a must be zero for a single-view student")
     return config

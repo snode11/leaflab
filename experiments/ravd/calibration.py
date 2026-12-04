@@ -16,7 +16,7 @@ from .objectives import FERKD_COUNTS
 
 _KS = (1, 2, 4, 6)
 _DEFAULT_BACKBONE = "mobilenet_v3_small"
-# RAVD_EXECUTION_PLAN.md §10 and RAVD_CONFIG_V0.md §8.
+# RAVD实验执行规划.md §10 and RAVD冻结配置v0.md §8.
 _BENCHMARK_METHODS = {
     _DEFAULT_BACKBONE: "B",
     "resnet18": "B",
@@ -31,7 +31,7 @@ _BENCHMARKS = {
 }
 _QUEUES = ("smoke", "flowers_b", *_BENCHMARKS)
 _TEMPLATE = "workload.template.json"
-_PLAN = "docs/current/RAVD_EXECUTION_PLAN.md §6"
+_PLAN = "docs/current/RAVD实验执行规划.md §6"
 _FIELDS = {
     "smoke": "逐轮有限性取 history.json 的 loss_components 和 nonfinite，"
              "FerKD 计数取 ferkd_counts。作业耗时与峰值显存取 run_record.json 的 total_seconds 和 peak_memory_bytes。",
