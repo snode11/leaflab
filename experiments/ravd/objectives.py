@@ -18,7 +18,7 @@ _PARAMS = {
               "epsilon", "denominator"),
     "C": (), "D": ("salt",), "M": (), "C_w": (),
 }
-_OPTIONAL_PARAMS = {"ferkd": ("calib_T",), "ls": ("T",)}
+_OPTIONAL_PARAMS = {"A": ("kd_weight",), "ferkd": ("calib_T",), "ls": ("T",)}
 FERKD_COUNTS = ("dropped", "calibrated", "kept")
 
 
@@ -32,6 +32,10 @@ def validate_method(method: str, method_params: dict) -> None:
     unknown = method_params.keys() - required.union(_OPTIONAL_PARAMS.get(method, ()))
     if missing or unknown:
         raise ValueError(f"{method} method_params: missing {sorted(missing)}, unknown {sorted(unknown)}")
+    if method == "A" and "kd_weight" in method_params:
+        weight = method_params["kd_weight"]
+        if type(weight) not in (int, float) or not 0 <= weight <= 1:
+            raise ValueError("A kd_weight must be a number in [0, 1]")
     if method == "dkd" and not method_params["warmup_epochs"] > 0:
         raise ValueError("warmup_epochs must be positive")
     if method == "ferkd" and "calib_T" in method_params:
@@ -99,13 +103,16 @@ def build_objective(method: str, method_params: dict, coef_a: float, coef_b: flo
             hard = losses.hard_loss(over, pooled, y)
             return hard, {"H": hard.detach().item()}
 
+        if method == "A":
+            weight = params.get("kd_weight", losses.GLOBAL_COEF)
+            hard = losses.hard_loss(over, pooled, y)
+            kd = losses.global_kd(batch["t_glob"], over, pooled)
+            return (1 - weight) * hard + weight * kd, {"H": hard.item(), "K": kd.item()}
+
         total = losses.base_objective(batch["t_glob"], over, pooled, y)
         with torch.no_grad():
             components = {"H": losses.hard_loss(over, pooled, y).item(),
                           "K": losses.global_kd(batch["t_glob"], over, pooled).item()}
-        if method == "A":
-            return total, components
-
         name, view = _view_term(method, params, out, batch, epoch, components)
         components[name] = view.detach().item()
         total = total + coef_a * view

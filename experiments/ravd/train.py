@@ -15,7 +15,7 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from . import students
+from . import single_training, students
 from .data.dataset import (RAVDDataset, epoch_order, file_sha256, make_loader, order_sha256,
                            student_input_resolution)
 from .evaluate import atomic_output, evaluate_model, write_json, write_predictions
@@ -46,14 +46,22 @@ def validate_config(config: dict | str | Path) -> dict:
         config = json.loads(Path(config).read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise ValueError("config must be a JSON object")
-    optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path"}
+    optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", *single_training.TARGET_FILES}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
         raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
     resolution = student_input_resolution(config)
-    if resolution is not None and config["method"] not in ("L", "A"):
-        raise ValueError("single-view method must be L or A")
-    validate_method(config["method"], config["method_params"])
+    method = config["method"]
+    if method in single_training.METHODS:
+        if resolution is None:
+            raise ValueError("regional and augmentation methods require a single-view student")
+        single_training.validate_settings(config)
+    else:
+        if resolution is not None and method not in ("L", "A"):
+            raise ValueError("single-view method is incompatible with this objective")
+        if any(key in config for key in single_training.TARGET_FILES):
+            raise ValueError("regional target and scale paths require a regional method")
+        validate_method(method, config["method_params"])
     if "view_target_logits_path" in config and config["method"] not in ("B", "weighted"):
         raise ValueError("view_target_logits_path is only valid for B and weighted")
     if (config["method"] == "dravd") != ("weight_table_nc_path" in config):
@@ -142,7 +150,7 @@ def _provenance(config, device):
     root = Path(__file__).resolve().parent
     code = {p.relative_to(root).as_posix(): file_sha256(p) for p in sorted(root.rglob("*.py"))}
     inputs = {k: file_sha256(config[k]) if config[k] is not None else None for k in _INPUT_FILES}
-    for key in ("view_target_logits_path", "weight_table_nc_path"):
+    for key in ("view_target_logits_path", "weight_table_nc_path", *single_training.TARGET_FILES):
         if key in config:
             inputs[key] = file_sha256(config[key])
     for key in ("teacher_global_cache", "teacher_view_cache"):
@@ -164,7 +172,7 @@ def _train_epoch(model, optimizer, objective, loader, device, epoch):
     for batch in loader:
         batch = {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
         optimizer.zero_grad(set_to_none=True)
-        loss, components = objective(model(batch["views"]), batch, epoch)
+        loss, components = objective(model, batch, epoch)
         values = {"total": loss.detach().item(), **components}
         invalid = [name for name, value in values.items() if not math.isfinite(value)]
         if invalid:
@@ -198,7 +206,8 @@ def _run(config, directory, student_factory, num_workers, device):
     record = _provenance(config, device)
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
-    train_data = RAVDDataset(config, "train")
+    single_method = config["method"] in single_training.METHODS
+    train_data = single_training.SingleImageTrainingData(config) if single_method else RAVDDataset(config, "train")
     val_data = RAVDDataset(config, "val")
     if config["drop_last"] and len(train_data) < config["batch_size"]:
         raise ValueError("drop_last would discard the entire training split")
@@ -213,7 +222,13 @@ def _run(config, directory, student_factory, num_workers, device):
     record["initial_state_sha256"] = _state_sha256(model)
     model.to(device)
     optimizer = _optimizer(model, config)
-    objective = build_objective(config["method"], config["method_params"], config["coef_a"], config["coef_b"])
+    if single_method:
+        objective = single_training.training_objective(config)
+    else:
+        logits_objective = build_objective(config["method"], config["method_params"], config["coef_a"], config["coef_b"])
+
+        def objective(student, batch, epoch):
+            return logits_objective(student(batch["views"]), batch, epoch)
 
     history = []
     best = -math.inf
@@ -221,6 +236,8 @@ def _run(config, directory, student_factory, num_workers, device):
     status = "completed"
     for epoch in range(1, config["epochs"] + 1):
         epoch_start = perf_counter()
+        if config["method"] in single_training.AUGMENTATIONS:
+            train_data.epoch = epoch
         order = epoch_order(len(train_data), seed, epoch)
         loader = make_loader(train_data, config["batch_size"], order=order, drop_last=config["drop_last"],
                              num_workers=num_workers)

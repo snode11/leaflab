@@ -17,18 +17,18 @@ from pathlib import Path
 from . import configs, jobs, objectives, selection, weight_tables
 
 
-# RAVD_CONFIG_V0.md §1.
+# RAVD冻结配置v0.md §1.
 _DATASET = "cub"
 _BACKBONE = "mobilenet_v3_small"
 _SEEDS = (17, 29, 43)
-# RAVD_CONFIG_V0.md §3. L and A have no per-view loss.
+# RAVD冻结配置v0.md §3. L and A have no per-view loss.
 _NO_VIEW_COEF = 0
 _A_GRID = (0.25, 0.5, 1, 2)
 _SELECTED_A = "${selected:B_a:coef_a}"
-# RAVD_CONFIG_V0.md §4. For js_match the filename's gamma identifies the TC target CV.
+# RAVD冻结配置v0.md §4. For js_match the filename's gamma identifies the TC target CV.
 _SCORING_TABLES = (("bw_tc", 1), ("bw_tc", 0.5), ("bw_tc", 2), ("js_match", 1))
 _DRAVD_TC = weight_tables.table_filename("bw_tc", 1)
-# RAVD_CONFIG_V0.md §6. Each grid is in the frozen selection order.
+# RAVD冻结配置v0.md §6. Each grid is in the frozen selection order.
 _DKD_FIXED = {"alpha": 1, "target_mode": "image_label", "warmup_epochs": 1}
 _DKD_BETAS = (1, 2, 4, 8)
 _LS_WEIGHTS = (1, 3, 9, 18)

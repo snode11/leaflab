@@ -109,6 +109,20 @@ def test_method_matches_direct_losses_components_and_gradients(inputs, method, p
                 assert torch.equal(grad, direct)
 
 
+@pytest.mark.parametrize("weight", [0.25, 0.5])
+def test_single_view_global_kd_weight(inputs, weight):
+    out, batch = inputs
+    logits = out["s_over"]
+    target = (batch["t_glob"] / 4).softmax(-1)
+    hard = torch.nn.functional.cross_entropy(logits, batch["y"])
+    kd = 16 * torch.nn.functional.kl_div((logits / 4).log_softmax(-1), target, reduction="batchmean")
+    expected = (1 - weight) * hard + weight * kd
+    objective = build_objective("A", {"kd_weight": weight}, 0, 0)
+    actual, _ = objective({"s_over": logits, "pooled": logits}, batch, 1)
+    torch.testing.assert_close(actual, expected)
+    torch.testing.assert_close(torch.autograd.grad(actual, logits)[0], torch.autograd.grad(expected, logits)[0])
+
+
 def test_fixed_and_epoch_mappings_are_keyed_by_image(inputs, monkeypatch):
     out, batch = inputs
     seen = []
