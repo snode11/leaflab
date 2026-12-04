@@ -49,11 +49,13 @@ def macro_recall(directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("work", type=Path)
-    parser.add_argument("group", choices=("augmentation", "regional", "patch", "mismatch"))
+    parser.add_argument("group", choices=("augmentation", "regional", "patch", "mismatch", "replay_mismatch"))
     args = parser.parse_args()
     w = args.work.resolve()
     runs = w.parent.parent / "runs"
-    out = runs / "single_image_region_dev"
+    region = runs / "single_image_region_dev"
+    replay_control = args.group == "replay_mismatch"
+    out = runs / "single_image_replay_control" if replay_control else region
     runner_lock = out / "_queue" / f"single_{args.group}" / "runner.lock"
     if runner_lock.exists():
         with runner_lock.open("r") as lock:
@@ -81,31 +83,39 @@ def main():
         methods = ("crop_replay", "region_uniform", "whole_ensemble")
     elif args.group == "patch":
         methods = ("patch_region",)
+    elif replay_control:
+        methods = ("crop_replay_vfixed",)
     else:
         methods = ("region_vfixed",)
 
     multipliers = (0.25, 1.)
-    if args.group == "mismatch":
+    config_dirs = base_dirs
+    if args.group == "mismatch" or replay_control:
+        source_method, label = ("crop_replay", "replay") if replay_control else ("region_uniform", "uniform")
         candidates = []
-        for x in multipliers:
+        fits = {x: {s: region / f"cub_mnv3l_{source_method}_x{int(100*x)}_s{s}" for s in (17, 29)}
+                for x in multipliers}
+        for x, dirs in fits.items():
             scores = []
-            for s in (17, 29):
-                source = out / f"cub_mnv3l_region_uniform_x{int(100*x)}_s{s}"
+            for s, source in dirs.items():
                 score, rec, ids, orders = macro_recall(source)
                 if (rec["initial_state_sha256"], ids, orders) != (
                     reference[s][0], reference[s][2], reference[s][3]
                 ):
-                    raise ValueError("uniform region-fit initialization or order differs from G")
+                    raise ValueError(f"{label} region-fit initialization or order differs from G")
                 scores.append(score)
             candidates.append({"multiplier": x, "mean": float(np.mean(scores)), "scores": scores})
         best = max(candidates, key=lambda c: round(c["mean"], 12))["multiplier"]
-        dump(w / "uniform-selection.json", {"candidates": candidates, "multiplier": best})
+        dump(w / f"{label}-selection.json", {"candidates": candidates, "multiplier": best})
         multipliers = (best,)
+        if replay_control:
+            config_dirs = fits[best]
     files = []
     scale_batches = None
     for method in methods:
         is_aug = method in ("mixup", "cutmix")
-        if not is_aug:
+        apply_scale = not is_aug and not replay_control
+        if apply_scale:
             scaled_method = "region_uniform" if method == "region_vfixed" else method
             scale_path = w / "scales" / f"{scaled_method}.json"
             scale = read(scale_path)
@@ -116,11 +126,11 @@ def main():
                 raise ValueError("gradient normalization minibatches differ across methods")
             scale_batches = scale["image_ids"]
         for x, s in itertools.product((0.,) if is_aug else multipliers, (17, 29)):
-            cfg = read(base_dirs[s] / "config.json")
+            cfg = read(config_dirs[s] / "config.json")
             tag = method if is_aug else f"{method}_x{int(100*x)}"
             name = f"cub_mnv3l_{tag}_s{s}"
             cfg.update(run_name=name, output_dir=str(out), method=method)
-            if not is_aug:
+            if apply_scale:
                 kind = "patch" if method == "patch_region" else "crop"
                 cfg.update(coef_a=scale["ratio"] * x, method_params={"kd_weight": selected, "scale_multiplier": x},
                            gradient_scale_path=str(scale_path), region_targets_path=str(w / "targets" / f"{kind}.npz"))
