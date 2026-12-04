@@ -1,14 +1,51 @@
-% Working draft. Replace the article class with the official IJCAI-27 style files
-% (ijcai27.sty, ijcai27.bst) before submission; the anonymous submission must not show authors.
-\documentclass[10pt,twocolumn]{article}
-\usepackage[margin=0.75in]{geometry}
-\usepackage{amsmath,amssymb,booktabs,xcolor}
+% IJCAI-27 main-track submission (anonymous). Style files ijcai27.sty and named.bst are
+% unmodified copies from the official author kit:
+% https://ijcai.org/sites/default/files/Guidelines/FormattingGuidelines-IJCAI-27.zip
+\documentclass{article}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+
+\usepackage{ijcai27}
+
+% Packages loaded by the official ijcai27.tex template.
+\usepackage{times}
+\usepackage{soul}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[small]{caption}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[switch]{lineno}
+
+% Additional packages used by this draft.
+\usepackage{amssymb}
+\usepackage{xcolor}
+
+% Submissions must have line numbers; comment out for the camera-ready version.
+\linenumbers
+
+\urlstyle{same}
+
+\newtheorem{example}{Example}
+\newtheorem{theorem}{Theorem}
+
 \newcommand{\pending}[1]{\textcolor{red}{[Pending: #1]}}
+
+% PDF Info Is REQUIRED. Leave this block untouched (no title or author information).
+\pdfinfo{
+/TemplateVersion (IJCAI.2027.0)
+}
 
 \title{Where Per-View Supervision Helps: Position Correspondence and Reliability Weighting
 in Multi-View Distillation for Fine-Grained Recognition}
-\author{Anonymous submission}
-\date{}
+
+% Anonymous submission: no names, affiliations or e-mails.
+\author{Anonymous Submission}
 
 \begin{document}
 \maketitle
@@ -31,6 +68,6 @@ in Multi-View Distillation for Fine-Grained Recognition}
 \section{Limitations}
 \pending{Limitations after confirmatory results.}
 
-\bibliographystyle{plain}
+\bibliographystyle{named}
 \bibliography{refs}
 \end{document}

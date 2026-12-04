@@ -26,8 +26,10 @@ Teacher targets always come from the formal head: $q_{ij}=\mathrm{softmax}(z_{\t
 All objectives share the base loss $G=0.75\,H+0.25\,K$ (label cross-entropy $H$ and a global
 KD term $K$, $T=4$). Per-view supervision adds
 \begin{equation}
-  V_w=\frac{T^2}{10}\Big[\mathrm{KL}(q_{i0}\Vert p_{i0})+\sum_{j=1}^{9}w_{ij}\,\mathrm{KL}(q_{ij}\Vert p_{ij})\Big],
-  \qquad p_{ij}=\mathrm{softmax}(s_{ij}/T),
+\begin{aligned}
+  V_w&=\frac{T^2}{10}\Big[\mathrm{KL}(q_{i0}\Vert p_{i0})+\sum_{j=1}^{9}w_{ij}\,\mathrm{KL}(q_{ij}\Vert p_{ij})\Big],\\
+  p_{ij}&=\mathrm{softmax}(s_{ij}/T),
+\end{aligned}
 \end{equation}
 and the training loss is $G+a\,V_w$. Uniform per-view supervision (B) sets $w_{ij}=1$.
 The local term does not pass through the attention weights, so the allocation of local
@@ -88,8 +90,10 @@ difference, so a change of scoring head acts on between-image and within-image r
 With $g_{ij}$ the gradient of the $(i,j)$ local KL at a fixed student state and
 $K=9aT^2/10$ (Proposition~4),
 \begin{equation}
-  \nabla L_{B_w}-\nabla L_{W_m}=K\,\mathbb E_i\mathrm{Cov}_j(w_{ij},g_{ij}),\qquad
-  \nabla L_{W_m}-\nabla L_{B}=K\,\mathrm{Cov}_i(\bar w_i,\bar g_i),
+\begin{aligned}
+  \nabla L_{B_w}-\nabla L_{W_m}&=K\,\mathbb E_i\mathrm{Cov}_j(w_{ij},g_{ij}),\\
+  \nabla L_{W_m}-\nabla L_{B}&=K\,\mathrm{Cov}_i(\bar w_i,\bar g_i),
+\end{aligned}
 \end{equation}
 and a uniformly random nine-cycle gives
 $\mathbb E_\sigma[\nabla L_{B_w}-\nabla L_{W_s}]=\tfrac98(\nabla L_{B_w}-\nabla L_{W_m})$.
