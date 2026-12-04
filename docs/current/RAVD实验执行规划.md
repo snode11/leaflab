@@ -2,7 +2,7 @@
 
 **代码仓库：** https://github.com/snode11/leaflab （私有），分支 `main`。RAVD 代码位于 `experiments/ravd/`，测试位于 `tests/ravd/`，交接卡与回传包位于 `outputs/ravd/`。每张交接卡记录所用提交号；服务器部署的提交号必须能在该仓库中找到。
 
-本文件把 [研究方案](FLOWERS102_DISTILLATION_RESEARCH_PLAN.md) 落实为可交接的执行步骤。研究问题、方法定义、对照组、统计规则和投稿取舍都以研究方案为准，本文件只规定**谁做什么、按什么顺序、交付什么、怎样验收**。两者不一致时以研究方案为准，并先修正本文件再执行。
+本文件把 [研究方案](原研究方案_多视角可靠性加权.md) 落实为可交接的执行步骤。研究问题、方法定义、对照组、统计规则和投稿取舍都以研究方案为准，本文件只规定**谁做什么、按什么顺序、交付什么、怎样验收**。两者不一致时以研究方案为准，并先修正本文件再执行。
 
 ## 1. 分工和交接规则
 
@@ -109,7 +109,7 @@ outputs/ravd/returns/<日期>_<任务名>/
 
 ### 训练前诊断 E1–E3（服务器，与 CUB 开发并行）
 
-在服务器教师缓存上运行 `experiments/ravd/diagnostics.py`，算出三个数据集 × 两个教师的 E1–E3（[理论](RAVD_THEORY.md)第 7 节），随交接卡回传。它不依赖学生结果，也是正式头记忆偏差的唯一实测证据。
+在服务器教师缓存上运行 `experiments/ravd/diagnostics.py`，算出三个数据集 × 两个教师的 E1–E3（[理论](RAVD理论.md)第 7 节），随交接卡回传。它不依赖学生结果，也是正式头记忆偏差的唯一实测证据。
 
 ### CUB 开发（交接卡 `outputs/ravd/handoff/20261203_CUB开发.md`）
 
@@ -135,7 +135,7 @@ Claude 独立重算全部验证指标与选择结果，用逐图配对翻转估�
 
 - CUB × MobileNet 五种子：第一层各组补跑种子 61、83。
 - Aircraft × MobileNet 与 CUB × ResNet-18：沿用 CUB 冻结的权重规则与超参，五种子，跑满第一层。
-- 两个等算力单视角学生：取值见[冻结配置 v0](RAVD_CONFIG_V0.md) 第 8 节。
+- 两个等算力单视角学生：取值见[冻结配置 v0](RAVD冻结配置v0.md) 第 8 节。
 - Vmean 补跑（12 次，不在冻结配置 v1 的复现队列内，另用一张交接卡排队）：CUB × MobileNet 种子 61、83，Aircraft × MobileNet 与 CUB × ResNet-18 各五种子；系数 a 取 CUB 开发选定值。判据见 `replication_registration.md` 第 4 节。
 - 第二教师：CUB、Aircraft 上复现 A、B、B_w、FerKD 式适配各五种子（最终候选为 D-RAVD 时另加 D-RAVD），沿用 CUB 冻结超参。
 - 端到端效率测量：在一张没有其他作业的 L40 上测 batch 1 的前向和端到端延迟，另测 CPU 单线程；安排在其他作业结束后。
@@ -208,11 +208,11 @@ CUB 开发三步只能串行（B 的系数 a 必须先于 RAVD 评分配置选�
 | 第二教师 | ImageNet 监督式 ViT-B/16（torchvision），CLIP 为备选；在 CUB、Aircraft 上复现 A、B、B_w、FerKD 式适配 |
 | 项目代码仓库 | https://github.com/snode11/leaflab |
 | 优效与小幅提升的判定 | 两个标签都要求同一假设同时满足：Holm 程序拒绝原假设（单调化后的调整 p 值 ≤ 0.05），且该假设在其 step-down 水平上的 bootstrap 百分位下界 > 0。优效另需五种子均值差 ≥ +0.5 pp、至少 4 个种子为正。“劣于”与“等效”的判定不变 |
-| 冻结配置 v0 | [RAVD_CONFIG_V0.md](RAVD_CONFIG_V0.md) 中各取值（20 轮、a 网格、一致性评分匹配 γ = 1、Wraw 按变异系数匹配并总是训练、基线网格与排队时机、ResNet-18 只训练 layer4、bootstrap 种子等）由用户授权 Claude 决定后确认；FerKD 的 `score_T` 数值待教师阶段回传 |
+| 冻结配置 v0 | [RAVD冻结配置v0.md](RAVD冻结配置v0.md) 中各取值（20 轮、a 网格、一致性评分匹配 γ = 1、Wraw 按变异系数匹配并总是训练、基线网格与排队时机、ResNet-18 只训练 layer4、bootstrap 种子等）由用户授权 Claude 决定后确认；FerKD 的 `score_T` 数值待教师阶段回传 |
 | Vmean | 纳入 CUB 开发（3 次拟合）；进入 CUB × MobileNet 五种子确认，以及 Aircraft × MobileNet、CUB × ResNet-18 复现（补跑 12 次）；不进入第二教师 |
 | 最终候选 | B_w 或 D-RAVD，由 CUB 开发的 `final` 选择阶段决定（修订第 3 节）；C_w 与 C 列第二层，不进入 CUB 开发 |
 | Aircraft 数据 | 归档在两次独立传输中字节一致（SHA256 `e4e323d4…9834`，来源 ETag 与 Last-Modified 已记录），与发布方页面公布的 MD5 不符；按实测 SHA256 使用，教师缓存阶段与 Flowers、CUB 一起处理，论文的可复现性说明中列出该哈希与不符情况 |
-| 等算力单视角学生、单视角调参、js_match 与 Wraw | 见 [冻结配置 v0](RAVD_CONFIG_V0.md) 第 8 节 |
-| 理论 | 命题 1–5、引理 A、B 与训练前预测 E1–E3 见 [RAVD_THEORY.md](RAVD_THEORY.md)；正文给命题与直观解释，证明放附录 |
+| 等算力单视角学生、单视角调参、js_match 与 Wraw | 见 [冻结配置 v0](RAVD冻结配置v0.md) 第 8 节 |
+| 理论 | 命题 1–5、引理 A、B 与训练前预测 E1–E3 见 [RAVD理论.md](RAVD理论.md)；正文给命题与直观解释，证明放附录 |
 | GPU 使用 | 4 张 L40 由导师授权自由使用，全部占用、每张卡压满，与他人进程同卡也照样运行；规则与锁见第 3 节 |
 | 吞吐标定范围 | 除 Flowers、CUB 的 MobileNetV3-Small B 外，CUB 上另测 ResNet-18 B 与两个单视角学生 A，各并发 1、2、4、6；作业清单中单视角段为 CUB |
