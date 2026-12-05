@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from experiments.ravd import single_step3 as step3, single_step3_jobs as jobs3, single_training, train
+from experiments.ravd import single_step3_jobs as jobs3, single_training, train
 from experiments.ravd.data.dataset import file_sha256
 from experiments.ravd.evaluate import write_json
 from tests.ravd._support import make_job
@@ -22,17 +22,6 @@ SELECTED = {"strong_augmentation": "mixup", "G": "G_025", "whole_ensemble": "who
             "region_uniform": "region_uniform_x25", "region_sdd": "region_sdd_x100", "region_ckd": "region_ckd_x25",
             "roi_align": "roi_align_x25", "region_dkd": "region_dkd_x25", "explain_kd": "explain_kd_x100"}
 MAIN = "replay_region_rank_x25"
-# Control names provided by the mechanism-control code; configurations naming them, or the strong recipe,
-# are validated in full only once that code is present.
-NEW_CONTROLS = {"control_rank_vfixed", "control_cross_image_donor", "control_strip_rank"}
-
-
-def _ready():
-    try:
-        train.validate_config({"recipe": "strong"})
-    except ValueError as exc:
-        unknown = str(exc).partition("unknown")[2]
-    return NEW_CONTROLS <= step3.CONTROLS and "'recipe'" not in unknown
 
 
 def _rel(path, root):
@@ -123,42 +112,18 @@ def matrix(tmp_path):
     entries, ratios = _settings(tmp_path)
     _audits(tmp_path, ratios)
     spec = {"settings": entries, "cstar_audit": "cstar_audit.json", "step2_audit": "step2_audit.json",
-            "weak_dev_audit": "weak_dev_audit.json", "work": "work", "runs": "runs"}
+            "weak_dev_audit": "weak_dev_audit.json", "preregistration": "preregistration.json",
+            "work": "work", "runs": "runs"}
     path = tmp_path / "step3_spec.json"
     write_json(path, spec)
     return SimpleNamespace(root=tmp_path, path=path, ratios=ratios)
-
-
-@pytest.fixture
-def partial(monkeypatch):
-    """Validate in full every configuration the current code knows; record the others."""
-    deferred = []
-    real = jobs3.validate
-
-    def validate(cfg):
-        if cfg.get("recipe") is not None or cfg["method"] in NEW_CONTROLS:
-            if _ready():
-                return real(cfg)
-            deferred.append(cfg)
-            standard = {k: v for k, v in cfg.items() if k != "recipe"}
-            if cfg.get("recipe") is not None:
-                real({**standard, "epochs": 20})
-            elif cfg["method"] != "control_strip_rank":
-                params = {k: v for k, v in cfg["method_params"].items() if k != "main"}
-                real({**{k: v for k, v in standard.items() if k != "control_targets_path"},
-                      "method": cfg["method_params"]["main"], "method_params": params})
-            return cfg
-        return real(cfg)
-
-    monkeypatch.setattr(jobs3, "validate", validate)
-    return deferred
 
 
 def _ratio(m, key, scale):
     return m.ratios[(key, scale)]
 
 
-def test_matrix_counts_rows_names_and_coefficients(matrix, partial):
+def test_matrix_counts_rows_names_and_coefficients(matrix):
     _weak_audit(matrix.root)
     spec = jobs3.Spec(matrix.path)
     plan = spec.plan()
@@ -225,16 +190,22 @@ def test_matrix_counts_rows_names_and_coefficients(matrix, partial):
     assert {c["seed"] for c in configs["ceiling"]} == {101, 211, 307}
     assert {c["dataset"] for c in configs["ceiling"]} == {"flowers"}
     assert len({c["output_dir"] for c in configs["main"]}) == 1
-    # Every remaining configuration passed train.validate_config and its calibration check.
-    assert len(partial) in (0, 30 + 3 * 10)
 
 
-@pytest.mark.skipif(not _ready(), reason="needs the mechanism-control and strong-recipe code")
-def test_matrix_validates_every_configuration_in_full(matrix):
+def test_every_configuration_passes_validation_and_calibration_checks(matrix, monkeypatch):
     _weak_audit(matrix.root)
     spec = jobs3.Spec(matrix.path)
+    checked = []
+    real = single_training.check_calibrations
+    monkeypatch.setattr(single_training, "check_calibrations", lambda cfg: checked.append(cfg["run_name"]) or real(cfg))
     configs = jobs3.build_matrix(spec, spec.plan())
-    assert sum(map(len, configs.values())) == 441
+    calibrated = [c["run_name"] for members in configs.values() for c in members
+                  if c["method"] not in ("A", "mixup", "cutmix")]
+    # G and strong augmentation have no calibrated coefficient: 40 + 10 + 10 + 3 + 6 fits.
+    assert checked == calibrated and len(checked) == 441 - 69
+    strip = next(c for c in configs["mechanism"] if c["method"] == "control_strip_rank")
+    with pytest.raises(ValueError, match="calibration"):
+        real({**strip, "coef_b": strip["coef_b"] * (1 + 1e-12)})
 
 
 def test_strong_recipe_admits_only_three_methods(matrix):
@@ -245,7 +216,7 @@ def test_strong_recipe_admits_only_three_methods(matrix):
         jobs3.candidate_config(setting, spec.plan(), "region_uniform_x25", 101, "strong", spec.out("strong"))
 
 
-def test_missing_calibrations_are_listed_with_commands_and_block_configs(matrix, partial):
+def test_missing_calibrations_are_listed_with_commands_and_block_configs(matrix):
     _weak_audit(matrix.root)
     folder = matrix.root / "cub_dinov2_mnv3l"
     for path in (folder / "scales/strip_rank.json", folder / "targets/edges_donor.npz",
@@ -282,7 +253,7 @@ def test_prepare_lists_commands_for_an_empty_setting(matrix, capsys):
     assert "gradcam" in command and "--hub-dir $HUB_DIR" in command and "--weights $TEACHER_WEIGHTS" in command
 
 
-def test_audit_mismatches_are_rejected(matrix, partial):
+def test_audit_mismatches_are_rejected(matrix):
     _weak_audit(matrix.root)
     cstar = json.loads((matrix.root / "cstar_audit.json").read_bytes())
     changed = copy.deepcopy(cstar)
@@ -310,7 +281,7 @@ def test_audit_mismatches_are_rejected(matrix, partial):
         spec.plan()
 
 
-def test_written_configs_are_never_rewritten(matrix, partial):
+def test_written_configs_are_never_rewritten(matrix):
     _weak_audit(matrix.root)
     spec = jobs3.Spec(matrix.path)
     assert jobs3.main(["configs", str(matrix.path)]) == 0
@@ -329,40 +300,51 @@ def test_written_configs_are_never_rewritten(matrix, partial):
     assert not (matrix.root / "work/configs/step3_main_replay.queue.json").exists()
 
 
-def _preregistration(root, configs, *, ok=True, drop=None, monkeypatch):
+WALL_RULE = {"epochs": 200, "seeds": [101, 211, 307], "limit": "train.training_wall_seconds",
+             "reference": {"role": "main", "match": ["dataset", "student_backbone", "seed", "teacher_global_cache"],
+                           "epochs": "time_limit.epochs"}}
+
+
+def _preregistration(root, configs, monkeypatch, *, ok=True, drop=None, wall=WALL_RULE):
+    """A preregistration record freezing the given jobs; verify_preregistration reports ``ok``."""
     from experiments.ravd import freeze
     jobs = []
     for cfg in configs:
         frozen = {k: v for k, v in cfg.items() if k not in ("output_dir", train.WALL_CLOCK_LIMIT)}
         if frozen["run_name"] != drop:
             jobs.append({"train_config": frozen, "config_sha256": train.config_sha256(frozen)})
-    path = root / "preregistration.json"
-    write_json(path, {"schema": "ravd_single_preregistration_v1", "jobs": jobs})
+    write_json(root / "preregistration.json", {
+        "schema": "ravd_single_preregistration_v1", "jobs": jobs, "wall_clock": wall,
+        "methods": {"main": {"name": MAIN}, "comparator": {"name": "crop_replay_x25"}}})
     report = {"ok": ok, "code_mismatch": [] if ok else ["single_step3_jobs.py"], "digest": "0" * 64,
               "stats_match": True}
-    monkeypatch.setattr(freeze, "verify_preregistration", lambda p: report, raising=False)
-    return path
+    monkeypatch.setattr(freeze, "verify_preregistration", lambda path: report)
 
 
-def test_queues_require_a_verified_preregistration_of_the_same_jobs(matrix, partial, monkeypatch):
-    from experiments.ravd import freeze
+def test_matrix_requires_a_verified_preregistration_of_the_same_jobs(matrix, monkeypatch):
     _weak_audit(matrix.root)
     spec = jobs3.Spec(matrix.path)
     configs = jobs3.build_matrix(spec, spec.plan())
     flat = [c for members in configs.values() for c in members]
-    monkeypatch.delattr(freeze, "verify_preregistration", raising=False)
-    missing = matrix.root / "nothing.json"
-    with pytest.raises(ValueError, match="verify_preregistration"):
-        jobs3.write_queues(spec, missing)
-    stale = _preregistration(matrix.root, flat, ok=False, monkeypatch=monkeypatch)
+    with pytest.raises(ValueError, match="no valid preregistration"):
+        jobs3.write_matrix(spec)
+    (matrix.root / "preregistration.json").write_text("{}\n")
+    with pytest.raises(ValueError, match="no valid preregistration"):
+        jobs3.write_matrix(spec)
+    with pytest.raises(SystemExit, match="1"):
+        jobs3.main(["matrix", str(matrix.path)])
+    _preregistration(matrix.root, flat, monkeypatch, ok=False)
     with pytest.raises(ValueError, match="does not verify"):
-        jobs3.write_queues(spec, stale)
-    short = _preregistration(matrix.root, flat, drop=flat[5]["run_name"], monkeypatch=monkeypatch)
+        jobs3.write_matrix(spec)
+    _preregistration(matrix.root, flat, monkeypatch, drop=flat[5]["run_name"])
     with pytest.raises(ValueError, match="differ from the generated matrix"):
-        jobs3.write_queues(spec, short)
+        jobs3.write_matrix(spec)
+    _preregistration(matrix.root, [{**flat[0], "lr_head": 1.0}, *flat[1:]], monkeypatch)
+    with pytest.raises(ValueError, match="differ from the generated matrix"):
+        jobs3.write_matrix(spec)
     assert not (matrix.root / "work").exists()
-    good = _preregistration(matrix.root, flat, monkeypatch=monkeypatch)
-    assert jobs3.main(["queues", str(matrix.path), "--preregistration", str(good)]) == 0
+    _preregistration(matrix.root, flat, monkeypatch)
+    assert jobs3.main(["matrix", str(matrix.path)]) == 0
     folder = matrix.root / "work/configs"
     queues = {p.name: json.loads(p.read_bytes()) for p in folder.glob("*.queue.json")}
     # Every mechanism control keeps the replay term of the main method.
@@ -374,6 +356,9 @@ def test_queues_require_a_verified_preregistration_of_the_same_jobs(matrix, part
         dirs = {json.loads((folder / job["config"]).read_bytes())["output_dir"] for job in queue["jobs"]}
         assert len(dirs) == 1
     assert not list(folder.glob("*_wall_*.json"))
+    stamps = {p: p.stat().st_mtime_ns for p in folder.iterdir() if p.is_file()}
+    assert jobs3.main(["matrix", str(matrix.path)]) == 0
+    assert stamps == {p: p.stat().st_mtime_ns for p in folder.iterdir() if p.is_file()}
 
 
 def _finish(cfg, seconds):
@@ -384,31 +369,33 @@ def _finish(cfg, seconds):
                                             for e in range(1, 21)])
 
 
-def test_wall_clock_limits_come_from_the_finished_main_runs(matrix, partial, monkeypatch):
+def test_wallclock_limits_come_from_the_finished_main_runs(matrix, monkeypatch):
     _weak_audit(matrix.root)
     spec = jobs3.Spec(matrix.path)
     plan = spec.plan()
     configs = jobs3.build_matrix(spec, plan)
-    prereg = _preregistration(matrix.root, [c for m in configs.values() for c in m], monkeypatch=monkeypatch)
+    flat = [c for m in configs.values() for c in m]
+    _preregistration(matrix.root, flat, monkeypatch, wall={**WALL_RULE, "epochs": 100})
+    with pytest.raises(ValueError, match="wall-clock rule"):
+        jobs3.write_wall_clock(spec)
+    _preregistration(matrix.root, flat, monkeypatch)
     with pytest.raises(ValueError, match="has not finished"):
-        jobs3.write_wall_clock(spec, prereg)
+        jobs3.write_wall_clock(spec)
     mains = [c for c in configs["main"] if c["run_name"].split("_")[2] == "mnv3l"
              and c["run_name"].endswith(f"{MAIN}_s{c['seed']}") and c["seed"] in jobs3.SHORT_SEEDS]
     assert len(mains) == 6
     for i, cfg in enumerate(mains):
         _finish(cfg, 10.0 + i)
-    limits = jobs3.write_wall_clock(spec, prereg)
-    assert len(limits) == 12
+    assert jobs3.main(["wallclock", str(matrix.path)]) == 0
     for cfg in mains:
         directory = Path(cfg["output_dir"]) / cfg["run_name"]
         expected = train.training_wall_seconds(json.loads((directory / "run_record.json").read_bytes()),
                                                json.loads((directory / "history.json").read_bytes()))
         prefix = "_".join(cfg["run_name"].split("_")[:3])
         for row in ("G_025", "region_uniform_x25"):
-            name = f"{prefix}_wall_{row}_s{cfg['seed']}"
-            assert limits[name] == expected
-            written = json.loads((spec.configs / f"{name}.json").read_bytes())
+            written = json.loads((spec.configs / f"{prefix}_wall_{row}_s{cfg['seed']}.json").read_bytes())
             assert written[train.WALL_CLOCK_LIMIT] == expected and written["epochs"] == 200
+            assert written["seed"] == cfg["seed"] and written["teacher_global_cache"] == cfg["teacher_global_cache"]
     queue = json.loads((spec.configs / "step3_wall_clock_single.queue.json").read_bytes())
     assert len(queue["jobs"]) == 12 and queue["per_gpu"] == 3
     record = Path(mains[0]["output_dir"]) / mains[0]["run_name"] / "run_record.json"
@@ -416,7 +403,11 @@ def test_wall_clock_limits_come_from_the_finished_main_runs(matrix, partial, mon
     for path in spec.configs.glob("*_wall_*"):
         path.unlink()
     with pytest.raises(ValueError, match="different configuration"):
-        jobs3.write_wall_clock(spec, prereg)
+        jobs3.write_wall_clock(spec)
+    from experiments.ravd import freeze
+    monkeypatch.setattr(freeze, "verify_preregistration", lambda path: {"ok": False, "code_mismatch": ["train.py"]})
+    with pytest.raises(ValueError, match="does not verify"):
+        jobs3.write_wall_clock(spec)
 
 
 def _fake_run(cfg, hits_by_epoch, n_val=6):
@@ -446,7 +437,7 @@ def _fake_run(cfg, hits_by_epoch, n_val=6):
 
 def test_weak_dev_group_and_multiplier_audit(matrix):
     spec = jobs3.Spec(matrix.path)
-    assert jobs3.main(["weak-dev", str(matrix.path)]) == 0
+    assert jobs3.main(["weak_dev", str(matrix.path)]) == 0
     configs = jobs3.weak_dev_configs(spec, spec.plan(weak=False))
     assert len(configs) == 8 and {c["seed"] for c in configs} == {17, 29}
     assert {c["method"] for c in configs} == {"region_rld", "region_entropy_gate"}
@@ -462,14 +453,14 @@ def test_weak_dev_group_and_multiplier_audit(matrix):
         candidate = cfg["run_name"].split("_", 3)[3].rsplit("_s", 1)[0]
         _fake_run(cfg, [1] * 19 + [hits[candidate]])
     out = matrix.root / "weak_dev_audit.json"
-    assert jobs3.main(["weak-dev-audit", str(matrix.path), "--out", str(out)]) == 0
+    assert jobs3.main(["weak_dev_audit", str(matrix.path), "--out", str(out)]) == 0
     audit = json.loads(out.read_bytes())
     assert audit["methods"]["region_rld"] == {"selected_candidate": "region_rld_x100", "multiplier": 1.0}
     assert audit["methods"]["region_entropy_gate"] == {"selected_candidate": "region_entropy_gate_x25",
                                                        "multiplier": 0.25}
     assert audit["methods"]["region_budget_uniform"]["selected_candidate"] == "region_budget_uniform_x25"
     assert spec.plan().weak["region_rld"] == "region_rld_x100"
-    assert jobs3.main(["weak-dev-audit", str(matrix.path), "--out", str(out)]) == 0
+    assert jobs3.main(["weak_dev_audit", str(matrix.path), "--out", str(out)]) == 0
 
 
 def test_settings_must_be_the_seven_of_the_matrix(matrix):
