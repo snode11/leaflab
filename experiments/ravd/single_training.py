@@ -20,13 +20,14 @@ from .losses import N_LOCAL
 from .objectives import build_objective
 from .single_augmentation import augmented_overview, mixed_loss
 from .single_comparisons import COMPARISON_METHODS, comparison_loss
-from .single_ranking import RANK_METHODS, REPLAY_RANK, ranking_loss
+from .single_ranking import EDGE_METHODS, RANK_METHODS, REPLAY_RANK, ranking_loss
 from .baselines import ferkd_plan, ferkd_scores, ferkd_stats
 from .single_region import MATCHED_METHOD, REPLAY_METHODS
+from . import single_targets
 from .single_targets import _checked_file
 
 AUGMENTATIONS = frozenset(("mixup", "cutmix"))
-SINGLE_METHODS = frozenset(RANK_METHODS) | COMPARISON_METHODS
+SINGLE_METHODS = frozenset(EDGE_METHODS) | COMPARISON_METHODS
 AUXILIARY_METHODS = single_region.AUXILIARY_METHODS | SINGLE_METHODS
 METHODS = AUGMENTATIONS.union(AUXILIARY_METHODS, REPLAY_RANK, step3.STEP3_METHODS)
 TARGET_FILES = ("region_targets_path", "gradient_scale_path", "edge_targets_path", "rank_gradient_scale_path",
@@ -75,13 +76,13 @@ def _validate_control(config):
     method, params = config["method"], config["method_params"]
     if not isinstance(params, dict) or params.get("main") not in step3.CONTROL_MAINS:
         raise ValueError(f"{method} requires a main method from {step3.CONTROL_MAINS}")
-    if method in step3.CONFUSER_CONTROLS and params["main"] not in RANK_METHODS + tuple(REPLAY_RANK):
-        raise ValueError("confuser controls require a ranking main method")
+    if method in step3.RANKING_CONTROLS and params["main"] not in RANK_METHODS + tuple(REPLAY_RANK):
+        raise ValueError(f"{method} requires a ranking main method")
     validate_settings(_main_config(config))
-    confuser = method in step3.CONFUSER_CONTROLS
-    if ("control_targets_path" in config) != confuser:
-        raise ValueError("control_targets_path is required only for confuser controls")
-    if confuser and (not isinstance(config["control_targets_path"], str) or not config["control_targets_path"]
+    table = method in step3.TABLE_CONTROLS
+    if ("control_targets_path" in config) != table:
+        raise ValueError("control_targets_path is required only for confuser and donor controls")
+    if table and (not isinstance(config["control_targets_path"], str) or not config["control_targets_path"]
                      or "\x00" in config["control_targets_path"]):
         raise ValueError("invalid control_targets_path")
 
@@ -179,11 +180,14 @@ class SingleImageTrainingData(_ImageRows):
                     or meta["manifest_sha256"] != manifest_hash or meta["teacher_report_sha256"] != report_hash):
                 raise ValueError("teacher target rows or provenance differ from the training inputs")
 
-        def load_edges(path, source=None):
+        def load_edges(path, source=None, label_source=None):
             with np.load(path, allow_pickle=False) as table:
                 check_table(table, "edges")
-                if json.loads(str(table["metadata"])).get("confuser_source") != source:
+                meta = json.loads(str(table["metadata"]))
+                if meta.get("confuser_source") != source:
                     raise ValueError("edge table confuser source differs from the method")
+                if meta.get("label_source") != label_source:
+                    raise ValueError("edge table label source differs from the method")
                 c, edges, valid = (table[key] for key in ("confusers", "edge_targets", "valid_edges"))
                 if (c.shape != (len(self),) or c.dtype.kind not in "iu" or (c == labels).any()
                         or (c < 0).any() or (c >= self.num_classes).any()
@@ -193,18 +197,21 @@ class SingleImageTrainingData(_ImageRows):
                 sizes = table["oriented_sizes_wh"]
                 if sizes.shape != (len(self), 2) or sizes.dtype.kind not in "iu" or (sizes <= 0).any():
                     raise ValueError("invalid oriented sizes in the edge table")
-                return {"confusers": torch.from_numpy(c.astype(np.int64, copy=False)),
-                        "edge_targets": torch.from_numpy(edges.astype(np.float32, copy=False)),
-                        "valid_edges": torch.from_numpy(valid)}, sizes
+                arrays = {"confusers": torch.from_numpy(c.astype(np.int64, copy=False)),
+                          "edge_targets": torch.from_numpy(edges.astype(np.float32, copy=False)),
+                          "valid_edges": torch.from_numpy(valid)}
+                if label_source == single_targets.DONOR_LABEL_SOURCE:
+                    arrays["donor_ids"] = table["donor_ids"].tolist()
+                return arrays, sizes
 
         self.extra_targets = {}
         self.target_key = None
         self.view_sizes = None
-        if self.method in RANK_METHODS or self.method in REPLAY_RANK:
+        if self.method in EDGE_METHODS or self.method in REPLAY_RANK:
             path = config["edge_targets_path"] if self.method in REPLAY_RANK else config["region_targets_path"]
             edge_arrays, self.edge_sizes = load_edges(path)
             self.extra_targets.update(edge_arrays)
-        if self.method not in RANK_METHODS and self.method not in (step3.ROI_ALIGN, step3.EXPLAIN_KD):
+        if self.method not in EDGE_METHODS and self.method not in (step3.ROI_ALIGN, step3.EXPLAIN_KD):
             with np.load(config["region_targets_path"], allow_pickle=False) as table:
                 check_table(table, "patch" if self.method == "patch_region" else "crop")
                 self.target_key = "ensemble_targets" if self.method == "whole_ensemble" else "region_targets"
@@ -248,6 +255,26 @@ class SingleImageTrainingData(_ImageRows):
                     or not torch.equal(edge_arrays["valid_edges"], self.extra_targets["valid_edges"])):
                 raise ValueError("control edge geometry differs from the main method's edge table")
             self.extra_targets.update(confusers=edge_arrays["confusers"], edge_targets=edge_arrays["edge_targets"])
+        elif self.control == step3.DONOR_CONTROL:
+            self._load_donor(load_edges(config["control_targets_path"], label_source=single_targets.DONOR_LABEL_SOURCE),
+                             labels, [row["fold"] for _, row in rows])
+        elif self.control == step3.RANK_VFIXED:
+            targets, mask = step3.rank_vfixed(self.extra_targets["edge_targets"], self.extra_targets["valid_edges"],
+                                              self.image_ids)
+            self.extra_targets.update(edge_targets=targets, edge_mask=mask)
+
+    def _load_donor(self, table, labels, folds):
+        """Donor labels with the main table's confusers; edges invalid in the receiver or the donor are masked."""
+        edge_arrays, sizes = table
+        donors = single_targets.select_donors(self.image_ids, labels, folds)
+        valid = self.extra_targets["valid_edges"]
+        if (not np.array_equal(sizes, self.edge_sizes)
+                or edge_arrays["donor_ids"] != [self.image_ids[i] for i in donors]
+                or not torch.equal(edge_arrays["valid_edges"], valid & valid[torch.from_numpy(donors)])):
+            raise ValueError("control edge geometry or donors differ from the main method's edge table")
+        if not torch.equal(edge_arrays["confusers"], self.extra_targets["confusers"]):
+            raise ValueError("donor table confusers differ from the main method's edge table")
+        self.extra_targets.update(edge_targets=edge_arrays["edge_targets"], edge_mask=edge_arrays["valid_edges"])
 
     def _teacher_crop_cls(self, config, labels, manifest_hash):
         if file_sha256(config["region_targets_path"]) != file_sha256(config["teacher_view_cache"]):
@@ -275,7 +302,7 @@ class SingleImageTrainingData(_ImageRows):
             boxes = views.grid_boxes(*image.size)
             pixels = views.to_float_tensor(image)
             sample["views"] = views.normalize(views.direct_view(pixels, boxes[0], size)).unsqueeze(0)
-            if self.method in RANK_METHODS or self.method in REPLAY_RANK:
+            if self.method in EDGE_METHODS or self.method in REPLAY_RANK:
                 if image.size != tuple(self.edge_sizes[index]):
                     raise ValueError("oriented image size differs from the teacher edge geometry")
             if self.view_sizes is not None and image.size != tuple(self.view_sizes[index]):
@@ -301,7 +328,7 @@ def auxiliary_loss(model, batch, method, state=None):
     if method not in SINGLE_METHODS:
         return single_region.auxiliary_loss(model, batch, method)
     out, features = model.forward_with_features(batch["views"])
-    if method in RANK_METHODS:
+    if method in EDGE_METHODS:
         return out, ranking_loss(method, model.overview_head, features, out["s_over"], batch)
     logits = model.overview_head(single_region.pool_regions(features, batch["region_boxes"]))
     return out, comparison_loss(method, logits, batch)
@@ -317,7 +344,7 @@ def training_objective(config):
 
     if method in step3.CONTROLS:
         main = _main_config(config)
-        check_calibrations(main)
+        check_calibrations(config)
         return _control_objective(method, main["method"], main["method_params"]["kd_weight"],
                                   config["coef_a"], config["coef_b"])
     check_calibrations(config)
@@ -343,7 +370,13 @@ def check_calibrations(config):
     """Raise unless every auxiliary coefficient equals its calibrated ratio times the configured factors.
 
     The budget-matched uniform term multiplies (ratio * scale_multiplier) by the training-set mean gate.
+    A mechanism control is checked as its main method, except that a readout control's ranking
+    coefficient uses the calibration of its own readout: the replay combination's coef_b, or the
+    single ranking method's coef_a.
     """
+    readout = step3.READOUT_CONTROLS.get(config["method"])
+    if config["method"] in step3.CONTROLS:
+        config = _main_config(config)
     method = config["method"]
     params = config["method_params"]
     inputs = _scale_inputs(config)
@@ -365,12 +398,12 @@ def check_calibrations(config):
     if method in REPLAY_RANK:
         source = "crop_replay"
     else:
-        source = step3.SCALE_SOURCE.get(method, MATCHED_METHOD.get(method, method))
+        source = readout or step3.SCALE_SOURCE.get(method, MATCHED_METHOD.get(method, method))
     factor = gate_mean(config["gate_targets_path"]) if method == step3.BUDGET_UNIFORM else None
     primary = check_scale(config["gradient_scale_path"], source, config["region_targets_path"],
                           config["coef_a"], params["scale_multiplier"], factor)
     if method in REPLAY_RANK:
-        ranking = check_scale(config["rank_gradient_scale_path"], REPLAY_RANK[method], config["edge_targets_path"],
+        ranking = check_scale(config["rank_gradient_scale_path"], readout or REPLAY_RANK[method], config["edge_targets_path"],
                               config["coef_b"], params["rank_scale_multiplier"])
         if (params["scale_multiplier"] != 0.25
                 or any(primary[key] != ranking[key] for key in ("image_ids", "initial_state_sha256"))):
@@ -393,8 +426,8 @@ def _step3_objective(method, kd_weight, coef_a, state):
 
 def _control_objective(control, main, kd_weight, coef_a, coef_b):
     """Keep the main method's terms, coefficients and inputs, and replace its regional or ranking term."""
-    if control in step3.CONFUSER_CONTROLS:
-        # The confusers and edge targets in the batch already come from the control table.
+    if control in step3.LABEL_CONTROLS:
+        # The confusers, edge targets and edge mask in the batch already come from the control.
         return _regional_objective(main, kd_weight, coef_a, coef_b)
     base = build_objective("A", {"kd_weight": kd_weight}, 0, 0)
 
