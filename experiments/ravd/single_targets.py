@@ -131,14 +131,8 @@ def sampled_confusers(image_ids, labels, nominations, num_classes):
     return drawn
 
 
-def edge_targets(manifest, directory, out, confusers="oof"):
-    """Write overview nominations and raw formal-head crop comparisons in training order.
-
-    confusers selects the nomination: the OOF overview head ("oof"), the formal overview head
-    ("formal"), or a draw from the other images' OOF nomination counts ("oof_frequency").
-    """
-    if confusers not in CONFUSER_SOURCES:
-        raise ValueError(f"unknown confuser source {confusers!r}")
+def _edge_inputs(manifest, directory):
+    """Training rows, oriented grid edges, OOF overview nominations and raw formal view logits."""
     rows, report = _training_rows(manifest, directory)
     catalog = json.loads(manifest.read_bytes())
     ids = np.asarray([row["image_id"] for row in rows])
@@ -178,23 +172,89 @@ def edge_targets(manifest, directory, out, confusers="oof"):
         logits = formal["logits"]
         if logits.shape != shape or logits.dtype.kind != "f" or not np.isfinite(logits).all():
             raise ValueError("invalid formal view logits")
-        if confusers == "formal":
-            nominated = _argmax_other(logits[:, 0], labels)
-        elif confusers == "oof_frequency":
-            nominated = sampled_confusers(ids.tolist(), labels, nominated, classes)
-        confusers_source, confusers = confusers, nominated
-        local = logits[:, 1:]
-        images = np.arange(len(rows))
-        margins = local[images, :, labels].astype(np.float64) - local[images, :, confusers].astype(np.float64)
-    targets = 0.5 * (1 + np.sign(margins[:, j.numpy()] - margins[:, k.numpy()]))
-    metadata = {"kind": "edges", "manifest_sha256": report["split_manifest_sha256"],
-                "teacher_report_sha256": file_sha256(directory / "teacher_report.json")}
-    if confusers_source != "oof":
-        metadata["confuser_source"] = confusers_source
+    return {"ids": ids, "labels": labels, "folds": folds, "classes": classes, "sizes": sizes,
+            "j": j.numpy(), "k": k.numpy(), "valid": valid.numpy(), "nominated": nominated,
+            "formal": logits, "metadata": {"kind": "edges", "manifest_sha256": report["split_manifest_sha256"],
+                                           "teacher_report_sha256": file_sha256(directory / "teacher_report.json")}}
+
+
+def _edge_labels(local, labels, confusers, j, k):
+    """b_jk = (1 + sign(m_j - m_k)) / 2 with m the raw local margin of the label over the confuser."""
+    images = np.arange(len(labels))
+    margins = local[images, :, labels].astype(np.float64) - local[images, :, confusers].astype(np.float64)
+    return 0.5 * (1 + np.sign(margins[:, j] - margins[:, k]))
+
+
+def _write_edges(out, inputs, confusers, targets, valid, metadata, **extra):
     with atomic_output(out) as stream:
-        np.savez(stream, image_ids=ids, labels=labels, confusers=confusers, edge_targets=targets.astype("f4"),
-                 valid_edges=valid.numpy(), oriented_sizes_wh=sizes, metadata=json.dumps(metadata))
+        np.savez(stream, image_ids=inputs["ids"], labels=inputs["labels"], confusers=confusers,
+                 edge_targets=targets.astype("f4"), valid_edges=valid, oriented_sizes_wh=inputs["sizes"],
+                 metadata=json.dumps(metadata), **extra)
     print(json.dumps(metadata), flush=True)
+
+
+def edge_targets(manifest, directory, out, confusers="oof"):
+    """Write overview nominations and raw formal-head crop comparisons in training order.
+
+    confusers selects the nomination: the OOF overview head ("oof"), the formal overview head
+    ("formal"), or a draw from the other images' OOF nomination counts ("oof_frequency").
+    """
+    if confusers not in CONFUSER_SOURCES:
+        raise ValueError(f"unknown confuser source {confusers!r}")
+    inputs = _edge_inputs(manifest, directory)
+    ids, labels, logits, nominated = inputs["ids"], inputs["labels"], inputs["formal"], inputs["nominated"]
+    if confusers == "formal":
+        nominated = _argmax_other(logits[:, 0], labels)
+    elif confusers == "oof_frequency":
+        nominated = sampled_confusers(ids.tolist(), labels, nominated, inputs["classes"])
+    targets = _edge_labels(logits[:, 1:], labels, nominated, inputs["j"], inputs["k"])
+    metadata = dict(inputs["metadata"])
+    if confusers != "oof":
+        metadata["confuser_source"] = confusers
+    _write_edges(out, inputs, nominated, targets, inputs["valid"], metadata)
+
+
+SALT_DONOR = "ravd-single-cross-image-donor-v1"
+DONOR_LABEL_SOURCE = "cross_image_donor"
+
+
+def select_donors(image_ids, labels, folds):
+    """Row index of each image's donor: a training image of the same label in another fold.
+
+    Among the candidates, the donor has the smallest SHA-256 of 'salt|receiver ID|candidate ID',
+    ties broken by candidate ID. The choice depends only on the IDs, labels and folds, so it does
+    not change with row order.
+    """
+    image_ids = [str(i) for i in image_ids]
+    labels, folds = np.asarray(labels), np.asarray(folds)
+    if len(set(image_ids)) != len(image_ids) or labels.shape != folds.shape or len(labels) != len(image_ids):
+        raise ValueError("expected unique image IDs with one label and one fold each")
+    donors = np.empty(len(image_ids), dtype=np.int64)
+    for i, receiver in enumerate(image_ids):
+        candidates = np.flatnonzero((labels == labels[i]) & (folds != folds[i]))
+        if not len(candidates):
+            raise ValueError(f"no same-class training image in another fold for {receiver}")
+        donors[i] = min(candidates, key=lambda c: (
+            hashlib.sha256(f"{SALT_DONOR}|{receiver}|{image_ids[c]}".encode("utf-8")).hexdigest(), image_ids[c]))
+    return donors
+
+
+def donor_targets(manifest, directory, out):
+    """Write cross-image donor edge labels in the format of the edge table.
+
+    Each image keeps its own label y and its OOF-nominated confuser c (the main edge table's); edge e
+    takes b from the donor's raw formal-head local logits at the donor's edge e. valid_edges holds the
+    edges that are valid in both the receiver and the donor; the receiver's own geometry is the one in
+    oriented_sizes_wh.
+    """
+    inputs = _edge_inputs(manifest, directory)
+    ids, labels, confusers = inputs["ids"], inputs["labels"], inputs["nominated"]
+    donors = select_donors(ids.tolist(), labels, inputs["folds"])
+    targets = _edge_labels(inputs["formal"][donors, 1:], labels, confusers, inputs["j"], inputs["k"])
+    valid = inputs["valid"] & inputs["valid"][donors]
+    metadata = {**inputs["metadata"], "label_source": DONOR_LABEL_SOURCE, "donor_salt": SALT_DONOR,
+                "donor_rule": "same label, other training fold, smallest SHA-256 of salt|receiver|candidate"}
+    _write_edges(out, inputs, confusers, targets, valid, metadata, donor_ids=ids[donors])
 
 
 def entropy_gate(probs, labels):
@@ -387,9 +447,9 @@ def gradcam_targets(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="kind", required=True)
-    crop, patch, edges, gate, gradcam = (commands.add_parser(name)
-                                         for name in ("crop", "patch", "edges", "gate", "gradcam"))
-    for cmd in (crop, patch, edges, gate, gradcam):
+    crop, patch, edges, donor, gate, gradcam = (commands.add_parser(name) for name in
+                                                ("crop", "patch", "edges", "donor", "gate", "gradcam"))
+    for cmd in (crop, patch, edges, donor, gate, gradcam):
         for key in ("manifest", "teacher-dir", "out"):
             cmd.add_argument("--" + key, type=Path, required=True)
     edges.add_argument("--confusers", choices=CONFUSER_SOURCES, default="oof")
@@ -408,6 +468,8 @@ def main():
         crop_targets(args.manifest, args.teacher_dir, args.out)
     elif args.kind == "edges":
         edge_targets(args.manifest, args.teacher_dir, args.out, args.confusers)
+    elif args.kind == "donor":
+        donor_targets(args.manifest, args.teacher_dir, args.out)
     elif args.kind == "gate":
         gate_targets(args.manifest, args.teacher_dir, args.out)
     elif args.kind == "gradcam":

@@ -284,13 +284,13 @@ def test_edge_target_rows_must_match_even_with_valid_artifact_digest(tmp_path, a
         single_targets.edge_targets(Path(g["manifest_path"]), tmp_path, tmp_path / "invalid.npz")
 
 
-def test_five_calibrations_and_all_training_entry_points(tmp_path, monkeypatch):
+def test_single_method_calibrations_and_all_training_entry_points(tmp_path, monkeypatch):
     g, raw = _teacher_inputs(tmp_path)
     single_targets.edge_targets(Path(g["manifest_path"]), tmp_path, tmp_path / "edges.npz")
     monkeypatch.setattr(students, "build_student", SpatialStudent)
     reports = {}
     def targets(m):
-        return str(tmp_path / ("edges.npz" if m in ("edge_rank", "region_rank") else "crop.npz"))
+        return str(tmp_path / ("edges.npz" if m in ("edge_rank", "region_rank", "strip_rank") else "crop.npz"))
 
     def scales(m):
         return str(tmp_path / (m + ".json"))
