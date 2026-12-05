@@ -80,9 +80,9 @@ def _teacher_files(folder, manifest):
 
 
 class Case:
-    def __init__(self, root, *, full=False, edge=False, wall=False):
+    def __init__(self, root, *, full=False, edge=False, wall=False, n_val=3):
         self.root = root
-        base = make_job(root)
+        base = make_job(root, n_val=n_val)
         spec = read_json(_prereg_spec(root, base, edge=edge))
         image_root = _catalogs(root, base)
         self.main = "replay_edge_rank" if edge else "replay_region_rank"
@@ -159,9 +159,10 @@ class Case:
         self.prediction(cfg, cfg["method"] == self.main)
 
     def prediction(self, cfg, correct):
+        """Write validation predictions using a single flag or one flag per image."""
         rows = [r for r in read_json(cfg["manifest_path"])["records"] if r["split"] == "val"]
         labels = np.array([r["label"] for r in rows])
-        predicted = labels if correct else (labels + 1) % 3
+        predicted = np.where(correct, labels, (labels + 1) % 3)
         evaluate.write_predictions(self.directory(cfg["run_name"]) / "val_predictions_selected.npz",
             {"image_ids": np.array([r["image_id"] for r in rows]), "labels": labels,
              "fused_probs": np.eye(3)[predicted] * .7 + .1})
