@@ -1,0 +1,53 @@
+# RAVD 单图确认矩阵的分析
+
+从仓库根目录运行。输入为作业生成器的 WORK 目录、预注册 JSON 和服务器上的 run 目录。默认产物目录是 `$WORK/analysis/ravd_step3`，各子命令均可用 `--out-dir` 指定同一输出目录。
+
+## 完成状态与验证决策
+
+```bash
+args=(--work "$WORK" --preregistration "$PREREG")
+python -m analysis.ravd_step3 collect "${args[@]}"
+python -m analysis.ravd_step3 stop-rule "${args[@]}"
+```
+
+`collect.json` 列出每个已完成 run 的目录、选轮和训练墙钟，以及缺失、失败、未结束和未登记的作业。矩阵有问题时命令返回非零状态。其余命令会重新审计矩阵。审计按预注册作业匹配配置，核对运行记录、连续轮次、最早的最优验证轮和选中产物。墙钟组的额外限时必须等于匹配主方法 run 的训练加验证耗时。
+
+实际 run 位于 `<runs>/step3_<group>/<run_name>/`。例如标准主学生的目录名由数据集、教师、学生、候选名称和种子组成。强配方与墙钟作业有各自的组和名称标记。训练写入 `config.json`、`history.json`、`run_record.json`、`selected.pt`、`last.pt` 和 `val_predictions_selected.npz`。队列的终态在相应组的 `_queue/<queue_name>/jobs.json`。
+
+`stop-rule.json` 给出两个主数据集每个确认种子的配对验证宏召回差。任一平均差小于或等于零，决策为 `stop`，可以直接生成停止报告。两个平均差均为正时，决策为 `proceed`。
+
+```bash
+python -m analysis.ravd_step3 h3 "${args[@]}" --split val
+python -m analysis.ravd_step3 mechanism "${args[@]}" --split val --device cuda:0
+python -m analysis.ravd_step3 report "${args[@]}" --split val
+```
+
+## 官方测试与汇总
+
+测试预测由 `generate-test` 单独生成。每个测试入口都核对 v3 预注册、代码快照、同一预注册对应的冻结配置及其 TEST_UNLOCK，并从验证预测复算停止规则。测试仅接受登记的 `selected.pt` 和冻结清单中顺序一致的测试图。若冻结的数据清单只登记了开发图，当前记录无法产生官方测试结果。
+
+```bash
+auth=(--frozen "$FROZEN" --unlock "$TEST_UNLOCK")
+catalogs=(--test-manifest "cub=$CUB_FULL_MANIFEST" --test-manifest "aircraft=$AIRCRAFT_FULL_MANIFEST")
+python -m analysis.ravd_step3 generate-test "${args[@]}" "${auth[@]}" "${catalogs[@]}" --device cuda:0
+python -m analysis.ravd_step3 confirm "${args[@]}" "${auth[@]}" "${catalogs[@]}"
+python -m analysis.ravd_step3 h3 "${args[@]}" "${auth[@]}" "${catalogs[@]}" --split test
+python -m analysis.ravd_step3 mechanism "${args[@]}" "${auth[@]}" "${catalogs[@]}" --split test \
+    --device cuda:0 --hub-dir "$DINO_HUB" --teacher-weights "$DINO_WEIGHTS"
+python -m analysis.ravd_step3 report "${args[@]}" "${auth[@]}" --split test
+```
+
+如果 run 的训练清单就是冻结的完整清单，可省略相应的 `--test-manifest`。开发图和测试图分别存放时，给 `generate-test` 和测试版 `mechanism` 传入 `--test-image-root 数据集=目录`。CUB 部位标注目录可用 `--cub-root` 指定。教师管线提供训练与验证缓存，测试机制分析从本地 DINOv2 源码和与拟合报告匹配的编码器权重计算测试视角特征。
+
+`generate-test` 默认评估冻结记录允许的全部选中检查点，可用重复的 `--run` 限定作业。它将 `test_predictions_selected.npz` 和 `test_metrics_selected.json` 写回对应的 run，重试会校验已有文件。用原生评估器产生的同名预测须带有匹配的冻结记录、检查点和指标回执。
+
+`confirm.json` 与 `confirm.md` 给出确认性比较。预注册中的 `primary_family` 对应 H1，`secondary_family` 对应 H2。冻结格式只登记这两个命名家族。统计函数的 `secondary` 参数承载方案指定的 EfficientNet-B0 对比，以及主方法采用直接区域排序时的边排序、同条带直接排序对比。这些对比取自登记作业，区间不作家族调整。EfficientNet-B0 的方向判断单列。H3 在每个数据集的一组共同抽样中计算两种教师的增量、逐次相减的差中差，以及弱教师的熵门控减预算匹配均匀项。
+
+`report-test.md` 包含验证停止决策、正式确认表和已生成的 H3、机制表，各表标明数据划分。H3 和机制证据均可使用验证集产物，存在测试版时一并汇总。`report-val.md` 仅使用验证集产物。来源列链接到机器可读结果，JSON 列出具体的预测、清单和检查点。
+
+## 机制指标的计算口径
+
+- 遮挡在校正方向的原图上进行。相邻裁剪的独有条带使用同图各通道均值填充，再按学生分辨率缩放。学生真类相对同一教师混淆类的间隔降幅除以条带面积比例。教师顺序来自正式头两端的间隔差，混淆类由折头在整图上的校准分布均值提名。无有效条带的图不计入符合率。任一侧顺序平局记半分。
+- 主方法、固定错配训练的学生、整图基线 G 均与真实教师顺序及固定错配顺序比较。错配顺序沿用训练的同方向六边置换。报告同时给出原边与错配来源边都有效时的配对结果。`occlusion-<dataset>-<split>.npz` 保存逐图、逐模型的教师顺序、面积归一化降幅、有效边与运行名称。
+- 近邻在训练图的十视角折外 logits 上锁定。沿用 `neighbor_confusion.lock_pairs` 的筛选和并列规则，双向累计至少两次后按总数降序取前 50 对，并列按类序。原函数绑定验证集正式头，原 `compare_runs` 使用验证预测路径和固定模型非分层区间。新包的两个适配函数在折外输入和获准的持出预测上计算相应计数，保留 A→B 与 B→A 的方向。区间使用预注册的类内照片抽样和配对种子抽样，同时给出固定模型区间。
+- CUB 沿用 `part_diagnostics` 的半开裁剪框、可见部位标注与方向排除规则。鸟框覆盖率低于 5% 且无可见部位的裁剪归为纯背景。低分界值为全部训练折外局部真类分数的第 20 百分位，持出图用正式头和折温度均值打分。子组内每条边只要有一个端点符合条件就计一次，先按图平均，再按种子平均。不同子组可以包含同一条边，空组显示为缺值。
