@@ -15,7 +15,7 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from . import single_training, students
+from . import single_flip, single_training, students
 from .data.dataset import (RAVDDataset, epoch_order, file_sha256, make_loader, order_sha256,
                            student_input_resolution)
 from .evaluate import atomic_output, evaluate_model, write_json, write_predictions
@@ -79,7 +79,7 @@ def validate_config(config: dict | str | Path) -> dict:
         config = json.loads(Path(config).read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise ValueError("config must be a JSON object")
-    optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", WALL_CLOCK_LIMIT,
+    optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", WALL_CLOCK_LIMIT, "recipe",
                 *single_training.TARGET_FILES}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
@@ -147,6 +147,7 @@ def validate_config(config: dict | str | Path) -> dict:
         limit = config[WALL_CLOCK_LIMIT]
         if type(limit) not in (float, int) or not math.isfinite(limit) or limit <= 0:
             raise ValueError(f"{WALL_CLOCK_LIMIT} must be a finite positive number of seconds")
+    single_flip.validate_recipe(config, resolution)
     return config
 
 
@@ -246,6 +247,7 @@ def _run(config, directory, student_factory, num_workers, device):
         torch.cuda.reset_peak_memory_stats(device)
     single_method = config["method"] in single_training.METHODS
     train_data = single_training.SingleImageTrainingData(config) if single_method else RAVDDataset(config, "train")
+    train_data = single_flip.training_data(config, train_data)
     val_data = RAVDDataset(config, "val")
     if config["drop_last"] and len(train_data) < config["batch_size"]:
         raise ValueError("drop_last would discard the entire training split")
@@ -277,7 +279,7 @@ def _run(config, directory, student_factory, num_workers, device):
     stopped_by_limit = False
     for epoch in range(1, config["epochs"] + 1):
         epoch_start = perf_counter()
-        if config["method"] in single_training.AUGMENTATIONS:
+        if config["method"] in single_training.AUGMENTATIONS or "recipe" in config:
             train_data.epoch = epoch
         order = epoch_order(len(train_data), seed, epoch)
         loader = make_loader(train_data, config["batch_size"], order=order, drop_last=config["drop_last"],
