@@ -1,22 +1,50 @@
 """Build and verify immutable RAVD experiment configurations and test unlock files.
 
 Labels v0, v1 and v2 use the ``ravd_frozen_config_v1`` schema. Label v3 is the single-image
-confirmation record of the new research plan (step 3 and its statistics section) and uses the
-``ravd_single_frozen_config_v1`` schema:
+confirmation of the new research plan (step 3 and its statistics section) and has two records.
 
-- ``methods``: name and configuration of the main method (``main``, with ``edge_ranking`` stating
-  whether it is the edge-ranking objective), the comparator C* (``comparator``), the fixed-mismatch
-  control (``fixed_mismatch``) and, exactly when the main method is edge ranking, the direct region
-  ranking control (``direct_region_ranking``).
-- ``primary_family`` (H1): exactly two comparisons, main − C* on ``cub`` and on ``aircraft``.
-- ``secondary_family`` (H2): main − fixed mismatch on ``cub``, plus main − direct region ranking on
-  ``cub`` when the main method is edge ranking.
+**Preregistration** (``ravd_single_preregistration_v1``, ``preregister --spec --out``) is written before
+any step-3 queue is generated and holds no checkpoint:
+
+- ``datasets``: manifest and test-ID digests; ``code``: the code snapshot.
+- ``run_roots`` and ``audits``: the run roots that were checked and the two audit files (path and digest).
+  Building is refused when any Aircraft run or any run with a confirmation seed already has a
+  ``history.json`` or a prediction file under a run root, when any test prediction or test metrics file
+  (``test_predictions*.npz``, ``test_metrics*.json``) exists there, when a run in a root has results but
+  no readable ``config.json``, or when a job writes outside the run roots.
+- ``methods``: roles ``main``, ``comparator``, ``fixed_mismatch`` and ``cross_image_donor``; when the main
+  method is edge ranking (``edge_rank`` or ``replay_edge_rank``) also ``direct_region_ranking`` and
+  ``same_strip_ranking``. Each role has ``name`` and ``config``. ``main`` and ``comparator`` come from the
+  audits: the main method is ``cstar_audit.main_candidate`` and must be the candidate that
+  ``step2_audit.selected_method`` selected; the comparator C* is the selected candidate of
+  ``cstar_audit.cstar``, which must hold the highest mean validation macro recall among the baselines.
+  Their ``config`` is ``{method, coef_a, coef_b, method_params}`` and must agree across every audited
+  seed and with the step-2 audit. Their ``coefficients`` give, for every coefficient with a multiplier in
+  ``method_params`` (``coef_a``: ``scale_multiplier``, ``coef_b``: ``rank_scale_multiplier``), the value,
+  the multiplier 0.25 and the calibration file (path, digest, method, ratio); the value must equal
+  ratio × 0.25 and the calibration digest must equal the audited input digest of every seed.
+- ``primary_family`` (H1): main − C* on ``cub`` and on ``aircraft``.
+- ``secondary_family`` (H2): main − fixed mismatch and main − cross-image donor on ``cub``, plus main −
+  direct region ranking and main − same-strip ranking when the main method is edge ranking.
   Comparison entries are ``{"name", "a", "b", "dataset"}``; ``a`` and ``b`` are method names.
-- ``seeds``: the confirmation seeds 101, 211, 307, 401, 503; every test checkpoint comes from one of them.
-- ``time_limit``: ``epochs`` and ``wall_clock_seconds`` (a positive number, or null for no wall-clock cap).
+- ``jobs``: every job configuration listed by the spec, validated by ``train.validate_config``, all with
+  confirmation seeds and without ``wall_clock_limit_seconds``. Standard jobs train ``time_limit.epochs``
+  (20) epochs; strong-recipe jobs are left to ``train.validate_config``.
+- ``wall_clock``: the rule only. A wall-clock job trains 200 epochs with seed 101, 211 or 307; its limit
+  is ``train.training_wall_seconds`` of the standard main-method job with the same dataset, student,
+  seed and teacher cache, which must be unique in ``jobs``.
+- ``seeds``: 101, 211, 307, 401, 503.
 - ``statistics``: every setting of the confirmatory analysis written out (see ``_V3_STAT_FIXED``), with
   the statistics script path and its code-snapshot digest.
-- ``test_checkpoints``: must be nonempty.
+
+``verify_preregistration(path)`` reports ``ok``, ``code_mismatch``, ``digest`` and ``stats_match``.
+
+**Test unlock** (label v3, ``ravd_single_frozen_config_v1``, ``build --spec --out``) names the
+preregistration file. It embeds the preregistration with its digest, copies its methods, families,
+seeds, time limit, wall-clock rule and statistics, and is refused when the manifests, jobs or statistics
+script differ from it. Jobs must be the preregistered jobs; wall-clock jobs may add only
+``wall_clock_limit_seconds``, which must equal the value measured on the reference main-method run.
+``test_checkpoints`` must be nonempty and come from confirmation seeds.
 
 The code snapshot, ``verify_frozen`` and the TEST_UNLOCK file work the same way for every label.
 """
@@ -40,11 +68,36 @@ _CODE_ROOT = Path(__file__).resolve().parent
 _STAT_FIELDS = ("n_boot", "rng_seed", "alpha", "tost_margin_pp", "mean_threshold_pp", "required_positive")
 
 _SCHEMA_V3 = "ravd_single_frozen_config_v1"
-_V3_FIELDS = ("schema", "label", "datasets", "code", "jobs", "selection_rules", "methods", "primary_family",
-              "secondary_family", "seeds", "time_limit", "statistics", "test_checkpoints")
-_V3_SPEC_FIELDS = ("label", "manifests", "job_configs", "selection_rules", "methods", "primary_family",
-                   "secondary_family", "seeds", "time_limit", "statistics", "test_checkpoints")
+_SCHEMA_PREREG = "ravd_single_preregistration_v1"
+# Fields the test unlock copies from the preregistration and must keep unchanged.
+_V3_SHARED = ("selection_rules", "methods", "primary_family", "secondary_family", "seeds", "time_limit",
+              "wall_clock", "statistics")
+_V3_FIELDS = ("schema", "label", "preregistration", "datasets", "code", "jobs", *_V3_SHARED, "test_checkpoints")
+_V3_SPEC_FIELDS = ("label", "preregistration", "manifests", "job_configs", "test_checkpoints")
+_V3_SPEC_OPTIONAL = tuple(key for key in _V3_SHARED if key != "wall_clock")
+_PREREG_FIELDS = ("schema", "label", "datasets", "code", "run_roots", "audits", "jobs", *_V3_SHARED)
+_PREREG_SPEC_FIELDS = ("label", "manifests", "run_roots", "audits", "calibration", "job_configs",
+                       *(key for key in _V3_SHARED if key != "wall_clock"))
 _V3_SEEDS = (101, 211, 307, 401, 503)
+_V3_EPOCHS = 20
+_V3_WALL_CLOCK = {
+    "epochs": 200,
+    "seeds": [101, 211, 307],
+    "limit": "train.training_wall_seconds",
+    "reference": {"role": "main", "match": ["dataset", "student_backbone", "seed", "teacher_global_cache"],
+                  "epochs": "time_limit.epochs"},
+}
+_V3_EDGE_METHODS = ("edge_rank", "replay_edge_rank")
+_V3_CONTROL_ROLES = ("fixed_mismatch", "cross_image_donor")
+_V3_EDGE_ROLES = ("direct_region_ranking", "same_strip_ranking")
+_V3_AUDITED_ROLES = ("main", "comparator")
+_V3_STEP2_MAIN = ("single_forward", "replay_combo")
+# Coefficient -> (multiplier in method_params, audited input path key); every calibrated coefficient
+# is the calibration ratio times this fixed multiplier.
+_V3_COEFFICIENTS = {"coef_a": ("scale_multiplier", "gradient_scale_path"),
+                    "coef_b": ("rank_scale_multiplier", "rank_gradient_scale_path")}
+_V3_MULTIPLIER = 0.25
+_TEST_OUTPUT = re.compile(r"test_predictions.*\.npz|test_metrics.*\.json")
 _V3_H1_DATASETS = ("cub", "aircraft")
 _V3_H2_DATASET = "cub"
 # Settings the plan fixes for the confirmatory analysis. n_boot applies to each formal dataset;
@@ -262,18 +315,64 @@ def _confidence(value, expected, field):
         raise ValueError(f"{field} must be {expected!r} (two-sided Bonferroni over the family)")
 
 
+def _v3_roles(edge):
+    return (*_V3_AUDITED_ROLES, *_V3_CONTROL_ROLES, *(_V3_EDGE_ROLES if edge else ()))
+
+
+def _calibration_method(method, coefficient):
+    """Method recorded in the calibration file behind a coefficient (a replay combination reuses
+    the replay calibration for coef_a and the ranking calibration for coef_b)."""
+    if coefficient == "coef_b":
+        return method.removeprefix("replay_")
+    return "crop_replay" if method.startswith("replay_") else method
+
+
+def _calibrated_keys(params):
+    return [key for key, (multiplier, _) in _V3_COEFFICIENTS.items() if multiplier in params]
+
+
+def _number(value, field, *, positive=False):
+    if type(value) not in (int, float) or not math.isfinite(value) or (positive and value <= 0):
+        raise ValueError(f"{field} must be a finite {'positive ' if positive else ''}number")
+    return value
+
+
+def _validate_audited_role(entry, field):
+    config = _object(entry["config"], f"{field}.config", ("method", "coef_a", "coef_b", "method_params"))
+    method = _text(config["method"], f"{field}.config.method")
+    for key in _V3_COEFFICIENTS:
+        _number(config[key], f"{field}.config.{key}")
+    params = _object(config["method_params"], f"{field}.config.method_params")
+    keys = _calibrated_keys(params)
+    coefficients = _object(entry["coefficients"], f"{field}.coefficients", keys)
+    for key in keys:
+        item_field = f"{field}.coefficients.{key}"
+        item = _object(coefficients[key], item_field, ("value", "multiplier", "calibration"))
+        _fixed(item["multiplier"], _V3_MULTIPLIER, f"{item_field}.multiplier")
+        multiplier_key = _V3_COEFFICIENTS[key][0]
+        _fixed(params[multiplier_key], _V3_MULTIPLIER, f"{field}.config.method_params.{multiplier_key}")
+        calibration = _object(item["calibration"], f"{item_field}.calibration", ("path", "sha256", "method", "ratio"))
+        _text(calibration["path"], f"{item_field}.calibration.path")
+        _hex(calibration["sha256"], f"{item_field}.calibration.sha256")
+        _fixed(calibration["method"], _calibration_method(method, key), f"{item_field}.calibration.method")
+        ratio = _number(calibration["ratio"], f"{item_field}.calibration.ratio", positive=True)
+        value = _number(item["value"], f"{item_field}.value")
+        if value != config[key] or value != ratio * _V3_MULTIPLIER:
+            raise ValueError(f"{item_field}: {key} must equal the calibration ratio × {_V3_MULTIPLIER}")
+
+
 def _validate_v3_methods(methods):
     _object(methods, "methods")
-    edge = _object(methods.get("main"), "methods.main").get("edge_ranking")
-    if type(edge) is not bool:
-        raise ValueError("methods.main.edge_ranking must be true or false")
-    roles = ("main", "comparator", "fixed_mismatch", *(("direct_region_ranking",) if edge else ()))
+    main = _object(methods.get("main"), "methods.main")
+    edge = _object(main.get("config"), "methods.main.config").get("method") in _V3_EDGE_METHODS
+    roles = _v3_roles(edge)
     _object(methods, "methods", roles)
     names = {}
     for role in roles:
         field = f"methods.{role}"
-        entry = _object(methods[role], field, ("name", "config", "edge_ranking") if role == "main"
-                        else ("name", "config"))
+        keys = ("name", "config", *(("coefficients",) if role in _V3_AUDITED_ROLES else ()),
+                *(("edge_ranking",) if role == "main" else ()))
+        entry = _object(methods[role], field, keys)
         name = _text(entry["name"], f"{field}.name")
         if name in names.values():
             raise ValueError(f"{field}.name duplicates another method")
@@ -281,6 +380,11 @@ def _validate_v3_methods(methods):
         _json_object(entry["config"], f"{field}.config")
         if not entry["config"]:
             raise ValueError(f"{field}.config must not be empty")
+        if role in _V3_AUDITED_ROLES:
+            _validate_audited_role(entry, field)
+    if type(main["edge_ranking"]) is not bool or main["edge_ranking"] != edge:
+        raise ValueError(f"methods.main.edge_ranking must be {str(edge).lower()} for method "
+                         f"{main['config']['method']!r}")
     return names, edge
 
 
@@ -329,31 +433,127 @@ def _validate_v3_statistics(stats, files, primary_size, secondary_size):
         raise ValueError(f"statistics.script_sha256 does not match code.files[{script!r}]")
 
 
-def _validate_v3(obj):
-    _object(obj, "frozen config", _V3_FIELDS)
-    if obj["schema"] != _SCHEMA_V3:
-        raise ValueError(f"schema must be {_SCHEMA_V3} for label v3")
-    _validate_datasets(obj["datasets"])
-    _validate_code(obj["code"])
-    jobs = _validate_jobs(obj["jobs"])
-    _json_object(obj["selection_rules"], "selection_rules")
+def _strong(config):
+    return config.get("recipe") == "strong"
+
+
+def _is_wall_clock(config):
+    return not _strong(config) and config["epochs"] == _V3_WALL_CLOCK["epochs"]
+
+
+def _wall_clock_reference(configs, wall, main_method):
+    """The unique standard main-method job matching a wall-clock job under the preregistered rule."""
+    match = _V3_WALL_CLOCK["reference"]["match"]
+    found = [c for c in configs if c["method"] == main_method and not _strong(c) and train.WALL_CLOCK_LIMIT not in c
+             and c["epochs"] == _V3_EPOCHS and all(c.get(k) == wall.get(k) for k in match)]
+    if len(found) != 1:
+        raise ValueError(f"wall-clock job {wall['run_name']!r} needs exactly one {main_method!r} job with the same "
+                         f"{', '.join(match)} and {_V3_EPOCHS} epochs; found {len(found)}")
+    return found[0]
+
+
+def _validate_prereg_jobs(jobs, main_method):
+    if not jobs:
+        raise ValueError("jobs must not be empty")
+    configs = [job["train_config"] for job in jobs]
+    for i, config in enumerate(configs):
+        field = f"jobs[{i}].train_config"
+        if train.WALL_CLOCK_LIMIT in config:
+            raise ValueError(f"{field} must omit {train.WALL_CLOCK_LIMIT}; the preregistration records the rule only")
+        if config["seed"] not in _V3_SEEDS:
+            raise ValueError(f"{field}.seed must be one of the confirmation seeds {list(_V3_SEEDS)}")
+        if _strong(config):
+            continue
+        if _is_wall_clock(config):
+            if config["seed"] not in _V3_WALL_CLOCK["seeds"]:
+                raise ValueError(f"{field}.seed must be one of the wall-clock seeds {_V3_WALL_CLOCK['seeds']}")
+            _wall_clock_reference(configs, config, main_method)
+        elif config["epochs"] != _V3_EPOCHS:
+            raise ValueError(f"{field}.epochs must be {_V3_EPOCHS} (or {_V3_WALL_CLOCK['epochs']} for wall-clock jobs)")
+
+
+def _validate_v3_plan(obj):
+    """Methods, families, seeds, time limit, wall-clock rule and statistics shared by both v3 records."""
     names, edge = _validate_v3_methods(obj["methods"])
     seen = set()
     primary = [(names["main"], names["comparator"], dataset) for dataset in _V3_H1_DATASETS]
     _validate_v3_family(obj["primary_family"], "primary_family", primary, obj["datasets"], seen)
-    controls = ("fixed_mismatch", *(("direct_region_ranking",) if edge else ()))
+    controls = (*_V3_CONTROL_ROLES, *(_V3_EDGE_ROLES if edge else ()))
     secondary = [(names["main"], names[role], _V3_H2_DATASET) for role in controls]
     _validate_v3_family(obj["secondary_family"], "secondary_family", secondary, obj["datasets"], seen)
     seeds = _array(obj["seeds"], "seeds")
     if len(seeds) != len(_V3_SEEDS) or any(type(s) is not int or s != e for s, e in zip(seeds, _V3_SEEDS)):
         raise ValueError(f"seeds must be {list(_V3_SEEDS)}")
-    limit = _object(obj["time_limit"], "time_limit", ("epochs", "wall_clock_seconds"))
-    if type(limit["epochs"]) is not int or limit["epochs"] < 1:
-        raise ValueError("time_limit.epochs must be an integer >= 1")
-    wall = limit["wall_clock_seconds"]
-    if wall is not None and (type(wall) not in (int, float) or not math.isfinite(wall) or wall <= 0):
-        raise ValueError("time_limit.wall_clock_seconds must be a positive number or null")
+    limit = _object(obj["time_limit"], "time_limit", ("epochs",))
+    _fixed(limit["epochs"], _V3_EPOCHS, "time_limit.epochs")
+    if canonical_bytes(obj["wall_clock"]) != canonical_bytes(_V3_WALL_CLOCK):
+        raise ValueError(f"wall_clock must be {_V3_WALL_CLOCK!r}")
     _validate_v3_statistics(obj["statistics"], obj["code"]["files"], len(primary), len(secondary))
+
+
+def validate_preregistration(obj) -> dict:
+    """Validate a v3 preregistration record independently of the code currently on disk."""
+    _object(obj, "preregistration", _PREREG_FIELDS)
+    if obj["schema"] != _SCHEMA_PREREG:
+        raise ValueError(f"schema must be {_SCHEMA_PREREG}")
+    _fixed(obj["label"], "v3", "label")
+    _validate_datasets(obj["datasets"])
+    _validate_code(obj["code"])
+    roots = _array(obj["run_roots"], "run_roots")
+    if not roots:
+        raise ValueError("run_roots must not be empty")
+    for i, root in enumerate(roots):
+        _text(root, f"run_roots[{i}]")
+    audits = _object(obj["audits"], "audits", ("cstar", "step2"))
+    for name, audit in audits.items():
+        _object(audit, f"audits.{name}", ("path", "sha256"))
+        _text(audit["path"], f"audits.{name}.path")
+        _hex(audit["sha256"], f"audits.{name}.sha256")
+    _validate_jobs(obj["jobs"])
+    _json_object(obj["selection_rules"], "selection_rules")
+    _validate_v3_plan(obj)
+    _validate_prereg_jobs(obj["jobs"], obj["methods"]["main"]["config"]["method"])
+    return obj
+
+
+def _check_unlock_jobs(jobs, prereg_jobs):
+    """Unlock jobs are the preregistered jobs; wall-clock jobs add only their limit."""
+    before = {job["train_config"]["run_name"]: job["train_config"] for job in prereg_jobs}
+    after = {job["train_config"]["run_name"]: job["train_config"] for job in jobs}
+    missing, extra = before.keys() - after.keys(), after.keys() - before.keys()
+    if missing or extra:
+        raise ValueError(f"jobs differ from the preregistration: missing {sorted(missing)}, unexpected {sorted(extra)}")
+    for name, config in after.items():
+        expected = before[name]
+        if _is_wall_clock(expected):
+            if train.WALL_CLOCK_LIMIT not in config:
+                raise ValueError(f"wall-clock job {name!r} must set {train.WALL_CLOCK_LIMIT}")
+            config = {k: v for k, v in config.items() if k != train.WALL_CLOCK_LIMIT}
+        if train.config_sha256(config) != train.config_sha256(expected):
+            raise ValueError(f"job {name!r} differs from the preregistered configuration")
+
+
+def _validate_v3(obj):
+    _object(obj, "frozen config", _V3_FIELDS)
+    if obj["schema"] != _SCHEMA_V3:
+        raise ValueError(f"schema must be {_SCHEMA_V3} for label v3")
+    reference = _object(obj["preregistration"], "preregistration", ("sha256", "record"))
+    _hex(reference["sha256"], "preregistration.sha256")
+    prereg = validate_preregistration(reference["record"])
+    if hashlib.sha256(canonical_bytes(prereg)).hexdigest() != reference["sha256"]:
+        raise ValueError("preregistration.sha256 does not match the embedded preregistration")
+    _validate_datasets(obj["datasets"])
+    if canonical_bytes(obj["datasets"]) != canonical_bytes(prereg["datasets"]):
+        raise ValueError("datasets differ from the preregistration")
+    _validate_code(obj["code"])
+    jobs = _validate_jobs(obj["jobs"])
+    _check_unlock_jobs(obj["jobs"], prereg["jobs"])
+    for key in _V3_SHARED:
+        if canonical_bytes(obj[key]) != canonical_bytes(prereg[key]):
+            raise ValueError(f"{key} differs from the preregistration")
+    script = obj["statistics"]["script"]
+    if obj["code"]["files"].get(script) != obj["statistics"]["script_sha256"]:
+        raise ValueError(f"statistics.script_sha256 does not match code.files[{script!r}]")
     checkpoints = _array(obj["test_checkpoints"], "test_checkpoints")
     if not checkpoints:
         raise ValueError("test_checkpoints must be nonempty for v3")
@@ -365,13 +565,21 @@ def _validate_v3(obj):
     return obj
 
 
-def load_frozen(path) -> tuple[dict, str]:
+def _load_canonical(path, validate, kind):
     raw = Path(path).read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
-    obj = validate_frozen(json.loads(raw.decode("utf-8")))
+    obj = validate(json.loads(raw.decode("utf-8")))
     if raw != canonical_bytes(obj):
-        raise ValueError("frozen config must use canonical UTF-8 JSON bytes")
+        raise ValueError(f"{kind} must use canonical UTF-8 JSON bytes")
     return obj, digest
+
+
+def load_frozen(path) -> tuple[dict, str]:
+    return _load_canonical(path, validate_frozen, "frozen config")
+
+
+def load_preregistration(path) -> tuple[dict, str]:
+    return _load_canonical(path, validate_preregistration, "preregistration")
 
 
 def _write_new(path, raw):
@@ -384,14 +592,22 @@ def _write_new(path, raw):
         os.link(temp.name, path)
 
 
-def _read_job(path):
+def _read_config(path):
+    """A validated job configuration, still holding output_dir."""
     config = _object(json.loads(path.read_text(encoding="utf-8")), str(path))
     try:
-        config = train.validate_config({"output_dir": ".", **config})
+        return train.validate_config({"output_dir": ".", **config})
     except (ValueError, TypeError, OverflowError) as exc:
         raise ValueError(f"job config {path}: {exc}") from exc
+
+
+def _job_entry(config):
     return {"train_config": {k: v for k, v in config.items() if k != "output_dir"},
             "config_sha256": train.config_sha256(config)}
+
+
+def _read_job(path):
+    return _job_entry(_read_config(path))
 
 
 def _dataset_hashes(path):
@@ -405,18 +621,17 @@ def _dataset_hashes(path):
     return {"manifest_sha256": hashlib.sha256(raw).hexdigest(), "test_ids_sha256": ids_digest}
 
 
-def build_frozen(spec_path, out_path) -> str:
-    spec_path = Path(spec_path)
-    base = spec_path.parent
-    spec = _object(json.loads(spec_path.read_text(encoding="utf-8")), "spec")
-    v3 = spec.get("label") == "v3"
-    _object(spec, "spec", _V3_SPEC_FIELDS if v3 else
-            ("label", "manifests", "job_configs", "selection_rules", "primary_family",
-             "statistics", "test_checkpoints"))
+def _spec_datasets(spec, base):
     manifests = _object(spec["manifests"], "manifests")
-    datasets = {name: _dataset_hashes(base / _text(path, f"manifests[{name!r}]")) for name, path in manifests.items()}
-    paths = _array(spec["job_configs"], "job_configs")
-    jobs = [_read_job(base / _text(path, f"job_configs[{i}]")) for i, path in enumerate(paths)]
+    return {name: _dataset_hashes(base / _text(path, f"manifests[{name!r}]")) for name, path in manifests.items()}
+
+
+def _spec_configs(spec, base):
+    return [_read_config(base / _text(path, f"job_configs[{i}]"))
+            for i, path in enumerate(_array(spec["job_configs"], "job_configs"))]
+
+
+def _spec_checkpoints(spec, base):
     checkpoints = []
     for i, entry in enumerate(_array(spec["test_checkpoints"], "test_checkpoints")):
         field = f"test_checkpoints[{i}]"
@@ -425,21 +640,220 @@ def build_frozen(spec_path, out_path) -> str:
         path = base / _text(entry["checkpoint"], f"{field}.checkpoint")
         checkpoints.append({"run_name": job["train_config"]["run_name"], "config_sha256": job["config_sha256"],
                             "checkpoint_name": path.name, "checkpoint_sha256": file_sha256(path)})
+    return checkpoints
+
+
+def _check_not_run(roots):
+    """Refuse when results exist that the preregistration must precede."""
+    for root in roots:
+        for path in sorted(root.rglob("*")):
+            if not path.is_file():
+                continue
+            name = path.name
+            if _TEST_OUTPUT.fullmatch(name):
+                raise ValueError(f"a test output already exists: {path}")
+            if name != "history.json" and not (name.endswith(".npz") and "predictions" in name):
+                continue
+            try:
+                config = json.loads((path.parent / "config.json").read_text(encoding="utf-8"))
+                dataset, seed = config["dataset"], config["seed"]
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise ValueError(f"{path} has no readable config.json naming its dataset and seed") from exc
+            if dataset == "aircraft":
+                raise ValueError(f"an Aircraft run already has results: {path}")
+            if type(seed) is int and seed in _V3_SEEDS:
+                raise ValueError(f"a run with confirmation seed {seed} already has results: {path}")
+
+
+def _audit_role(groups, name, seeds, field):
+    """The configuration shared by every audited seed of one candidate."""
+    rows = _array(groups.get(name), f"{field}.groups[{name!r}]")
+    if not rows:
+        raise ValueError(f"{field}.groups[{name!r}] must not be empty")
+    configs = []
+    for i, row in enumerate(rows):
+        row_field = f"{field}.groups[{name!r}][{i}]"
+        _object(row, row_field)
+        missing = {"seed", "method", "coef_a", "method_params", "config_sha256", "input_sha256"} - row.keys()
+        if missing:
+            raise ValueError(f"{row_field}: missing {sorted(missing)}")
+        configs.append({"method": row["method"], "coef_a": row["coef_a"], "coef_b": row.get("coef_b", 0),
+                        "method_params": row["method_params"]})
+    if any(canonical_bytes(c) != canonical_bytes(configs[0]) for c in configs):
+        raise ValueError(f"{field}.groups[{name!r}] records disagree on method, coefficients or method_params")
+    if sorted(row["seed"] for row in rows) != sorted(seeds):
+        raise ValueError(f"{field}.groups[{name!r}] seeds differ from {field}.seeds")
+    return configs[0], rows
+
+
+def _match_step2(step2, method, name, config, field):
+    entry = _object(step2["methods"].get(method), f"step2 audit methods[{method!r}]")
+    if entry.get("selected_candidate") != name:
+        raise ValueError(f"{field}: step2 audit selected {entry.get('selected_candidate')!r} for {method!r}, "
+                         f"cstar audit gives {name!r}")
+    for key in ("coef_a", "coef_b", "method_params"):
+        if key not in entry or canonical_bytes(entry[key]) != canonical_bytes(config[key]):
+            raise ValueError(f"{field}: {key} differs between the step2 and cstar audits")
+
+
+def _audited_methods(spec_methods, calibration, cstar, step2, base):
+    """Main method and C* read from the two audits, cross-checked, with their calibration files."""
+    cstar = _object(cstar, "cstar audit")
+    missing = {"seeds", "groups", "main_candidate", "baselines", "cstar"} - cstar.keys()
+    if missing:
+        raise ValueError(f"cstar audit: missing {sorted(missing)}")
+    step2 = _object(step2, "step2 audit")
+    missing = {"methods", "main_method", "selected_method"} - step2.keys()
+    if missing:
+        raise ValueError(f"step2 audit: missing {sorted(missing)}")
+    _object(step2["methods"], "step2 audit methods")
+    if step2["main_method"] not in _V3_STEP2_MAIN or not isinstance(step2["selected_method"], str):
+        raise ValueError("step2 audit selected no main method; step 3 does not run")
+    groups = _object(cstar["groups"], "cstar audit groups")
+    baselines = _object(cstar["baselines"], "cstar audit baselines")
+    winner = _text(cstar["cstar"], "cstar audit cstar")
+    means = {m: _number(_object(b, f"cstar audit baselines[{m!r}]").get("mean_macro_recall"),
+                        f"cstar audit baselines[{m!r}].mean_macro_recall") for m, b in baselines.items()}
+    if winner not in means or means[winner] != max(means.values()):
+        raise ValueError(f"cstar audit: {winner!r} is not the baseline with the highest mean_macro_recall")
+    names = {"main": _text(cstar["main_candidate"], "cstar audit main_candidate"),
+             "comparator": _text(baselines[winner].get("selected_candidate"), "cstar audit C* selected_candidate")}
+    methods = {}
+    for role, name in names.items():
+        field = f"methods.{role}"
+        declared = _object(spec_methods.get(role), f"spec {field}", ("name",))
+        if declared["name"] != name:
+            raise ValueError(f"spec {field}.name {declared['name']!r} differs from the audited selection {name!r}")
+        config, rows = _audit_role(groups, name, cstar["seeds"], "cstar audit")
+        if role == "main":
+            if config["method"] != step2["selected_method"]:
+                raise ValueError(f"{field}: cstar audit main method {config['method']!r} differs from "
+                                 f"step2 selected_method {step2['selected_method']!r}")
+            _match_step2(step2, config["method"], name, config, field)
+        elif winner in step2["methods"]:
+            _match_step2(step2, winner, name, config, field)
+        params = _object(config["method_params"], f"{field}.config.method_params")
+        paths = _object(calibration.get(role), f"calibration.{role}", _calibrated_keys(params))
+        coefficients = {}
+        for key, path in paths.items():
+            path = _text(path, f"calibration.{role}.{key}")
+            data = _object(json.loads((base / path).read_text(encoding="utf-8")), f"calibration file {path}")
+            digest = file_sha256(base / path)
+            input_key = _V3_COEFFICIENTS[key][1]
+            if any(_object(row["input_sha256"], "input_sha256").get(input_key) != digest for row in rows):
+                raise ValueError(f"calibration.{role}.{key}: {path} differs from the audited {input_key}")
+            coefficients[key] = {"value": config[key], "multiplier": _V3_MULTIPLIER,
+                                 "calibration": {"path": path, "sha256": digest, "method": data.get("method"),
+                                                 "ratio": data.get("ratio")}}
+        methods[role] = {"name": name, "config": config, "coefficients": coefficients,
+                         **({"edge_ranking": config["method"] in _V3_EDGE_METHODS} if role == "main" else {})}
+    methods.update({role: entry for role, entry in spec_methods.items() if role not in _V3_AUDITED_ROLES})
+    return methods
+
+
+def build_preregistration(spec_path, out_path) -> str:
+    """Write the v3 preregistration; refuse if Aircraft, confirmation-seed or test results exist."""
+    spec_path = Path(spec_path)
+    base = spec_path.parent
+    spec = _object(json.loads(spec_path.read_text(encoding="utf-8")), "spec", _PREREG_SPEC_FIELDS)
+    _fixed(spec["label"], "v3", "spec.label")
+    datasets = _spec_datasets(spec, base)
+    roots = _array(spec["run_roots"], "run_roots")
+    if not roots:
+        raise ValueError("run_roots must not be empty")
+    resolved = []
+    for i, root in enumerate(roots):
+        path = (base / _text(root, f"run_roots[{i}]")).resolve()
+        if not path.is_dir():
+            raise ValueError(f"run root {root!r} is not a directory")
+        resolved.append(path)
+    configs = _spec_configs(spec, base)
+    for config in configs:
+        output = (base / config["output_dir"]).resolve()
+        if not any(output.is_relative_to(root) for root in resolved):
+            raise ValueError(f"job {config['run_name']!r} writes to {config['output_dir']!r}, outside every run root")
+    _check_not_run(resolved)
+    audit_paths = _object(spec["audits"], "audits", ("cstar", "step2"))
+    audits, contents = {}, {}
+    for name, path in audit_paths.items():
+        path = _text(path, f"audits.{name}")
+        contents[name] = json.loads((base / path).read_text(encoding="utf-8"))
+        audits[name] = {"path": path, "sha256": file_sha256(base / path)}
+    methods = _audited_methods(_object(spec["methods"], "spec methods"), _object(spec["calibration"], "calibration", _V3_AUDITED_ROLES),
+                               contents["cstar"], contents["step2"], base)
     code = _code_snapshot()
-    if v3:
-        stats = _object(spec["statistics"], "statistics", _V3_STAT_FIELDS[:-1])
-        script = _text(stats["script"], "statistics.script")
-        if script not in code["files"]:
-            raise ValueError(f"statistics.script {script!r} is not in the code snapshot")
-        obj = {
-            "schema": _SCHEMA_V3, "label": "v3", "datasets": datasets, "code": code, "jobs": jobs,
-            **{key: spec[key] for key in ("selection_rules", "methods", "primary_family", "secondary_family",
-                                          "seeds", "time_limit")},
-            "statistics": {**stats, "script_sha256": code["files"][script]}, "test_checkpoints": checkpoints,
-        }
-        raw = canonical_bytes(validate_frozen(obj))
-        _write_new(out_path, raw)
-        return hashlib.sha256(raw).hexdigest()
+    stats = _object(spec["statistics"], "statistics", _V3_STAT_FIELDS[:-1])
+    script = _text(stats["script"], "statistics.script")
+    if script not in code["files"]:
+        raise ValueError(f"statistics.script {script!r} is not in the code snapshot")
+    obj = {
+        "schema": _SCHEMA_PREREG, "label": "v3", "datasets": datasets, "code": code, "run_roots": roots,
+        "audits": audits, "jobs": [_job_entry(config) for config in configs], "methods": methods,
+        **{key: spec[key] for key in ("selection_rules", "primary_family", "secondary_family", "seeds",
+                                      "time_limit")},
+        "wall_clock": _V3_WALL_CLOCK, "statistics": {**stats, "script_sha256": code["files"][script]},
+    }
+    raw = canonical_bytes(validate_preregistration(obj))
+    _write_new(out_path, raw)
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _check_wall_clock_limits(configs, main_method):
+    """Each wall-clock limit equals the training wall seconds of its reference main-method run."""
+    for config in configs:
+        if train.WALL_CLOCK_LIMIT not in config:
+            continue
+        reference = _wall_clock_reference(configs, config, main_method)
+        directory = Path(reference["output_dir"]) / reference["run_name"]
+        try:
+            record = json.loads((directory / "run_record.json").read_text(encoding="utf-8"))
+            history = json.loads((directory / "history.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"reference run {directory} for wall-clock job {config['run_name']!r}: {exc}") from exc
+        expected = train.training_wall_seconds(record, history)
+        if config[train.WALL_CLOCK_LIMIT] != expected:
+            raise ValueError(f"wall-clock job {config['run_name']!r} must set {train.WALL_CLOCK_LIMIT} to {expected!r}, "
+                             f"the training wall seconds of {reference['run_name']!r}")
+
+
+def _build_v3(spec, base, out_path):
+    _object(spec, "spec")
+    missing = set(_V3_SPEC_FIELDS) - spec.keys()
+    extra = spec.keys() - set(_V3_SPEC_FIELDS) - set(_V3_SPEC_OPTIONAL)
+    if missing or extra:
+        raise ValueError(f"spec: missing {sorted(missing)}, unexpected {sorted(extra)}")
+    prereg, digest = load_preregistration(base / _text(spec["preregistration"], "preregistration"))
+    for key in _V3_SPEC_OPTIONAL:
+        expected = prereg[key]
+        if key == "statistics":
+            expected = {k: v for k, v in expected.items() if k != "script_sha256"}
+        if key in spec and canonical_bytes(spec[key]) != canonical_bytes(expected):
+            raise ValueError(f"spec {key} differs from the preregistration")
+    configs = _spec_configs(spec, base)
+    obj = {
+        "schema": _SCHEMA_V3, "label": "v3", "preregistration": {"sha256": digest, "record": prereg},
+        "datasets": _spec_datasets(spec, base), "code": _code_snapshot(),
+        "jobs": [_job_entry(config) for config in configs], **{key: prereg[key] for key in _V3_SHARED},
+        "test_checkpoints": _spec_checkpoints(spec, base),
+    }
+    raw = canonical_bytes(validate_frozen(obj))
+    _check_wall_clock_limits(configs, prereg["methods"]["main"]["config"]["method"])
+    _write_new(out_path, raw)
+    return hashlib.sha256(raw).hexdigest()
+
+
+def build_frozen(spec_path, out_path) -> str:
+    spec_path = Path(spec_path)
+    base = spec_path.parent
+    spec = _object(json.loads(spec_path.read_text(encoding="utf-8")), "spec")
+    if spec.get("label") == "v3":
+        return _build_v3(spec, base, out_path)
+    _object(spec, "spec", ("label", "manifests", "job_configs", "selection_rules", "primary_family",
+                           "statistics", "test_checkpoints"))
+    datasets = _spec_datasets(spec, base)
+    jobs = [_job_entry(config) for config in _spec_configs(spec, base)]
+    checkpoints = _spec_checkpoints(spec, base)
+    code = _code_snapshot()
     stats = _object(spec["statistics"], "statistics", _STAT_FIELDS)
     obj = {
         "schema": _SCHEMA, "label": spec["label"], "datasets": datasets, "code": code, "jobs": jobs,
@@ -457,23 +871,40 @@ def write_unlock(frozen_path, unlock_path) -> str:
     return digest
 
 
+def _compare_code(recorded, script, script_sha256):
+    current = _code_snapshot()
+    files = current["files"]
+    mismatch = sorted(name for name in files.keys() | recorded["files"].keys()
+                      if files.get(name) != recorded["files"].get(name))
+    stats_match = files.get(script) == script_sha256
+    return not mismatch and current["sha256"] == recorded["sha256"] and stats_match, mismatch, stats_match
+
+
 def verify_frozen(frozen_path, *, expected_sha256=None) -> dict:
     frozen, digest = load_frozen(frozen_path)
     if expected_sha256 is not None and digest != expected_sha256:
         raise ValueError("frozen config SHA256 changed during test authorization")
-    current = _code_snapshot()
-    files, recorded = current["files"], frozen["code"]["files"]
-    mismatch = sorted(name for name in files.keys() | recorded.keys() if files.get(name) != recorded.get(name))
-    script, recorded_stats = _stats_script(frozen)
-    stats_match = files.get(script) == recorded_stats
-    return {"ok": not mismatch and current["sha256"] == frozen["code"]["sha256"] and stats_match,
-            "code_mismatch": mismatch, "stats_match": stats_match}
+    ok, mismatch, stats_match = _compare_code(frozen["code"], *_stats_script(frozen))
+    return {"ok": ok, "code_mismatch": mismatch, "stats_match": stats_match}
+
+
+def verify_preregistration(path) -> dict:
+    """Check a preregistration and compare its code snapshot with the code on disk."""
+    prereg, digest = load_preregistration(path)
+    stats = prereg["statistics"]
+    ok, mismatch, stats_match = _compare_code(prereg["code"], stats["script"], stats["script_sha256"])
+    return {"ok": ok, "code_mismatch": mismatch, "digest": digest, "stats_match": stats_match}
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    build = commands.add_parser("build")
+    prereg = commands.add_parser("preregister", help="write the v3 preregistration")
+    prereg.add_argument("--spec", required=True)
+    prereg.add_argument("--out", required=True)
+    check = commands.add_parser("verify-preregistration", help="verify a v3 preregistration against the code")
+    check.add_argument("--preregistration", required=True)
+    build = commands.add_parser("build", help="write a frozen record (v0-v2, or the v3 test unlock record)")
     build.add_argument("--spec", required=True)
     build.add_argument("--out", required=True)
     unlock = commands.add_parser("unlock")
@@ -483,12 +914,15 @@ def main(argv=None):
     verify.add_argument("--frozen", required=True)
     args = parser.parse_args(argv)
     try:
-        if args.command == "build":
+        if args.command == "preregister":
+            print(build_preregistration(args.spec, args.out))
+        elif args.command == "build":
             print(build_frozen(args.spec, args.out))
         elif args.command == "unlock":
             print(write_unlock(args.frozen, args.out))
         else:
-            report = verify_frozen(args.frozen)
+            report = (verify_preregistration(args.preregistration) if args.command == "verify-preregistration"
+                      else verify_frozen(args.frozen))
             print(json.dumps(report, sort_keys=True))
             return 0 if report["ok"] else 1
     except (OSError, ValueError) as exc:
