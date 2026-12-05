@@ -1,0 +1,82 @@
+% Introduction for the single-image regional distillation paper (docs/current/新研究方案.md).
+% IJCAI-27 forbids AI-generated initial text: this section must be rewritten by the authors before
+% submission; it fixes the argument, the claims and their evidence, not the final wording.
+% Every claim that depends on a result is wrapped in \pending{} with a comment naming the hypothesis
+% (H1 deployment accuracy, H2 position mechanism, H3 teacher boundary) in 新研究方案.md
+% "假设与推翻条件". The paper type follows "论文主张与退路": if H1 fails or step 3 stops, this
+% section is replaced by the analysis-paper introduction.
+% Development numbers come from
+% outputs/ravd/returns/20261204_单图区域开发/analysis/step1_table.json (validation, CUB, seeds 17 and 29)
+% and outputs/ravd/returns/20261204_单图区域开发/step1_raw/step1_audit_with_replay_control.json.
+\section{Introduction}
+\label{sec:intro}
+
+Fine-grained recognition on a phone or an embedded camera has to decide between visually close
+classes from a single photograph, in one forward pass of a compact network. The evidence that
+separates two bird species or two aircraft variants is often a small part of the image: a wing bar,
+the shape of a bill, the outline of an engine. A large frozen foundation model sees such parts
+clearly when it is shown a zoomed-in crop, but running it, or running a compact network on many
+crops, at test time multiplies the inference cost. This raises a training-time question: can the
+predictions that a strong teacher makes on zoomed crops be amortized into a student that only ever
+sees the whole image once?
+
+Region-level distillation already offers several answers. Crop-replay methods cache teacher labels
+for crops and train the student on the same crops~\cite{shen2022fkd,ferkd}; region labelling methods
+give each crop or token a location-specific target~\cite{yun2021relabel,jiang2021tokenlabeling};
+spatial logit decomposition matches logits pooled from regions of the feature map~\cite{wei2024sdd,kim2021gld};
+and zoom distillation maps crop-level supervision onto the full-image output~\cite{wei2026zooming,venkatraman2026cvpd}.
+These methods transfer full class distributions and are rarely tested against two simple
+alternatives: a better whole-image soft label, and the same regional targets assigned to the wrong
+regions. Without these controls it is unclear whether a regional gain comes from the regions at all.
+
+We study this question in a deliberately narrow setting. Each training image is covered by a fixed
+$3\times3$ grid of overlapping half-size crops on which a frozen teacher has been evaluated once and
+cached. The student encodes the whole image once, and two training-time readouts recover a regional
+prediction from its single feature map: area pooling, and the response of the
+true-class-versus-confuser margin to deleting the part that one region does not share with its
+neighbour. The teacher signal is either the full class distribution of each crop or the order of
+adjacent crops by that margin. At test time only the whole-image head is evaluated, so the deployed
+network has no extra parameters, multiply--accumulate operations or backbone calls.
+% Main objective is selected by the step-2 rule in 新研究方案.md "决策顺序与停止规则"; the step-2
+% audit is not in the repository.
+\pending{One sentence naming the main objective selected in step 2 (uniform regional KL, direct regional
+ranking, edge ranking, or crop replay combined with one of the ranking terms) and what it asks of the student.}
+
+The controls decide what may be claimed. Every regional objective is paired with a fixed mismatch
+that keeps the targets but breaks the correspondence between crop and region. On CUB development
+(validation, two seeds), replaying the nine real crops raised macro recall over whole-image
+distillation by $+1.55$\,pp and over its own fixed mismatch by $+2.85$\,pp, whereas uniform regional
+KL on pooled regions was $+3.20$\,pp above its mismatch but $-0.15$\,pp below whole-image distillation.
+Position correspondence matters, but a regional signal is not automatically useful to a
+single-image student. All methods are tuned with the same budget, and the main method, its strongest
+% Check before submission: the preregistration record written by experiments/ravd/freeze.py
+% (ravd_single_preregistration_v1) exists and predates every confirmation-seed and Aircraft run.
+single-image rival and the statistical analysis were preregistered on development data before any
+confirmatory seed, Aircraft student result or test image was seen.
+
+Our contributions are:
+\begin{itemize}
+\item A controlled protocol for regional distillation into a single-image student: position-preserving
+  and position-breaking variants of every regional objective, cross-image donor labels, budget-matched
+  coefficient tuning across twelve methods, and a preregistered confirmation with a locked test set.
+\item Two training-time regional readouts of a single feature map, area pooling and deletion response,
+  with the condition under which they convey the same order: an affine classification head and
+  equal-area regions. With a non-linear head the two readouts can be distinguished experimentally.
+% H1 (deployment accuracy): MobileNetV3-Large 352^2, CUB and Aircraft official test, macro recall paired
+% difference (main method - C*) >= +0.5 pp and Bonferroni-adjusted lower bound > 0 on both datasets;
+% EfficientNet-B0 direction only if both point estimates are positive.
+\item \pending{H1: with a DINOv2 teacher, the frozen main method improves the test macro recall of the
+  single-image student over the strongest single-image rival on CUB-200-2011 and FGVC-Aircraft, at
+  identical inference cost; direction on EfficientNet-B0.}
+% H2 (position mechanism): CUB x main student, main method - fixed mismatch and main method - cross-image
+% donor labels both with adjusted lower bound > 0; only the first passing narrows the claim to position
+% correspondence without image-specific information. The readout claim needs the edge-ranking extra
+% contrasts.
+\item \pending{H2: the gain comes from position-corresponding, image-specific regional signals, as shown
+  by fixed-mismatch and cross-image donor controls (and, if the main method is edge ranking, by direct
+  and same-strip ranking controls).}
+% H3 (teacher boundary): difference-in-differences (M - G)_DINOv2 - (M - G)_ViT on Aircraft and CUB;
+% secondary analysis, reported for the two teachers tested only.
+\item \pending{H3: with a weaker supervised ViT-B/16 teacher the regional gain shrinks, and an entropy
+  gate helps only if it beats a budget-matched uniform term.}
+\end{itemize}
