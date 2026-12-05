@@ -1,0 +1,142 @@
+% Method overview, one column wide (8.4 cm). Compiles on its own:
+%   pdflatex method_overview.tex
+% Inclusion in main.tex: see README.md in this directory.
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{mathptmx} % Times, as in the IJCAI style
+\usetikzlibrary{arrows.meta,backgrounds,fit,positioning}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\fontsize{6.5}{7.5}\selectfont,
+    >={Stealth[length=1.4mm]},
+    lab/.style={font=\fontsize{6}{7}\selectfont,inner sep=1pt,align=center},
+    flow/.style={->,semithick,draw=black!70},
+    tgt/.style={->,semithick,draw=orange!80!black},
+    box/.style={draw=black!70,rounded corners=1.5pt,align=center,inner sep=1pt,
+                minimum height=6mm,minimum width=#1,text width=#1-2pt},
+    teacher/.style={box=1.35cm,fill=orange!18},
+    student/.style={box=1.35cm,fill=blue!12},
+    readout/.style={box=2.05cm,fill=blue!5},
+    target/.style={box=#1,fill=orange!8,draw=orange!80!black},
+    loss/.style={box=#1,fill=red!7,draw=red!60!black},
+    band/.style={rounded corners=3pt,inner sep=0pt},
+    tag/.style={font=\fontsize{6.5}{7.5}\selectfont\bfseries,inner sep=2pt},
+  ]
+  % Columns: icons 0.7, models 2.075, feature grids 3.3, readouts and targets 4.925, losses 7.3.
+
+  % Image icon. Thin lines at 1/4, 1/2, 3/4 of each axis mark the region origins; three of the
+  % nine half-width, half-height regions are drawn: R1 (solid), R5 (dashed), R9 (dotted).
+  \newcommand{\imageicon}[3]{% center, side length, node name
+    \begin{scope}[shift={(#1)}]
+      \fill[green!12] (-#2/2,-#2/2) rectangle (#2/2,#2/2);
+      \draw[black!25,very thin] (-#2/4,-#2/2) -- (-#2/4,#2/2) (0,-#2/2) -- (0,#2/2) (#2/4,-#2/2) -- (#2/4,#2/2)
+        (-#2/2,-#2/4) -- (#2/2,-#2/4) (-#2/2,0) -- (#2/2,0) (-#2/2,#2/4) -- (#2/2,#2/4);
+      \draw[red!70!black,thick] (-#2/2,0) rectangle (0,#2/2);
+      \draw[blue!70!black,thick,densely dashed] (-#2/4,-#2/4) rectangle (#2/4,#2/4);
+      \draw[violet,thick,densely dotted] (0,-#2/2) rectangle (#2/2,0);
+      \draw[black!70] (-#2/2,-#2/2) rectangle (#2/2,#2/2);
+      \node[inner sep=0,minimum size=#2 cm] (#3) at (0,0) {};
+    \end{scope}
+  }
+
+  % ================= Training: teacher signals on zoomed crops =================
+  % Zoomed crops R_1..R_9 of the training image (three drawn, line styles as in the image icon).
+  \begin{scope}[shift={(0.7,0)}]
+    \filldraw[fill=green!12,draw=violet,thick,densely dotted] (-0.25,-0.4) rectangle (0.4,0.25);
+    \filldraw[fill=green!12,draw=blue!70!black,thick,densely dashed] (-0.325,-0.325) rectangle (0.325,0.325);
+    \filldraw[fill=green!12,draw=red!70!black,thick] (-0.4,-0.25) rectangle (0.25,0.4);
+    \node[inner sep=0,minimum size=0.8cm] (crops) at (0,0) {};
+  \end{scope}
+  \node[lab,above=1pt of crops] {zoomed crops\\$R_1,\dots,R_9$};
+
+  \node[teacher] (T) at (2.075,0) {frozen\\teacher};
+  \draw[flow] (crops.east) -- (T.west);
+
+  % Teacher region logits t_1..t_9 on the 3x3 region grid.
+  \begin{scope}[shift={(3.3,0)}]
+    \foreach \r in {0,1,2} \foreach \c in {0,1,2}
+      \draw[orange!80!black,fill=orange!10] ({(\c-1.5)*0.2},{(1.5-\r)*0.2}) rectangle ++(0.2,-0.2);
+    \node[inner sep=0,minimum size=0.6cm] (tgrid) at (0,0) {};
+  \end{scope}
+  \node[lab,below=1pt of tgrid] {logits $t_j$};
+  \draw[flow] (T.east) -- (tgrid.west);
+
+  % Targets: region distributions and adjacent-edge order labels.
+  \node[target=2.05cm] (q) at (4.925,0) {region targets\\$q_j=\mathrm{softmax}(t_j/T)$};
+  \draw[tgt] (tgrid.east) -- (q.west);
+
+  \node[target=2.0cm,minimum height=1.0cm] (b) at (7.3,0) {};
+  \begin{scope}[shift={(6.95,0)}]
+    \foreach \r in {0,1,2} \foreach \c in {0,1,2}
+      \fill[orange!80!black] ({(\c-1)*0.25},{(1-\r)*0.25}) circle (0.8pt);
+    \foreach \r in {0,1,2} \foreach \c in {0,1}
+      \draw[->,>={Stealth[length=0.8mm]},orange!80!black]
+        ({(\c-1)*0.25+0.04},{(1-\r)*0.25}) -- ({\c*0.25-0.04},{(1-\r)*0.25});
+    \foreach \r in {0,1} \foreach \c in {0,1,2}
+      \draw[->,>={Stealth[length=0.8mm]},orange!80!black]
+        ({(\c-1)*0.25},{(1-\r)*0.25-0.04}) -- ({(\c-1)*0.25},{-\r*0.25+0.04});
+  \end{scope}
+  \node[lab,align=left,anchor=west] at (7.33,0) {edge\\labels\\$b_{jk}$};
+  \draw[tgt] (tgrid.north) -- ++(0,0.32) -| (b.north);
+
+  % ================= Training: single-image student =================
+  % Crop replay: the student reads the nine real crops at its deployment resolution.
+  \node[student] (S1) at (2.075,-1.2) {student\\on crops};
+  \draw[flow] (crops.south) |- (S1.west);
+  \node[loss=2.05cm] (Lrep) at (4.925,-1.2) {$\mathcal L_{\mathrm{replay}}$: $\mathrm{KL}(q_j\,\Vert\,p_j)$};
+  \draw[flow] (S1.east) -- node[lab,above] {$p_j$} (Lrep.west);
+  \draw[tgt] (q.south) -- (Lrep.north);
+
+  % One forward pass on the whole image; region readouts on its final feature map.
+  \imageicon{0.7,-2.75}{0.9}{imgS}
+  \node[lab,below=1pt of imgS] {image $x$, label $y$};
+  \node[student] (S2) at (2.075,-2.75) {student\\one forward};
+  \draw[flow] (imgS.east) -- (S2.west);
+  \draw[<->,densely dashed,black!50] (S1.south) -- node[lab,right,black!60] {shared} (S2.north);
+
+  \begin{scope}[shift={(3.3,-2.75)}]
+    \fill[blue!8] (-0.3,-0.3) rectangle (0.3,0.3);
+    \draw[blue!30,very thin,step=0.15] (-0.3,-0.3) grid (0.3,0.3);
+    \draw[red!70!black,thick] (-0.3,0) rectangle (0,0.3);
+    \draw[black!70] (-0.3,-0.3) rectangle (0.3,0.3);
+    \node[inner sep=0,minimum size=0.6cm] (F) at (0,0) {};
+  \end{scope}
+  \node[lab,below=1pt of F] {$F$};
+  \draw[flow] (S2.east) -- (F.west);
+
+  \node[readout] (R) at (4.925,-2.35) {area-pool $f_j$ over $R_j$,\\margins $m(h(f_j))$};
+  \draw[flow] ([yshift=1.5mm]F.east) -- ++(0.1,0) |- (R.west);
+  \node[loss=2.0cm] (Lrank) at (7.3,-2.35) {$\mathcal L_{\mathrm{rank}}$: BCE on\\adjacent pairs $j\to k$};
+  \draw[flow] (R.east) -- (Lrank.west);
+  \draw[tgt] (b.south) -- (Lrank.north);
+
+  \node[readout] (G) at (4.925,-3.15) {mean-pool $g$,\\head $h(g)$};
+  \draw[flow] ([yshift=-1.5mm]F.east) -- ++(0.1,0) |- (G.west);
+  \node[loss=2.0cm] (LG) at (7.3,-3.15) {$\mathcal L_G$: CE + KD\\on the whole image};
+  \draw[flow] (G.east) -- (LG.west);
+
+  \node[lab,align=left,anchor=north west] (eq) at (0.05,-3.65) {%
+    $\mathcal L=\mathcal L_G+a\,\mathcal L_{\mathrm{replay}}+b\,\mathcal L_{\mathrm{rank}},\qquad
+     \mathcal L_{\mathrm{rank}}=\mathrm{BCE}\big(\kappa\,[m(h(f_j))-m(h(f_k))],\;b_{jk}\big)$\\[1pt]
+    $b_{jk}=\tfrac12\{1+\operatorname{sign}[m(t_j)-m(t_k)]\},\quad m(z)=z_y-z_c,\quad
+     c$: teacher's top confuser on $x$};
+
+  % ================= Inference =================
+  \imageicon{0.7,-5.25}{0.9}{imgI}
+  \node[student] (S3) at (2.075,-5.25) {student\\one forward};
+  \draw[flow] (imgI.east) -- (S3.west);
+  \node[box=0.6cm,fill=blue!5] (H) at (3.3,-5.25) {$h(g)$};
+  \draw[flow] (S3.east) -- (H.west);
+  \node[lab,align=left,anchor=west] (note) at (3.9,-5.25)
+    {same graph as a standard classifier:\\no crops, teacher or region readout;\\no extra parameters, MACs or passes};
+
+  % ================= Bands =================
+  \begin{scope}[on background layer]
+    \node[band,fill=black!4,fit={(0,0.85)(8.4,-4.35)}] (train) {};
+    \node[band,fill=green!7,fit={(0,-4.55)(8.4,-5.85)}] (infer) {};
+  \end{scope}
+  \node[tag,anchor=south east] at (train.south east) {Training};
+  \node[tag,anchor=south east] at (infer.south east) {Inference};
+\end{tikzpicture}
+\end{document}
