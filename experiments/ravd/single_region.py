@@ -27,9 +27,15 @@ def pool_regions(features: torch.Tensor, region_boxes: torch.Tensor) -> torch.Te
         raise ValueError("expected floating BCHW features with a nonempty spatial grid")
     if region_boxes.shape != (features.shape[0], losses.N_LOCAL, 4):
         raise ValueError("region_boxes must have shape (B, 9, 4)")
+    return area_pool(features, region_boxes)
+
+
+def area_pool(features: torch.Tensor, boxes: torch.Tensor) -> torch.Tensor:
+    """Area-average BCHW features into (B, R, C) for any R nonempty normalized half-open boxes."""
     dtype = torch.promote_types(features.dtype, torch.float32)
-    boxes = region_boxes.detach().to(device=features.device, dtype=dtype)
-    if not ((boxes >= 0).all() & (boxes <= 1).all() & (boxes[..., 2:] > boxes[..., :2]).all()):
+    boxes = boxes.detach().to(device=features.device, dtype=dtype)
+    if (boxes.ndim != 3 or boxes.shape[0] != features.shape[0] or boxes.shape[-1] != 4
+            or not ((boxes >= 0).all() & (boxes <= 1).all() & (boxes[..., 2:] > boxes[..., :2]).all())):
         raise ValueError("region_boxes must be nonempty normalized rectangles inside the image")
 
     left, top, right, bottom = boxes.unbind(-1)
