@@ -39,11 +39,15 @@ python -m analysis.ravd_step3 report "${args[@]}" "${auth[@]}" --split test
 
 如果 run 的训练清单就是冻结的完整清单，可省略相应的 `--test-manifest`。开发图和测试图分别存放时，给 `generate-test` 和测试版 `mechanism` 传入 `--test-image-root 数据集=目录`。CUB 部位标注目录可用 `--cub-root` 指定。教师管线提供训练与验证缓存，测试机制分析从本地 DINOv2 源码和与拟合报告匹配的编码器权重计算测试视角特征。
 
+`generate-test` 与 `mechanism` 的 `--num-workers` 均默认为 `4`，分别控制生成测试预测和提取测试集教师特征时加载图像的进程数。设为 `0` 时由主进程加载。`mechanism` 的 `--batch-size` 默认为 `16`，控制学生遮挡推理的每批视图数，也用于测试集教师特征提取。
+
 `generate-test` 默认评估冻结记录允许的全部选中检查点，可用重复的 `--run` 限定作业。它将 `test_predictions_selected.npz` 和 `test_metrics_selected.json` 写回对应的 run，重试会校验已有文件。用原生评估器产生的同名预测须带有匹配的冻结记录、检查点和指标回执。
 
 `confirm.json` 与 `confirm.md` 给出确认性比较。预注册中的 `primary_family` 对应 H1，`secondary_family` 对应 H2。冻结格式只登记这两个命名家族。统计函数的 `secondary` 参数承载方案指定的 EfficientNet-B0 对比，以及主方法采用直接区域排序时的边排序、同条带直接排序对比。这些对比取自登记作业，区间不作家族调整。EfficientNet-B0 的方向判断单列。H3 在每个数据集的一组共同抽样中计算两种教师的增量、逐次相减的差中差，以及弱教师的熵门控减预算匹配均匀项。
 
 `report-test.md` 包含验证停止决策、正式确认表和已生成的 H3、机制表，各表标明数据划分。H3 和机制证据均可使用验证集产物，存在测试版时一并汇总。`report-val.md` 仅使用验证集产物。来源列链接到机器可读结果，JSON 列出具体的预测、清单和检查点。
+
+`report` 也接受可按数据集重复传入的 `--test-manifest 数据集=路径`，用于指定已登记的完整测试清单，默认为空列表 `[]`。`report` 检查映射格式、数据集名是否已登记及其唯一性，报告中的测试结果直接取自已有分析产物。
 
 ## 机制指标的计算口径
 
