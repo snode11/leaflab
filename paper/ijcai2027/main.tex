@@ -1,14 +1,59 @@
-% Working draft. Replace the article class with the official IJCAI-27 style files
-% (ijcai27.sty, ijcai27.bst) before submission; the anonymous submission must not show authors.
-\documentclass[10pt,twocolumn]{article}
-\usepackage[margin=0.75in]{geometry}
-\usepackage{amsmath,amssymb,booktabs,xcolor}
+% IJCAI-27 main-track submission, anonymous review mode.
+% Preamble follows the official ijcai27.tex; ijcai27.sty and named.bst are unmodified copies
+% from https://ijcai.org/sites/default/files/Guidelines/FormattingGuidelines-IJCAI-27.zip
+\documentclass{article}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+
+\usepackage{ijcai27}
+
+% Packages loaded by the official ijcai27.tex.
+\usepackage{times}
+\usepackage{soul}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[small]{caption}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage[switch]{lineno}
+
+% Packages used by the sections of this paper.
+\usepackage{amssymb}
+\usepackage{xcolor}
+
+% Submission mode: line numbers are required. Remove only in the camera-ready version.
+\linenumbers
+
+\urlstyle{same}
+
+\newtheorem{example}{Example}
+\newtheorem{theorem}{Theorem}
+
+% Placeholder for text or numbers that are not yet available; tools/paper_check.py lists them.
 \newcommand{\pending}[1]{\textcolor{red}{[Pending: #1]}}
+
+% Inputs sections/<name>.tex when it exists. A missing file is skipped and logged as
+% "paper-check: missing section sections/<name>.tex", which tools/paper_check.py reports.
+\newcommand{\inputsection}[1]{%
+  \IfFileExists{sections/#1.tex}%
+    {\input{sections/#1}}%
+    {\typeout{paper-check: missing section sections/#1.tex}}}
+
+% PDF Info Is REQUIRED. Leave this block untouched (no title or author information).
+\pdfinfo{
+/TemplateVersion (IJCAI.2027.0)
+}
 
 \title{Where Per-View Supervision Helps: Position Correspondence and Reliability Weighting
 in Multi-View Distillation for Fine-Grained Recognition}
-\author{Anonymous submission}
-\date{}
+
+% Anonymous submission: no names, affiliations or e-mails.
+\author{Anonymous Submission}
 
 \begin{document}
 \maketitle
@@ -17,20 +62,17 @@ in Multi-View Distillation for Fine-Grained Recognition}
 \pending{Abstract after confirmatory results.}
 \end{abstract}
 
-\section{Introduction}
-\pending{Introduction after confirmatory results.}
+\inputsection{intro}
+\inputsection{related}
+\inputsection{method}
+\inputsection{setup}
+\inputsection{results}
+\inputsection{limitations}
 
-\section{Related Work}
-\pending{Offline caches (FKD, FerKD), region and scale distillation (SDD, TeDri), logit alignment
-(DKD, LS), cross-fitted distillation.}
+% End of the page-limited body (main content and appendices). tools/paper_check.py reads the
+% page of this label from main.aux to count body pages.
+\label{paper-check:body-end}
 
-\input{sections/method}
-\input{sections/setup}
-\input{sections/results}
-
-\section{Limitations}
-\pending{Limitations after confirmatory results.}
-
-\bibliographystyle{plain}
+\bibliographystyle{named}
 \bibliography{refs}
 \end{document}
