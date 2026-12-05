@@ -1,0 +1,63 @@
+% Related work for the single-image regional distillation paper. The method-by-method loss comparison
+% with CVPD, ER-KD/EA-KD and TeDri is in docs/current/文献比对.md; TeDri is described from its abstract only.
+% IJCAI-27 forbids AI-generated initial text: this section must be rewritten by the authors.
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Region labels for a single-image student.}
+Knowledge distillation~\cite{hinton2015distilling} has several variants that turn teacher predictions
+on image regions into targets for a student that sees one image at test time.
+ReLabel~\cite{yun2021relabel} stores a dense class map from a strong annotator and pools it over each
+random crop with RoIAlign; Token Labeling~\cite{jiang2021tokenlabeling} gives every patch token of a
+vision transformer a location-specific label. FKD~\cite{shen2022fkd} caches the teacher's soft labels
+for random crops together with their coordinates, so that the student is trained on the same crops
+without running the teacher, and FerKD~\cite{ferkd} adapts the cached labels according to teacher
+confidence. TeDri~\cite{zhang2026tedri} also stores region images with teacher guidance, and adds
+teacher-driven MixUp, region contrastive learning and spatial constraints among regions. Function
+matching~\cite{beyer2022patient} shows that teacher and student should see the same view and that the
+student benefits from long training. Our uniform regional KL and crop replay belong to this family and
+serve as baselines. The differences we study are a fixed grid whose position correspondence can be
+broken by a fixed mismatch, and targets that encode the order of adjacent regions rather than their full
+class distributions.
+
+\paragraph{Distilling zoomed views into one forward pass.}
+Zooming without Zooming~\cite{wei2026zooming} distills supervision that a stronger multimodal model
+produces on zoomed-in regions into a smaller model that reads the full image, which removes the zoom
+step at inference. CVPD~\cite{venkatraman2026cvpd} performs self-distillation in a multimodal language
+model: it keeps a region when zooming into it changes and sharpens the answer while blurring it in the
+full image leaves the answer almost unchanged, then pulls the full-image policy toward the
+crop-conditioned teacher and away from the blurred-image teacher with a margin on Jensen--Shannon
+divergences. Both map crop-level predictions onto the full-image output. Our student is a compact
+classifier with a frozen external teacher; the regional signal is read from the student's own feature
+map, and the edge objective asks the student's deletion responses on two adjacent strips to follow the
+order that the teacher shows on the corresponding zoomed crops. Zoomed crops and the full image differ
+for a fixed-resolution network partly because cropping and resizing change the apparent object
+size~\cite{touvron2019fixres}.
+
+\paragraph{Logit structure and spatial decomposition.}
+DKD~\cite{zhao2022decoupled} splits the distillation KL into target-class and non-target-class parts,
+logit standardization~\cite{sun2024logit} removes the logit scale before matching, and
+RLD~\cite{sun2025rld} refines teacher logits with the label before distillation.
+SDD~\cite{wei2024sdd} and GLD~\cite{kim2021gld} distill logits pooled from local regions of the feature
+map in addition to the global logits; SDD gives more weight to regions whose local prediction disagrees
+with the global one. Comparative KD~\cite{xu2025comparative} transfers the teacher's interpretation of
+differences between samples. Our ranking terms act only on the margin of the label over one confuser
+class and compare adjacent regions within an image, not samples or classes.
+
+\paragraph{Sample weighting.}
+ER-KD~\cite{su2023erkd} multiplies each sample's distillation loss by the entropy of the teacher's
+prediction, and EA-KD~\cite{su2025eakd} extends this weight with the student's entropy; both raise the
+weight of uncertain samples. Our entropy gate instead weights each region by a decreasing function of the
+calibrated out-of-fold entropy times a true-class factor, so it down-weights both near-uniform and
+confidently wrong regions. We use it only as a weak-teacher baseline and pair it with a budget-matched
+uniform term, which separates reallocation across regions from a smaller total regional coefficient.
+Cross-fitted targets~\cite{dao2021knowledge} motivate scoring with out-of-fold teacher heads.
+
+\paragraph{Counterfactual regions and explanations.}
+Counterfactual visual explanations~\cite{goyal2019counterfactual} replace regions of an image with
+regions from an image of a distractor class to change a prediction, and counterfactual attention
+learning~\cite{rao2021cal} trains fine-grained classifiers by contrasting predictions under learned and
+random attention. Explanation-enhanced distillation~\cite{parchami2024e2kd} matches teacher and student
+explanation maps. We replace regions in pixel space only to test whether the teacher's edge order
+reflects its reliance on the full image, and in feature space as a training-time readout of the student;
+neither requires an explanation map from the teacher.
