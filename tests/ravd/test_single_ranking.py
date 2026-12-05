@@ -11,7 +11,7 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 
-from experiments.ravd import single_region, single_targets, single_training as training, students, teacher, train, views
+from experiments.ravd import single_ranking, single_region, single_targets, single_training as training, students, teacher, train, views
 from experiments.ravd.data.dataset import epoch_order, file_sha256, make_loader
 from experiments.ravd.objectives import build_objective
 from experiments.ravd.single_comparisons import EDGE_PAIRS, edge_geometry
@@ -114,8 +114,15 @@ def test_constant_nonlinear_deletion_is_exact_and_retains_spatial_gradient(dtype
     head = nn.Sequential(nn.Linear(20, 128), nn.SiLU(), nn.Linear(128, 3)).to(dtype)
     _, _, a, b, _ = edge_geometry(_boxes([(11, 7), (15, 13), (24, 24)]).to(dtype))
     y = torch.arange(3)
-    response = deletion_responses(head, features, torch.cat((a, b), dim=1), y, (y + 1) % 3)
-    assert response.count_nonzero() == 0
+    strips = torch.cat((a, b), dim=1)
+    # Before the head the deletion is exact: every deleted pooled vector equals g bit for bit.
+    pooled = single_ranking.deleted_features(features, strips)
+    assert all(torch.equal(pooled[:, k], pooled[:, 0]) for k in range(1, pooled.shape[1]))
+    response = deletion_responses(head, features, strips, y, (y + 1) % 3)
+    # After the classification head only rounding error is guaranteed: BLAS does not promise that
+    # identical rows in one batch of the Linear GEMM are rounded bit-identically.
+    tol = 1e-12 if dtype == torch.float64 else 1e-5
+    torch.testing.assert_close(response, torch.zeros_like(response), rtol=0, atol=tol)
     assert torch.autograd.grad(response[:, 0].sum(), features)[0].count_nonzero() > 0
 
 
