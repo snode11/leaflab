@@ -8,7 +8,8 @@ Input is one spec JSON (relative paths resolve against its directory)::
                    "scales": "<directory of gradient calibrations>"}, ...],
      "cstar_audit": "<single_dev_audit --cstar output>",
      "step2_audit": "<single_dev_audit --step2 output>",
-     "weak_dev_audit": "<weak-dev-audit output>",
+     "weak_dev_audit": "<weak_dev_audit output>",
+     "preregistration": "<freeze preregister output>",
      "work": "<directory for configs and queues>",
      "runs": "<root of the step-3 run directories>"}
 
@@ -23,20 +24,21 @@ Subcommands:
 - ``prepare``: list the target tables and calibrations each setting still lacks, with the commands
   that produce them. Every other subcommand refuses to write a configuration while a file it needs
   is missing.
-- ``weak-dev``: the development group for the RLD and entropy-gate multipliers (CUB x DINOv2 x
+- ``weak_dev``: the development group for the RLD and entropy-gate multipliers (CUB x DINOv2 x
   MobileNetV3-Large, {0.25, 1} x seeds 17 and 29); not part of the matrix table.
-- ``weak-dev-audit --out``: select those multipliers (mean validation macro recall over both seeds,
+- ``weak_dev_audit --out``: select those multipliers (mean validation macro recall over both seeds,
   exact ties to the first listed multiplier); the budget-matched uniform term takes the entropy
   gate's multiplier.
-- ``configs``: write every job configuration the preregistration freezes, a list of their paths
-  (``step3_job_configs.json``) and a summary of the matrix (``step3_matrix.json``). Wall-clock jobs
-  are written without ``wall_clock_limit_seconds`` under ``configs/wall_templates``.
-- ``queues --preregistration``: after the preregistration verifies against the current code and
-  freezes exactly these jobs, write the queues of the main table, mechanism, strong recipe, weak
-  teacher and ceiling groups.
-- ``wall-clock --preregistration``: after the main-method runs of the same dataset, student and seed
-  have completed, set each wall-clock job's limit to their ``train.training_wall_seconds`` and write
-  that group's queue.
+- ``configs``: write every job configuration the preregistration freezes, the list of their paths
+  (``step3_job_configs.json``, the preregistration spec's ``job_configs``) and a summary of the matrix
+  (``step3_matrix.json``). Wall-clock jobs are written without ``wall_clock_limit_seconds`` under
+  ``configs/wall_templates``. No queue is written.
+- ``matrix``: after ``freeze.verify_preregistration`` passes and the preregistration freezes exactly
+  these jobs, write the queues of the main table, mechanism, strong recipe, weak teacher and ceiling
+  groups.
+- ``wallclock``: after the preregistration verifies and the main-method runs of the same dataset,
+  student and seed have completed, set each wall-clock job's limit to their
+  ``train.training_wall_seconds`` under the preregistered wall-clock rule and write that group's queue.
 
 No subcommand overwrites an existing file with different content.
 """
@@ -96,12 +98,12 @@ SCALE_TARGET = {"whole_ensemble": "crop", "crop_replay": "crop", "region_uniform
 FERKD_RULES = {"ferkd_replay_max": "max", "ferkd_replay_true": "true"}
 REPLAY_COMBOS = {"replay_region_rank": "region_rank", "replay_edge_rank": "edge_rank"}
 SWAPPED_READOUT = {"replay_region_rank": "replay_edge_rank", "replay_edge_rank": "replay_region_rank"}
-STRIP_CONTROL = "control_strip_rank"
+STRIP_CONTROL = step3.STRIP_CONTROL
 # The eight mechanism controls in the order of the plan; READOUT stands for the swapped readout.
 READOUT = "readout"
-MECHANISM = ("control_rank_vfixed", "control_cross_image_donor", "control_formal_confuser",
-             "control_sampled_confuser", READOUT, STRIP_CONTROL, "control_region_ret", "control_deletion_ce")
-CONTROL_TABLES = {"control_cross_image_donor": "edges_donor", "control_formal_confuser": "edges_formal",
+MECHANISM = (step3.RANK_VFIXED, step3.DONOR_CONTROL, "control_formal_confuser", "control_sampled_confuser",
+             READOUT, STRIP_CONTROL, "control_region_ret", "control_deletion_ce")
+CONTROL_TABLES = {step3.DONOR_CONTROL: "edges_donor", "control_formal_confuser": "edges_formal",
                   "control_sampled_confuser": "edges_oof_frequency"}
 _CANDIDATE = re.compile(r"^(?P<method>[a-z_]+)_x(?P<x>25|100)$")
 
@@ -311,11 +313,9 @@ def candidate_config(setting, plan, candidate, seed, group, out):
 
 
 def validate(cfg):
-    """train.validate_config plus the coefficient check the objective applies at training time."""
+    """train.validate_config, then check_calibrations for every calibrated coefficient."""
     cfg = train.validate_config(cfg)
-    if cfg["method"] in step3.CONTROLS:
-        single_training.training_objective(cfg)
-    elif cfg["method"] in single_training.METHODS - single_training.AUGMENTATIONS:
+    if cfg["method"] in single_training.METHODS - single_training.AUGMENTATIONS:
         single_training.check_calibrations(cfg)
     return cfg
 
@@ -325,7 +325,7 @@ class Spec:
         path = Path(path).resolve()
         base = path.parent
         spec = read(path)
-        required = {"settings", "cstar_audit", "step2_audit", "work", "runs"}
+        required = {"settings", "cstar_audit", "step2_audit", "preregistration", "work", "runs"}
         if not isinstance(spec, dict) or not required <= spec.keys() <= required | {"weak_dev_audit"}:
             raise ValueError(f"spec fields must be {sorted(required)} and optionally weak_dev_audit")
         self.settings = {}
@@ -339,13 +339,14 @@ class Spec:
         self.cstar_path, self.step2_path = base / spec["cstar_audit"], base / spec["step2_audit"]
         self.weak_path = base / spec["weak_dev_audit"] if "weak_dev_audit" in spec else None
         self.work, self.runs = base / spec["work"], base / spec["runs"]
+        self.preregistration = base / spec["preregistration"]
         self.configs = self.work / "configs"
 
     def plan(self, *, weak=True):
         weak_audit = None
         if weak:
             if self.weak_path is None or not self.weak_path.is_file():
-                raise ValueError("the matrix needs the weak_dev audit (run weak-dev-audit first)")
+                raise ValueError("the matrix needs the weak_dev audit (run weak_dev_audit first)")
             weak_audit = read(self.weak_path)
         return Plan(read(self.cstar_path), read(self.step2_path), weak_audit)
 
@@ -526,34 +527,42 @@ def write_configs(spec):
     return configs
 
 
-def preregistered(path, configs):
-    """Verify the preregistration against the current code and require it to freeze exactly these jobs.
+def preregistered(spec, plan, configs):
+    """The verified preregistration record, which must freeze exactly these jobs.
 
-    Wall-clock jobs are frozen without wall_clock_limit_seconds; their limit is compared by rule.
+    Wall-clock jobs are frozen without wall_clock_limit_seconds; the record holds their rule.
     """
     from experiments.ravd import freeze
-    verify = getattr(freeze, "verify_preregistration", None)
-    if verify is None:
-        raise ValueError("freeze.verify_preregistration is required to generate step-3 queues")
-    report = verify(path)
-    if not report.get("ok") or report.get("code_mismatch"):
-        raise ValueError(f"preregistration does not verify against the current code: {report.get('code_mismatch')}")
-    record = read(Path(path))
+    try:
+        report = freeze.verify_preregistration(spec.preregistration)
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"no valid preregistration at {spec.preregistration}: {exc}") from exc
+    if not report.get("ok") or report.get("code_mismatch") or not report.get("stats_match", True):
+        raise ValueError("preregistration does not verify against the current code: "
+                         f"{report.get('code_mismatch')}")
+    record = read(spec.preregistration)
     frozen = {job["train_config"]["run_name"]: job["config_sha256"] for job in record["jobs"]}
-    expected = {}
-    for cfg in configs:
-        frozen_cfg = {k: v for k, v in cfg.items() if k != train.WALL_CLOCK_LIMIT}
-        expected[cfg["run_name"]] = train.config_sha256(frozen_cfg)
+    expected = {cfg["run_name"]: train.config_sha256({k: v for k, v in cfg.items() if k != train.WALL_CLOCK_LIMIT})
+                for cfg in configs}
     if frozen != expected:
         differing = sorted(n for n in frozen.keys() | expected.keys() if frozen.get(n) != expected.get(n))
         raise ValueError(f"preregistered jobs differ from the generated matrix: {differing[:10]}")
-    return report
+    methods = record["methods"]
+    roles = {"main": plan.main, "comparator": plan.cstar}
+    if any(methods[role]["name"] != name for role, name in roles.items()):
+        raise ValueError("preregistered main method or C* differs from the audited selections")
+    return record
 
 
-def write_queues(spec, prereg):
+def _matrix_configs(spec):
     plan = spec.plan()
     configs = build_matrix(spec, plan)
-    preregistered(prereg, [c for members in configs.values() for c in members])
+    record = preregistered(spec, plan, [c for members in configs.values() for c in members])
+    return plan, configs, record
+
+
+def write_matrix(spec):
+    _, configs, _ = _matrix_configs(spec)
     artifacts = {}
     for group in MATRIX_GROUPS:
         for cfg in configs[group]:
@@ -563,25 +572,32 @@ def write_queues(spec, prereg):
     return {group: len(configs[group]) for group in MATRIX_GROUPS}
 
 
-def write_wall_clock(spec, prereg):
+def _wall_rule(record):
+    rule = record["wall_clock"]
+    if (rule.get("epochs") != WALL_EPOCHS or rule.get("seeds") != list(SHORT_SEEDS)
+            or rule.get("limit") != "train.training_wall_seconds" or rule.get("reference", {}).get("role") != "main"):
+        raise ValueError(f"preregistered wall-clock rule differs from the generated wall-clock group: {rule}")
+    return rule["reference"]["match"]
+
+
+def write_wall_clock(spec):
     """Fill each wall-clock job's limit from its completed main-method run, then write its queue."""
-    plan = spec.plan()
-    configs = build_matrix(spec, plan)
-    preregistered(prereg, [c for members in configs.values() for c in members])
-    mains = {(c["dataset"], c["student_backbone"], c["seed"]): c for c in configs["main"]
-             if c["run_name"].endswith(f"_{plan.main}_s{c['seed']}")}
+    plan, configs, record = _matrix_configs(spec)
+    match = _wall_rule(record)
     filled = []
     for cfg in configs[WALL]:
-        main = mains[(cfg["dataset"], cfg["student_backbone"], cfg["seed"])]
-        if main["teacher_global_cache"] != cfg["teacher_global_cache"]:
-            raise ValueError(f"{cfg['run_name']} and its main-method run use different teachers")
+        mains = [c for c in configs["main"] if c["method"] == plan.main_method and c.get("recipe") is None
+                 and c["epochs"] == STANDARD_EPOCHS and all(c[k] == cfg[k] for k in match)]
+        if len(mains) != 1:
+            raise ValueError(f"{cfg['run_name']} needs exactly one main-method job matching {match}")
+        main = mains[0]
         directory = Path(main["output_dir"]) / main["run_name"]
         if not (directory / "run_record.json").is_file() or not (directory / "history.json").is_file():
             raise ValueError(f"main-method run {main['run_name']} has not finished")
-        record, history = read(directory / "run_record.json"), read(directory / "history.json")
-        if record.get("config_sha256") != train.config_sha256(main):
+        run_record, history = read(directory / "run_record.json"), read(directory / "history.json")
+        if run_record.get("config_sha256") != train.config_sha256(main):
             raise ValueError(f"main-method run {main['run_name']} used a different configuration")
-        limit = train.training_wall_seconds(record, history)
+        limit = train.training_wall_seconds(run_record, history)
         filled.append(validate({**cfg, train.WALL_CLOCK_LIMIT: limit}))
     artifacts = {spec.configs / f"{c['run_name']}.json": c for c in filled}
     artifacts.update({spec.configs / f"{name}.queue.json": q for name, q in queues(WALL, filled).items()})
@@ -645,35 +661,32 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     parsers = {name: commands.add_parser(name) for name in
-               ("prepare", "weak-dev", "weak-dev-audit", "configs", "queues", "wall-clock")}
+               ("prepare", "weak_dev", "weak_dev_audit", "configs", "matrix", "wallclock")}
     for sub in parsers.values():
         sub.add_argument("spec", type=Path)
-    parsers["weak-dev-audit"].add_argument("--out", type=Path, required=True)
-    for name in ("queues", "wall-clock"):
-        parsers[name].add_argument("--preregistration", type=Path, required=True)
+    parsers["weak_dev_audit"].add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         spec = Spec(args.spec)
         if args.command == "prepare":
-            weak = spec.weak_path is not None and spec.weak_path.is_file()
-            plan = spec.plan(weak=weak)
+            plan = spec.plan(weak=spec.weak_path is not None and spec.weak_path.is_file())
             groups = ("weak_dev", *MATRIX_GROUPS, WALL)
             report = missing(spec, plan, groups)
             print(json.dumps({"groups": list(groups), "missing": report}, indent=2, ensure_ascii=False))
             return 1 if report else 0
-        if args.command == "weak-dev":
+        if args.command == "weak_dev":
             print("weak_dev", len(write_weak_dev(spec)), "fits", flush=True)
-        elif args.command == "weak-dev-audit":
+        elif args.command == "weak_dev_audit":
             result = weak_dev_audit(spec)
             dump(args.out, result)
             print(json.dumps(result["methods"], ensure_ascii=False), flush=True)
         elif args.command == "configs":
             configs = write_configs(spec)
             print(json.dumps({g: len(c) for g, c in configs.items()}), flush=True)
-        elif args.command == "queues":
-            print(json.dumps(write_queues(spec, args.preregistration)), flush=True)
+        elif args.command == "matrix":
+            print(json.dumps(write_matrix(spec)), flush=True)
         else:
-            print(json.dumps(write_wall_clock(spec, args.preregistration)), flush=True)
+            print(json.dumps(write_wall_clock(spec)), flush=True)
     except (OSError, ValueError) as exc:
         parser.exit(1, f"{exc}\n")
     return 0
