@@ -35,14 +35,16 @@ any step-3 queue is generated and holds no checkpoint:
   seed and teacher cache, which must be unique in ``jobs``.
 - ``seeds``: 101, 211, 307, 401, 503.
 - ``statistics``: every setting of the confirmatory analysis written out (see ``_V3_STAT_FIXED``), with
-  the statistics script path and its code-snapshot digest.
+  the statistics script path and its code-snapshot digest. ``rng_seed`` must equal
+  ``single_stats.RNG_SEED``, the seed the statistics command line always uses.
 
 ``verify_preregistration(path)`` reports ``ok``, ``code_mismatch``, ``digest`` and ``stats_match``.
 
 **Test unlock** (label v3, ``ravd_single_frozen_config_v1``, ``build --spec --out``) names the
 preregistration file. It embeds the preregistration with its digest, copies its methods, families,
-seeds, time limit, wall-clock rule and statistics, and is refused when the manifests, jobs or statistics
-script differ from it. Jobs must be the preregistered jobs; wall-clock jobs may add only
+seeds, time limit, wall-clock rule and statistics, and is refused when the manifests, jobs or code
+snapshot differ from it. After preregistration neither training nor statistics code may change; a code
+change requires a new preregistration (the error lists the changed files). Jobs must be the preregistered jobs; wall-clock jobs may add only
 ``wall_clock_limit_seconds``, which must equal the value measured on the reference main-method run.
 ``test_checkpoints`` must be nonempty and come from confirmation seeds.
 
@@ -59,7 +61,7 @@ from pathlib import Path, PurePosixPath
 import re
 from tempfile import NamedTemporaryFile
 
-from . import train
+from . import single_stats, train
 from .data.dataset import file_sha256
 
 
@@ -413,8 +415,8 @@ def _validate_v3_statistics(stats, files, primary_size, secondary_size):
     _object(stats, "statistics", _V3_STAT_FIELDS)
     for key, expected in _V3_STAT_FIXED.items():
         _fixed(stats[key], expected, f"statistics.{key}")
-    if type(stats["rng_seed"]) is not int or stats["rng_seed"] < 0:
-        raise ValueError("statistics.rng_seed must be an integer >= 0")
+    # single_stats runs every analysis with its own RNG_SEED, so the record must name that seed.
+    _fixed(stats["rng_seed"], single_stats.RNG_SEED, "statistics.rng_seed")
     alpha = _V3_STAT_FIXED["familywise_alpha"]
     h1 = _object(stats["h1"], "statistics.h1", ("confidence", "min_effect_pp"))
     _confidence(h1["confidence"], 1 - alpha / primary_size, "statistics.h1.confidence")
@@ -533,6 +535,18 @@ def _check_unlock_jobs(jobs, prereg_jobs):
             raise ValueError(f"job {name!r} differs from the preregistered configuration")
 
 
+def _code_differences(code, recorded):
+    files, before = code["files"], recorded["files"]
+    return sorted(name for name in files.keys() | before.keys() if files.get(name) != before.get(name))
+
+
+def _check_code_unchanged(code, recorded):
+    """Training and statistics code may not change after preregistration."""
+    changed = _code_differences(code, recorded)
+    if changed or code["sha256"] != recorded["sha256"]:
+        raise ValueError(f"code differs from the preregistration: {changed}; preregister again after a code change")
+
+
 def _validate_v3(obj):
     _object(obj, "frozen config", _V3_FIELDS)
     if obj["schema"] != _SCHEMA_V3:
@@ -546,6 +560,7 @@ def _validate_v3(obj):
     if canonical_bytes(obj["datasets"]) != canonical_bytes(prereg["datasets"]):
         raise ValueError("datasets differ from the preregistration")
     _validate_code(obj["code"])
+    _check_code_unchanged(obj["code"], prereg["code"])
     jobs = _validate_jobs(obj["jobs"])
     _check_unlock_jobs(obj["jobs"], prereg["jobs"])
     for key in _V3_SHARED:
@@ -823,6 +838,8 @@ def _build_v3(spec, base, out_path):
     if missing or extra:
         raise ValueError(f"spec: missing {sorted(missing)}, unexpected {sorted(extra)}")
     prereg, digest = load_preregistration(base / _text(spec["preregistration"], "preregistration"))
+    code = _code_snapshot()
+    _check_code_unchanged(code, prereg["code"])
     for key in _V3_SPEC_OPTIONAL:
         expected = prereg[key]
         if key == "statistics":
@@ -832,7 +849,7 @@ def _build_v3(spec, base, out_path):
     configs = _spec_configs(spec, base)
     obj = {
         "schema": _SCHEMA_V3, "label": "v3", "preregistration": {"sha256": digest, "record": prereg},
-        "datasets": _spec_datasets(spec, base), "code": _code_snapshot(),
+        "datasets": _spec_datasets(spec, base), "code": code,
         "jobs": [_job_entry(config) for config in configs], **{key: prereg[key] for key in _V3_SHARED},
         "test_checkpoints": _spec_checkpoints(spec, base),
     }
@@ -873,10 +890,8 @@ def write_unlock(frozen_path, unlock_path) -> str:
 
 def _compare_code(recorded, script, script_sha256):
     current = _code_snapshot()
-    files = current["files"]
-    mismatch = sorted(name for name in files.keys() | recorded["files"].keys()
-                      if files.get(name) != recorded["files"].get(name))
-    stats_match = files.get(script) == script_sha256
+    mismatch = _code_differences(current, recorded)
+    stats_match = current["files"].get(script) == script_sha256
     return not mismatch and current["sha256"] == recorded["sha256"] and stats_match, mismatch, stats_match
 
 

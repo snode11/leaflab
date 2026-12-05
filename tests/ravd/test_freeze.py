@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from experiments.ravd import evaluate, freeze, train
+from experiments.ravd import evaluate, freeze, single_stats, train
 from tests.ravd._support import make_job, write_spec
 from tests.ravd.test_train import StubStudent
 
@@ -66,7 +66,7 @@ def _sha(path):
 
 
 def _statistics(h2_confidence):
-    return {"metric": "macro_recall", "n_boot": 20000, "rng_seed": 20270111, "image_resampling": "class_stratified",
+    return {"metric": "macro_recall", "n_boot": 20000, "rng_seed": single_stats.RNG_SEED, "image_resampling": "class_stratified",
             "seed_resampling": "paired", "shared_indices": True, "interval": "percentile", "sides": "two_sided",
             "familywise_alpha": 0.05, "correction": "bonferroni",
             "h1": {"confidence": 0.975, "min_effect_pp": 0.5},
@@ -545,6 +545,7 @@ _RECORD_FAULTS = {
     "uncalibrated coefficient": (lambda r: r["methods"]["comparator"]["coefficients"].pop("coef_a"),
                                  r"comparator.coefficients: missing \['coef_a'\]"),
     "n_boot 10000": (_set(("statistics", "n_boot"), 10000), "n_boot must be 20000"),
+    "rng_seed": (_set(("statistics", "rng_seed"), single_stats.RNG_SEED + 1), "statistics.rng_seed must be"),
     "holm": (_set(("statistics", "correction"), "holm"), "correction must be"),
     "h1 95%": (_set(("statistics", "h1", "confidence"), 0.95), "h1.confidence must be 0.975"),
     "h2 not gated": (_set(("statistics", "h2", "requires"), "none"), "h2.requires must be"),
@@ -613,7 +614,11 @@ _UNLOCK_FAULTS = {
     "manifest changed": (lambda root, job: _edit(Path(job[0]["manifest_path"]),
                                             lambda m: m.update(note="edited")), "datasets differ"),
     "statistics script changed": (lambda root, job: (root / "code" / "single_stats.py").write_text("# edited\n"),
-                                  "script_sha256 does not match"),
+                                  r"code differs from the preregistration: \['single_stats.py'\]"),
+    "training code changed": (lambda root, job: (root / "code" / "stats.py").write_text("# edited\n"),
+                              r"code differs from the preregistration: \['stats.py'\]"),
+    "training code added": (lambda root, job: (root / "code" / "losses.py").write_text("# new\n"),
+                            r"code differs from the preregistration: \['losses.py'\]"),
     "preregistration edited": (lambda root, job: (root / "prereg.json").write_bytes(
         (root / "prereg.json").read_bytes() + b"\n"), "canonical"),
     "unknown spec field": (lambda root, job: _edit(root / "unlock_spec.json", lambda s: s.update(wall_clock={})),
@@ -637,6 +642,21 @@ def _tamper_prereg(record):
     record["preregistration"]["record"]["statistics"]["n_boot"] = 10000
 
 
+def _tamper_code(record):
+    files = {**record["code"]["files"], "stats.py": "1" * 64}
+    record["code"] = {"files": files, "sha256": train._json_sha256(files)}
+
+
+def _consistent(change):
+    """Apply a change to the record and its embedded preregistration, keeping the digest valid."""
+    def apply(record):
+        for target in (record, record["preregistration"]["record"]):
+            change(target)
+        record["preregistration"]["sha256"] = hashlib.sha256(
+            freeze.canonical_bytes(record["preregistration"]["record"])).hexdigest()
+    return apply
+
+
 def _tamper_both(record):
     for target in (record, record["preregistration"]["record"]):
         target["methods"]["fixed_mismatch"]["name"] = "other_control"
@@ -654,7 +674,10 @@ _FROZEN_FAULTS = {
     "family differs": (_set(("secondary_family", 0, "name"), "H2-other"), "secondary_family differs"),
     "seeds differ": (_set(("seeds",), [101, 211, 307, 401, 509]), "seeds differs"),
     "wall clock differs": (_set(("wall_clock", "seeds"), [101]), "wall_clock differs"),
-    "statistics differ": (_set(("statistics", "rng_seed"), 1), "statistics differs"),
+    "statistics differ": (_set(("statistics", "n_boot"), 10000), "statistics differs"),
+    "rng_seed differs from single_stats": (_consistent(_set(("statistics", "rng_seed"), single_stats.RNG_SEED + 1)),
+                                           "statistics.rng_seed must be"),
+    "code differs": (_tamper_code, r"code differs from the preregistration: \['stats.py'\]"),
     "job differs": (_change_job, "differs from the preregistered"),
     "datasets differ": (lambda r: r["datasets"].pop("synthetic"), "datasets differ"),
     "embedded preregistration edited": (_tamper_prereg, "n_boot must be 20000"),
@@ -671,6 +694,22 @@ def test_v3_unlock_record_rejects_departures_from_the_preregistration(unlocked, 
     mutate(record)
     with pytest.raises(ValueError, match=reason):
         freeze.validate_frozen(record)
+
+
+def test_v3_rng_seed_must_be_the_single_stats_seed(tmp_path, code_root, job, monkeypatch):
+    spec = _prereg_spec(tmp_path, job[0])
+    _edit(spec, lambda s: s["statistics"].update(rng_seed=single_stats.RNG_SEED + 1))
+    with pytest.raises(ValueError, match=f"statistics.rng_seed must be {single_stats.RNG_SEED}"):
+        freeze.build_preregistration(spec, tmp_path / "prereg.json")
+    assert not (tmp_path / "prereg.json").exists()
+    _edit(spec, lambda s: s["statistics"].update(rng_seed=single_stats.RNG_SEED))
+    freeze.build_preregistration(spec, tmp_path / "prereg.json")
+    _finish_main_run(tmp_path)
+    unlock_spec = _unlock_spec(tmp_path, *job)
+    monkeypatch.setattr(single_stats, "RNG_SEED", single_stats.RNG_SEED + 1)
+    with pytest.raises(ValueError, match="statistics.rng_seed must be"):
+        freeze.build_frozen(unlock_spec, tmp_path / "frozen_v3.json")
+    assert not (tmp_path / "frozen_v3.json").exists()
 
 
 def test_v3_unlock_without_a_preregistration_is_refused(tmp_path, code_root, job):
