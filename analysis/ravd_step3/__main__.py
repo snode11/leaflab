@@ -8,6 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from experiments.ravd.evaluate import write_json
+from . import retries
 from .matrix import Matrix
 from .mechanism import mechanism
 from .predictions import Inputs, generate_test, stop_rule
@@ -20,6 +21,7 @@ def parser():
     commands = cli.add_subparsers(dest="command", required=True)
     for command, help_text in (
         ("collect", "audit all registered training runs and write collect.json"),
+        ("retries", "audit registered retry attempts and write retries.json and retries.md"),
         ("stop-rule", "compute the validation decision and paired seed differences"),
         ("generate-test", "evaluate authorized selected checkpoints on the frozen official test split"),
         ("confirm", "compute the frozen test comparisons and architecture directions"),
@@ -31,7 +33,10 @@ def parser():
         p.add_argument("--work", type=Path, required=True, help="matrix work directory or run root")
         p.add_argument("--preregistration", type=Path, required=True, help="canonical v3 preregistration JSON")
         p.add_argument("--out-dir", type=Path, help="product directory (default WORK/analysis/ravd_step3)")
-        if command not in ("collect", "stop-rule"):
+        if command == "retries":
+            p.add_argument("--retry-ledger", type=Path, action="append", default=[], metavar="PATH",
+                           help="run_name-keyed previous-attempt ledger (repeatable)")
+        if command not in ("collect", "retries", "stop-rule"):
             p.add_argument("--frozen", type=Path, help="v3 frozen test configuration")
             p.add_argument("--unlock", type=Path, help="matching TEST_UNLOCK file")
             p.add_argument("--test-manifest", action="append", default=[], metavar="DATASET=PATH",
@@ -66,8 +71,16 @@ def dataset_paths(entries, matrix):
 
 def run(args):
     cmd = args.command
+    out = (args.out_dir or Path(args.work).resolve() / "analysis" / "ravd_step3").resolve()
+    if cmd == "retries":
+        product = retries.audit(args.work, args.preregistration, args.retry_ledger, out)
+        out.mkdir(parents=True, exist_ok=True)
+        path = out / "retries.json"
+        write_json(path, product)
+        write_text(out / "retries.md", retries.markdown(product["result"]))
+        print(path)
+        return int(bool(product["result"]["issues"]))
     matrix = Matrix(args.work, args.preregistration)
-    out = (args.out_dir or matrix.work / "analysis" / "ravd_step3").resolve()
     inputs, split = None, None
     if cmd != "collect":
         split = "test" if cmd in ("generate-test", "confirm") else getattr(args, "split", "val")
