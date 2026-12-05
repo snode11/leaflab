@@ -92,7 +92,23 @@ def _read_frozen_checkpoint(config, checkpoint, entries):
     return BytesIO(raw), digest
 
 
-def _load_test_images(config, checkpoint, frozen_config_path, unlock_path):
+def _require_stop_rule_proceeds(frozen_config_path, unlock_path, work, preregistration):
+    """Admit a v3 test only through the step-3 analysis gate: the complete preregistered matrix, the
+    unlock that embeds its preregistration, and a validation stop rule that proceeds."""
+    if work is None or preregistration is None:
+        raise ValueError("v3 test evaluation needs --work and --preregistration to apply the validation stop rule")
+    from analysis.ravd_step3.matrix import Matrix
+    from analysis.ravd_step3.predictions import Inputs
+
+    try:
+        Inputs(Matrix(work, preregistration), "test", frozen=frozen_config_path, unlock=unlock_path)
+    except PermissionError:
+        raise
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
+        raise ValueError(f"validation stop rule could not be evaluated: {error}") from error
+
+
+def _load_test_images(config, checkpoint, frozen_config_path, unlock_path, work=None, preregistration=None):
     from . import freeze
     from .train import validate_config
 
@@ -108,6 +124,10 @@ def _load_test_images(config, checkpoint, frozen_config_path, unlock_path):
             raise ValueError("frozen config SHA256 changed during test authorization")
         if frozen["label"] not in ("v2", "v3"):
             raise ValueError("test evaluation requires label v2 or v3")
+        if frozen["label"] == "v3":
+            if Path(checkpoint).name != freeze._V3_TEST_CHECKPOINT:
+                raise ValueError(f"v3 test evaluation accepts only {freeze._V3_TEST_CHECKPOINT}")
+            _require_stop_rule_proceeds(frozen_config_path, unlock_path, work, preregistration)
         config = validate_config(config)
         source, checkpoint_digest = _read_frozen_checkpoint(config, checkpoint, frozen["test_checkpoints"])
         dataset = frozen["datasets"].get(config["dataset"])
@@ -133,12 +153,18 @@ def _load_test_images(config, checkpoint, frozen_config_path, unlock_path):
 
 
 def evaluate_checkpoint(config, checkpoint, split, frozen_config_path=None, unlock_path=None,
-                        device="cuda:0", *, num_workers=4, student_factory=students.build_student) -> dict:
-    """Write <split>_{predictions,metrics}_<checkpoint stem> in the run directory and return metrics."""
+                        device="cuda:0", *, num_workers=4, student_factory=students.build_student,
+                        work=None, preregistration=None) -> dict:
+    """Write <split>_{predictions,metrics}_<checkpoint stem> in the run directory and return metrics.
+
+    A v3 test also needs the matrix work directory and the preregistration, so that the validation
+    stop rule of analysis.ravd_step3 runs before any test image is read.
+    """
     from .train import apply_determinism, validate_config
 
     if split == "test":
-        config, data, source, lock_metrics = _load_test_images(config, checkpoint, frozen_config_path, unlock_path)
+        config, data, source, lock_metrics = _load_test_images(config, checkpoint, frozen_config_path, unlock_path,
+                                                               work, preregistration)
     else:
         config = validate_config(config)
         if split != "val":
@@ -165,13 +191,16 @@ def evaluate_checkpoint(config, checkpoint, split, frozen_config_path=None, unlo
 
 
 def main(argv=None):
-    """Evaluate one checkpoint; split test requires a frozen v2 or v3 config and its unlock file."""
+    """Evaluate one checkpoint; split test requires a frozen v2 or v3 config and its unlock file
+    (v3 also the matrix work directory and preregistration for the validation stop rule)."""
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--split", choices=("val", "test"), required=True)
     parser.add_argument("--frozen-config", type=Path)
     parser.add_argument("--unlock", type=Path)
+    parser.add_argument("--work", type=Path, help="v3: matrix work directory or run root")
+    parser.add_argument("--preregistration", type=Path, help="v3: canonical preregistration JSON")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--num-workers", type=int, default=4)
     args = parser.parse_args(argv)
@@ -179,7 +208,8 @@ def main(argv=None):
         os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     try:
         metrics = evaluate_checkpoint(args.config, args.checkpoint, args.split, args.frozen_config, args.unlock,
-                                      args.device, num_workers=args.num_workers)
+                                      args.device, num_workers=args.num_workers, work=args.work,
+                                      preregistration=args.preregistration)
     except (PermissionError, ValueError, OSError) as error:
         parser.exit(1, f"{error}\n")
     print(json.dumps(metrics, sort_keys=True, allow_nan=False))
