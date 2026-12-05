@@ -10,9 +10,9 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 
-from . import baselines, losses
+from . import baselines, losses, perms
 from .single_comparisons import edge_geometry
-from .single_ranking import RANK_METHODS, REPLAY_RANK, deleted_features
+from .single_ranking import RANK_METHODS, REPLAY_RANK, STRIP_RANK, deleted_features, ranking_loss
 from .single_region import _cell_overlap, pool_regions
 
 
@@ -38,8 +38,19 @@ MAIN_METHODS = CALIBRATED | GATED
 SCALE_SOURCE = {ENTROPY_GATE: "region_uniform", BUDGET_UNIFORM: "region_uniform"}
 
 CONFUSER_CONTROLS = {"control_formal_confuser": "formal", "control_sampled_confuser": "oof_frequency"}
+DONOR_CONTROL = "control_cross_image_donor"
+RANK_VFIXED = "control_rank_vfixed"
+STRIP_CONTROL = "control_strip_rank"
+# Label controls keep the main ranking readout and coefficients and change the edge labels b_jk.
+LABEL_CONTROLS = frozenset(CONFUSER_CONTROLS) | {DONOR_CONTROL, RANK_VFIXED}
+# Label controls whose labels come from their own table at control_targets_path.
+TABLE_CONTROLS = frozenset(CONFUSER_CONTROLS) | {DONOR_CONTROL}
+# Readout controls keep the labels and replace the main ranking readout; the ranking coefficient
+# is the calibrated ratio of the replacement readout times the main method's ranking multiplier.
+READOUT_CONTROLS = {STRIP_CONTROL: STRIP_RANK}
 TERM_CONTROLS = frozenset(("control_region_ret", "control_deletion_ce"))
-CONTROLS = frozenset(CONFUSER_CONTROLS) | TERM_CONTROLS
+RANKING_CONTROLS = LABEL_CONTROLS | frozenset(READOUT_CONTROLS)
+CONTROLS = LABEL_CONTROLS | TERM_CONTROLS | frozenset(READOUT_CONTROLS)
 # Main methods admitted by the step-3 rule: a single-pass step-2 method or a replay combination.
 CONTROL_MAINS = ("region_uniform", *RANK_METHODS, *REPLAY_RANK)
 STEP3_METHODS = MAIN_METHODS | CONTROLS
@@ -190,12 +201,26 @@ def deletion_ce(head, features, boxes, y):
     return (terms.masked_fill(~valid, 0).sum(1) / valid.sum(1).clamp_min(1)).mean()
 
 
+def rank_vfixed(edge_targets, valid_edges, image_ids):
+    """Fixed within-group edge-label derangement and the edges whose both sides are valid.
+
+    Edge e takes the teacher label of edge m[e] from perms.edge_cycles; it enters the loss only
+    when e and m[e] are both geometrically valid.
+    """
+    if len(image_ids) != len(edge_targets) or edge_targets.shape != valid_edges.shape or edge_targets.shape[1:] != (12,):
+        raise ValueError("expected one image ID and twelve edge labels per image")
+    mapping = torch.as_tensor(perms.edge_cycle_table(image_ids, perms.SALT_RANK_VFIXED), device=edge_targets.device)
+    return edge_targets.gather(1, mapping), valid_edges & valid_edges.gather(1, mapping)
+
+
 def control_term(method, head, features, overview, batch):
     """The regional term that replaces the main method's regional or ranking term."""
     if method == "control_region_ret":
         return region_ret(head, features, overview, batch)
     if method == "control_deletion_ce":
         return deletion_ce(head, features, batch["region_boxes"], batch["y"])
+    if method in READOUT_CONTROLS:
+        return ranking_loss(READOUT_CONTROLS[method], head, features, overview, batch)
     raise ValueError(f"unknown replacement control {method!r}")
 
 

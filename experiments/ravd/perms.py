@@ -19,6 +19,9 @@ N_LOCAL = 9
 SALT_VFIXED = "ravd-vfixed-v1"
 SALT_WS = "ravd-ws-v1"
 SALT_VEPOCH = "ravd-vepoch-v1"
+SALT_RANK_VFIXED = "ravd-single-rank-vfixed-v1"
+# Edge groups of single_comparisons.EDGE_PAIRS: six rightward edges, then six downward edges.
+EDGE_GROUPS = (tuple(range(6)), tuple(range(6, 12)))
 
 
 SALT_FLOWERS_HISTORICAL_D = "flowers102-relative-evidence-v1"
@@ -66,3 +69,23 @@ def is_single_nine_cycle(mapping: np.ndarray) -> bool:
         seen.add(crop)
         crop = int(mapping[crop])
     return len(seen) == N_LOCAL
+
+
+def edge_cycles(image_id: str, salt: str) -> np.ndarray:
+    """Return m (int64, length 12, zero-based): edge e takes the label of edge m[e].
+
+    Within each of the two six-edge groups, order the one-based edge indices by
+    sort_key(salt, image_id, index), breaking a hypothetical hash tie by index, and
+    map each edge to the next one in that order and the last back to the first. Each
+    group is a single 6-cycle, so no edge keeps its own label and no label crosses groups.
+    """
+    mapping = np.empty(12, dtype=np.int64)
+    for group in EDGE_GROUPS:
+        order = sorted(group, key=lambda edge: (sort_key(salt, image_id, edge + 1), edge))
+        mapping[order] = np.roll(order, -1)
+    return mapping
+
+
+def edge_cycle_table(image_ids, salt: str) -> np.ndarray:
+    """(N, 12) edge mapping table for a list of photograph IDs, in the given order."""
+    return np.stack([edge_cycles(str(i), salt) for i in image_ids])
