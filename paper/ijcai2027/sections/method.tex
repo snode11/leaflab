@@ -1,136 +1,139 @@
-\section{Method and Analysis}
+% Method section for the single-image regional distillation paper (docs/current/新研究方案.md,
+% "教师信号与学生读出" and "候选训练目标"; notation from docs/current/文献比对.md,
+% "本方案的目标（代码中的定义）").
+% IJCAI-27 forbids AI-generated initial text: this section must be rewritten by the authors before
+% submission; it fixes the definitions, notation and derivations, not the final wording.
+% Definitions follow experiments/ravd/: single_targets.py (targets, temperatures, confusers, edge labels),
+% single_region.py (area pooling, regional KL, crop replay), single_comparisons.py (edge geometry),
+% single_ranking.py (ranking terms), single_training.py (whole-image term, combinations, coefficients),
+% losses.py and objectives.py (KL and whole-image term), students.py (student head).
+% The main objective is chosen by the step-2 rule in 新研究方案.md "决策顺序与停止规则"; the step-2
+% audit is not in the repository, so the choice is marked \pending{}.
+% Contains no experimental numbers.
+\section{Method}
 \label{sec:method}
 
-\subsection{Setting}
+\paragraph{Teacher signals.}
+Let $x$ be a training image with label $y$ among $C$ classes. After EXIF orientation, the teacher
+sees ten views of $x$: the whole image ($j=0$) and nine regions $R_1,\dots,R_9$ in row-major order on
+a $3\times3$ grid. Each region has half the width and half the height of the image, and its origin
+lies at $0$, $\tfrac14$ or $\tfrac12$ of each axis, so horizontally or vertically adjacent regions
+overlap by half. Every view is cropped from the original image and resized for a frozen backbone,
+followed by a linear head. The \emph{formal head} is fitted on all training images and gives logits
+$t_0,\dots,t_9\in\mathbb R^C$; the five \emph{out-of-fold heads} are each fitted without one fold of a
+five-fold split of the training set, and $t^{\mathrm{oof}}_0$ denotes the whole-image logits from the
+head that did not see $x$. The whole-image target $t^{\mathrm{g}}$ is the formal head's logits on a
+centre crop.
+The \emph{confuser} of $x$ is the strongest wrong class of the out-of-fold whole-image prediction,
+$c=\arg\max_{\ell\neq y}t^{\mathrm{oof}}_{0,\ell}$ (ties go to the smallest class index), and the
+margin of a logit vector $z$ is $m(z)=z_y-z_c$.
+With the distillation temperature $T=4$ and a per-image local temperature $\tau>0$, the region target
+is $q_j=\mathrm{softmax}\big(t_j/(T\tau)\big)$. Two candidates for $\tau$ are compared once per
+teacher and dataset by the pooled out-of-fold negative log-likelihood of the local logits: the
+temperature calibrated for the whole-image view of the out-of-fold head, and a temperature fitted on
+the out-of-fold local logits of the other four folds; ties keep the former. In both cases $\tau$
+depends on $x$ only through its fold.
 
-\paragraph{Views and student.}
-Each training image $i$ with label $y_i$ yields ten views after EXIF orientation:
-the full image ($j=0$) and nine local crops ($j=1,\dots,9$) whose width and height are
-half of the image, with grid origins at $0$, $1/4$ and $1/2$ of each axis.
-Each rectangle is resized independently (student $224^2$, teacher $448^2$).
-The student emits logits $s_{ij}$ for every view, aggregates the local views with
-class-wise attention, and predicts the arithmetic mean of the overview distribution and
-the aggregated local distribution. Every training-time objective below shares this
-inference structure, so all compared students have identical inference cost.
-
-\paragraph{Teacher cache.}
-A frozen teacher encoder (DINOv2-B/14; ImageNet-supervised ViT-B/16 for replication)
-produces a global feature $\phi_i$ from a center crop and a feature $x_{ij}$ for every view.
-A linear head $\theta=(W,b)$ is fitted on $\phi_i$ by minimizing mean cross-entropy plus
-$\frac{\lambda}{2}\lVert W\rVert^2$. The \emph{formal head} $\theta_F$ uses all training
-images; the $k$-th \emph{out-of-fold head} $\theta_{-k}$ omits fold $k$ of a five-fold
-split, and is temperature-calibrated on its held-out fold ($\tau_k$).
-Teacher targets always come from the formal head: $q_{ij}=\mathrm{softmax}(z_{\theta_F}(x_{ij})/T)$.
-
-\paragraph{Objectives.}
-All objectives share the base loss $G=0.75\,H+0.25\,K$ (label cross-entropy $H$ and a global
-KD term $K$, $T=4$). Per-view supervision adds
+The twelve directed edges $j\to k$ of the grid point right ($k=j+1$, six edges) or down ($k=j+3$,
+six edges). Each edge has exclusive strips $A=R_j\setminus R_k$ and $B=R_k\setminus R_j$; the set
+$E$ keeps the edges for which both strips have positive area. The edge label is
 \begin{equation}
-  V_w=\frac{T^2}{10}\Big[\mathrm{KL}(q_{i0}\Vert p_{i0})+\sum_{j=1}^{9}w_{ij}\,\mathrm{KL}(q_{ij}\Vert p_{ij})\Big],
-  \qquad p_{ij}=\mathrm{softmax}(s_{ij}/T),
+  b_{jk}=\tfrac12\big\{1+\operatorname{sign}[m(t_j)-m(t_k)]\big\}\in\{0,\tfrac12,1\},
+  \label{eq:edge-label}
 \end{equation}
-and the training loss is $G+a\,V_w$. Uniform per-view supervision (B) sets $w_{ij}=1$.
-The local term does not pass through the attention weights, so the allocation of local
-supervision across the nine crops is controlled entirely by $w_{ij}$; with targets fixed,
-$w_{ij}$ is a variable that can be studied in isolation.
+computed from raw formal-head logits; ties give $\tfrac12$. Low-confidence, tied and misclassified
+regions are all kept.
 
-\paragraph{Reliability weights (RAVD).}
-The score of a crop is the out-of-fold, calibrated true-class probability
-$r_{ij}=\mathrm{softmax}\big(z_{\theta_{-k(i)}}(x_{ij})/\tau_{k(i)}\big)_{y_i}$, where $k(i)$ is
-the fold containing $i$, and
+\paragraph{Student.}
+The student encodes the whole image once into a final feature map $F$ with cells
+$p=1,\dots,N$. The global feature is $g=\frac1N\sum_p F_p$ and the deployed prediction is $h(g)$,
+where $h$ is the student's classification head (a two-layer perceptron, so $h$ is not affine).
+For a box $S$ in normalized image coordinates, let $\omega_S(p)\in[0,1]$ be the fraction of cell $p$
+covered by $S$ and $a_S=\frac1N\sum_p\omega_S(p)$ its normalized area. The area-pooled feature is
 \begin{equation}
-  w_{ij}=r_{ij}^{\gamma}\Big/\operatorname{mean}_{(i',j')}r_{i'j'}^{\gamma},
+  f_S=\frac{\sum_p\omega_S(p)\,F_p}{\sum_p\omega_S(p)},\qquad f_j=f_{R_j}.
+  \label{eq:area-pool}
 \end{equation}
-normalized over all training crops so that the mean weight is one (B$_w$). The out-of-fold
-prediction is used only as a \emph{weight}; the target remains the formal head's. The
-alternative role---using the out-of-fold prediction as the \emph{target} with unit weights,
-as in cross-fitted distillation~\cite{dao2021knowledge}---is the control B$_\text{oof}$, and
-B$_\text{oof,w}$ completes the $2\times2$ design.
+Region readouts $h(f_j)$ reuse the deployed head and are used only during training.
 
-\paragraph{Controls.}
-W$_\text{raw}$ scores with the formal head at its mean temperature, matched to B$_w$ in
-coefficient of variation; W$_m$ replaces each weight by its image mean (between-image
-reallocation only); W$_s$ permutes weights within an image by a fixed nine-cycle keyed on
-the image ID (same weight multiset, broken position correspondence); V$_\text{fixed}$
-pairs each crop with the teacher target of another crop of the same image.
-D-RAVD gates the target-class and non-target parts of the local KL separately (non-target part
-weighted by $\beta_\text{nc}$ times an out-of-fold overview--crop consistency score) and reduces to B$_w$ when the two weight tables coincide and $\beta_\text{nc}=1$.
-
-\subsection{What a crop weight can change}
-
-The following results are exact unless marked; proofs and synthetic checks are in the
-supplement.
-
-\paragraph{Weighting is distillation under a tilted crop distribution.}
-With $\pi_\gamma(i,j)\propto r_{ij}^\gamma$ over the pool of local crops,
-$\sum_{i,j\ge1}w_{ij}\mathrm{KL}(q_{ij}\Vert p_{ij})=9n\,\mathbb E_{\pi_\gamma}[\mathrm{KL}(q\Vert p)]$
-(Proposition~1): $\gamma$ sets how strongly the objective concentrates on high-score crops,
-and $\tau$ only calibrates the score.
-
-\paragraph{When weights are inert.}
-Let $Z$ be what the student can see of a crop and suppose it can output any distribution per
-$Z$. With target $Q$ and weight $W>0$, the weighted optimum is
-$p_W^*(Z)=\mathbb E[WQ\mid Z]/\mathbb E[W\mid Z]$, which differs from the unweighted optimum by
-$\mathrm{Cov}(W,Q\mid Z)/\mathbb E[W\mid Z]$ (Proposition~2). Weights change what the student
-should learn only when crops that look alike to the student receive different targets that
-covary with the weight, and an explicit counterexample shows the change can increase label
-cross-entropy. Weighting therefore acts through parameter sharing, limited capacity and the
-interaction with $G$, not through the per-crop optimum.
-
-\paragraph{What changing the scoring head changes.}
-For a fold of $m$ images and a common $\lambda$, the same-temperature score difference between
-the formal and out-of-fold heads has an exact path-integral form (Proposition~3b): a term
-from the formal head having fitted the fold, plus a regularization-strength correction present
-for training and unseen images alike. Global normalization removes only the mean of this
-difference, so a change of scoring head acts on between-image and within-image relative weights.
-
-\paragraph{How reallocation enters the gradient.}
-With $g_{ij}$ the gradient of the $(i,j)$ local KL at a fixed student state and
-$K=9aT^2/10$ (Proposition~4),
+\paragraph{Training objectives.}
+Every objective contains the whole-image term
 \begin{equation}
-  \nabla L_{B_w}-\nabla L_{W_m}=K\,\mathbb E_i\mathrm{Cov}_j(w_{ij},g_{ij}),\qquad
-  \nabla L_{W_m}-\nabla L_{B}=K\,\mathrm{Cov}_i(\bar w_i,\bar g_i),
+  \begin{split}
+  \mathcal L_G={}&(1-\alpha)\,\mathrm{CE}\big(h(g),y\big)\\
+  &+\alpha\,T^2\,\mathrm{KL}\big(\mathrm{softmax}(t^{\mathrm g}/T)\,\Vert\,\mathrm{softmax}(h(g)/T)\big),
+  \end{split}
+  \label{eq:global}
 \end{equation}
-and a uniformly random nine-cycle gives
-$\mathbb E_\sigma[\nabla L_{B_w}-\nabla L_{W_s}]=\tfrac98(\nabla L_{B_w}-\nabla L_{W_m})$.
-B$_w-$W$_m$ isolates within-image reallocation and W$_m-$B between-image reallocation.
-Lemma~A bounds the first:
-$\lVert\mathbb E_i\mathrm{Cov}_j(w_{ij},g_{ij})\rVert\le\mathrm{CV}_\text{within}(w)\,
-\big(\mathbb E_{i,j}\lVert g_{ij}-\bar g_i\rVert^2\big)^{1/2}$, so nearly constant weights within
-an image cannot move the gradient far from W$_m$. The bound is a necessary condition only.
+with $\alpha\in\{\tfrac14,\tfrac12\}$, and adds one or two regional terms:
+\begin{align}
+  \mathcal L_{\mathrm{KL}}&=\frac{T^2}{9}\sum_{j=1}^{9}
+     \mathrm{KL}\big(q_j\,\Vert\,\mathrm{softmax}(h(f_j)/T)\big),\label{eq:region-kl}\\
+  \mathcal L_{\mathrm{replay}}&=\frac{T^2}{9}\sum_{j=1}^{9}
+     \mathrm{KL}\big(q_j\,\Vert\,\mathrm{softmax}(s_j/T)\big),\label{eq:replay}
+\end{align}
+where $s_j=h(\bar F(x_j))$ is the student's ordinary prediction on the real crop $x_j$ of $R_j$,
+resized to the student's input resolution, and $\bar F$ denotes encoding followed by global pooling.
+Uniform regional KL (\ref{eq:region-kl}) reads the regions from the single whole-image pass; crop
+replay (\ref{eq:replay}) runs nine extra student passes, in the manner of FKD~\cite{shen2022fkd}.
 
-\paragraph{What true-class weighting suppresses.}
-By the target/non-target decomposition of KL~\cite{zhao2022decoupled}, the non-target part of a
-weighted local term has coefficient proportional to $w_{ij}(1-q_{ij,y})$; for a shared head and
-temperature this is $q_y^\gamma(1-q_y)$, maximized at $q_y=\gamma/(\gamma+1)$ (Proposition~5).
-Lemma~B gives $\partial\log w_{ij}/\partial\gamma=\log r_{ij}-\mathbb E_{\pi_\gamma}[\log r]$:
-raising $\gamma$ lowers every crop whose log-score is below the tilted mean, whether it shows
-background or a discriminative part on which the teacher is unsure. This is a cost of the
-method, tested through confusion between pre-locked neighbouring classes.
+The ranking terms fit a score $u_{jk}$ of each edge to its teacher label with binary cross-entropy on
+logits, $\ell(u,b)=-b\log\sigma(u)-(1-b)\log\sigma(-u)$, averaged over the valid edges of the image:
+\begin{equation}
+  \mathcal L_{\mathrm{rank}}^{\mathrm{s}}=\frac{1}{|E|}\sum_{(j,k)\in E}\ell\big(u^{\mathrm s}_{jk},b_{jk}\big),
+  \label{eq:rank}
+\end{equation}
+and an image with $E=\emptyset$ contributes zero. Three readouts define the score $u^{\mathrm s}$:
+\begin{itemize}
+\item \emph{Direct regional ranking} compares the area-pooled regions,
+  $u^{\mathrm{reg}}_{jk}=\kappa_{jk}\,[m(h(f_j))-m(h(f_k))]$ with
+  $\kappa_{jk}=(a_{R_j}+a_{R_k})/(a_A+a_B)$, which rescales the difference of two overlapping
+  regions to the strips in which they differ.
+\item \emph{Edge ranking} uses the deletion response of the student's own feature map. Deleting a
+  strip $S$ moves each covered cell towards the image mean,
+  $g_{\neg S}=g-\frac1N\sum_p\omega_S(p)\,(F_p-g)$, and the response per unit area is
+  $d_S=[m(h(g))-m(h(g_{\neg S}))]/a_S$. The score is $u^{\mathrm{edge}}_{jk}=d_A-d_B$.
+\item \emph{Same-strip ranking} applies the area-pooled readout to the strips of edge ranking,
+  $u^{\mathrm{strip}}_{jk}=m(h(f_A))-m(h(f_B))$, without $\kappa$. It shares the strips with edge
+  ranking and the readout with direct ranking.
+\end{itemize}
+A \emph{replay combination} adds one ranking term to crop replay, computed on the whole-image pass:
+$\mathcal L_G+\lambda_{\mathrm{replay}}\mathcal L_{\mathrm{replay}}+\lambda_{\mathrm{rank}}\mathcal L^{\mathrm{reg}}_{\mathrm{rank}}$
+(replay with direct ranking) or the same with $\mathcal L^{\mathrm{edge}}_{\mathrm{rank}}$ (replay with
+edge ranking). Each single-term method trains $\mathcal L_G+\lambda\,\mathcal L_{\mathrm{aux}}$.
 
-\subsection{Pre-training diagnostics}
-\label{sec:diagnostics}
+All terms are averaged over the images of a minibatch. Every coefficient is a calibrated gradient
+ratio times a multiplier, $\lambda=r\mu$. The ratio $r$ divides the median norm of the gradient of
+$\mathcal L_G$ with respect to the trainable backbone parameters by that of the auxiliary term, both
+taken at the initial student on eight fixed training minibatches; each term has its own ratio, and
+the gradient is not rescaled during training. The multiplier is $\mu\in\{\tfrac14,1\}$; in a replay
+combination the replay multiplier is fixed at $\tfrac14$ and only the ranking multiplier is chosen
+from $\{\tfrac14,1\}$.
 
-Three predictions are measured on the teacher cache before any student is trained
-(Table~\ref{tab:diagnostics}).
-\textbf{E1} (memorization): the same-temperature log-score difference $D$ between the formal and
-out-of-fold heads, on training crops and on validation crops. Neither head saw the validation
-images, so the difference of the two means estimates the part due to the formal head having fitted
-the image.
-\textbf{E2} (saturation): in-sample global accuracy and the share of crop scores outside $(0.01,0.99)$.
-\textbf{E3} (score validity): validation crops grouped into deciles of the mean out-of-fold
-true-class probability, with the formal head's crop-level top-1 in each decile.
+\paragraph{Properties of the edge labels.}
+Two properties follow from the definitions and separate the ranking terms from the KL terms.
 
-\input{tables/diagnostics}
+\emph{(i) $b_{jk}$ is invariant to any positive temperature applied per image.}
+Since $m$ is linear, $m(t/s)=m(t)/s$, so for $s>0$ the sign of $m(t_j/s)-m(t_k/s)$ equals that of
+$m(t_j)-m(t_k)$. The KL targets $q_j$, in contrast, change with $\tau$.
 
-The memorization term is positive for every teacher and dataset and grows as the teacher weakens:
-the formal head systematically over-scores the images it was fitted on, which is the measured
-reason to score with out-of-fold heads. Its spread is larger between images than within them,
-and image-level differences correlate with the in-sample residual, so a change of scoring head
-mainly shifts whole images. All five formal heads separate their training images perfectly; on
-Flowers almost all crop scores are saturated, so continuous weighting there is close to hard
-selection. Teacher crop accuracy rises monotonically with the out-of-fold score in every case.
-E3 shows that the score tells whether the teacher is right on a crop; it does not show that
-down-weighting such crops helps the student, and on CUB development it did not
-(Section~\ref{sec:results}): a reliable score and a useful reweighting are different claims,
-as Proposition~2 predicts.
+\emph{(ii) The ranking terms constrain only the order of adjacent regions, and only through the
+margin of the label over one confuser.}
+By (\ref{eq:edge-label}) and (\ref{eq:rank}), $\mathcal L^{\mathrm s}_{\mathrm{rank}}$ depends on the
+teacher only through the signs of $m(t_j)-m(t_k)$ on the edges in $E$, and on the student only through
+the coordinates $y$ and $c$ of its readouts. Uniform regional KL and crop replay, in contrast, constrain
+the full class distribution of each region.
+
+\paragraph{Inference.}
+At test time the student computes $h(g)$ from one pass over the whole image. Crops, teacher outputs,
+region readouts and deletions enter only the training loss, and every regional term reuses the
+deployed head $h$, so the deployed network has the same computation graph as a standard classifier
+with the same backbone: no extra parameters, multiply--accumulate operations or backbone calls.
+
+\paragraph{Main objective.}
+All objectives above are candidates. The main objective is selected on development data by the rule
+in Section~\ref{sec:setup}:
+\pending{name of the main objective selected in step 2 (uniform regional KL, direct regional ranking,
+edge ranking, or a replay combination) and its multipliers.}
+An entropy-gated regional KL and a budget-matched uniform term are weak-teacher baselines, not part
+of the method, and are described in Section~\ref{sec:setup}.
