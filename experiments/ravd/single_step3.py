@@ -10,7 +10,7 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 
-from . import baselines, losses, perms
+from . import baselines, losses, perms, single_v4 as v4
 from .single_comparisons import edge_geometry
 from .single_ranking import RANK_METHODS, REPLAY_RANK, STRIP_RANK, deleted_features, ranking_loss
 from .single_region import _cell_overlap, pool_regions
@@ -54,6 +54,7 @@ CONTROLS = LABEL_CONTROLS | TERM_CONTROLS | frozenset(READOUT_CONTROLS)
 # Main methods admitted by the step-3 rule: a single-pass step-2 method or a replay combination.
 CONTROL_MAINS = ("region_uniform", *RANK_METHODS, *REPLAY_RANK)
 STEP3_METHODS = MAIN_METHODS | CONTROLS
+INHERITED_METHODS = CONTROLS | v4.METHODS
 
 
 class RoiProjection:
@@ -215,7 +216,14 @@ def rank_vfixed(edge_targets, valid_edges, image_ids):
 
 def control_term(method, head, features, overview, batch):
     """The regional term that replaces the main method's regional or ranking term."""
-    if method == "control_region_ret":
+    if method == v4.VFIXED:
+        local = batch["teacher_region_logits"]
+        ids = batch["image_ids"]
+        if len(ids) != len(local):
+            raise ValueError("fixed RET mismatch requires one image ID per row")
+        slots = torch.as_tensor(perms.cycle_table(ids, perms.SALT_VFIXED), device=local.device)
+        batch = {**batch, "teacher_region_logits": local.gather(1, slots[:, :, None].expand_as(local))}
+    if method == v4.RET_CONTROL or method in v4.METHODS:
         return region_ret(head, features, overview, batch)
     if method == "control_deletion_ce":
         return deletion_ce(head, features, batch["region_boxes"], batch["y"])

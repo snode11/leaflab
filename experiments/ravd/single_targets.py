@@ -239,6 +239,19 @@ def select_donors(image_ids, labels, folds):
     return donors
 
 
+def ret_donor_targets(manifest, directory, out):
+    """Index the donor's ten formal teacher logits by receiver training row."""
+    rows, report = _training_rows(manifest, directory)
+    ids = [row["image_id"] for row in rows]
+    labels = [row["label"] for row in rows]
+    donors = select_donors(ids, labels, [row["fold"] for row in rows])
+    metadata = {"kind": "ret_donor", "salt": SALT_DONOR, "manifest_sha256": report["split_manifest_sha256"],
+                "teacher_report_sha256": file_sha256(directory / "teacher_report.json")}
+    with atomic_output(out) as stream:
+        np.savez(stream, image_ids=ids, labels=labels, donor_rows=donors, metadata=json.dumps(metadata))
+    print(json.dumps(metadata), flush=True)
+
+
 def donor_targets(manifest, directory, out):
     """Write cross-image donor edge labels in the format of the edge table.
 
@@ -447,12 +460,13 @@ def gradcam_targets(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="kind", required=True)
-    crop, patch, edges, donor, gate, gradcam = (commands.add_parser(name) for name in
-                                                ("crop", "patch", "edges", "donor", "gate", "gradcam"))
-    for cmd in (crop, patch, edges, donor, gate, gradcam):
+    parsers = {name: commands.add_parser(name) for name in
+               ("crop", "patch", "edges", "donor", "gate", "gradcam", "ret_donor")}
+    for cmd in parsers.values():
         for key in ("manifest", "teacher-dir", "out"):
             cmd.add_argument("--" + key, type=Path, required=True)
-    edges.add_argument("--confusers", choices=CONFUSER_SOURCES, default="oof")
+    parsers["edges"].add_argument("--confusers", choices=CONFUSER_SOURCES, default="oof")
+    patch, gradcam = parsers["patch"], parsers["gradcam"]
     for key in ("image-root", "hub-dir", "weights", "crop-targets"):
         patch.add_argument("--" + key, type=Path, required=True)
     for key in ("image-root", "hub-dir", "weights"):
@@ -470,6 +484,8 @@ def main():
         edge_targets(args.manifest, args.teacher_dir, args.out, args.confusers)
     elif args.kind == "donor":
         donor_targets(args.manifest, args.teacher_dir, args.out)
+    elif args.kind == "ret_donor":
+        ret_donor_targets(args.manifest, args.teacher_dir, args.out)
     elif args.kind == "gate":
         gate_targets(args.manifest, args.teacher_dir, args.out)
     elif args.kind == "gradcam":
