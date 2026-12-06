@@ -276,3 +276,61 @@ def test_cli_refuses_test_without_unlock_and_writes_nothing(tmp_path, monkeypatc
     assert "test evaluation requires a frozen config and an unlock file" in capsys.readouterr().err
     directory = Path(config["output_dir"]) / config["run_name"]
     assert not list(directory.glob("test_*")) if directory.exists() else True
+
+
+# v3: the validation stop rule gates test evaluation -------------------------------------------------------
+
+
+def _v3_case(tmp_path):
+    from tests.analysis.fixtures import Case
+
+    # The full matrix trains every H2 control method that the preregistration requires.
+    case = Case(tmp_path, full=True)
+    case.authorize()
+    name = next(n for n, c in case.configs.items() if c["dataset"] == "cub" and c["method"] == case.main)
+    return case, name
+
+
+def _evaluate_v3(case, name, **locations):
+    from tests.analysis.fixtures import TinyStudent
+
+    return evaluate.evaluate_checkpoint(case.configs[name], case.directory(name) / "selected.pt", "test",
+                                        case.frozen, case.token, device="cpu", num_workers=0,
+                                        student_factory=TinyStudent, **locations)
+
+
+def _locations(case):
+    return {"work": case.root, "preregistration": case.registration}
+
+
+def test_v3_test_evaluation_is_refused_when_the_stop_rule_triggers(tmp_path):
+    case, name = _v3_case(tmp_path)
+    for run in case.configs.values():
+        if run["dataset"] == "cub":
+            case.prediction(run, True)
+    with pytest.raises(PermissionError, match="test remains sealed"):
+        _evaluate_v3(case, name, **_locations(case))
+    assert not list(tmp_path.rglob("test_*"))
+
+
+def test_v3_test_evaluation_is_refused_without_validation_predictions(tmp_path):
+    case, name = _v3_case(tmp_path)
+    (case.directory(name) / "val_predictions_selected.npz").unlink()
+    with pytest.raises(PermissionError, match="validation"):
+        _evaluate_v3(case, name, **_locations(case))
+    assert not list(tmp_path.rglob("test_*"))
+
+
+def test_v3_test_evaluation_requires_the_matrix_for_the_stop_rule(tmp_path):
+    case, name = _v3_case(tmp_path)
+    with pytest.raises(PermissionError, match="--work and --preregistration"):
+        _evaluate_v3(case, name)
+    assert not list(tmp_path.rglob("test_*"))
+
+
+def test_v3_stop_rule_that_proceeds_hands_over_to_the_frozen_inputs(tmp_path):
+    """With the stop rule cleared, the remaining lock checks decide (here the sealed development manifest)."""
+    case, name = _v3_case(tmp_path)
+    with pytest.raises(PermissionError, match="manifest SHA256 does not match the frozen dataset"):
+        _evaluate_v3(case, name, **_locations(case))
+    assert not list(tmp_path.rglob("test_*"))

@@ -139,6 +139,14 @@ def _single_image(base, **changes):
     return {**single, **changes}
 
 
+def _control_job_methods(edge):
+    """The method each H2 control role trains."""
+    methods = {"fixed_mismatch": "control_rank_vfixed", "cross_image_donor": "control_cross_image_donor"}
+    if edge:
+        methods.update(direct_region_ranking="replay_region_rank", same_strip_ranking="control_strip_rank")
+    return methods
+
+
 def _jobs(root, base, edge):
     """Fixture jobs built from methods that exist on main and pass train.validate_config."""
     runs = str(root / "runs")
@@ -155,6 +163,18 @@ def _jobs(root, base, edge):
                                       rank_gradient_scale_path=f"/work/scales/{ranking}.json"))
             jobs.append(_single_image(base, run_name=f"{dataset}_cstar_s{seed}", dataset=dataset, seed=seed,
                                       **replay_cfg, **targets))
+    main_job = _single_image(base, dataset="cub", **main_cfg, **targets, edge_targets_path="/work/targets/edges.npz",
+                             rank_gradient_scale_path=f"/work/scales/{ranking}.json")
+    for seed in SEEDS:
+        for role, method in _control_job_methods(edge).items():
+            if role == "direct_region_ranking":
+                cfg = {**main_job, "method": method, "rank_gradient_scale_path": "/work/scales/region_rank.json"}
+            else:
+                cfg = {**main_job, "method": method,
+                       "method_params": {"main": _main_method(edge), **main_cfg["method_params"]}}
+                if role == "cross_image_donor":
+                    cfg["control_targets_path"] = "/work/targets/donor.npz"
+            jobs.append({**cfg, "run_name": f"cub_{role}_s{seed}", "seed": seed})
     jobs.append(_single_image(base, run_name="cub_g_wall_s101", dataset="cub", seed=101, epochs=200))
     paths = []
     for cfg in jobs:
@@ -304,19 +324,68 @@ def test_v3_preregister_unlock_verify(tmp_path, code_root, job, edge):
     assert unlock.read_text() == frozen_digest + "\n"
 
 
-def test_v3_unlock_admits_test_evaluation(tmp_path, unlocked, job):
+def test_v3_unlock_admits_test_evaluation(tmp_path, unlocked, job, prereg, monkeypatch):
+    """Once the validation stop rule proceeds (tests/ravd/test_evaluate.py covers the rule itself), the
+    unlock admits evaluation of the registered selected checkpoint."""
     config, checkpoint = job
     config = {**_read(tmp_path / "configs" / "synthetic_b_s101.json")}
     unlock = tmp_path / "TEST_UNLOCK.sha256"
     digest = freeze.write_unlock(unlocked, unlock)
+    gate = []
+    monkeypatch.setattr(evaluate, "_require_stop_rule_proceeds", lambda *args: gate.append(args))
     metrics = evaluate.evaluate_checkpoint(config, checkpoint, "test", unlocked, unlock, device="cpu",
-                                           num_workers=0, student_factory=StubStudent)
+                                           num_workers=0, student_factory=StubStudent, work=tmp_path,
+                                           preregistration=prereg)
+    assert gate == [(unlocked, unlock, tmp_path, prereg)]
     assert metrics["frozen_config_sha256"] == digest
     assert Path(config["output_dir"], config["run_name"], "test_metrics_selected.json").exists()
     unlock.write_text("0" * 64 + "\n")
     with pytest.raises(PermissionError, match="test unlock SHA256"):
         evaluate.evaluate_checkpoint(config, checkpoint, "test", unlocked, unlock, device="cpu",
                                      num_workers=0, student_factory=StubStudent)
+
+
+def test_v3_test_evaluation_without_validation_results_is_refused(tmp_path, unlocked, job, prereg):
+    """The confirmation matrix has no validation predictions, so the stop rule cannot clear the test."""
+    _, checkpoint = job
+    config = _read(tmp_path / "configs" / "synthetic_b_s101.json")
+    unlock = tmp_path / "TEST_UNLOCK.sha256"
+    freeze.write_unlock(unlocked, unlock)
+    assert not list(tmp_path.rglob("val_predictions*"))
+    for locations in ({}, {"work": tmp_path, "preregistration": prereg}):
+        with pytest.raises(PermissionError, match="validation"):
+            evaluate.evaluate_checkpoint(config, checkpoint, "test", unlocked, unlock, device="cpu", num_workers=0,
+                                         student_factory=StubStudent, **locations)
+    assert not list(tmp_path.rglob("test_*"))
+
+
+def test_v3_unlock_accepts_only_selected_checkpoints(tmp_path, prereg, job):
+    config, checkpoint = job
+    _finish_main_run(tmp_path)
+    last = tmp_path / "last.pt"
+    last.write_bytes(checkpoint.read_bytes())
+    frozen = tmp_path / "frozen_v3.json"
+    with pytest.raises(ValueError, match=r"checkpoint_name must be 'selected.pt'"):
+        freeze.build_frozen(_unlock_spec(tmp_path, config, last), frozen)
+    assert not frozen.exists()
+
+
+def test_v3_test_evaluation_refuses_a_recorded_last_checkpoint(tmp_path, prereg, job, monkeypatch):
+    """A record naming last.pt (written by a build that admitted it) does not unlock evaluation."""
+    config, checkpoint = job
+    _finish_main_run(tmp_path)
+    last = tmp_path / "last.pt"
+    last.write_bytes(checkpoint.read_bytes())
+    frozen, unlock = tmp_path / "frozen_v3.json", tmp_path / "TEST_UNLOCK.sha256"
+    with monkeypatch.context() as patch:
+        patch.setattr(freeze, "_V3_TEST_CHECKPOINT", "last.pt", raising=False)
+        freeze.build_frozen(_unlock_spec(tmp_path, config, last), frozen)
+        freeze.write_unlock(frozen, unlock)
+    config = _read(tmp_path / "configs" / "synthetic_b_s101.json")
+    with pytest.raises(PermissionError, match="selected.pt"):
+        evaluate.evaluate_checkpoint(config, last, "test", frozen, unlock, device="cpu", num_workers=0,
+                                     student_factory=StubStudent)
+    assert not list(tmp_path.rglob("test_*"))
 
 
 def test_v3_verify_detects_a_changed_statistics_script(prereg, unlocked, code_root):
@@ -491,6 +560,38 @@ def test_v3_preregistration_rejects_specs_that_depart_from_the_plan(tmp_path, co
     _edit(spec, change)
     with pytest.raises(ValueError, match=reason):
         freeze.build_preregistration(spec, tmp_path / "prereg.json")
+
+
+def _role_method(role, method):
+    def change(spec):
+        spec["methods"][role]["config"]["method"] = method
+    return change
+
+
+@pytest.mark.parametrize("edge, role, method", [
+    (False, "fixed_mismatch", "control_formal_confuser"),
+    (False, "cross_image_donor", "control_rank_vfixed"),
+    (True, "fixed_mismatch", "control_cross_image_donor"),
+    (True, "direct_region_ranking", "replay_edge_rank"),
+    (True, "same_strip_ranking", "control_rank_vfixed"),
+])
+def test_v3_preregistration_checks_the_h2_role_methods(tmp_path, code_root, job, edge, role, method):
+    spec = _prereg_spec(tmp_path, job[0], edge=edge)
+    _edit(spec, _role_method(role, method))
+    expected = _control_job_methods(edge)[role]
+    with pytest.raises(ValueError, match=rf"methods.{role}.config.method must be '{expected}'"):
+        freeze.build_preregistration(spec, tmp_path / "prereg.json")
+    assert not (tmp_path / "prereg.json").exists()
+
+
+@pytest.mark.parametrize("edge", [False, True])
+def test_v3_preregistration_requires_jobs_for_every_h2_role(tmp_path, code_root, job, edge):
+    for role, method in _control_job_methods(edge).items():
+        spec = _prereg_spec(tmp_path, job[0], edge=edge)
+        _edit(spec, lambda s: s.update(job_configs=[p for p in s["job_configs"] if f"cub_{role}_s" not in p]))
+        with pytest.raises(ValueError, match=rf"methods.{role}: no frozen job trains '{method}' on 'cub'"):
+            freeze.build_preregistration(spec, tmp_path / "prereg.json")
+        assert not (tmp_path / "prereg.json").exists()
 
 
 def _job(name, change):
