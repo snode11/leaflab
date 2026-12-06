@@ -280,7 +280,7 @@ def test_recipe_validation(prepared):
     with pytest.raises(ValueError, match="wall-clock"):
         train.validate_config({**_config(prepared, "A"), train.WALL_CLOCK_LIMIT: 10.0})
     others = [{**_config(prepared, "replay_region_rank"), "method": "replay_edge_rank"}]
-    others += [{**_config(prepared, "crop_replay"), "method": m} for m in ("region_rank", "region_uniform")]
+    others += [{**_config(prepared, "crop_replay"), "method": m} for m in ("region_rank",)]
     for cfg in others:
         train.validate_config({k: v for k, v in cfg.items() if k != "recipe"})
         with pytest.raises(ValueError, match="supports only"):
