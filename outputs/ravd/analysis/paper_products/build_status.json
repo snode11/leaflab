@@ -1,0 +1,50 @@
+{
+  "split": "val",
+  "step3": {
+    "analysis": "exploratory",
+    "input": "selected validation predictions",
+    "sources": [
+      "outputs/ravd/returns/20261206_第三步確認矩陣最終/prereg_v3.json",
+      "outputs/ravd/returns/20261206_第三步確認矩陣最終/validation_results.json"
+    ],
+    "checks": {
+      "registered_runs": 441,
+      "macro_recalls_matched": 441,
+      "main_mean_pp_exact": {
+        "cub_dinov2_mnv3l": {
+          "returned": "-11/50",
+          "recomputed": "-11/50"
+        },
+        "cub_dinov2_effb0": {
+          "returned": "1/25",
+          "recomputed": "1/25"
+        },
+        "aircraft_dinov2_mnv3l": {
+          "returned": "-197/330",
+          "recomputed": "-197/330"
+        },
+        "aircraft_dinov2_effb0": {
+          "returned": "-1823/2805",
+          "recomputed": "-1823/2805"
+        }
+      }
+    },
+    "bootstrap": {
+      "n_boot": 20000,
+      "rng_seed": 20270111,
+      "family_size": 1,
+      "alpha": 0.05,
+      "quantile_method": "linear",
+      "interval": "two-sided unadjusted percentile",
+      "resampling": "photos within true class and paired seeds independently with replacement, shared across contrasts within group and setting"
+    },
+    "products": [
+      "outputs/ravd/analysis/paper_products/step3_val_stats.json",
+      "paper/ijcai2027/tables/generated/tab_step3_val_main.tex",
+      "paper/ijcai2027/tables/generated/tab_step3_val_mechanism.tex",
+      "paper/ijcai2027/tables/generated/tab_step3_val_other.tex",
+      "paper/ijcai2027/figures/generated/fig_step3_diffs.pdf"
+    ]
+  },
+  "omitted": []
+}

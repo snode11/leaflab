@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\caption{\pending{caption}}
+\label{tab:efficiency}
+\begin{tabular}{llrrrrrr}
+\toprule
+ &  &  &  & \multicolumn{2}{c}{GPU median (ms)} & \multicolumn{2}{c}{CPU median (ms)} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Model & Views $\times$ side & Parameters & MACs/image & Forward & End-to-end & Forward & End-to-end \\
+\midrule
+MobileNetV3-Small & $10\times 224$ & $1152120$ & $550189440$ & $1.968$ & $19.439$ & $23.570$ & $30.149$ \\
+ResNet-18 & $10\times 224$ & $11385240$ & $18136755200$ & $1.770$ & $8.458$ & $400.154$ & $407.117$ \\
+MobileNetV3-Large & $1\times 352$ & $3120760$ & $526582720$ & $2.153$ & $5.180$ & $19.921$ & $23.776$ \\
+EfficientNet-B0 & $1\times 256$ & $4197316$ & $502246912$ & $3.151$ & $5.856$ & $22.521$ & $25.376$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% Source: outputs/ravd/returns/20261204_效率与部位/benchmark/benchmark.json

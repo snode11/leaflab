@@ -1,0 +1,2487 @@
+{
+  "selection_rule": {
+    "population": "All training images, separately for each dataset and teacher.",
+    "confuser": "Highest OOF overview logit excluding the true class; ties use the lowest class index.",
+    "score": "Range (max minus min) of nine raw formal logit margins m = t[y] - t[c].",
+    "sort": "Ascending score, then ascending image_id as an unmodified string.",
+    "percentiles": [
+      50,
+      75,
+      90
+    ],
+    "rank": "Empirical inverse CDF: one-based rank ceil(N * percentile / 100), without interpolation."
+  },
+  "T": 4.0,
+  "probabilities": "Full-class softmax of formal logits / (T * tau); local tau from local_temperatures, overview tau from the image's OOF fold. Top five use raw logit order, ties by class index.",
+  "regions": "Views 1..9, row-major; overview is view 0. Class indices are zero-based.",
+  "edges": "Canonical j,k are six right then six down, one-based view IDs. Arrows point to the larger raw margin: toward j for b_jk=1, k for 0, both for 0.5; a cross denotes invalid geometry.",
+  "fill": "Raw margin, symmetric limits at the next enclosing integer (at least one) across all three examples.",
+  "bar_axis": "From zero to the enclosing multiple of ten percent for the largest full-view probability among the three examples, shared within each PDF.",
+  "panels": [
+    {
+      "dataset": "cub",
+      "teacher": "DINOv2",
+      "n_train": 4994,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/cub.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/cub/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/cub/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/cub/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/cub/oof_view_logits.npz"
+      },
+      "pdf": "regions_cub.pdf",
+      "temperature_selection": {
+        "criterion": "minimum pooled out-of-fold local NLL; tie selects global",
+        "nll": {
+          "global": 1.3113305594350722,
+          "local_lofo": 1.3052307465502886
+        },
+        "selected": "local_lofo",
+        "global_by_fold": [
+          0.799157560327849,
+          0.7925016651430441,
+          0.8291801777082262,
+          0.8260319196376971,
+          0.8279261703241394
+        ],
+        "local_by_fold": [
+          0.7540004823525968,
+          0.7552879307542882,
+          0.7522674220027885,
+          0.7547565057145443,
+          0.7569313336926983
+        ]
+      },
+      "class_order_sha256": "caf25ffd97632fcd7dc306425ce88cb5717e653e4d73ccab92c242c0c60ebf83",
+      "samples": [
+        {
+          "percentile": 50,
+          "rank": 2497,
+          "image_id": "11244",
+          "fold": 4,
+          "true_class": {
+            "index": 190,
+            "name": "191.Red_headed_Woodpecker"
+          },
+          "confuser": {
+            "index": 188,
+            "name": "189.Red_bellied_Woodpecker"
+          },
+          "tau_local": 0.7569313336926983,
+          "tau_overview": 0.8279261703241394,
+          "region_margins": [
+            5.592357508118759,
+            6.1950555936387595,
+            5.577219837571891,
+            6.425377662568183,
+            7.44956378926148,
+            7.904287576308596,
+            3.366808685166163,
+            6.572012675022011,
+            5.703237703789098
+          ],
+          "margin_range": 4.537478891142433,
+          "p_true": [
+            0.08933324916334336,
+            0.11450217067337062,
+            0.06694612253028018,
+            0.11603000890730325,
+            0.16806684873021902,
+            0.13976932990690152,
+            0.03349464633707159,
+            0.09039023904124634,
+            0.04492432779863036
+          ],
+          "p_confuser": [
+            0.01408801729661533,
+            0.014797894893101828,
+            0.010610442822341732,
+            0.013896944786264725,
+            0.014352337253273863,
+            0.01027134326283677,
+            0.011016485625635626,
+            0.010314242390226755,
+            0.006829890920106967
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 190,
+              "name": "191.Red_headed_Woodpecker",
+              "probability": 0.12792254080538695
+            },
+            {
+              "index": 187,
+              "name": "188.Pileated_Woodpecker",
+              "probability": 0.014886689840588212
+            },
+            {
+              "index": 188,
+              "name": "189.Red_bellied_Woodpecker",
+              "probability": 0.014614496762424866
+            },
+            {
+              "index": 35,
+              "name": "036.Northern_Flicker",
+              "probability": 0.012073829774418067
+            },
+            {
+              "index": 57,
+              "name": "058.Pigeon_Guillemot",
+              "probability": 0.011260398009470443
+            }
+          ]
+        },
+        {
+          "percentile": 75,
+          "rank": 3746,
+          "image_id": "985",
+          "fold": 1,
+          "true_class": {
+            "index": 17,
+            "name": "018.Spotted_Catbird"
+          },
+          "confuser": {
+            "index": 127,
+            "name": "128.Seaside_Sparrow"
+          },
+          "tau_local": 0.7552879307542882,
+          "tau_overview": 0.7925016651430441,
+          "region_margins": [
+            7.098102671531791,
+            7.331436296090386,
+            4.8865836047090845,
+            6.051272632961705,
+            6.174962703971137,
+            4.926310641808757,
+            4.323075586572808,
+            3.7039113066398803,
+            1.5547505785513138
+          ],
+          "margin_range": 5.776685717539072,
+          "p_true": [
+            0.10967267534955966,
+            0.11809873153620473,
+            0.057001945015150705,
+            0.11696394274927062,
+            0.11597882489888697,
+            0.07099352058709006,
+            0.05643649687239606,
+            0.0524092905076012,
+            0.01634398895280882
+          ],
+          "p_confuser": [
+            0.010464945351325593,
+            0.010431379572274668,
+            0.011309331608383441,
+            0.015782423883713446,
+            0.015021724745576155,
+            0.013901291937500634,
+            0.013493118084246277,
+            0.015380350128172978,
+            0.009769237012776828
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 17,
+              "name": "018.Spotted_Catbird",
+              "probability": 0.1104858322039025
+            },
+            {
+              "index": 127,
+              "name": "128.Seaside_Sparrow",
+              "probability": 0.015134269962985053
+            },
+            {
+              "index": 25,
+              "name": "026.Bronzed_Cowbird",
+              "probability": 0.012930408017220207
+            },
+            {
+              "index": 119,
+              "name": "120.Fox_Sparrow",
+              "probability": 0.012271772666776619
+            },
+            {
+              "index": 148,
+              "name": "149.Brown_Thrasher",
+              "probability": 0.011484627451899916
+            }
+          ]
+        },
+        {
+          "percentile": 90,
+          "rank": 4495,
+          "image_id": "5295",
+          "fold": 0,
+          "true_class": {
+            "index": 90,
+            "name": "091.Mockingbird"
+          },
+          "confuser": {
+            "index": 111,
+            "name": "112.Great_Grey_Shrike"
+          },
+          "tau_local": 0.7540004823525968,
+          "tau_overview": 0.799157560327849,
+          "region_margins": [
+            4.585552647327942,
+            3.942137334880231,
+            -0.9069684183246176,
+            6.003201338487109,
+            6.011484733287389,
+            1.1760845939169617,
+            2.212611107054779,
+            3.7893979032267664,
+            2.575832454884208
+          ],
+          "margin_range": 6.918453151612007,
+          "p_true": [
+            0.0932985884565658,
+            0.08495806412865937,
+            0.014619510601914342,
+            0.10850927073357519,
+            0.11848933580622753,
+            0.02245450249285874,
+            0.017723580090340276,
+            0.03303787453871693,
+            0.018785802502793734
+          ],
+          "p_confuser": [
+            0.020397192087435047,
+            0.022990564544554712,
+            0.019748464834273994,
+            0.014826046239519722,
+            0.01614525797255317,
+            0.015203762456121712,
+            0.008510256289638519,
+            0.009404833458981375,
+            0.00799683702109707
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 90,
+              "name": "091.Mockingbird",
+              "probability": 0.10181014878881792
+            },
+            {
+              "index": 111,
+              "name": "112.Great_Grey_Shrike",
+              "probability": 0.022274335988902737
+            },
+            {
+              "index": 92,
+              "name": "093.Clark_Nutcracker",
+              "probability": 0.015588770665448292
+            },
+            {
+              "index": 38,
+              "name": "039.Least_Flycatcher",
+              "probability": 0.013826767879835063
+            },
+            {
+              "index": 55,
+              "name": "056.Pine_Grosbeak",
+              "probability": 0.012708068016437566
+            }
+          ]
+        }
+      ],
+      "margin_color_limit": 8,
+      "overview_axis_max_percent": 20
+    },
+    {
+      "dataset": "aircraft",
+      "teacher": "DINOv2",
+      "n_train": 3334,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/provisional/aircraft.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/aircraft/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/aircraft/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/aircraft/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/aircraft/oof_view_logits.npz"
+      },
+      "pdf": "regions_aircraft.pdf",
+      "temperature_selection": {
+        "criterion": "minimum pooled out-of-fold local NLL; tie selects global",
+        "nll": {
+          "global": 3.467894852710288,
+          "local_lofo": 2.832962748097682
+        },
+        "selected": "local_lofo",
+        "global_by_fold": [
+          1.478988987295064,
+          1.5363647640039362,
+          1.4428538199062733,
+          1.5148391647769197,
+          1.5268098963651158
+        ],
+        "local_by_fold": [
+          2.8630208288337182,
+          2.849135205761502,
+          2.8526844569744503,
+          2.848381354813267,
+          2.854764897890584
+        ]
+      },
+      "class_order_sha256": "7fea009b3347cc94c5676c155fd3e46c74f2b6e308827d4b76c7838306f6dd04",
+      "samples": [
+        {
+          "percentile": 50,
+          "rank": 1667,
+          "image_id": "0763917",
+          "fold": 2,
+          "true_class": {
+            "index": 57,
+            "name": "DH-82"
+          },
+          "confuser": {
+            "index": 95,
+            "name": "Spitfire"
+          },
+          "tau_local": 2.8526844569744503,
+          "tau_overview": 1.4428538199062733,
+          "region_margins": [
+            11.747836876714613,
+            11.461895750689038,
+            8.851882620826627,
+            8.485445528210281,
+            5.969941290453761,
+            6.2542707384748795,
+            3.784043256290456,
+            -1.5599147777333222,
+            0.3117462757966365
+          ],
+          "margin_range": 13.307751654447936,
+          "p_true": [
+            0.06545719071351198,
+            0.05216028501607809,
+            0.043495168212535025,
+            0.06126878092590761,
+            0.05791673385610465,
+            0.058175941921107276,
+            0.030600186090603654,
+            0.03446699432913322,
+            0.03422170560464558
+          ],
+          "p_confuser": [
+            0.023379371795404263,
+            0.01910286010733229,
+            0.02002336046663404,
+            0.029126066967256527,
+            0.03432315132274216,
+            0.033628298414116395,
+            0.0219635625010591,
+            0.03951609449019812,
+            0.033299409980564236
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 57,
+              "name": "DH-82",
+              "probability": 0.3022341519479284
+            },
+            {
+              "index": 95,
+              "name": "Spitfire",
+              "probability": 0.04950147925941582
+            },
+            {
+              "index": 58,
+              "name": "DHC-1",
+              "probability": 0.03869149694975507
+            },
+            {
+              "index": 16,
+              "name": "767-200",
+              "probability": 0.028924032859453906
+            },
+            {
+              "index": 47,
+              "name": "Cessna 172",
+              "probability": 0.024535500671443163
+            }
+          ]
+        },
+        {
+          "percentile": 75,
+          "rank": 2501,
+          "image_id": "1818746",
+          "fold": 4,
+          "true_class": {
+            "index": 24,
+            "name": "A319"
+          },
+          "confuser": {
+            "index": 23,
+            "name": "A318"
+          },
+          "tau_local": 2.854764897890584,
+          "tau_overview": 1.5268098963651158,
+          "region_margins": [
+            15.971691159445628,
+            12.689615415250454,
+            12.042861772905605,
+            4.460607002434648,
+            6.88056940626066,
+            4.705322872822469,
+            -1.8724915213019866,
+            8.558897937363591,
+            5.62273674466344
+          ],
+          "margin_range": 17.844182680747615,
+          "p_true": [
+            0.04184870012712604,
+            0.019631859102093488,
+            0.015029958505490574,
+            0.04344184991927058,
+            0.03896944206331151,
+            0.041387084900134846,
+            0.026599343608230356,
+            0.051541706995530026,
+            0.056375837387430246
+          ],
+          "p_confuser": [
+            0.010333320278091413,
+            0.00646166788572143,
+            0.00523526406820508,
+            0.02939413113979114,
+            0.02133238806485081,
+            0.0274100619729941,
+            0.03133908451162357,
+            0.024358087600151204,
+            0.03445456051977954
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 24,
+              "name": "A319",
+              "probability": 0.10277322797059527
+            },
+            {
+              "index": 23,
+              "name": "A318",
+              "probability": 0.053526648347569664
+            },
+            {
+              "index": 5,
+              "name": "737-500",
+              "probability": 0.04447788032459415
+            },
+            {
+              "index": 16,
+              "name": "767-200",
+              "probability": 0.03187506321749741
+            },
+            {
+              "index": 64,
+              "name": "E-170",
+              "probability": 0.030244197999882226
+            }
+          ]
+        },
+        {
+          "percentile": 90,
+          "rank": 3001,
+          "image_id": "2004856",
+          "fold": 0,
+          "true_class": {
+            "index": 18,
+            "name": "767-400"
+          },
+          "confuser": {
+            "index": 19,
+            "name": "777-200"
+          },
+          "tau_local": 2.8630208288337182,
+          "tau_overview": 1.478988987295064,
+          "region_margins": [
+            2.34199982371035,
+            11.73282829087413,
+            2.2091009261886985,
+            -3.362816552239143,
+            3.0670446835792475,
+            5.338372999452571,
+            -0.11116667558675708,
+            4.929642891591093,
+            18.90011753788728
+          ],
+          "margin_range": 22.26293409012642,
+          "p_true": [
+            0.01828862510651751,
+            0.02981129623057283,
+            0.015598680847504659,
+            0.018175491033235017,
+            0.032008105459302626,
+            0.01904649400209479,
+            0.018863062883815212,
+            0.024030290226802795,
+            0.02317640771215248
+          ],
+          "p_confuser": [
+            0.014906167116007495,
+            0.010701379286264896,
+            0.012862124003899848,
+            0.02437886042749995,
+            0.024487768073172874,
+            0.011950037402214748,
+            0.01904706037868164,
+            0.015624761815328705,
+            0.004449402632671606
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 18,
+              "name": "767-400",
+              "probability": 0.0525461614387831
+            },
+            {
+              "index": 19,
+              "name": "777-200",
+              "probability": 0.04280950277024266
+            },
+            {
+              "index": 29,
+              "name": "A340-200",
+              "probability": 0.03402760359776616
+            },
+            {
+              "index": 33,
+              "name": "A380",
+              "probability": 0.03341690306050041
+            },
+            {
+              "index": 6,
+              "name": "737-600",
+              "probability": 0.03268916666664228
+            }
+          ]
+        }
+      ],
+      "margin_color_limit": 19,
+      "overview_axis_max_percent": 40
+    },
+    {
+      "dataset": "flowers",
+      "teacher": "DINOv2",
+      "n_train": 1020,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/flowers.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/flowers/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/flowers/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/flowers/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/flowers/oof_view_logits.npz"
+      },
+      "pdf": "regions_flowers.pdf",
+      "temperature_selection": {
+        "criterion": "minimum pooled out-of-fold local NLL; tie selects global",
+        "nll": {
+          "global": 0.21431667195330467,
+          "local_lofo": 0.03282878360311148
+        },
+        "selected": "local_lofo",
+        "global_by_fold": [
+          0.05297020269874028,
+          0.0530063186573932,
+          0.05260363902121965,
+          0.1514746338807484,
+          0.15147463384817508
+        ],
+        "local_by_fold": [
+          0.7670198857336366,
+          0.701288391427458,
+          0.7539357241773222,
+          0.734878096318809,
+          0.7767923616211476
+        ]
+      },
+      "class_order_sha256": "edd3b5f78a1ae17925a248372e0fe2483abb46d0332f610d0e61f6b49b4f79a2",
+      "samples": [
+        {
+          "percentile": 50,
+          "rank": 510,
+          "image_id": "image_06061",
+          "fold": 1,
+          "true_class": {
+            "index": 13,
+            "name": "class_014"
+          },
+          "confuser": {
+            "index": 28,
+            "name": "class_029"
+          },
+          "tau_local": 0.701288391427458,
+          "tau_overview": 0.0530063186573932,
+          "region_margins": [
+            15.285706047766716,
+            14.045484435954721,
+            10.792055543695358,
+            15.843661079769353,
+            15.169160044704029,
+            16.13118918213593,
+            13.748004563440825,
+            13.886328878884841,
+            14.348073161755927
+          ],
+          "margin_range": 5.339133638440572,
+          "p_true": [
+            0.8760441512421743,
+            0.8530361014931847,
+            0.6595043589798679,
+            0.8745940927324597,
+            0.879934417561118,
+            0.8983756375793811,
+            0.6763595791886056,
+            0.728423861483914,
+            0.7772815153483292
+          ],
+          "p_confuser": [
+            0.0037669484524718807,
+            0.005707454690600073,
+            0.014073084532757608,
+            0.0030823894085180007,
+            0.003944188524125407,
+            0.002857746931658667,
+            0.005031628918962189,
+            0.005158218356892028,
+            0.004668813746018865
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 13,
+              "name": "class_014",
+              "probability": 1.0
+            },
+            {
+              "index": 28,
+              "name": "class_029",
+              "probability": 3.926545889450028e-34
+            },
+            {
+              "index": 9,
+              "name": "class_010",
+              "probability": 3.675148583862449e-35
+            },
+            {
+              "index": 10,
+              "name": "class_011",
+              "probability": 4.824822405728007e-37
+            },
+            {
+              "index": 53,
+              "name": "class_054",
+              "probability": 4.230713659754649e-37
+            }
+          ]
+        },
+        {
+          "percentile": 75,
+          "rank": 765,
+          "image_id": "image_01122",
+          "fold": 0,
+          "true_class": {
+            "index": 45,
+            "name": "class_046"
+          },
+          "confuser": {
+            "index": 89,
+            "name": "class_090"
+          },
+          "tau_local": 0.7670198857336366,
+          "tau_overview": 0.05297020269874028,
+          "region_margins": [
+            9.19028083225511,
+            8.542074101023676,
+            3.9907773158790434,
+            9.025302045777892,
+            11.855295156779968,
+            7.720785814739181,
+            5.797488091986024,
+            10.402830646463602,
+            8.44035116208631
+          ],
+          "margin_range": 7.864517840900925,
+          "p_true": [
+            0.6307319998716266,
+            0.6664076062700993,
+            0.41209158471358687,
+            0.5763420340772278,
+            0.7380229159721818,
+            0.5827928785330456,
+            0.36863374006655664,
+            0.5954013521574905,
+            0.4594455898630023
+          ],
+          "p_confuser": [
+            0.03154548299062049,
+            0.041170636086012756,
+            0.11222485209018265,
+            0.030417658431882454,
+            0.01548540579457012,
+            0.04705625045546497,
+            0.05571162951914711,
+            0.020056844838112247,
+            0.029341401894390606
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 45,
+              "name": "class_046",
+              "probability": 1.0
+            },
+            {
+              "index": 89,
+              "name": "class_090",
+              "probability": 8.564485671757555e-25
+            },
+            {
+              "index": 101,
+              "name": "class_102",
+              "probability": 1.054847086469041e-29
+            },
+            {
+              "index": 55,
+              "name": "class_056",
+              "probability": 4.102182187523862e-31
+            },
+            {
+              "index": 60,
+              "name": "class_061",
+              "probability": 1.2370066410933935e-31
+            }
+          ]
+        },
+        {
+          "percentile": 90,
+          "rank": 918,
+          "image_id": "image_06356",
+          "fold": 0,
+          "true_class": {
+            "index": 14,
+            "name": "class_015"
+          },
+          "confuser": {
+            "index": 89,
+            "name": "class_090"
+          },
+          "tau_local": 0.7670198857336366,
+          "tau_overview": 0.05297020269874028,
+          "region_margins": [
+            11.709387409871713,
+            15.421072139276333,
+            14.70730504867869,
+            9.92495151278807,
+            15.752097656114037,
+            15.960741525922087,
+            5.187674145841549,
+            12.617935360832444,
+            14.761328843564634
+          ],
+          "margin_range": 10.773067380080537,
+          "p_true": [
+            0.4736164018376758,
+            0.6340301465017454,
+            0.6093490559878675,
+            0.4314261560375384,
+            0.8029642798309324,
+            0.7793721026187439,
+            0.15520329738769495,
+            0.6595095246641338,
+            0.7053676745933135
+          ],
+          "p_confuser": [
+            0.01042156858691234,
+            0.004161192700131,
+            0.005046724696192884,
+            0.016982603868101076,
+            0.0047309312838738436,
+            0.004290038588358856,
+            0.028613596043689217,
+            0.010792452603905824,
+            0.005739999025659445
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 14,
+              "name": "class_015",
+              "probability": 1.0
+            },
+            {
+              "index": 67,
+              "name": "class_068",
+              "probability": 7.898173344387728e-30
+            },
+            {
+              "index": 101,
+              "name": "class_102",
+              "probability": 2.863742137151447e-35
+            },
+            {
+              "index": 88,
+              "name": "class_089",
+              "probability": 1.833596484860408e-36
+            },
+            {
+              "index": 89,
+              "name": "class_090",
+              "probability": 9.320569714611313e-37
+            }
+          ]
+        }
+      ],
+      "margin_color_limit": 17,
+      "overview_axis_max_percent": 100
+    },
+    {
+      "dataset": "cub",
+      "teacher": "ViT-B/16",
+      "n_train": 4994,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/cub.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/cub/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/cub/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/cub/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/cub/oof_view_logits.npz"
+      },
+      "pdf": "regions_cub_tv_vit_b16.pdf",
+      "temperature_selection": {
+        "criterion": "minimum pooled out-of-fold local NLL; tie selects global",
+        "nll": {
+          "global": 2.520979115581953,
+          "local_lofo": 2.4505054314446713
+        },
+        "selected": "local_lofo",
+        "global_by_fold": [
+          1.6730395835063143,
+          1.661850694530066,
+          1.6585827719280084,
+          1.577442954464898,
+          1.5730033578785003
+        ],
+        "local_by_fold": [
+          2.0070408671579743,
+          2.0119061156983236,
+          2.0118751170047147,
+          2.0222219665204024,
+          2.0226270928014913
+        ]
+      },
+      "class_order_sha256": "caf25ffd97632fcd7dc306425ce88cb5717e653e4d73ccab92c242c0c60ebf83",
+      "samples": [
+        {
+          "percentile": 50,
+          "rank": 2497,
+          "image_id": "7821",
+          "fold": 0,
+          "true_class": {
+            "index": 133,
+            "name": "134.Cape_Glossy_Starling"
+          },
+          "confuser": {
+            "index": 48,
+            "name": "049.Boat_tailed_Grackle"
+          },
+          "tau_local": 2.0070408671579743,
+          "tau_overview": 1.6730395835063143,
+          "region_margins": [
+            13.810545327805865,
+            13.348477225907459,
+            7.4954171614250455,
+            5.071691272022656,
+            2.649190627364767,
+            6.002124296074349,
+            1.8149942154189347,
+            4.0367422569410785,
+            4.95734826945737
+          ],
+          "margin_range": 11.99555111238693,
+          "p_true": [
+            0.10751324422406458,
+            0.12234441613025533,
+            0.037522978476516713,
+            0.04803092576594771,
+            0.049350716879580286,
+            0.047852279148886186,
+            0.031744564025973365,
+            0.07247888882633909,
+            0.07698589292605611
+          ],
+          "p_confuser": [
+            0.019246937256948326,
+            0.02319957463662668,
+            0.014751033944591334,
+            0.02553647113304805,
+            0.03547985822655415,
+            0.02265737044825254,
+            0.025321228521452806,
+            0.04383675857984091,
+            0.04151801841391545
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 133,
+              "name": "134.Cape_Glossy_Starling",
+              "probability": 0.2128391662538505
+            },
+            {
+              "index": 48,
+              "name": "049.Boat_tailed_Grackle",
+              "probability": 0.04024858838696471
+            },
+            {
+              "index": 28,
+              "name": "029.American_Crow",
+              "probability": 0.03241748585813328
+            },
+            {
+              "index": 8,
+              "name": "009.Brewer_Blackbird",
+              "probability": 0.027967167743701553
+            },
+            {
+              "index": 25,
+              "name": "026.Bronzed_Cowbird",
+              "probability": 0.021324108838358627
+            }
+          ]
+        },
+        {
+          "percentile": 75,
+          "rank": 3746,
+          "image_id": "3160",
+          "fold": 4,
+          "true_class": {
+            "index": 54,
+            "name": "055.Evening_Grosbeak"
+          },
+          "confuser": {
+            "index": 47,
+            "name": "048.European_Goldfinch"
+          },
+          "tau_local": 2.0226270928014913,
+          "tau_overview": 1.5730033578785003,
+          "region_margins": [
+            3.1776157178193793,
+            2.409623933794337,
+            -0.05290184442899193,
+            13.703002653347967,
+            11.58929150565902,
+            6.571845977204804,
+            15.348775341437173,
+            11.323820880283392,
+            6.896089146776994
+          ],
+          "margin_range": 15.401677185866166,
+          "p_true": [
+            0.00901324317584066,
+            0.007271441215382125,
+            0.00605460743270745,
+            0.047188647199886226,
+            0.0603815246053725,
+            0.03959944924568049,
+            0.04484509643088529,
+            0.06399520882056028,
+            0.0418992627233194
+          ],
+          "p_confuser": [
+            0.006085667925182154,
+            0.005398499659136116,
+            0.006094326737481923,
+            0.008674953035154528,
+            0.014414402571333983,
+            0.017575824562399152,
+            0.006726672821938344,
+            0.015786663965971715,
+            0.01786601652883329
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 54,
+              "name": "055.Evening_Grosbeak",
+              "probability": 0.10208665550764284
+            },
+            {
+              "index": 47,
+              "name": "048.European_Goldfinch",
+              "probability": 0.02406935431750553
+            },
+            {
+              "index": 97,
+              "name": "098.Scott_Oriole",
+              "probability": 0.022958061475681323
+            },
+            {
+              "index": 11,
+              "name": "012.Yellow_headed_Blackbird",
+              "probability": 0.022943571765406776
+            },
+            {
+              "index": 199,
+              "name": "200.Common_Yellowthroat",
+              "probability": 0.01675965002938516
+            }
+          ]
+        },
+        {
+          "percentile": 90,
+          "rank": 4495,
+          "image_id": "9538",
+          "fold": 3,
+          "true_class": {
+            "index": 162,
+            "name": "163.Cape_May_Warbler"
+          },
+          "confuser": {
+            "index": 180,
+            "name": "181.Worm_eating_Warbler"
+          },
+          "tau_local": 2.0222219665204024,
+          "tau_overview": 1.577442954464898,
+          "region_margins": [
+            13.260340719378046,
+            4.193082375069215,
+            -4.496215412000023,
+            9.798728207621878,
+            8.928976527491647,
+            7.179684933930847,
+            11.973698506261611,
+            14.442771678799836,
+            11.661797754023198
+          ],
+          "margin_range": 18.93898709079986,
+          "p_true": [
+            0.03682228774130934,
+            0.021454765257444153,
+            0.011586243342310489,
+            0.048909908809283274,
+            0.04281771250840085,
+            0.04321872263593034,
+            0.04810513339985761,
+            0.05665935991430379,
+            0.05448358527490899
+          ],
+          "p_confuser": [
+            0.007147590189886727,
+            0.012776034909438464,
+            0.02019973230924015,
+            0.014564668388518538,
+            0.014197909461744613,
+            0.017790689725253817,
+            0.010947638627048535,
+            0.009502448325206853,
+            0.012886670983477953
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 162,
+              "name": "163.Cape_May_Warbler",
+              "probability": 0.1024558906387578
+            },
+            {
+              "index": 180,
+              "name": "181.Worm_eating_Warbler",
+              "probability": 0.03724498541489322
+            },
+            {
+              "index": 175,
+              "name": "176.Prairie_Warbler",
+              "probability": 0.027484990151958797
+            },
+            {
+              "index": 155,
+              "name": "156.White_eyed_Vireo",
+              "probability": 0.02716952540793214
+            },
+            {
+              "index": 168,
+              "name": "169.Magnolia_Warbler",
+              "probability": 0.02182697686510823
+            }
+          ]
+        }
+      ],
+      "margin_color_limit": 16,
+      "overview_axis_max_percent": 30
+    },
+    {
+      "dataset": "aircraft",
+      "teacher": "ViT-B/16",
+      "n_train": 3334,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/provisional/aircraft.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/aircraft/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/aircraft/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/aircraft/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/aircraft/oof_view_logits.npz"
+      },
+      "pdf": "regions_aircraft_tv_vit_b16.pdf",
+      "temperature_selection": {
+        "criterion": "minimum pooled out-of-fold local NLL; tie selects global",
+        "nll": {
+          "global": 4.419303589634274,
+          "local_lofo": 3.6954382538303765
+        },
+        "selected": "local_lofo",
+        "global_by_fold": [
+          1.5477254282414836,
+          1.5883140841247227,
+          1.5590925170776058,
+          1.5787981813324434,
+          1.676415467550049
+        ],
+        "local_by_fold": [
+          3.467985373813225,
+          3.4756920392630724,
+          3.492240125631359,
+          3.4626637359206347,
+          3.4326484163274427
+        ]
+      },
+      "class_order_sha256": "7fea009b3347cc94c5676c155fd3e46c74f2b6e308827d4b76c7838306f6dd04",
+      "samples": [
+        {
+          "percentile": 50,
+          "rank": 1667,
+          "image_id": "1753489",
+          "fold": 3,
+          "true_class": {
+            "index": 70,
+            "name": "Embraer Legacy 600"
+          },
+          "confuser": {
+            "index": 69,
+            "name": "ERJ 145"
+          },
+          "tau_local": 3.4626637359206347,
+          "tau_overview": 1.5787981813324434,
+          "region_margins": [
+            3.286782279713582,
+            -0.6189892565657631,
+            -0.13041575574534825,
+            10.405274909222205,
+            6.012875344574972,
+            4.113943290400629,
+            11.2624132498487,
+            12.42999022360716,
+            7.1531959634003766
+          ],
+          "margin_range": 13.048979480172923,
+          "p_true": [
+            0.014168567911479548,
+            0.010953258796921102,
+            0.013776621627120894,
+            0.02695160741151794,
+            0.021107570751537498,
+            0.02062077091665031,
+            0.03603641255242806,
+            0.04099208692091559,
+            0.024527101505869318
+          ],
+          "p_confuser": [
+            0.011175505846655137,
+            0.011453865494246113,
+            0.013906952923276032,
+            0.012715161217567744,
+            0.013674184118749592,
+            0.015321809849967415,
+            0.01598095509960852,
+            0.016709029564947155,
+            0.014633696800449727
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 70,
+              "name": "Embraer Legacy 600",
+              "probability": 0.13093308383752866
+            },
+            {
+              "index": 69,
+              "name": "ERJ 145",
+              "probability": 0.05601849117470754
+            },
+            {
+              "index": 75,
+              "name": "Falcon 900",
+              "probability": 0.033923669796887455
+            },
+            {
+              "index": 81,
+              "name": "Gulfstream V",
+              "probability": 0.02964519884145336
+            },
+            {
+              "index": 89,
+              "name": "Metroliner",
+              "probability": 0.02910512170667261
+            }
+          ]
+        },
+        {
+          "percentile": 75,
+          "rank": 2501,
+          "image_id": "0225217",
+          "fold": 1,
+          "true_class": {
+            "index": 14,
+            "name": "757-200"
+          },
+          "confuser": {
+            "index": 8,
+            "name": "737-800"
+          },
+          "tau_local": 3.4756920392630724,
+          "tau_overview": 1.5883140841247227,
+          "region_margins": [
+            4.216759377822056,
+            0.2722896005035391,
+            -1.660155992765528,
+            2.8300043707080196,
+            13.310681406034284,
+            6.63050055397161,
+            7.5202133354073775,
+            15.55329499275188,
+            9.45074252585594
+          ],
+          "margin_range": 17.213450985517408,
+          "p_true": [
+            0.01740307358342428,
+            0.020576669616280005,
+            0.01980174479694194,
+            0.016530622847962684,
+            0.022404802167326446,
+            0.015644634543148777,
+            0.016140924825903007,
+            0.02316961638682007,
+            0.018377178711694066
+          ],
+          "p_confuser": [
+            0.01284999280770014,
+            0.02017759058397161,
+            0.022313278666920316,
+            0.013486075277292198,
+            0.008600866949326212,
+            0.009710507694919376,
+            0.009397494784097836,
+            0.007569465722854614,
+            0.00931229387131373
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 14,
+              "name": "757-200",
+              "probability": 0.03873175931605232
+            },
+            {
+              "index": 52,
+              "name": "DC-10",
+              "probability": 0.02737304974514516
+            },
+            {
+              "index": 68,
+              "name": "ERJ 135",
+              "probability": 0.02725765821227648
+            },
+            {
+              "index": 24,
+              "name": "A319",
+              "probability": 0.023846739039329126
+            },
+            {
+              "index": 15,
+              "name": "757-300",
+              "probability": 0.02137841660615126
+            }
+          ]
+        },
+        {
+          "percentile": 90,
+          "rank": 3001,
+          "image_id": "0295742",
+          "fold": 0,
+          "true_class": {
+            "index": 69,
+            "name": "ERJ 145"
+          },
+          "confuser": {
+            "index": 1,
+            "name": "727-200"
+          },
+          "tau_local": 3.467985373813225,
+          "tau_overview": 1.5477254282414836,
+          "region_margins": [
+            1.3895011492752447,
+            0.5161602149374369,
+            -13.141675234593679,
+            4.683310150655452,
+            7.717245074754126,
+            3.86741322087564,
+            6.680237329884746,
+            8.859750288555173,
+            6.026554095858979
+          ],
+          "margin_range": 22.001425523148853,
+          "p_true": [
+            0.014943521894913684,
+            0.014287732642441034,
+            0.006262756645367275,
+            0.016961080138355473,
+            0.015076351176437356,
+            0.011807628573504196,
+            0.019856339147333677,
+            0.01764722732602839,
+            0.014058167243684472
+          ],
+          "p_confuser": [
+            0.013519209242851703,
+            0.013765870457958356,
+            0.016150920419515696,
+            0.012101277537641645,
+            0.008643493958217195,
+            0.00893478309252512,
+            0.012267562818825435,
+            0.00931752775705303,
+            0.009104433739369986
+          ],
+          "edges": [
+            {
+              "j": 1,
+              "k": 2,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 3,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 6,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 7,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 8,
+              "k": 9,
+              "b_jk": 1.0,
+              "valid": true
+            },
+            {
+              "j": 1,
+              "k": 4,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 2,
+              "k": 5,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 3,
+              "k": 6,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 4,
+              "k": 7,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 5,
+              "k": 8,
+              "b_jk": 0.0,
+              "valid": true
+            },
+            {
+              "j": 6,
+              "k": 9,
+              "b_jk": 0.0,
+              "valid": true
+            }
+          ],
+          "overview_top5": [
+            {
+              "index": 45,
+              "name": "CRJ-700",
+              "probability": 0.02545214624047331
+            },
+            {
+              "index": 69,
+              "name": "ERJ 145",
+              "probability": 0.02377228719486593
+            },
+            {
+              "index": 68,
+              "name": "ERJ 135",
+              "probability": 0.022463234762203056
+            },
+            {
+              "index": 70,
+              "name": "Embraer Legacy 600",
+              "probability": 0.01971104699186639
+            },
+            {
+              "index": 18,
+              "name": "767-400",
+              "probability": 0.018829159590485072
+            }
+          ]
+        }
+      ],
+      "margin_color_limit": 16,
+      "overview_axis_max_percent": 20
+    }
+  ]
+}
