@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from experiments.ravd import freeze, jobs, single_step3_jobs as jobs3, single_v4 as v4, single_v4_jobs as jobs4, train
+from experiments.ravd import freeze, jobs, single_step3_jobs as jobs3, single_training, single_v4 as v4, single_v4_jobs as jobs4, train
 from experiments.ravd.evaluate import write_json
 from tests.ravd.test_freeze import _prereg_spec
 from tests.ravd.test_single_step3_jobs import _settings
@@ -16,12 +16,12 @@ def read(path):
     return json.loads(Path(path).read_bytes())
 
 
-@pytest.fixture
-def matrix(tmp_path):
+def make_matrix(tmp_path, *, dev_manifests=None, image_root=None):
     entries, ratios = _settings(tmp_path)
     prereg_spec_path = _prereg_spec(tmp_path, read(tmp_path / entries[0]["g_config"]))
     prereg_spec = read(prereg_spec_path)
-    prereg_spec["job_configs"] = []
+    prereg_spec["job_configs"] = [p for p in prereg_spec["job_configs"]
+                                  if read(tmp_path / p)["method"] in ("control_rank_vfixed", "control_cross_image_donor")]
     sources = {}
     plan = SimpleNamespace(main_method="replay_region_rank", rank_x=0.25)
     for entry in entries:
@@ -29,12 +29,15 @@ def matrix(tmp_path):
             continue
         g_path = tmp_path / entry["g_config"]
         g = read(g_path)
+        if dev_manifests is not None:
+            g.update(manifest_path=str(dev_manifests[entry["dataset"]]), image_root=str(image_root))
         resolution = {"mnv3l": 352, "effb0": 256}[entry["student"]]
-        write_json(g_path, {**g, "input_resolution": resolution})
+        g["input_resolution"] = resolution
+        write_json(g_path, g)
         for method in ("crop_replay", "region_rank", "region_sdd"):
             scale_path = tmp_path / entry["scales"] / f"{method}.json"
             report = read(scale_path)
-            report["scale_inputs"]["input_resolution"] = resolution
+            report["scale_inputs"] = single_training._scale_inputs(g)
             write_json(scale_path, report)
         setting = jobs3.Setting(entry, tmp_path)
         methods = ["crop_replay", "region_sdd", "replay_region_rank"]
@@ -58,6 +61,11 @@ def matrix(tmp_path):
                       "step2_audit": "step2_audit.json", "cstar_audit": "cstar_audit.json"})
     return SimpleNamespace(root=tmp_path, spec=spec, prereg=prereg, sources=sources, ratios=ratios,
                            work=tmp_path / "work" / "step4")
+
+
+@pytest.fixture
+def matrix(tmp_path):
+    return make_matrix(tmp_path)
 
 
 def test_configs_match_v3_and_queues_cover_each_job(matrix):
