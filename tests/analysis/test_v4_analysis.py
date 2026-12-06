@@ -1,133 +1,25 @@
 """End-to-end v4 analysis on local synthetic manifests, runs and predictions."""
-from pathlib import Path
 import shutil
 import subprocess
 import sys
-from types import SimpleNamespace
-
 import numpy as np
 import pytest
-import torch
 
 from analysis.ravd_step3.matrix import read_json
 from analysis.ravd_step3.predictions import Inputs
 from analysis.ravd_v4.__main__ import main
-from experiments import ravd
-from experiments.ravd import evaluate, freeze, single_stats, students, train
+from experiments.ravd import evaluate, freeze, single_stats, students
 from experiments.ravd.data.dataset import file_sha256
-from tests.ravd._support import make_job
-from tests.ravd.test_freeze import _statistics
 from .fixtures import TinyStudent
-
-
-SEEDS = [613, 727, 839, 947, 1051]
-MAIN, COMP, SDD = "replay_region_ret", "crop_replay", "region_sdd"
-FIXED, DONOR = "replay_region_ret_vfixed", "replay_region_ret_donor"
-METHODS = {"main": MAIN, "comparator": COMP, "strongest_aircraft": SDD,
-           "fixed_mismatch": FIXED, "cross_image_donor": DONOR}
-
-
-def pair(dataset, student, b):
-    return {"name": f"{dataset}-{student}-{b}", "a": MAIN, "b": b, "dataset": dataset, "student": student}
-
-
-class Case:
-    def __init__(self, root):
-        self.root = root
-        self.registration = root / "prereg.json"
-        self.out = root / "analysis" / "ravd_v4"
-        self.common = ["--work", str(root), "--preregistration", str(self.registration)]
-        self.cfg = {}
-        self.manifests = []
-        base = make_job(root, n_val=4)
-        catalog = read_json(base["manifest_path"])
-        code = freeze._code_snapshot()
-        spec = _statistics(0.975)
-        self.reg = {
-            "schema": "ravd_single_preregistration_v2", "label": "v4", "code": code, "datasets": {},
-            "run_roots": [str(root / "runs")], "seeds": SEEDS,
-            "methods": {r: {"name": m, "config": {"method": m}} for r, m in METHODS.items()},
-            "jobs": [], "validation_gate": {"enabled": True}, "origin": "synthetic",
-            "statistics": {**spec, "script_sha256": code["files"][spec["script"]]},
-            "primary_family": [pair(d, "mnv3l", COMP) for d in ("cub", "aircraft")],
-            "secondary_family": [pair("cub", "mnv3l", m) for m in (FIXED, DONOR)],
-            "reported": [pair(d, s, m) for d in ("cub", "aircraft") for s, m in (("mnv3l", SDD), ("effb0", COMP))],
-        }
-        for dataset in ("cub", "aircraft"):
-            full, dev = root / f"{dataset}-full.json", root / f"{dataset}-dev.json"
-            evaluate.write_json(full, {**catalog, "dataset": dataset})
-            evaluate.write_json(dev, {**catalog, "dataset": dataset,
-                                      "records": [r for r in catalog["records"] if r["split"] != "test"]})
-            self.manifests.extend(["--test-manifest", f"{dataset}={full}"])
-            self.reg["datasets"][dataset] = freeze._dataset_hashes(full)
-            for student, backbone in (("mnv3l", "mobilenet_v3_large"), ("effb0", "efficientnet_b0")):
-                for method in METHODS.values() if student == "mnv3l" else (MAIN, COMP, SDD):
-                    group = "mechanism" if method in (FIXED, DONOR) else "main"
-                    for seed in SEEDS:
-                        name = f"{dataset}_dinov2_{student}_{method}_x25_s{seed}"
-                        directory = root / "runs" / ("step4_" + group) / name
-                        directory.mkdir(parents=True)
-                        cfg = {**base, "run_name": name, "output_dir": str(directory.parent), "dataset": dataset,
-                               "student_backbone": backbone, "trainable_stages": 12 if student == "mnv3l" else 6,
-                               "input_resolution": 32, "method": method, "seed": seed, "manifest_path": str(dev)}
-                        self.cfg[dataset, student, method, seed] = cfg
-                        self.reg["jobs"].append(freeze._job_entry(cfg))
-                        evaluate.write_json(directory / "config.json", cfg)
-                        evaluate.write_json(directory / "run_record.json", {
-                            "status": "completed", "config_sha256": train.config_sha256(cfg),
-                            "code_sha256": code["sha256"], "input_sha256": {"manifest_path": file_sha256(dev)},
-                            "selected_epoch": 1})
-                        torch.save({"epoch": 1, "model_state_dict": TinyStudent().state_dict()}, directory / "selected.pt")
-                        self.predict(cfg, method == (MAIN if student == "mnv3l" else COMP))
-        self.save()
-
-    def save(self):
-        self.registration.write_bytes(freeze.canonical_bytes(self.reg))
-
-    @staticmethod
-    def directory(cfg):
-        return Path(cfg["output_dir"]) / cfg["run_name"]
-
-    def predict(self, cfg, correct):
-        rows = [r for r in read_json(cfg["manifest_path"])["records"] if r["split"] == "val"]
-        y = np.asarray([r["label"] for r in rows])
-        chosen = np.where(correct, y, (y + 1) % 3)
-        directory = self.directory(cfg)
-        evaluate.write_predictions(directory / "val_predictions_selected.npz", {
-            "image_ids": np.array([r["image_id"] for r in rows]), "labels": y, "fused_probs": np.eye(3)[chosen] * .7 + .1})
-        recall = np.mean([(chosen[y == c] == c).mean() for c in np.unique(y)])
-        evaluate.write_json(directory / "history.json", [
-            {"epoch": i + 1, "train_seconds": 1.0, "val_seconds": .5, "val_metrics": {"macro_recall": recall}}
-            for i in range(cfg["epochs"])])
-
-    def zero_gate(self):
-        for seed in SEEDS:
-            for method, winning_seed in ((MAIN, SEEDS[0]), (COMP, SEEDS[1])):
-                self.predict(self.cfg["cub", "mnv3l", method, seed], seed == winning_seed)
-
-    def authorize(self, monkeypatch, configs=None):
-        configs = self.cfg.values() if configs is None else configs
-        self.frozen, self.token = self.root / "frozen.json", self.root / "TEST_UNLOCK"
-        entries = [{"run_name": cfg["run_name"], "config_sha256": train.config_sha256(cfg),
-                    "checkpoint_name": "selected.pt", "checkpoint_sha256": file_sha256(self.directory(cfg) / "selected.pt")}
-                   for cfg in configs]
-        evaluate.write_json(self.frozen, {"schema": "ravd_single_frozen_config_v2", "label": "v4",
-            "preregistration": {"record": self.reg, "sha256": file_sha256(self.registration)}, "test_checkpoints": entries})
-        self.token.write_text(file_sha256(self.frozen))
-        provider = SimpleNamespace(
-            verify_preregistration=lambda path: {"ok": True, "digest": file_sha256(path)},
-            load_frozen=lambda path: (read_json(path), file_sha256(path)),
-            verify_frozen=lambda path, expected_sha256: {"ok": file_sha256(path) == expected_sha256})
-        monkeypatch.setattr(ravd, "freeze_v4", provider, raising=False)
-        return ["--frozen", str(self.frozen), "--unlock", str(self.token)]
-
-    def result(self, stem):
-        return read_json(self.out / f"{stem}.json")["result"]
+from .v4_fixtures import Case, COMP, DONOR, FIXED, MAIN, METHODS, SDD, SEEDS
 
 
 @pytest.fixture
-def case(tmp_path):
-    return Case(tmp_path)
+def case(tmp_path, request):
+    example = Case(tmp_path)
+    example.register(enabled=getattr(request, "param", True))
+    example.synthetic_runs()
+    return example
 
 
 def test_imports_do_not_load_v4_training_or_freeze():
@@ -149,7 +41,7 @@ def test_collect_requires_the_whole_registered_matrix_and_selected_artifacts(cas
     inv = case.result("collect")
     assert inv["complete"] and (inv["expected"], inv["completed"]) == (80, 80)
     assert inv["groups"] == {"main": {"expected": 60, "completed": 60}, "mechanism": {"expected": 20, "completed": 20}}
-    assert all(r["selected_epoch"] == 1 and r["training_wall_seconds"] == 3 for r in inv["runs"].values())
+    assert all(r["selected_epoch"] == 1 and r["training_wall_seconds"] == 30 for r in inv["runs"].values())
     assert not list(case.root.rglob("last.pt"))
 
     configs = list(case.cfg.values())
@@ -165,7 +57,7 @@ def test_collect_requires_the_whole_registered_matrix_and_selected_artifacts(cas
     queue = dirs[4].parent / "_queue" / "workers"
     queue.mkdir(parents=True)
     evaluate.write_json(queue / "jobs.json", {"jobs": [{"run_name": dirs[4].name, "status": "running"}]})
-    dirs[5].rename(case.root / "runs" / "step4_mechanism" / dirs[5].name)
+    dirs[5].rename(case.root / "confirmation" / "step4_mechanism" / dirs[5].name)
     assert main(["collect", *case.common]) == 1
     inv = case.result("collect")
     assert inv["completed"] == 74 and not inv["complete"]
@@ -186,12 +78,12 @@ def test_preregistration_and_code_drift_are_rejected(case, capsys):
     case.reg["statistics"]["script_sha256"] = "0" * 64
     case.save()
     assert main(["collect", *case.common]) == 1
-    assert "statistics differs" in capsys.readouterr().err
+    assert "statistics.script_sha256" in capsys.readouterr().err
 
 
 def test_collect_finds_external_run_root_from_generated_config_index(case):
     new_root = case.root / "separate-run-root"
-    (case.root / "runs").rename(new_root)
+    (case.root / "confirmation").rename(new_root)
     index = {}
     for group in ("main", "mechanism"):
         folder = new_root / ("step4_" + group)
@@ -204,14 +96,12 @@ def test_collect_finds_external_run_root_from_generated_config_index(case):
     assert case.result("collect")["completed"] == 80
 
 
-@pytest.mark.parametrize("enabled,expected", [(True, "stop"), (False, "proceed")])
-def test_gate_enabled_and_disabled_at_exact_zero(case, enabled, expected):
+@pytest.mark.parametrize("case,expected", [(True, "stop"), (False, "proceed")], indirect=["case"])
+def test_gate_enabled_and_disabled_at_exact_zero(case, expected):
     case.zero_gate()
-    case.reg["validation_gate"]["enabled"] = enabled
-    case.save()
     assert main(["gate", *case.common]) == 0
     gate = case.result("gate")
-    assert gate["enabled"] is enabled and gate["decision"] == expected
+    assert gate["enabled"] is case.reg["validation_gate"]["enabled"] and gate["decision"] == expected
     cub = gate["datasets"]["cub"]
     assert cub["seed_ids"] == SEEDS and cub["per_seed_pp"] == [100, -100, 0, 0, 0]
     assert cub["mean_pp"] == 0 and cub["mean_pp_exact"] == "0"
@@ -273,7 +163,7 @@ TEST_COMMANDS = (["generate-test"], ["confirm"], ["report", "--split", "test"])
 
 
 def test_all_test_entries_require_unlock_and_recompute_gate_before_test_io(case, monkeypatch, capsys):
-    auth = case.authorize(monkeypatch)
+    auth = case.authorize()
     original = Inputs.catalog
 
     def val_only(self, run):
@@ -296,24 +186,27 @@ def test_all_test_entries_require_unlock_and_recompute_gate_before_test_io(case,
 
 
 def test_a_matching_unlock_cannot_authorize_a_different_registration_or_label(case, monkeypatch, capsys):
-    auth = case.authorize(monkeypatch)
+    auth = case.authorize()
     record = read_json(case.frozen)
-    for wrong in ({**record, "label": "v3"},
-                  {**record, "preregistration": {**record["preregistration"], "sha256": "0" * 64}}):
-        evaluate.write_json(case.frozen, wrong)
+    for wrong, reason in (({**record, "label": "v3"}, "label"),
+                          ({**record, "preregistration": {**record["preregistration"], "sha256": "0" * 64}},
+                           "embedded v4 preregistration")):
+        case.frozen.write_bytes(freeze.canonical_bytes(wrong))
         case.token.write_text(file_sha256(case.frozen))
         assert main(["confirm", *case.common, *auth]) == 1
-        assert "must match" in capsys.readouterr().err
-    evaluate.write_json(case.frozen, record)
+        assert reason in capsys.readouterr().err
+    case.frozen.write_bytes(freeze.canonical_bytes(record))
     case.token.write_text(file_sha256(case.frozen))
-    monkeypatch.setattr(ravd.freeze_v4, "verify_frozen", lambda *a, **kw: {"ok": False})
-    assert main(["confirm", *case.common, *auth]) == 1
-    assert "frozen code differs" in capsys.readouterr().err
+    case.reg["validation_gate"]["enabled"] = False
+    case.save()
+    assert main(["confirm", *case.common, *auth]) == 1 and "must match" in capsys.readouterr().err
+    monkeypatch.setattr(freeze, "_CODE_ROOT", case.root / "different_code")
+    assert main(["confirm", *case.common, *auth]) == 1 and "code or statistics differs" in capsys.readouterr().err
 
 
 def test_generation_checks_membership_manifests_receipts_and_can_retry(case, monkeypatch, capsys):
     cfg, other = list(case.cfg.values())[:2]
-    auth = case.authorize(monkeypatch, [cfg])
+    auth = case.authorize([cfg])
     monkeypatch.setattr(students, "build_student", TinyStudent)
     args = ["generate-test", *case.common, *auth, "--device", "cpu", "--num-workers", "0"]
     assert main([*args, "--run", other["run_name"]]) == 1 and "authorized" in capsys.readouterr().err
@@ -326,11 +219,10 @@ def test_generation_checks_membership_manifests_receipts_and_can_retry(case, mon
     assert main([*args, *case.manifests]) == 1 and "receipt" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("case", [False], indirect=True)
 def test_authorized_confirmation_and_official_report_with_gate_disabled(case, monkeypatch):
     case.zero_gate()
-    case.reg["validation_gate"]["enabled"] = False
-    case.save()
-    auth = case.authorize(monkeypatch)
+    auth = case.authorize()
     monkeypatch.setattr(students, "build_student", TinyStudent)
     args = [*case.common, *auth, *case.manifests]
     assert main(["generate-test", *args, "--device", "cpu", "--num-workers", "0"]) == 0
