@@ -9,15 +9,18 @@ global teacher logits are unchanged.
 """
 from __future__ import annotations
 
+from copy import copy
+
 import torch
 from torch.utils.data import Dataset
 
+from . import single_diag
 from .single_augmentation import _generator
 from .single_comparisons import EDGE_PAIRS
 
 STRONG = "strong"
 STRONG_EPOCHS = 60
-STRONG_METHODS = frozenset(("A", "crop_replay", "replay_region_rank"))
+STRONG_METHODS = frozenset(("A", "crop_replay", "replay_region_rank", "region_uniform", "region_sdd"))
 FLIP_PROBABILITY = 0.5
 FLIP_STREAM = "strong-recipe-flip"
 _WALL_CLOCK = "wall_clock_limit_seconds"
@@ -68,6 +71,9 @@ def flipped(seed: int, epoch: int, image_id: str) -> bool:
 def mirror_sample(sample: dict) -> dict:
     """Return the horizontally mirrored copy of one training sample."""
     unknown = sample.keys() - _UNCHANGED - _MIRRORED
+    # SDD supplies both raw teacher readouts. Only its local readout has a region axis.
+    if {"teacher_overview_logits", "teacher_region_logits"} <= sample.keys():
+        unknown -= {"teacher_overview_logits", "teacher_region_logits"}
     if unknown:
         raise ValueError(f"the strong recipe cannot mirror sample fields {sorted(unknown)}")
     out = dict(sample)
@@ -77,6 +83,8 @@ def mirror_sample(sample: dict) -> dict:
         out["crop_views"] = sample["crop_views"].flip(-1)[crops]
     if "region_targets" in sample:
         out["region_targets"] = sample["region_targets"][crops]
+    if "teacher_region_logits" in sample:
+        out["teacher_region_logits"] = sample["teacher_region_logits"][crops]
     if "t_views" in sample:
         t_views = sample["t_views"]
         out["t_views"] = torch.cat((t_views[:1], t_views[1:][crops]))
@@ -114,5 +122,9 @@ class StrongRecipeData(Dataset):
 
 
 def training_data(config: dict, data):
-    """Wrap the standard training rows for the strong recipe; return them unchanged otherwise."""
+    """Adapt A's ordinary RAVDDataset before applying any strong-recipe flips."""
+    target = config.get("method_params", {}).get("global_target", "formal_raw")
+    if config.get("method") == "A" and target != "formal_raw":
+        data = copy(data)
+        data.t_glob = single_diag.calibrated_global(config, data, target)
     return StrongRecipeData(data, config["seed"]) if config.get("recipe") == STRONG else data

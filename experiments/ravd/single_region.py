@@ -61,7 +61,7 @@ def _target_kl(method, logits, targets, batch):
     return losses.TEMPERATURE ** 2 * kl.mean()
 
 
-def replay_loss(model, batch, method="crop_replay", *, overview=None):
+def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False):
     """Use the supplied overview when a regional readout already encoded the whole image."""
     crops, views = batch["crop_views"], batch["views"]
     if crops.shape != (views.shape[0], losses.N_LOCAL, *views.shape[2:]):
@@ -71,6 +71,9 @@ def replay_loss(model, batch, method="crop_replay", *, overview=None):
         logits = model(crops.flatten(0, 1).unsqueeze(1))["s_over"].unflatten(0, (len(views), losses.N_LOCAL))
     else:
         logits = torch.stack([model(crop.unsqueeze(1))["s_over"] for crop in crops.unbind(1)], dim=1)
+    if hard:
+        labels = batch["y"][:, None].expand(-1, losses.N_LOCAL)
+        return overview, torch.nn.functional.cross_entropy(logits.flatten(0, 1), labels.flatten())
     return overview, _target_kl(method, logits, batch["region_targets"], batch)
 
 
