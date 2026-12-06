@@ -27,6 +27,10 @@ any step-3 queue is generated and holds no checkpoint:
 - ``secondary_family`` (H2): main − fixed mismatch and main − cross-image donor on ``cub``, plus main −
   direct region ranking and main − same-strip ranking when the main method is edge ranking.
   Comparison entries are ``{"name", "a", "b", "dataset"}``; ``a`` and ``b`` are method names.
+  Each control role's ``config.method`` is fixed: ``fixed_mismatch`` is ``control_rank_vfixed``,
+  ``cross_image_donor`` is ``control_cross_image_donor``, ``direct_region_ranking`` is the main method
+  with the region readout (``region_rank`` or ``replay_region_rank``) and ``same_strip_ranking`` is
+  ``control_strip_rank``; each of these methods must be trained by a job on ``cub``.
 - ``jobs``: every job configuration listed by the spec, validated by ``train.validate_config``, all with
   confirmation seeds and without ``wall_clock_limit_seconds``. Standard jobs train ``time_limit.epochs``
   (20) epochs; strong-recipe jobs are left to ``train.validate_config``.
@@ -46,7 +50,7 @@ seeds, time limit, wall-clock rule and statistics, and is refused when the manif
 snapshot differ from it. After preregistration neither training nor statistics code may change; a code
 change requires a new preregistration (the error lists the changed files). Jobs must be the preregistered jobs; wall-clock jobs may add only
 ``wall_clock_limit_seconds``, which must equal the value measured on the reference main-method run.
-``test_checkpoints`` must be nonempty and come from confirmation seeds.
+``test_checkpoints`` must be nonempty, come from confirmation seeds and name only ``selected.pt``.
 
 The code snapshot, ``verify_frozen`` and the TEST_UNLOCK file work the same way for every label.
 """
@@ -61,7 +65,7 @@ from pathlib import Path, PurePosixPath
 import re
 from tempfile import NamedTemporaryFile
 
-from . import single_stats, train
+from . import single_step3, single_stats, train
 from .data.dataset import file_sha256
 
 
@@ -93,6 +97,14 @@ _V3_EDGE_METHODS = ("edge_rank", "replay_edge_rank")
 _V3_CONTROL_ROLES = ("fixed_mismatch", "cross_image_donor")
 _V3_EDGE_ROLES = ("direct_region_ranking", "same_strip_ranking")
 _V3_AUDITED_ROLES = ("main", "comparator")
+# Method each H2 control role trains: the two label controls keep the main readout; for an edge-ranking
+# main method, direct region ranking is the same method with the region readout.
+_V3_ROLE_METHODS = {"fixed_mismatch": lambda main: single_step3.RANK_VFIXED,
+                    "cross_image_donor": lambda main: single_step3.DONOR_CONTROL,
+                    "direct_region_ranking": lambda main: main.replace("edge_rank", "region_rank"),
+                    "same_strip_ranking": lambda main: single_step3.STRIP_CONTROL}
+# The only checkpoint a v3 test unlock names: the epoch chosen by the validation selection rule.
+_V3_TEST_CHECKPOINT = "selected.pt"
 _V3_STEP2_MAIN = ("single_forward", "replay_combo")
 # Coefficient -> (multiplier in method_params, audited input path key); every calibrated coefficient
 # is the calibration ratio times this fixed multiplier.
@@ -384,6 +396,9 @@ def _validate_v3_methods(methods):
             raise ValueError(f"{field}.config must not be empty")
         if role in _V3_AUDITED_ROLES:
             _validate_audited_role(entry, field)
+        else:
+            _fixed(entry["config"].get("method"), _V3_ROLE_METHODS[role](main["config"]["method"]),
+                   f"{field}.config.method")
     if type(main["edge_ranking"]) is not bool or main["edge_ranking"] != edge:
         raise ValueError(f"methods.main.edge_ranking must be {str(edge).lower()} for method "
                          f"{main['config']['method']!r}")
@@ -474,6 +489,15 @@ def _validate_prereg_jobs(jobs, main_method):
             raise ValueError(f"{field}.epochs must be {_V3_EPOCHS} (or {_V3_WALL_CLOCK['epochs']} for wall-clock jobs)")
 
 
+def _check_control_jobs(methods, jobs):
+    """Every H2 control method is trained by a frozen job on the H2 dataset."""
+    trained = {(job["train_config"]["method"], job["train_config"]["dataset"]) for job in jobs}
+    for role in methods.keys() - set(_V3_AUDITED_ROLES):
+        method = methods[role]["config"]["method"]
+        if (method, _V3_H2_DATASET) not in trained:
+            raise ValueError(f"methods.{role}: no frozen job trains {method!r} on {_V3_H2_DATASET!r}")
+
+
 def _validate_v3_plan(obj):
     """Methods, families, seeds, time limit, wall-clock rule and statistics shared by both v3 records."""
     names, edge = _validate_v3_methods(obj["methods"])
@@ -515,6 +539,7 @@ def validate_preregistration(obj) -> dict:
     _json_object(obj["selection_rules"], "selection_rules")
     _validate_v3_plan(obj)
     _validate_prereg_jobs(obj["jobs"], obj["methods"]["main"]["config"]["method"])
+    _check_control_jobs(obj["methods"], obj["jobs"])
     return obj
 
 
@@ -577,6 +602,7 @@ def _validate_v3(obj):
     for i, entry in enumerate(checkpoints):
         if job_seeds[entry["run_name"]] not in _V3_SEEDS:
             raise ValueError(f"test_checkpoints[{i}] must come from a job trained with one of the seeds")
+        _fixed(entry["checkpoint_name"], _V3_TEST_CHECKPOINT, f"test_checkpoints[{i}].checkpoint_name")
     return obj
 
 
