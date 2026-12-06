@@ -96,6 +96,8 @@ def validate_config(config: dict | str | Path) -> dict:
         if any(key in config for key in single_training.TARGET_FILES):
             raise ValueError("regional target and scale paths require a regional method")
         validate_method(method, config["method_params"])
+        if resolution is None and config["method_params"].get("global_target", "formal_raw") != "formal_raw":
+            raise ValueError("calibrated global targets require a single-view student")
     if "view_target_logits_path" in config and config["method"] not in ("B", "weighted"):
         raise ValueError("view_target_logits_path is only valid for B and weighted")
     if (config["method"] == "dravd") != ("weight_table_nc_path" in config):

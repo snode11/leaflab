@@ -12,7 +12,7 @@ from statistics import median
 import numpy as np
 import torch
 
-from . import single_region, single_step3 as step3, single_v4 as v4, students, teacher, views
+from . import single_diag, single_region, single_step3 as step3, single_v4 as v4, students, teacher, views
 from .data.dataset import (_ImageRows, _read_manifest, _teacher_logits, _view_target_logits,
                            epoch_order, file_sha256, make_loader)
 from .evaluate import write_json
@@ -92,6 +92,10 @@ def _validate_control(config):
 
 def validate_settings(config):
     method, params = config["method"], config["method_params"]
+    options = {"global_target", "replay_target", "replay_source"}
+    if isinstance(params, dict) and options.intersection(params):
+        single_diag.validate_options(method, params)
+        params = {k: v for k, v in params.items() if k not in options}
     if method in step3.INHERITED_METHODS:
         return _validate_control(config)
     if method in step3.MAIN_METHODS:
@@ -166,6 +170,7 @@ class SingleImageTrainingData(_ImageRows):
         self.method = config["method_params"]["main"] if self.control else method
         self.seed = config["seed"]
         self.epoch = 1
+        self.replay_source = config.get("method_params", {}).get("replay_source", "native")
         if self.method in AUGMENTATIONS:
             return
         labels = [row["label"] for _, row in rows]
@@ -173,6 +178,9 @@ class SingleImageTrainingData(_ImageRows):
         with np.load(config["formal_head_path"], allow_pickle=False) as head:
             self.t_glob = _teacher_logits(config["teacher_global_cache"], config["dataset"],
                                           self.image_ids, labels, head["W"], head["b"], (len(self),))
+        global_target = config.get("method_params", {}).get("global_target", "formal_raw")
+        if self.method == "region_uniform" and global_target != "formal_raw":
+            self.t_glob = single_diag.calibrated_global(config, self, global_target)
         manifest_hash = file_sha256(config["manifest_path"])
         report_hash = file_sha256(teacher_dir / "teacher_report.json")
 
@@ -220,7 +228,13 @@ class SingleImageTrainingData(_ImageRows):
                 self.target_key = "ensemble_targets" if self.method == "whole_ensemble" else "region_targets"
                 shape = (len(self), self.num_classes) if self.method == "whole_ensemble" else (
                     len(self), N_LOCAL, self.num_classes)
-                self.targets = _check_probs(table[self.target_key], shape)
+                replay_target = config.get("method_params", {}).get("replay_target", "region")
+                if self.method == "crop_replay" and replay_target == "overview":
+                    self.targets = single_diag.overview_targets(config, self)
+                elif self.method == "crop_replay" and replay_target == "hard":
+                    self.target_key = None
+                else:
+                    self.targets = _check_probs(table[self.target_key], shape)
                 if (self.method == "region_dkd" and "tau" in table) or self.method == step3.REGION_RLD:
                     tau = torch.from_numpy(table["tau"])
                     if tau.shape != (len(self),) or not (torch.isfinite(tau) & (tau > 0)).all():
@@ -312,13 +326,16 @@ class SingleImageTrainingData(_ImageRows):
                 return sample
             boxes = views.grid_boxes(*image.size)
             pixels = views.to_float_tensor(image)
-            sample["views"] = views.normalize(views.direct_view(pixels, boxes[0], size)).unsqueeze(0)
+            overview = views.direct_view(pixels, boxes[0], size)
+            sample["views"] = views.normalize(overview).unsqueeze(0)
             if self.method in EDGE_METHODS or self.method in REPLAY_RANK:
                 if image.size != tuple(self.edge_sizes[index]):
                     raise ValueError("oriented image size differs from the teacher edge geometry")
             if self.view_sizes is not None and image.size != tuple(self.view_sizes[index]):
                 raise ValueError("oriented image size differs from the teacher crop geometry")
-            if self.method in REPLAY_METHODS or self.method in REPLAY_RANK or self.method == step3.FERKD_REPLAY:
+            if self.replay_source == "deploy_grid":
+                sample["crop_views"] = single_diag.deploy_grid(overview, boxes[1:], *image.size)
+            elif self.method in REPLAY_METHODS or self.method in REPLAY_RANK or self.method == step3.FERKD_REPLAY:
                 sample["crop_views"] = views.normalize(torch.stack([
                     views.direct_view(pixels, box, size) for box in boxes[1:]
                 ]))
@@ -332,8 +349,10 @@ class SingleImageTrainingData(_ImageRows):
         return sample
 
 
-def auxiliary_loss(model, batch, method, state=None):
+def auxiliary_loss(model, batch, method, state=None, *, hard_replay=False):
     """state carries the training-only ROI projection; other methods have no training-only modules."""
+    if hard_replay:
+        return single_region.replay_loss(model, batch, hard=True)
     if method in step3.MAIN_METHODS:
         return step3.auxiliary_loss(model, batch, method, state)
     if method not in SINGLE_METHODS:
@@ -365,7 +384,8 @@ def training_objective(config):
         if method == step3.ROI_ALIGN:
             state = step3.RoiProjection(config["seed"], config["lr_head"], config["weight_decay"])
         return _step3_objective(method, params["kd_weight"], config["coef_a"], state)
-    return _regional_objective(method, params["kd_weight"], config["coef_a"], config["coef_b"])
+    return _regional_objective(method, params["kd_weight"], config["coef_a"], config["coef_b"],
+                               hard_replay=params.get("replay_target") == "hard")
 
 
 def gate_mean(path):
@@ -413,6 +433,15 @@ def check_calibrations(config):
     factor = gate_mean(config["gate_targets_path"]) if method == step3.BUDGET_UNIFORM else None
     primary = check_scale(config["gradient_scale_path"], source, config["region_targets_path"],
                           config["coef_a"], params["scale_multiplier"], factor)
+    if source == "crop_replay":
+        variant = single_diag.replay_variant(params)
+        if single_diag.replay_variant(primary) != variant:
+            raise ValueError("replay target or source differs from its calibration")
+        if variant != "crop_replay":
+            single_diag.validate_options(method, params)
+            if (primary["seed"] != 17 or len(primary["image_ids"]) != 8
+                    or any(len(batch) != config["batch_size"] for batch in primary["image_ids"])):
+                raise ValueError("diagnostic replay requires eight full calibration batches at seed 17")
     if method in REPLAY_RANK:
         ranking = check_scale(config["rank_gradient_scale_path"], readout or REPLAY_RANK[method], config["edge_targets_path"],
                               config["coef_b"], params["rank_scale_multiplier"])
@@ -456,11 +485,11 @@ def _control_objective(control, main, kd_weight, coef_a, coef_b):
     return controlled
 
 
-def _regional_objective(method, kd_weight, coef_a, coef_b):
+def _regional_objective(method, kd_weight, coef_a, coef_b, *, hard_replay=False):
     base = build_objective("A", {"kd_weight": kd_weight}, 0, 0)
 
     def regional(model, batch, epoch):
-        out, aux = auxiliary_loss(model, batch, REPLAY_RANK.get(method, method))
+        out, aux = auxiliary_loss(model, batch, REPLAY_RANK.get(method, method), hard_replay=hard_replay)
         glob, components = base(out, batch, epoch)
         if method in REPLAY_RANK:
             _, replay = single_region.replay_loss(model, batch, overview=out)
@@ -485,7 +514,8 @@ def _norm(loss, parameters, retain_graph=False):
     return float(torch.linalg.vector_norm(torch.stack([torch.linalg.vector_norm(g) for g in gradients])))
 
 
-def calibrate(base_path, method, targets_path, out, device, workers, *, score_type=None):
+def calibrate(base_path, method, targets_path, out, device, workers, *, score_type=None,
+              replay_target=None, replay_source=None):
     from . import train
     if method in REPLAY_RANK:
         raise ValueError("replay combinations reuse the replay and standalone ranking calibrations")
@@ -504,6 +534,11 @@ def calibrate(base_path, method, targets_path, out, device, workers, *, score_ty
     seed = base_config["seed"]
     train.apply_determinism(device)
     rule = {"score_type": score_type} if score_type is not None else {}
+    rule.update({k: v for k, v in (("replay_target", replay_target), ("replay_source", replay_source))
+                 if v is not None})
+    single_diag.validate_options(method, rule)
+    if base_config["method_params"].get("global_target", "formal_raw") != "formal_raw":
+        raise ValueError("calibration requires the raw development G target")
     data = SingleImageTrainingData({**base_config, "method": method, "region_targets_path": str(targets_path),
                                     "method_params": {**base_config["method_params"], **rule}})
     order = epoch_order(len(data), seed, 1)
@@ -521,7 +556,7 @@ def calibrate(base_path, method, targets_path, out, device, workers, *, score_ty
     state = step3.RoiProjection(seed) if method == step3.ROI_ALIGN else None
     for batch in islice(loader, 8):
         batch = {k: v.to(device) if isinstance(v, torch.Tensor) else v for k, v in batch.items()}
-        result, aux = auxiliary_loss(model, batch, method, state)
+        result, aux = auxiliary_loss(model, batch, method, state, hard_replay=replay_target == "hard")
         glob, _ = base(result, batch, 1)
         glob_norms.append(_norm(glob, parameters, retain_graph=True))
         aux_norms.append(_norm(aux, parameters))
@@ -542,6 +577,8 @@ def main():
     parser.add_argument("--base", type=Path, required=True)
     parser.add_argument("--method", required=True, choices=sorted((set(AUXILIARY_METHODS) - MATCHED_METHOD.keys()) | step3.CALIBRATED))
     parser.add_argument("--score-type", choices=step3.FERKD_SCORE_TYPES, help="required for ferkd_replay")
+    parser.add_argument("--replay-target", choices=("region", "overview", "hard"))
+    parser.add_argument("--replay-source", choices=("native", "deploy_grid"))
     parser.add_argument("--targets", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--device", default="cuda:0")
@@ -549,7 +586,8 @@ def main():
     args = parser.parse_args()
     if args.out.exists():
         parser.error(f"output exists: {args.out}")
-    calibrate(args.base, args.method, args.targets, args.out, args.device, args.num_workers, score_type=args.score_type)
+    calibrate(args.base, args.method, args.targets, args.out, args.device, args.num_workers, score_type=args.score_type,
+              replay_target=args.replay_target, replay_source=args.replay_source)
 
 
 if __name__ == "__main__":
