@@ -108,7 +108,37 @@ def _require_stop_rule_proceeds(frozen_config_path, unlock_path, work, preregist
         raise ValueError(f"validation stop rule could not be evaluated: {error}") from error
 
 
-def _load_test_images(config, checkpoint, frozen_config_path, unlock_path, work=None, preregistration=None):
+def _v4_test_images(config, checkpoint, frozen, unlock, digest, work, preregistration, test_manifest, test_image_root):
+    from zipfile import BadZipFile
+    from analysis.ravd_v4.matrix import Matrix
+    from analysis.ravd_v4.predictions import open_test
+    from .freeze_v4 import CHECKPOINT, require_selected_checkpoint
+    from .train import validate_config
+
+    if work is None or preregistration is None:
+        raise ValueError("v4 test evaluation requires --work and --preregistration")
+    if Path(checkpoint).name != CHECKPOINT:
+        raise ValueError(f"v4 test evaluation accepts only {CHECKPOINT}")
+    config = validate_config(config)
+    dataset = config["dataset"]
+    try:
+        inputs, _ = open_test(Matrix(work, preregistration), frozen, unlock,
+                              {dataset: test_manifest} if test_manifest else {},
+                              {dataset: test_image_root} if test_image_root else {})
+    except (BadZipFile, IndexError) as exc:
+        raise ValueError(f"invalid v4 validation evidence: {exc}") from exc
+    if inputs.frozen_digest != digest:
+        raise ValueError("v4 frozen config SHA256 changed during test authorization")
+    run = inputs.matrix.runs[config["run_name"]]
+    require_selected_checkpoint(Path(checkpoint), run)
+    source, checkpoint_digest = _read_frozen_checkpoint(config, checkpoint, inputs.entries)
+    manifest, rows, _, _ = inputs.catalog(run)
+    data = _ImageRows(manifest, inputs.image_root(run), enumerate(rows), input_resolution=config["input_resolution"])
+    return config, data, source, {"frozen_config_sha256": digest, "checkpoint_sha256": checkpoint_digest}
+
+
+def _load_test_images(config, checkpoint, frozen_config_path, unlock_path, work=None, preregistration=None,
+                      test_manifest=None, test_image_root=None):
     from . import freeze
     from .train import validate_config
 
@@ -122,6 +152,9 @@ def _load_test_images(config, checkpoint, frozen_config_path, unlock_path, work=
         frozen, loaded_digest = freeze.load_frozen(frozen_config_path)
         if loaded_digest != digest:
             raise ValueError("frozen config SHA256 changed during test authorization")
+        if frozen["label"] == "v4":
+            return _v4_test_images(config, checkpoint, frozen_config_path, unlock_path, digest, work,
+                                   preregistration, test_manifest, test_image_root)
         if frozen["label"] not in ("v2", "v3"):
             raise ValueError("test evaluation requires label v2 or v3")
         if frozen["label"] == "v3":
@@ -154,17 +187,16 @@ def _load_test_images(config, checkpoint, frozen_config_path, unlock_path, work=
 
 def evaluate_checkpoint(config, checkpoint, split, frozen_config_path=None, unlock_path=None,
                         device="cuda:0", *, num_workers=4, student_factory=students.build_student,
-                        work=None, preregistration=None) -> dict:
+                        work=None, preregistration=None, test_manifest=None, test_image_root=None) -> dict:
     """Write <split>_{predictions,metrics}_<checkpoint stem> in the run directory and return metrics.
 
-    A v3 test also needs the matrix work directory and the preregistration, so that the validation
-    stop rule of analysis.ravd_step3 runs before any test image is read.
+    v3 and v4 require the matrix work directory and preregistration for their validation gates.
     """
     from .train import apply_determinism, validate_config
 
     if split == "test":
         config, data, source, lock_metrics = _load_test_images(config, checkpoint, frozen_config_path, unlock_path,
-                                                               work, preregistration)
+                                                               work, preregistration, test_manifest, test_image_root)
     else:
         config = validate_config(config)
         if split != "val":
@@ -191,16 +223,17 @@ def evaluate_checkpoint(config, checkpoint, split, frozen_config_path=None, unlo
 
 
 def main(argv=None):
-    """Evaluate one checkpoint; split test requires a frozen v2 or v3 config and its unlock file
-    (v3 also the matrix work directory and preregistration for the validation stop rule)."""
+    """Evaluate one checkpoint. Test requires a frozen v2, v3 or v4 config and its unlock file."""
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--split", choices=("val", "test"), required=True)
     parser.add_argument("--frozen-config", type=Path)
     parser.add_argument("--unlock", type=Path)
-    parser.add_argument("--work", type=Path, help="v3: matrix work directory or run root")
-    parser.add_argument("--preregistration", type=Path, help="v3: canonical preregistration JSON")
+    parser.add_argument("--work", type=Path, help="v3/v4 matrix work directory or run root")
+    parser.add_argument("--preregistration", type=Path, help="v3/v4 canonical preregistration JSON")
+    parser.add_argument("--test-manifest", type=Path, help="v4 frozen full manifest for this job's dataset")
+    parser.add_argument("--test-image-root", type=Path, help="v4 image root when test images are staged separately")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--num-workers", type=int, default=4)
     args = parser.parse_args(argv)
@@ -209,7 +242,8 @@ def main(argv=None):
     try:
         metrics = evaluate_checkpoint(args.config, args.checkpoint, args.split, args.frozen_config, args.unlock,
                                       args.device, num_workers=args.num_workers, work=args.work,
-                                      preregistration=args.preregistration)
+                                      preregistration=args.preregistration, test_manifest=args.test_manifest,
+                                      test_image_root=args.test_image_root)
     except (PermissionError, ValueError, OSError) as error:
         parser.exit(1, f"{error}\n")
     print(json.dumps(metrics, sort_keys=True, allow_nan=False))

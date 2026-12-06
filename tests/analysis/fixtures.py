@@ -111,7 +111,10 @@ class Case:
         for dataset in jobs.PRIMARY:
             folder = root / dataset
             self.full_paths.extend(["--test-manifest", f"{dataset}={folder / 'full.json'}"])
-            for group, settings in schedule.items():
+            dataset_schedule = schedule.copy()
+            if not full and dataset == "cub":
+                dataset_schedule["mechanism"] = [("dinov2", "mnv3l", ["control_rank_vfixed", "control_cross_image_donor"])]
+            for group, settings in dataset_schedule.items():
                 for teacher_name, student, methods in settings:
                     cfg = _single_image(base, epochs=20, dataset=dataset, image_root=str(image_root),
                                         manifest_path=str(folder / "dev.json"), formal_head_path=str(folder / "formal_head.npz"),
