@@ -13,24 +13,10 @@ FAMILIES = ("primary_family", "secondary_family", "reported")
 
 
 def _registration(path):
-    from experiments.ravd import freeze
+    from experiments.ravd import freeze_v4
 
-    reg, digest = freeze._load_canonical(path, lambda record: record, "v4 preregistration")
-    if reg["schema"] != "ravd_single_preregistration_v2" or reg["label"] != "v4":
-        raise ValueError("expected a v4 preregistration (ravd_single_preregistration_v2)")
-    freeze._validate_code(reg["code"])
-    spec = reg["statistics"]
-    ok, changed, _ = freeze._compare_code(reg["code"], spec["script"], spec["script_sha256"])
-    if not ok:
-        raise ValueError(f"code or statistics differs from v4 preregistration: {changed}")
-    if type(reg["validation_gate"]["enabled"]) is not bool:
-        raise ValueError("validation_gate.enabled must be a boolean")
-    if "origin" not in reg:
-        raise ValueError("missing preregistration origin")
-    seeds = reg["seeds"]
-    if (not isinstance(seeds, list) or len(seeds) != 5 or any(type(s) is not int or s < 0 for s in seeds)
-            or len(set(seeds)) != len(seeds)):
-        raise ValueError("expected five distinct confirmation seeds")
+    reg, digest = freeze_v4.load_preregistration(path)
+    freeze_v4.require_current_code(reg)
     return reg, digest
 
 
@@ -116,55 +102,13 @@ class Matrix:
         self._collect(expected)
 
     def _index(self):
-        from experiments.ravd import train
-        from experiments.ravd.single_step3_jobs import STUDENTS
+        from experiments.ravd.freeze_v4 import registered_series
 
-        reg = self.reg
-        methods = reg["methods"]
-        if set(methods) != set((*MAIN_ROLES, *CONTROL_ROLES)):
-            raise ValueError("incorrect v4 method roles")
-        if len({m["name"] for m in methods.values()}) != len(methods):
-            raise ValueError("duplicate registered method name")
-        primary = reg["primary_family"]
-        primary_students = {row["dataset"]: row["student"] for row in primary}
-        if (len(primary) != 2 or len(primary_students) != 2 or set(primary_students) != set(reg["datasets"])
-                or any((p["a"], p["b"]) != (methods["main"]["name"], methods["comparator"]["name"]) for p in primary)):
-            raise ValueError("gate needs one registered main/comparator H1 contrast per primary dataset")
-
-        jobs = {j["train_config"]["run_name"]: j for j in reg["jobs"]}
-        if len(jobs) != len(reg["jobs"]):
-            raise ValueError("duplicate preregistered run_name")
-        for dataset, primary_student in primary_students.items():
-            for student, backbone in STUDENTS.items():
-                roles = (*MAIN_ROLES, *CONTROL_ROLES) if student == primary_student else MAIN_ROLES
-                for role in roles:
-                    entry = methods[role]
-                    method = entry["config"].get("method", entry["name"])
-                    series = {}
-                    for seed in self.seeds:
-                        name = f"{dataset}_dinov2_{student}_{method}_x25_s{seed}"
-                        if name not in jobs or name in self.groups:
-                            raise ValueError(f"missing or ambiguous preregistered job: {name}")
-                        job = jobs[name]
-                        cfg = job["train_config"]
-                        if ((cfg["dataset"], cfg["student_backbone"], cfg["method"], cfg["seed"])
-                                != (dataset, backbone, method, seed) or train.config_sha256(cfg) != job["config_sha256"]):
-                            raise ValueError(f"registered config differs from its matrix location or digest: {name}")
-                        self.groups[name] = "main" if role in MAIN_ROLES else "mechanism"
-                        series[seed] = name
-                    self.series_names[dataset, student, entry["name"]] = series
-        if self.groups.keys() != jobs.keys():
-            raise ValueError(f"unexpected registered jobs: {sorted(jobs.keys() - self.groups.keys())}")
-        pairs, names = set(), set()
-        for field in FAMILIES:
-            for row in reg[field]:
-                key = (row["dataset"], row["student"], row["a"], row["b"])
-                if (row["name"] in names or key in pairs or row["a"] == row["b"]
-                        or any((*key[:2], name) not in self.series_names for name in key[2:])):
-                    raise ValueError(f"invalid or repeated registered contrast: {row}")
-                pairs.add(key)
-                names.add(row["name"])
-        return jobs
+        names = {m["config"]["method"]: m["name"] for m in self.reg["methods"].values()}
+        for group, dataset, student, method, series in registered_series():
+            self.series_names[dataset, student, names[method]] = series
+            self.groups.update(dict.fromkeys(series.values(), group))
+        return {j["train_config"]["run_name"]: j for j in self.reg["jobs"]}
 
     def _collect(self, expected):
         found, queued = _locations(self.work, self.path.parent, self.reg, expected)
