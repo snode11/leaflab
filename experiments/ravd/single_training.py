@@ -12,7 +12,7 @@ from statistics import median
 import numpy as np
 import torch
 
-from . import single_region, single_step3 as step3, students, teacher, views
+from . import single_region, single_step3 as step3, single_v4 as v4, students, teacher, views
 from .data.dataset import (_ImageRows, _read_manifest, _teacher_logits, _view_target_logits,
                            epoch_order, file_sha256, make_loader)
 from .evaluate import write_json
@@ -29,7 +29,7 @@ from .single_targets import _checked_file
 AUGMENTATIONS = frozenset(("mixup", "cutmix"))
 SINGLE_METHODS = frozenset(EDGE_METHODS) | COMPARISON_METHODS
 AUXILIARY_METHODS = single_region.AUXILIARY_METHODS | SINGLE_METHODS
-METHODS = AUGMENTATIONS.union(AUXILIARY_METHODS, REPLAY_RANK, step3.STEP3_METHODS)
+METHODS = AUGMENTATIONS.union(AUXILIARY_METHODS, REPLAY_RANK, step3.STEP3_METHODS, v4.METHODS)
 TARGET_FILES = ("region_targets_path", "gradient_scale_path", "edge_targets_path", "rank_gradient_scale_path",
                 "gate_targets_path", "control_targets_path")
 
@@ -76,10 +76,13 @@ def _validate_control(config):
     method, params = config["method"], config["method_params"]
     if not isinstance(params, dict) or params.get("main") not in step3.CONTROL_MAINS:
         raise ValueError(f"{method} requires a main method from {step3.CONTROL_MAINS}")
+    if method in v4.METHODS and (params["main"] != v4.REPLAY_RANK
+                                or params.get("rank_scale_multiplier") != v4.MULTIPLIER):
+        raise ValueError(f"{method} requires {v4.REPLAY_RANK} with both multipliers fixed at {v4.MULTIPLIER}")
     if method in step3.RANKING_CONTROLS and params["main"] not in RANK_METHODS + tuple(REPLAY_RANK):
         raise ValueError(f"{method} requires a ranking main method")
     validate_settings(_main_config(config))
-    table = method in step3.TABLE_CONTROLS
+    table = method in step3.TABLE_CONTROLS or method == v4.DONOR
     if ("control_targets_path" in config) != table:
         raise ValueError("control_targets_path is required only for confuser and donor controls")
     if table and (not isinstance(config["control_targets_path"], str) or not config["control_targets_path"]
@@ -89,7 +92,7 @@ def _validate_control(config):
 
 def validate_settings(config):
     method, params = config["method"], config["method_params"]
-    if method in step3.CONTROLS:
+    if method in step3.INHERITED_METHODS:
         return _validate_control(config)
     if method in step3.MAIN_METHODS:
         return _validate_step3(config)
@@ -159,7 +162,7 @@ class SingleImageTrainingData(_ImageRows):
         super().__init__(manifest, config["image_root"], rows, input_resolution=config["input_resolution"])
         method = config["method"]
         # A mechanism control loads its main method's inputs and then replaces one of them.
-        self.control = method if method in step3.CONTROLS else None
+        self.control = method if method in step3.INHERITED_METHODS else None
         self.method = config["method_params"]["main"] if self.control else method
         self.seed = config["seed"]
         self.epoch = 1
@@ -224,10 +227,18 @@ class SingleImageTrainingData(_ImageRows):
                         raise ValueError("invalid regional temperatures in crop targets")
                     self.extra_targets["region_tau"] = tau
         if (self.method in COMPARISON_METHODS or self.method in (step3.REGION_RLD, step3.FERKD_REPLAY)
-                or self.control == "control_region_ret"):
+                or self.control == v4.RET_CONTROL or self.control in v4.METHODS):
             report = json.loads((teacher_dir / "teacher_report.json").read_bytes())
             path = _checked_file(teacher_dir, "formal_view_logits.npz", report)
             raw = _view_target_logits(path, self.image_ids, self.num_classes)
+            if self.control == v4.DONOR:
+                with np.load(config["control_targets_path"], allow_pickle=False) as table:
+                    check_table(table, "ret_donor")
+                    donors = table["donor_rows"]
+                expected = single_targets.select_donors(self.image_ids, labels, [row["fold"] for _, row in rows])
+                if donors.dtype.kind not in "iu" or not np.array_equal(donors, expected):
+                    raise ValueError("RET donor rows differ from the same-class cross-fold selection")
+                raw = raw[torch.from_numpy(donors.astype(np.int64, copy=False))]
             if self.method == step3.FERKD_REPLAY:
                 self.extra_targets["ferkd_plan"] = _ferkd_replay_plan(
                     raw[:, 1:], labels, config["method_params"]["score_type"], report)
@@ -342,7 +353,7 @@ def training_objective(config):
             return loss, {"H": loss.detach().item()}
         return augmented
 
-    if method in step3.CONTROLS:
+    if method in step3.INHERITED_METHODS:
         main = _main_config(config)
         check_calibrations(config)
         return _control_objective(method, main["method"], main["method_params"]["kd_weight"],
@@ -375,7 +386,7 @@ def check_calibrations(config):
     single ranking method's coef_a.
     """
     readout = step3.READOUT_CONTROLS.get(config["method"])
-    if config["method"] in step3.CONTROLS:
+    if config["method"] in step3.INHERITED_METHODS:
         config = _main_config(config)
     method = config["method"]
     params = config["method_params"]
@@ -430,12 +441,13 @@ def _control_objective(control, main, kd_weight, coef_a, coef_b):
         # The confusers, edge targets and edge mask in the batch already come from the control.
         return _regional_objective(main, kd_weight, coef_a, coef_b)
     base = build_objective("A", {"kd_weight": kd_weight}, 0, 0)
+    term = v4.RET_CONTROL if control in v4.METHODS else control
 
     def controlled(model, batch, epoch):
         out, features = model.forward_with_features(batch["views"])
         aux = step3.control_term(control, model.overview_head, features, out["s_over"], batch)
         glob, components = base(out, batch, epoch)
-        components = {**components, "G": glob.item(), control: aux.item()}
+        components = {**components, "G": glob.item(), term: aux.item()}
         if main in REPLAY_RANK:
             _, replay = single_region.replay_loss(model, batch, overview=out)
             return glob + coef_a * replay + coef_b * aux, {**components, "replay": replay.item()}
@@ -477,7 +489,7 @@ def calibrate(base_path, method, targets_path, out, device, workers, *, score_ty
     from . import train
     if method in REPLAY_RANK:
         raise ValueError("replay combinations reuse the replay and standalone ranking calibrations")
-    if method in step3.SCALE_SOURCE or method in step3.CONTROLS:
+    if method in step3.SCALE_SOURCE or method in step3.INHERITED_METHODS:
         raise ValueError(f"{method} reuses the calibration of the term it modifies or inherits")
     if method == step3.FERKD_REPLAY:
         if score_type not in step3.FERKD_SCORE_TYPES:
