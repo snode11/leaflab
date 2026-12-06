@@ -62,8 +62,10 @@ def test_native_device_retries_and_nan_without_retry(tmp_path):
             assert row["seed"] == case.configs[name]["seed"]
             assert row["config_sha256"] == train.config_sha256(case.configs[name])
     assert summary == {"by_classification": {"device": 3, "other": 1, "unknown": 0},
-                       "by_group": {"main": {"jobs": len(rows), "retried_jobs": 2, "attempts": 6,
-                                             "failures": 4, "retries": 3}},
+                       "by_group": {"main": {"jobs": 20, "retried_jobs": 2, "attempts": 6,
+                                             "failures": 4, "retries": 3},
+                                    "mechanism": {"jobs": 10, "retried_jobs": 0, "attempts": 0,
+                                                  "failures": 0, "retries": 0}},
                        "retry_distribution": {"0": len(rows) - 2, "1": 1, "2": 1}}
     report = (case.out / "retries.md").read_text()
     assert "| main |" in report and "| device | 3 |" in report and "retries.json" in report
