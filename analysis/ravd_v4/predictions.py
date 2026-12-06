@@ -28,18 +28,25 @@ def authorize(matrix, frozen, unlock):
         raise PermissionError(f"v4 test authorization denied: {exc}") from exc
 
 
-def open_test(matrix, frozen, unlock, test_manifests, test_image_roots):
+def require_validation_gate(matrix):
     from analysis.ravd_step3.predictions import Inputs
 
-    digest, entries = authorize(matrix, frozen, unlock)
     validation = Inputs(matrix, "val")
     decision = gate(validation)
     if decision["decision"] == "stop":
         raise PermissionError("v4 validation gate stopped; test remains sealed")
+    return decision, validation.sources
+
+
+def open_test(matrix, frozen, unlock, test_manifests, test_image_roots):
+    from analysis.ravd_step3.predictions import Inputs
+
+    digest, entries = authorize(matrix, frozen, unlock)
+    decision, sources = require_validation_gate(matrix)
     # Keep split-specific manifest caches and source paths separate.
     inputs = Inputs(matrix, "val", test_manifests=test_manifests, test_image_roots=test_image_roots)
     inputs.split = "test"
     inputs.frozen_digest, inputs.entries = digest, entries
     inputs.sources["authorization"] = [str(Path(p).resolve()) for p in (matrix.path, frozen, unlock)]
-    inputs.sources["validation_gate"] = validation.sources
+    inputs.sources["validation_gate"] = sources
     return inputs, decision

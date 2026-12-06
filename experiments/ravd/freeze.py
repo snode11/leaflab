@@ -292,6 +292,10 @@ def _validate_checkpoint_entries(checkpoints, jobs):
 
 def validate_frozen(obj) -> dict:
     """Validate a frozen record independently of the code currently on disk."""
+    if isinstance(obj, dict) and obj.get("label") == "v4":
+        from . import freeze_v4
+
+        return freeze_v4.validate_frozen(obj)
     if isinstance(obj, dict) and obj.get("label") == "v3":
         return _validate_v3(obj)
     _object(obj, "frozen config", ("schema", "label", "datasets", "code", "jobs", "selection_rules",
@@ -405,25 +409,25 @@ def _validate_v3_methods(methods):
     return names, edge
 
 
-def _validate_v3_family(family, field, expected, datasets, seen):
-    """Check comparison entries against the expected (a, b, dataset) triples, in any order."""
+def _validate_v3_family(family, field, expected, datasets, seen, *, axes=("a", "b", "dataset")):
+    """Check the registered comparison coordinates and unique names, in any order."""
     _array(family, field)
     if len(family) != len(expected):
         raise ValueError(f"{field} must contain exactly {len(expected)} comparisons")
     found = []
     for i, pair in enumerate(family):
         entry = f"{field}[{i}]"
-        _object(pair, entry, ("name", "a", "b", "dataset"))
-        for key in ("name", "a", "b", "dataset"):
+        _object(pair, entry, ("name", *axes))
+        for key in ("name", *axes):
             _text(pair[key], f"{entry}.{key}")
         if pair["name"] in seen:
             raise ValueError(f"{entry}.name must be unique across both families")
         seen.add(pair["name"])
         if pair["dataset"] not in datasets:
             raise ValueError(f"{entry}.dataset {pair['dataset']!r} is missing from datasets")
-        found.append((pair["a"], pair["b"], pair["dataset"]))
+        found.append(tuple(pair[key] for key in axes))
     if sorted(found) != sorted(expected):
-        raise ValueError(f"{field} must list exactly {sorted(expected)} as (a, b, dataset)")
+        raise ValueError(f"{field} must list exactly {sorted(expected)} as ({', '.join(axes)})")
 
 
 def _validate_v3_statistics(stats, files, primary_size, secondary_size):
@@ -651,10 +655,12 @@ def _read_job(path):
     return _job_entry(_read_config(path))
 
 
-def _dataset_hashes(path):
+def _dataset_hashes(path, *, dataset=None):
     raw = path.read_bytes()
     try:
         manifest = json.loads(raw.decode("utf-8"))
+        if dataset is not None and (manifest["schema"] != "ravd_split_manifest_v1" or manifest["dataset"] != dataset):
+            raise ValueError(f"expected a split manifest for {dataset}")
         records = _array(manifest["records"], "records")
         ids_digest = test_ids_sha256(row["image_id"] for row in records if row["split"] == "test")
     except (KeyError, TypeError, ValueError) as exc:
@@ -925,6 +931,10 @@ def verify_frozen(frozen_path, *, expected_sha256=None) -> dict:
     frozen, digest = load_frozen(frozen_path)
     if expected_sha256 is not None and digest != expected_sha256:
         raise ValueError("frozen config SHA256 changed during test authorization")
+    if frozen["label"] == "v4":
+        from . import freeze_v4
+
+        return freeze_v4.verify_code(frozen["preregistration"]["record"])
     ok, mismatch, stats_match = _compare_code(frozen["code"], *_stats_script(frozen))
     return {"ok": ok, "code_mismatch": mismatch, "stats_match": stats_match}
 
