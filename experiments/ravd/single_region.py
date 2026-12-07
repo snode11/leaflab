@@ -61,7 +61,8 @@ def _target_kl(method, logits, targets, batch):
     return losses.TEMPERATURE ** 2 * kl.mean()
 
 
-def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False, freeze_crop_bn: bool = False):
+def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False, freeze_crop_bn: bool = False,
+                crop_bn_mode="frozen"):
     """Use the supplied overview when a regional readout already encoded the whole image."""
     crops, views = batch["crop_views"], batch["views"]
     if (crops.ndim != 5 or crops.shape[:3] != (len(views), losses.N_LOCAL, views.shape[2])
@@ -71,17 +72,23 @@ def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False
     if batched_crops:
         overview = model(views)
     crop_bns = []
-    if freeze_crop_bn or (model.training and not getattr(model, "freeze_bn", True)):
-        crop_bns = [(m, m.training) for m in model.modules() if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)]
+    batch_stats = crop_bn_mode == "batch_stats"
+    if batch_stats or freeze_crop_bn or (model.training and not getattr(model, "freeze_bn", True)):
+        crop_bns = [(m, m.training, m.track_running_stats) for m in model.modules()
+                    if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)]
     try:
-        for bn, _ in crop_bns:
-            bn.eval()
+        for bn, _, _ in crop_bns:
+            bn.train(batch_stats)
+            if batch_stats:
+                # Training BN passes no running buffers to the kernel when tracking is disabled.
+                bn.track_running_stats = False
         if batched_crops:
             logits = model(crops.flatten(0, 1).unsqueeze(1))["s_over"].unflatten(0, (len(views), losses.N_LOCAL))
         else:
             logits = torch.stack([model(crop.unsqueeze(1))["s_over"] for crop in crops.unbind(1)], dim=1)
     finally:
-        for bn, training in crop_bns:
+        for bn, training, tracking in crop_bns:
+            bn.track_running_stats = tracking
             bn.train(training)
     if hard:
         labels = batch["y"][:, None].expand(-1, losses.N_LOCAL)
@@ -89,7 +96,7 @@ def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False
     return overview, _target_kl(method, logits, batch["region_targets"], batch)
 
 
-def auxiliary_loss(model: SingleViewStudent, batch: dict, method: str) -> tuple[dict, torch.Tensor]:
+def auxiliary_loss(model: SingleViewStudent, batch: dict, method: str, *, crop_bn_mode="frozen") -> tuple[dict, torch.Tensor]:
     """Return deployment logits and mean T² KL from fixed, temperature-calibrated probability targets.
 
     Region methods read nine row-major region_targets. For patch_region these are supplied by
@@ -103,7 +110,7 @@ def auxiliary_loss(model: SingleViewStudent, batch: dict, method: str) -> tuple[
         logits = out["s_over"]
         targets = batch["ensemble_targets"]
     elif method in REPLAY_METHODS:
-        return replay_loss(model, batch, method)
+        return replay_loss(model, batch, method, crop_bn_mode=crop_bn_mode)
     else:
         out, features = model.forward_with_features(views)
         logits = model.overview_head(pool_regions(features, batch["region_boxes"]))
