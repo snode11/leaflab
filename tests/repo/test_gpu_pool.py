@@ -102,7 +102,7 @@ def _snap(idx: int, free_mib: int = 44000, util: int = 0, apps: tuple[gpu_pool.C
     )
 
 
-def _stub_command(behavior_map: dict[str, str]):
+def _stub_command(behavior_map: dict[str, str], *, peak_mib: int = 4000):
     """Build a fast Python subprocess command that simulates completed / oom / crash / nan runs."""
     def builder(config_path: Path, gpu: int, num_workers: int, gpu_uuid: str):
         cfg = json.loads(config_path.read_text(encoding="utf-8"))
@@ -113,6 +113,7 @@ def _stub_command(behavior_map: dict[str, str]):
             "from pathlib import Path\n"
             "cfg = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))\n"
             "mode = sys.argv[2]\n"
+            "peak_mib = int(sys.argv[3])\n"
             "run_dir = Path(cfg['output_dir']) / cfg['run_name']\n"
             "run_dir.mkdir(parents=True, exist_ok=True)\n"
             "marker = Path(cfg['output_dir']) / (cfg['run_name'] + '.calls')\n"
@@ -137,10 +138,10 @@ def _stub_command(behavior_map: dict[str, str]):
             "(run_dir / 'run_record.json').write_text(json.dumps({\n"
             "    'status': 'completed',\n"
             "    'config_sha256': config_sha256(cfg),\n"
-            "    'peak_memory_bytes': 5200 * 1024 * 1024,\n"
+            "    'peak_memory_bytes': peak_mib * 1024 * 1024,\n"
             "}))\n"
         )
-        return [sys.executable, "-B", "-c", script, str(config_path), mode], {
+        return [sys.executable, "-B", "-c", script, str(config_path), mode, str(peak_mib)], {
             "TEST_GPU": str(gpu),
             "TEST_UUID": gpu_uuid,
             "TEST_WORKERS": str(num_workers),
@@ -198,6 +199,11 @@ def test_lpt_ordering_merges_multi_queue_version_c_style(tmp_path):
         [q_r3_single, q_r4_replay], [], [], validate_configs=False, order="fifo",
     )
     assert [j["run_name"] for j in fifo] == ["r3_ru_cub", "r3_ru_air", "r4_cr_cub", "r4_cr_air"]
+    # Pool digest must be independent of --queue ordering.
+    fifo_reversed = gpu_pool.load_pool_jobs(
+        [q_r4_replay, q_r3_single], [], [], validate_configs=False, order="fifo",
+    )
+    assert gpu_pool._pool_digest(fifo) == gpu_pool._pool_digest(fifo_reversed)
 
 
 def test_duplicate_run_name_rejected(tmp_path):
@@ -221,7 +227,6 @@ def test_select_launch_clean_heavy_and_shared_light_carpool():
     heavy = {"run_name": "h1", "tier": "heavy", "load_weight": 1.0, "default_peak_mib": 6000, "workload_class": "h"}
     light = {"run_name": "l1", "tier": "light", "load_weight": 0.5, "default_peak_mib": 3200, "workload_class": "l"}
 
-    # GPU 0 is clean, GPU 1 has an external job -> heavy job goes to clean GPU 0.
     states = [
         gpu_pool.GpuAvailability(0, "u0", 40000, 0.0, 0, 0, 0, 0, False, True),
         gpu_pool.GpuAvailability(1, "u1", 20000, 0.0, 0, 1, 22000, 80, False, True),
@@ -230,7 +235,6 @@ def test_select_launch_clean_heavy_and_shared_light_carpool():
     assert choice is not None
     assert choice[0].gpu == 0 and choice[1]["run_name"] == "h1" and choice[3] == "clean_lpt"
 
-    # Now GPU 0 is cooling down; GPU 1 is shared -> light job carpools onto GPU 1.
     states_shared = [
         gpu_pool.GpuAvailability(0, "u0", 33000, 1.0, 1, 0, 0, 20, True, True),
         gpu_pool.GpuAvailability(1, "u1", 20000, 0.0, 0, 1, 22000, 80, False, True),
@@ -239,38 +243,34 @@ def test_select_launch_clean_heavy_and_shared_light_carpool():
     assert choice2 is not None
     assert choice2[0].gpu == 1 and choice2[1]["run_name"] == "l1" and choice2[3] == "shared_light_carpool"
 
-    # When only heavy jobs remain and shared GPU has plenty of VRAM -> fallback uses shared GPU.
     choice3 = gpu_pool.select_launch([heavy], states_shared, policy, lambda j: j["default_peak_mib"])
     assert choice3 is not None
     assert choice3[0].gpu == 1 and choice3[1]["run_name"] == "h1" and choice3[3] == "shared_fallback"
 
-    # Fractional load backfill: clean GPU at 3.5 / 4.0 cannot fit heavy (1.0) but fits light (0.5).
     states_frac = [gpu_pool.GpuAvailability(0, "u0", 20000, 3.5, 4, 0, 0, 85, False, True)]
     choice4 = gpu_pool.select_launch([heavy, light], states_frac, policy, lambda j: j["default_peak_mib"])
     assert choice4 is not None
     assert choice4[1]["run_name"] == "l1"
 
-    # Insufficient VRAM after reserve_factor (6000 * 1.15 = 6900) + min_free_mib (2048) = 8948 -> blocked.
     states_tight = [gpu_pool.GpuAvailability(0, "u0", 8500, 0.0, 0, 0, 0, 0, False, True)]
     assert gpu_pool.select_launch([heavy], states_tight, policy, lambda j: j["default_peak_mib"]) is None
 
 
-def test_virtual_vram_reservation_and_stagger_prevent_overcommit(tmp_path):
+def test_full_lifetime_vram_reservation_stagger_and_pid_warning(tmp_path):
     now = [100.0]
     cfg1 = _make_config(tmp_path, "h1", method="crop_replay", epochs=60, trainable_stages=0, recipe="modern_ft")
     cfg2 = _make_config(tmp_path, "h2", method="crop_replay", epochs=60, trainable_stages=0, recipe="modern_ft")
     jobs = gpu_pool.load_pool_jobs([], [cfg1, cfg2], [], validate_configs=False)
 
     # Single GPU with 12,000 MiB free. Reserved per job = ceil(6200 * 1.15) = 7130 MiB.
-    # Launching 1 job leaves effective_free = 12000 - 7130 = 4870 MiB (< 7130 + 2048), so 2nd job must wait!
+    # Launching 1 job leaves effective_free = 12000 - 7130 = 4870 MiB (< 7130 + 2048), blocking h2.
     probe = FakeProbe({0: _snap(0, free_mib=12000)})
     policy = gpu_pool.PoolPolicy(
-        gpus=(0,), stagger_seconds=10.0, warmup_seconds=30.0, min_free_mib=2048,
+        gpus=(0,), stagger_seconds=10.0, min_free_mib=2048, pid_visibility_warn_seconds=30.0,
         validate_configs=False, poll_seconds=0.05,
     )
     runner = gpu_pool.PoolRunner(jobs, tmp_path / "state", policy, probe=probe, clock=lambda: now[0])
 
-    # Simulate active process launched at t=100 still at 0 MiB in nvidia-smi.
     class DummyProc:
         pid = 99999
 
@@ -280,6 +280,7 @@ def test_virtual_vram_reservation_and_stagger_prevent_overcommit(tmp_path):
         gpu=0,
         gpu_uuid="u0",
         reserved_mib=7130,
+        launch_external_mem_mib=0,
         launched_mono=100.0,
         log_path=tmp_path / "h1.log",
     )
@@ -291,21 +292,29 @@ def test_virtual_vram_reservation_and_stagger_prevent_overcommit(tmp_path):
     assert st[0].cooling_down is True
     assert st[0].effective_free_mib == 12000 - 7130
 
-    # At t=115: stagger elapsed, warmup still active -> virtual reservation still blocks h2!
-    now[0] = 115.0
-    st = runner._collect_gpu_states()
-    assert st[0].cooling_down is False
-    assert st[0].effective_free_mib == 4870
-    assert gpu_pool.select_launch([runner.state["jobs"][1]], st, policy, runner.estimate_peak_mib) is None
+    # At t=500 (well past 30s!): stagger elapsed, PID still unseen -> reservation MUST remain active AND warn once!
+    now[0] = 500.0
+    st_late = runner._collect_gpu_states()
+    assert st_late[0].cooling_down is False
+    assert st_late[0].effective_free_mib == 4870
+    assert gpu_pool.select_launch([runner.state["jobs"][1]], st_late, policy, runner.estimate_peak_mib) is None
 
-    # Once nvidia-smi shows PID 99999 using 6400 MiB (and free_mib still 12000 in mock), learned peak updates to 6400!
+    # Repeat poll at t=510 -> warning must NOT duplicate.
+    now[0] = 510.0
+    runner._collect_gpu_states()
+    events = [json.loads(line) for line in (tmp_path / "state/events.jsonl").read_text().splitlines()]
+    warns = [e for e in events if e["event"] == "pid_not_visible_in_smi"]
+    assert len(warns) == 1 and warns[0]["pid"] == 99999
+
+    # Once nvidia-smi reports PID 99999 using 6400 MiB, learned peak updates to 6400 and target_reserve = ceil(6400*1.15)=7360.
     probe.snapshots[0] = _snap(0, free_mib=12000, apps=(gpu_pool.ComputeApp(99999, 6400),))
     st2 = runner._collect_gpu_states()
     assert runner.state["learned_peak_mib"][runner.state["jobs"][0]["workload_class"]] == 6400
-    assert st2[0].effective_free_mib == 12000 - (7130 - 6400)
+    assert st2[0].effective_free_mib == 12000 - (7360 - 6400)
 
 
-def test_runner_oom_retry_peak_bump_crash_and_nan_pause(tmp_path):
+def test_runner_oom_retry_single_factor_bump_crash_and_nan_pause_deterministic(tmp_path):
+    """Single-GPU sequential execution eliminates race conditions on 2-NaN pausing."""
     c_ok = _make_config(tmp_path, "job_ok", method="crop_replay")
     c_oom = _make_config(tmp_path, "job_oom_once", method="crop_replay")
     c_crash = _make_config(tmp_path, "job_crash_always", method="region_uniform")
@@ -314,13 +323,15 @@ def test_runner_oom_retry_peak_bump_crash_and_nan_pause(tmp_path):
     c_nan3 = _make_config(tmp_path, "job_nan3", method="region_sdd")
 
     jobs = gpu_pool.load_pool_jobs(
-        [], [c_ok, c_oom, c_crash, c_nan1, c_nan2, c_nan3], [], validate_configs=False,
+        [], [c_ok, c_oom, c_crash, c_nan1, c_nan2, c_nan3], [],
+        validate_configs=False, order="fifo",
     )
-    probe = FakeProbe({0: _snap(0), 1: _snap(1)})
+    probe = FakeProbe({0: _snap(0)})
     policy = gpu_pool.PoolPolicy(
-        gpus=(0, 1),
+        gpus=(0,),
+        order="fifo",
+        max_jobs_per_gpu=1,
         stagger_seconds=0.0,
-        warmup_seconds=0.0,
         oom_cooldown_seconds=0.0,
         oom_retries=2,
         crash_retries=1,
@@ -338,7 +349,8 @@ def test_runner_oom_retry_peak_bump_crash_and_nan_pause(tmp_path):
         "job_nan3": "ok",
     }
     runner = gpu_pool.PoolRunner(
-        jobs, tmp_path / "pool", policy, probe=probe, command_builder=_stub_command(behaviors),
+        jobs, tmp_path / "pool", policy, probe=probe,
+        command_builder=_stub_command(behaviors, peak_mib=4000),
     )
     state = runner.run()
     by_name = {j["run_name"]: j for j in state["jobs"]}
@@ -347,14 +359,113 @@ def test_runner_oom_retry_peak_bump_crash_and_nan_pause(tmp_path):
     assert by_name["job_oom_once"]["status"] == "completed"
     assert len(by_name["job_oom_once"]["attempts"]) == 2
     assert by_name["job_oom_once"]["attempts"][0]["failure_kind"] == "cuda_oom"
-    # Peak memory for replay_std:cub:mobilenet_v3_large bumped after OOM (4800 * 1.15 * 1.25 = 6900).
+    assert isinstance(by_name["job_oom_once"]["attempts"][0]["pid"], int)
+    # Exact single-factor OOM bump: ceil(4800 * 1.25) = 6000 (not 4800 * 1.15 * 1.25 = 6900).
     wc = by_name["job_oom_once"]["workload_class"]
-    assert state["learned_peak_mib"][wc] >= 6900
+    assert state["learned_peak_mib"][wc] == 6000
     assert by_name["job_crash_always"]["status"] == "failed"
     assert len(by_name["job_crash_always"]["attempts"]) == 2
     assert by_name["job_nan1"]["status"] == "nan"
     assert by_name["job_nan2"]["status"] == "nan"
     assert by_name["job_nan3"]["status"] == "paused_nan"
+    assert by_name["job_nan3"]["attempts"] == []
+
+
+def test_oom_skips_peak_bump_when_external_memory_grew(tmp_path):
+    c_oom = _make_config(tmp_path, "ext_oom_job", method="crop_replay")
+    jobs = gpu_pool.load_pool_jobs([], [c_oom], [], validate_configs=False)
+
+    class GrowingExternalProbe:
+        def __init__(self):
+            self.calls = 0
+
+        def query(self, gpu_indices):
+            self.calls += 1
+            # First call (before launch): external app uses 1000 MiB.
+            # Later calls (on OOM finish): external app spiked to 12000 MiB (+11000 MiB growth).
+            ext_mem = 1000 if self.calls == 1 else 12000
+            return {0: _snap(0, free_mib=30000, apps=(gpu_pool.ComputeApp(77777, ext_mem),))}
+
+    policy = gpu_pool.PoolPolicy(
+        gpus=(0,), stagger_seconds=0.0, oom_cooldown_seconds=0.0,
+        external_oom_growth_mib=512, oom_retries=1, validate_configs=False, poll_seconds=0.02,
+    )
+    runner = gpu_pool.PoolRunner(
+        jobs, tmp_path / "pool", policy, probe=GrowingExternalProbe(),
+        command_builder=_stub_command({"ext_oom_job": "oom_once"}, peak_mib=4000),
+    )
+    state = runner.run()
+    wc = state["jobs"][0]["workload_class"]
+    assert state["jobs"][0]["status"] == "completed"
+    # Peak estimate must remain at default 4800 because external VRAM spike caused the OOM.
+    assert state["learned_peak_mib"][wc] == 4800
+    events = [json.loads(l) for l in (tmp_path / "pool/events.jsonl").read_text().splitlines()]
+    oom_ev = [e for e in events if e["event"] == "oom_detected"][0]
+    assert oom_ev["attributed"] == "external_memory_growth"
+    assert oom_ev["bumped_peak_mib"] is None
+
+
+def test_resume_reconciles_dead_running_jobs_and_orphan_logs(tmp_path):
+    out_dir = tmp_path / "runs"
+    c1 = _make_config(tmp_path, "killed_job", method="A", output_dir=out_dir)
+    c2 = _make_config(tmp_path, "finished_before_kill", method="A", output_dir=out_dir)
+    q1 = _make_queue(tmp_path, "q1", [c1])
+    q2 = _make_queue(tmp_path, "q2", [c2])
+    jobs = gpu_pool.load_pool_jobs([q1, q2], [], [], validate_configs=False, order="fifo")
+
+    # Simulate finished_before_kill actually finishing on disk before scheduler SIGKILL.
+    cfg2 = json.loads(c2.read_text(encoding="utf-8"))
+    run_dir2 = out_dir / "finished_before_kill"
+    run_dir2.mkdir(parents=True)
+    (run_dir2 / "run_record.json").write_text(json.dumps({
+        "status": "completed",
+        "config_sha256": gpu_pool._config_sha256(cfg2),
+    }))
+    # Simulate an orphan log left behind from a crash before save().
+    state_dir = tmp_path / "pool"
+    (state_dir / "logs").mkdir(parents=True)
+    (state_dir / "logs" / "killed_job.attempt1.log").write_text("orphan\n")
+    (state_dir / "logs" / "killed_job.attempt2.log").write_text("orphan2\n")
+
+    # Persist stale state with both jobs stuck in "running" with dead PIDs.
+    jobs[0]["status"] = "running"
+    jobs[0]["attempts"] = [{"gpu": 0, "pid": 999999, "status": "running", "renamed_dir": None}]
+    jobs[1]["status"] = "running"
+    jobs[1]["attempts"] = [{"gpu": 1, "pid": 999998, "status": "running", "renamed_dir": None}]
+    (state_dir / "pool_state.json").write_text(json.dumps({
+        "schema": gpu_pool.POOL_SCHEMA,
+        "pool_sha256": gpu_pool._pool_digest(jobs),
+        "gpus": [0],
+        "order": "fifo",
+        "gpu_hours": 0.5,
+        "stop_signal": None,
+        "learned_peak_mib": {jobs[0]["workload_class"]: 3200},
+        "jobs": jobs,
+    }))
+
+    # Reload passing queues in REVERSED order: digest still matches, dead running jobs reconcile,
+    # and orphan logs attempt1/attempt2 are skipped cleanly without FileExistsError!
+    jobs_reordered = gpu_pool.load_pool_jobs([q2, q1], [], [], validate_configs=False, order="fifo")
+    policy = gpu_pool.PoolPolicy(gpus=(0,), stagger_seconds=0.0, validate_configs=False, poll_seconds=0.02)
+
+    # First verify a live PID is still refused safely.
+    with pytest.raises(RuntimeError, match="still has live pid"):
+        gpu_pool.PoolRunner(jobs_reordered, state_dir, policy, probe=FakeProbe({0: _snap(0)}),
+                            pid_alive_fn=lambda pid: pid == 999999)
+
+    # With dead PIDs, resume succeeds cleanly.
+    runner = gpu_pool.PoolRunner(
+        jobs_reordered, state_dir, policy, probe=FakeProbe({0: _snap(0)}),
+        command_builder=_stub_command({"killed_job": "ok"}),
+        pid_alive_fn=lambda pid: False,
+    )
+    state = runner.run()
+    by_name = {j["run_name"]: j for j in state["jobs"]}
+    assert by_name["finished_before_kill"]["status"] == "completed"
+    assert by_name["finished_before_kill"]["attempts"][0]["reconciled"] is True
+    assert by_name["killed_job"]["status"] == "completed"
+    assert by_name["killed_job"]["attempts"][0]["status"] == "interrupted"
+    assert by_name["killed_job"]["attempts"][1]["log_path"].endswith("killed_job.attempt3.log")
 
 
 def test_gpu_lock_manager_skips_externally_locked_gpu(tmp_path):
@@ -363,14 +474,12 @@ def test_gpu_lock_manager_skips_externally_locked_gpu(tmp_path):
     c1 = _make_config(tmp_path, "locked_test_job", method="A")
     jobs = gpu_pool.load_pool_jobs([], [c1], [], validate_configs=False)
 
-    # Externally hold gpu0.lock so the pool must route the job to gpu1.
     ext = (lock_dir / "gpu0.lock").open("a+b")
     fcntl.flock(ext.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     try:
         probe = FakeProbe({0: _snap(0), 1: _snap(1)})
         policy = gpu_pool.PoolPolicy(
-            gpus=(0, 1), stagger_seconds=0.0, warmup_seconds=0.0, poll_seconds=0.02,
-            validate_configs=False,
+            gpus=(0, 1), stagger_seconds=0.0, poll_seconds=0.02, validate_configs=False,
         )
         runner = gpu_pool.PoolRunner(
             jobs, tmp_path / "pool", policy, probe=probe,
@@ -407,14 +516,17 @@ def test_resume_skips_already_completed_jobs(tmp_path):
     assert state["jobs"][0]["attempts"] == []
 
 
-def test_nvidia_smi_probe_parses_csv(monkeypatch):
+def test_nvidia_smi_probe_parses_csv_and_skips_faulty_gpu(monkeypatch):
     gpu_csv = (
-        "0, GPU-aaa, 46068, 42000, 12\n"
-        "1, GPU-bbb, 46068, 20000, [N/A]\n"
+        "0, GPU-xid, [N/A], [N/A], [N/A]\n"
+        "1, GPU-aaa, 46068, 42000, 12\n"
+        "2, GPU-bbb, 46068, 20000, [N/A]\n"
     )
     apps_csv = (
+        "GPU-xid, 11111, [N/A]\n"
         "GPU-bbb, 12345, 24000\n"
         "GPU-aaa, 54321, [N/A]\n"
+        "GPU-aaa, badpid, 1000\n"
     )
 
     def fake_check_output(cmd, text, timeout):
@@ -424,11 +536,12 @@ def test_nvidia_smi_probe_parses_csv(monkeypatch):
 
     monkeypatch.setattr(subprocess, "check_output", fake_check_output)
     probe = gpu_pool.NvidiaSmiProbe()
-    snaps = probe.query((0, 1))
-    assert snaps[0].memory_free_mib == 42000 and snaps[0].utilization_pct == 12
-    assert snaps[0].apps == (gpu_pool.ComputeApp(54321, 0),)
-    assert snaps[1].memory_free_mib == 20000 and snaps[1].utilization_pct == 0
-    assert snaps[1].apps == (gpu_pool.ComputeApp(12345, 24000),)
+    snaps = probe.query((0, 1, 2))
+    assert 0 not in snaps  # Faulty Xid GPU skipped without stalling healthy GPUs.
+    assert snaps[1].memory_free_mib == 42000 and snaps[1].utilization_pct == 12
+    assert snaps[1].apps == (gpu_pool.ComputeApp(54321, 0),)
+    assert snaps[2].memory_free_mib == 20000 and snaps[2].utilization_pct == 0
+    assert snaps[2].apps == (gpu_pool.ComputeApp(12345, 24000),)
 
 
 def test_cli_plan_and_status(tmp_path, capsys):
@@ -469,7 +582,7 @@ def test_oom_retries_exhausted_marks_failed(tmp_path):
     c_oom = _make_config(tmp_path, "always_oom", method="crop_replay")
     jobs = gpu_pool.load_pool_jobs([], [c_oom], [], validate_configs=False)
     policy = gpu_pool.PoolPolicy(
-        gpus=(0,), stagger_seconds=0.0, warmup_seconds=0.0, oom_cooldown_seconds=0.0,
+        gpus=(0,), stagger_seconds=0.0, oom_cooldown_seconds=0.0,
         oom_retries=1, min_free_mib=0, validate_configs=False, poll_seconds=0.02,
     )
     runner = gpu_pool.PoolRunner(
@@ -480,4 +593,3 @@ def test_oom_retries_exhausted_marks_failed(tmp_path):
     assert state["jobs"][0]["status"] == "failed"
     assert len(state["jobs"][0]["attempts"]) == 2
     assert all(a["failure_kind"] == "cuda_oom" for a in state["jobs"][0]["attempts"])
-
