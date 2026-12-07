@@ -2,6 +2,19 @@
 
 研究组参考笔记，核对日期为 2026-12-06。**与 v4 两个附加项直接对应的出处是 FKD 和本项目较早的 Flowers 102 毕业论文。** CVPD 与删除读出的边排序都考察削弱局部信息后的预测，二者的排序对象和损失不同。ER-KD / EA-KD 是弱教师熵门控的直接先例。TeDri 只核实到摘要，其区域损失是否重叠仍待定。[FKD §3.1][fkd] · [Flowers 论文 §3.2][flowers-method] · [CVPD §4][cvpd-method] · [ER-KD §3][er] · [EA-KD §3][ea] · [TeDri 摘要][tedri]
 
+## 0　总览对照表
+
+| 方法 / 文献 | 监督单元 | 教师信号 | 学生读出 | 核心损失形式 | 与本方案 v4 / 边排序的关系 | 核对范围 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **本方案 v4** (`replay_region_ret`) | 整图 + 固定 $3\times 3$ 裁剪 | 中心裁剪 $t^g$、校准局部 $q_j$、原始差 $t_j-t_0$ | 单图 $h(g)$ + 重编码 $s_j^{\rm crop}$ + 特征池化 $h(f_j)$ | $G + a L_{\rm replay} + b L_{\rm RET}^{\rm reg}$ | 基准对照对象（单图推理 $h(g)$） | 仓库代码 |
+| **本方案边排序** (`region_rank` / `edge_rank`) | $3\times 3$ 网格 12 条相邻边 $(j,k)$ | 正式局部间隔 $m(t_j)-m(t_k)$ 定方向 $b_{jk}$（OOF 提名 $c$） | 区域间隔差或独有条带特征均值替换删除差 | $\mathrm{BCEWithLogits}(u_{jk}, b_{jk})$ | 精确零 RET KL 可推出 `region_rank` 顺序，反之不成立 | 仓库代码 |
+| **CVPD** (BMVC 2026) | MLLM 筛出的反事实盲区框 $R$ | 同一 $R$ 的裁剪 $\pi_+$ 与模糊 $\pi_-$（EMA 自教师） | 整图策略 $\pi_s$（token 级） | $D_{\rm JS}(\pi_+\|\pi_s) + \lambda_{\rm rank}\max(0, m + D_{\rm JS}^+ - D_{\rm JS}^-) + \beta_t D_{\rm KL}$ | 比较对象与损失均不同（JS 距离铰链 vs 类别间隔 BCE / logit 差 KL） | BMVC 全文 + arXiv HTML |
+| **TeDri** (IEEE TKDE 2026) | 离线保存的随机裁剪区域 | 离线区域教师指导与置信度 | 学生区域与全局表示（细节未见） | 摘要述及 Teacher-driven MixUp、区域对比学习、区域互学空间约束 | 离线重放思路部分重叠；**损失等价性未定**（缺全文公式） | 仅摘要（IEEE 付费墙） |
+| **ER-KD / EA-KD** (arXiv 2023 / ICCV 2025) | 样本级整图 $n$ | 温度软分布与教师熵 $H_n^{\mathcal T}$（EA 加学生熵 $H_n^{\mathcal S}$） | 样本级学生软分布 | $\sum_n w_n L_{{\rm KD},n}$，$w_n$ 随教师熵**递增** | 仅共享“逐项权重 × KD”结构；本方案弱教师门控随熵**递减**且含真类项 | arXiv v1/v3 + ICCV 定稿 |
+| **Flowers 方法 C** (本地论文 2026) | 全景 + 固定 $3\times 3$ 局部（10 视图） | $t_j$ 与 $t_j-t_0$ | 独立编码 10 视图 $s_j$，测试亦多视图融合 | $G_{\rm Flowers} + 0.25 V + 0.10 R$ | **RET 相对 KL 算子直接出处**；v4 将相对项学生读出改为单图特征池化 $h(f_j)$ | 仓库本地全文 |
+| **FKD** (ECCV 2022) | 离线随机裁剪 $M$ 区域与变换参数 | 缓存裁剪软标签 $\boldsymbol P_i$ | 学生按同参数重编码 $\boldsymbol S_\theta(\boldsymbol R_i)$ | $-\sum_i \boldsymbol P_i \log \boldsymbol S_\theta(\boldsymbol R_i)$ | **重放协议直接出处**；同目标/温度/归约下与 $L_{\rm replay}$ 梯度等价 | Springer / ECVA 全文 |
+| **FerKD** (ICCV 2023) | 离线随机裁剪（按置信度分 3 段） | 丢弃极低/极高置信裁剪，中低段改平滑真类，余留软标签 | 学生重编码保留的裁剪 | 分段软交叉熵（+ SelfMix，未纳入本仓库） | 仅适配分段与标签改写；归约、平滑分配与打分口径在原文未唯一封闭 | CVF 定稿 + arXiv HTML |
+
 ## 1　本仓库实际比较什么
 
 以下按一张图写，训练时再对图取均值。令 $\sigma_T(z)=\operatorname{softmax}(z/T)$，$T=4$。$t^g$ 是正式教师对标准中心裁剪的 logits，$t_0$ 是对完整画面的 logits，$t_j$ 是对第 $j$ 个真实裁剪的 logits。九个 $R_j$ 是按行排列的 $3\times3$ 个重叠半宽半高窗口。学生从整图特征图 $F$ 得到全局均值 $g$、区域面积加权均值 $f_j$，共用分类头 $h$。另记学生**重新编码裁剪像素**的输出为 $s^{\rm crop}_j$。推理只用 $h(g)$。[方案“教师信号与学生读出”][plan] · [裁剪输入与整图教师目标][training] · [区域池化和重放][region] · [单图学生][student]
@@ -141,7 +154,7 @@ $$
 
 - **相同的是相对项的算子。** 固定同一组 $t_j,t_0,T$，将原式的 $s_j,s_0$ 代入为 $h(f_j),h(g)$，即得 §1 的 $L_{\rm RET}^{\rm reg}$，包括减法方向、教师到学生的 KL、$T^2$ 与九区域平均。公式从 logits 差构造新的类别分布；直接相减 $q_j-q_0$ 不能代入这一 KL。[Flowers §3.2 方法 C][flowers-method] · [`region_ret`][step3] · [`relative_targets/relative_kd`][loss]
 - **部分等价的是原方法 C 和 v4。** 原论文 $s_j$ 来自独立编码的真实局部，$s_0$ 来自全景；测试也读十视图，经类别特异的池化融合。v4 相对项中的 $h(f_j)$ 来自整图一次编码，$s^{\rm crop}_j$ 只供另一项重放使用。只有两种学生的局部减全景差向量在各类别上相同（允许相差一个全类别常数）时，才能保证相对学生分布一致。原 $V$ 包括全景，原 $G$ 含融合分布与双分支 CE；v4 的重放只有九个局部，$G$ 监督单图输出。相对 KL 核相同不能推出整个训练或推理等价。[Flowers §3.1–3.2][flowers-method] · [单图学生][student] · [三项目标][control]
-- **引用与基线。** “RET 式局部减整图 KL”准确，出处应指向项目先前方法 C。相关工作或方法沿革须点明本次改了学生读出。按已有 v4 设计，`crop_replay` 对主方法的差只增加区域相对项；固定错配只置换该项的局部教师，跨图 donor 则共同替换该项的 $t_j,t_0$。这些比较保留重放，可检验正确配对提供的增量；旧 Flowers 多视图成绩不能充当同设置的单图基线。[原方法 C/D，§3.2–3.3][flowers-method] · [方案“后续路线”][plan-v4] · [v4 角色][v4] · [置换与 donor 实现][ret-controls]、[目标装载][raw]
+- **引用与基线。** “RET 式局部减整图 KL”准确，出处应指向项目先前方法 C。相关工作或方法沿革须点明本次改了学生读出。**双盲匿名注意：** `refs_candidates.bib` 中的 `wu2026perview` 包含作者姓名、学校、毕业论文题目与仓库路径，**严禁直接复制进 IJCAI-27 匿名投稿版 `paper/ijcai2027/refs.bib`**；匿名评审期间如需提及沿革，仅可按匿名格式或留待 camera-ready 补齐。按已有 v4 设计，`crop_replay` 对主方法的差只增加区域相对项；固定错配只置换该项的局部教师，跨图 donor 则共同替换该项的 $t_j,t_0$。这些比较保留重放，可检验正确配对提供的增量；旧 Flowers 多视图成绩不能充当同设置的单图基线。[原方法 C/D，§3.2–3.3][flowers-method] · [方案“后续路线”][plan-v4] · [v4 角色][v4] · [置换与 donor 实现][ret-controls]、[目标装载][raw]
 
 ## 6　FKD 与真实裁剪重放
 

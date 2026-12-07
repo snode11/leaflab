@@ -213,10 +213,16 @@ def main_table(report):
     headers = []
     for setting, block in zip(MAIN_SETTINGS, blocks, strict=True):
         dataset, teacher, student = [SETTING_NAMES[k] for k in setting.split("_")]
-        headers.append(r"\shortstack{" + dataset + " / " + student + r"\\" + teacher
+        headers.append(r"\shortstack{\textbf{" + dataset + " / " + student + r"}\\" + teacher
                        + rf" ($n={len(block['seed_ids'])}$)" + "}")
-    lines = [r"\begin{tabular}{lcccc}", r"\toprule", data.row(["Method", *headers]), r"\midrule"]
-    for method in blocks[0]["methods"]:
+    lines = [r"\begin{tabular}{lcccc}", r"\toprule", data.row([r"\textbf{Method}", *headers]), r"\midrule"]
+    methods = list(blocks[0]["methods"])
+    for idx, method in enumerate(methods):
+        if idx > 0:
+            if method in (report["comparator"], report["main_method"]) or methods[idx - 1] == report["comparator"]:
+                lines.append(r"\midrule")
+            else:
+                lines.append(r"\addlinespace[2.5pt]")
         label = data.escape(method_name(method))
         if method == report["comparator"]:
             label += r" ($C^*$)"
@@ -225,25 +231,33 @@ def main_table(report):
             numbers = [" / ".join(_metrics(block["methods"][method]))]
             if method in contrasts:
                 c = contrasts[method]
-                numbers.extend([_difference(c), f"{c['positive_over_n']}, {c['correct_to_wrong']} / {c['wrong_to_correct']}"])
+                numbers.extend([
+                    r"{\scriptsize " + _difference(c) + "}",
+                    r"{\scriptsize " + f"{c['positive_over_n']}, {c['correct_to_wrong']} / {c['wrong_to_correct']}" + "}",
+                ])
             cells.append(r"\shortstack{" + r"\\".join(numbers) + "}")
         lines.append(data.row(cells))
     lines.extend([r"\bottomrule", r"\end{tabular}", r"\par\smallskip\footnotesize",
-                  r"MR (\%) / Top-1 (\%) / NLL (nats)\\",
-                  r"Paired $\Delta$ vs.\ $C^*$ [unadjusted 95\% bootstrap CI] (pp)\\",
-                  r"Positive seeds/$n$, correct-to-wrong / wrong-to-correct (summed over seeds)"])
+                  r"Top line: MR (\%) / Top-1 (\%) / NLL (nats).\\",
+                  r"Middle line: paired $\Delta$ vs.\ $C^*$ [unadjusted 95\% bootstrap CI] (pp).\\",
+                  r"Bottom line: positive seeds/$n$, correct-to-wrong / wrong-to-correct (summed over seeds)."])
     return data.table("step3-val-main", lines, sources(report, (m for b in blocks for m in b["methods"].values())))
 
 
 def detail_table(report, groups, label):
-    headers = ["Method", "Reference", r"MR (\%)", r"Top-1 (\%)", "NLL", r"$\Delta$ [95\% CI] (pp)",
-               r"Pos./$n$", r"C$\to$W", r"W$\to$C"]
+    headers = [r"\textbf{Method}", r"\textbf{Reference}", r"\textbf{MR (\%)}", r"\textbf{Top-1 (\%)}",
+               r"\textbf{NLL}", r"\textbf{$\Delta$ [95\% CI] (pp)}", r"\textbf{Pos./$n$}",
+               r"\textbf{C$\to$W}", r"\textbf{W$\to$C}"]
     lines = [r"\begin{tabular}{llrrrrrrr}", r"\toprule", data.row(headers)]
     used = []
     for group in groups:
         for setting, block in report["groups"][group].items():
             title = " / ".join([GROUP_NAMES[group], *(SETTING_NAMES[k] for k in setting.split("_"))])
-            lines.extend([r"\midrule", data.row([rf"\multicolumn{{9}}{{l}}{{{title} ($n={len(block['seed_ids'])}$)}}"])])
+            lines.extend([
+                r"\midrule",
+                data.row([rf"\multicolumn{{9}}{{l}}{{\textbf{{{title}}} ($n={len(block['seed_ids'])}$)}}"]),
+                r"\addlinespace[2pt]",
+            ])
             used.extend(block["methods"].values())
             for method, summary in block["methods"].items():
                 name = data.escape(method_name(method))
@@ -256,5 +270,5 @@ def detail_table(report, groups, label):
                     lines.append(data.row([name, ref, *fields, _difference(c), c["positive_over_n"],
                                            str(c["correct_to_wrong"]), str(c["wrong_to_correct"])]))
     lines.extend([r"\bottomrule", r"\end{tabular}", r"\par\smallskip\footnotesize",
-                  r"NLL in nats. Unadjusted bootstrap CI. C = correct, W = wrong. Flips summed over seeds."])
+                  r"NLL in nats. Unadjusted 95\% bootstrap CI. C = correct, W = wrong; flips summed over seeds."])
     return data.table(label, lines, sources(report, used))
