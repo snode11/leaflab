@@ -1,0 +1,244 @@
+{
+  "pdf": "regions_position_accuracy.pdf",
+  "metric": "Per-position formal local argmax equals the true zero-based class; ties use the lowest class index. Divide correct counts by n_train.",
+  "layout": "View IDs 1..9 in row-major order. Color scale 0..1; annotations in percent.",
+  "panels": [
+    {
+      "dataset": "cub",
+      "teacher": "DINOv2",
+      "n_train": 4994,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/cub.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/cub/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/cub/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/cub/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/cub/oof_view_logits.npz"
+      },
+      "correct": [
+        [
+          3579,
+          4558,
+          3485
+        ],
+        [
+          4151,
+          4853,
+          4163
+        ],
+        [
+          2932,
+          3851,
+          2957
+        ]
+      ],
+      "accuracy": [
+        [
+          0.7166599919903884,
+          0.9126952342811374,
+          0.697837404885863
+        ],
+        [
+          0.8311974369243091,
+          0.9717661193432119,
+          0.8336003203844613
+        ],
+        [
+          0.5871045254305166,
+          0.7711253504205046,
+          0.592110532639167
+        ]
+      ]
+    },
+    {
+      "dataset": "aircraft",
+      "teacher": "DINOv2",
+      "n_train": 3334,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/provisional/aircraft.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/aircraft/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/aircraft/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/aircraft/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/aircraft/oof_view_logits.npz"
+      },
+      "correct": [
+        [
+          973,
+          1445,
+          921
+        ],
+        [
+          1819,
+          3038,
+          1727
+        ],
+        [
+          1069,
+          1774,
+          1064
+        ]
+      ],
+      "accuracy": [
+        [
+          0.2918416316736653,
+          0.4334133173365327,
+          0.27624475104979
+        ],
+        [
+          0.5455908818236352,
+          0.9112177564487103,
+          0.517996400719856
+        ],
+        [
+          0.32063587282543493,
+          0.5320935812837433,
+          0.3191361727654469
+        ]
+      ]
+    },
+    {
+      "dataset": "flowers",
+      "teacher": "DINOv2",
+      "n_train": 1020,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/flowers.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/flowers/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/flowers/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/flowers/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher/flowers/oof_view_logits.npz"
+      },
+      "correct": [
+        [
+          1014,
+          1018,
+          1008
+        ],
+        [
+          1018,
+          1020,
+          1017
+        ],
+        [
+          1015,
+          1019,
+          1005
+        ]
+      ],
+      "accuracy": [
+        [
+          0.9941176470588236,
+          0.9980392156862745,
+          0.9882352941176471
+        ],
+        [
+          0.9980392156862745,
+          1.0,
+          0.9970588235294118
+        ],
+        [
+          0.9950980392156863,
+          0.9990196078431373,
+          0.9852941176470589
+        ]
+      ]
+    },
+    {
+      "dataset": "cub",
+      "teacher": "ViT-B/16",
+      "n_train": 4994,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/cub.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/cub/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/cub/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/cub/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/cub/oof_view_logits.npz"
+      },
+      "correct": [
+        [
+          2736,
+          4004,
+          2667
+        ],
+        [
+          3458,
+          4548,
+          3429
+        ],
+        [
+          2138,
+          3061,
+          2137
+        ]
+      ],
+      "accuracy": [
+        [
+          0.5478574289146977,
+          0.801762114537445,
+          0.5340408490188225
+        ],
+        [
+          0.6924309171005206,
+          0.9106928313976772,
+          0.6866239487384862
+        ],
+        [
+          0.42811373648378054,
+          0.6129355226271526,
+          0.4279134961954345
+        ]
+      ]
+    },
+    {
+      "dataset": "aircraft",
+      "teacher": "ViT-B/16",
+      "n_train": 3334,
+      "sources": {
+        "manifest": "outputs/ravd/returns/20261202_环境与数据/manifests/provisional/aircraft.json",
+        "teacher_report.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/aircraft/teacher_report.json",
+        "train_views.json": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/aircraft/train_views.json",
+        "formal_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/aircraft/formal_view_logits.npz",
+        "oof_view_logits.npz": "outputs/ravd/returns/20261203_教师缓存_GPU/teacher_tv_vit_b16/aircraft/oof_view_logits.npz"
+      },
+      "correct": [
+        [
+          699,
+          947,
+          674
+        ],
+        [
+          1434,
+          2104,
+          1445
+        ],
+        [
+          729,
+          1161,
+          774
+        ]
+      ],
+      "accuracy": [
+        [
+          0.20965806838632273,
+          0.2840431913617277,
+          0.20215956808638272
+        ],
+        [
+          0.4301139772045591,
+          0.6310737852429514,
+          0.4334133173365327
+        ],
+        [
+          0.21865626874625074,
+          0.34823035392921414,
+          0.23215356928614278
+        ]
+      ]
+    }
+  ],
+  "missing": [
+    {
+      "dataset": "flowers",
+      "teacher": "ViT-B/16",
+      "reason": "No returned teacher cache"
+    }
+  ]
+}

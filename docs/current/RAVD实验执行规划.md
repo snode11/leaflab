@@ -17,7 +17,7 @@
 
 **一次交接的流程**
 
-1. Claude 在本地完成代码和单测，写好一张交接卡 `outputs/ravd/handoff/<日期>_<任务名>.md`，把代码打包成 `outputs/ravd/handoff/<日期>_<任务名>_code.tar`，并在卡片中写入包的 SHA256。每张卡只包含一个部分，内容完整，Codex 不需要读其他文件就能执行。
+1. Claude 在本地完成代码和单测，代码经 GitHub `snode11/leaflab` 部署，交接卡直接在对话中给出，不另存文件。每张卡只包含一个部分，内容完整，Codex 不需要读其他文件就能执行。
 2. 你关闭 Claude，启动 Codex，把整张卡交给它；需要登录时你输入密码。
 3. Codex 按卡执行，把回传包拷到本地 `outputs/ravd/returns/<日期>_<任务名>/`，然后退出服务器登录。
 4. 你重新打开 Claude，告诉它“<任务名> 回来了”。Claude 检查回传包；通过后才写下一张卡，不通过就写一张修正卡。
@@ -111,7 +111,7 @@ outputs/ravd/returns/<日期>_<任务名>/
 
 在服务器教师缓存上运行 `experiments/ravd/diagnostics.py`，算出三个数据集 × 两个教师的 E1–E3（[理论](RAVD理论.md)第 7 节），随交接卡回传。它不依赖学生结果，也是正式头记忆偏差的唯一实测证据。
 
-### CUB 开发（交接卡 `outputs/ravd/handoff/20261203_CUB开发.md`）
+### CUB 开发
 
 部署 `f0dceeb`，在服务器上冻结配置 v0（FerKD `score_T` = 0.8149594986281912），预先登记 `outputs/ravd/frozen/expectations.md` 与 [预登记修订：D-RAVD 与 B_oof,w](../../outputs/ravd/frozen/预登记修订_D-RAVD与B_oof_w.md)（下称“修订”）。驱动脚本在 4 张卡上依次完成：
 

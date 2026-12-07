@@ -1,0 +1,185 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{\pending{caption}}
+\label{tab:step3-val-other}
+\begin{tabular}{llrrrrrrr}
+\toprule
+\textbf{Method} & \textbf{Reference} & \textbf{MR (\%)} & \textbf{Top-1 (\%)} & \textbf{NLL} & \textbf{$\Delta$ [95\% CI] (pp)} & \textbf{Pos./$n$} & \textbf{C$\to$W} & \textbf{W$\to$C} \\
+\midrule
+\multicolumn{9}{l}{\textbf{Strong recipe / CUB / DINOv2 / MNv3-L} ($n=5$)} \\
+\addlinespace[2pt]
+G & Crop replay & 79.98 & 79.98 & 0.842 & $-1.04$ $[-2.36, 0.30]$ & 0/5 & 278 & 226 \\
+Crop replay & -- & 81.02 & 81.02 & 0.746 & -- & -- & -- & -- \\
+Replay + region rank & Crop replay & 80.08 & 80.08 & 0.778 & $-0.94$ $[-2.02, 0.12]$ & 0/5 & 240 & 193 \\
+\midrule
+\multicolumn{9}{l}{\textbf{Strong recipe / Aircraft / DINOv2 / MNv3-L} ($n=5$)} \\
+\addlinespace[2pt]
+G & Crop replay & 71.51 & 71.48 & 1.107 & $-1.24$ $[-2.19, -0.31]$ & 0/5 & 1322 & 1113 \\
+Crop replay & -- & 72.76 & 72.73 & 1.060 & -- & -- & -- & -- \\
+Replay + region rank & Crop replay & 71.69 & 71.65 & 1.056 & $-1.07$ $[-1.91, -0.23]$ & 0/5 & 1213 & 1033 \\
+\midrule
+\multicolumn{9}{l}{\textbf{Weak teacher / CUB / ViT-B/16 / MNv3-L} ($n=5$)} \\
+\addlinespace[2pt]
+G & -- & 75.76 & 75.76 & 1.015 & -- & -- & -- & -- \\
+Uniform region KL & G & 75.76 & 75.76 & 0.944 & $+0.00$ $[-1.56, 1.56]$ & 3/5 & 331 & 331 \\
+FerKD replay (max) & G & 75.78 & 75.78 & 0.995 & $+0.02$ $[-1.52, 1.52]$ & 3/5 & 269 & 270 \\
+RLD-style & G & 76.06 & 76.06 & 0.945 & $+0.30$ $[-1.26, 1.86]$ & 3/5 & 331 & 346 \\
+Entropy gate & G & 75.76 & 75.76 & 0.960 & $+0.00$ $[-1.36, 1.38]$ & 2/5 & 287 & 287 \\
+Budget-matched uniform & G & 76.32 & 76.32 & 0.953 & $+0.56$ $[-0.76, 1.92]$ & 5/5 & 290 & 318 \\
+Replay + region rank & G & 75.94 & 75.94 & 1.023 & $+0.18$ $[-1.12, 1.48]$ & 3/5 & 296 & 305 \\
+\midrule
+\multicolumn{9}{l}{\textbf{Weak teacher / Aircraft / ViT-B/16 / MNv3-L} ($n=5$)} \\
+\addlinespace[2pt]
+G & -- & 65.16 & 65.11 & 1.343 & -- & -- & -- & -- \\
+Uniform region KL & G & 66.63 & 66.59 & 1.259 & $+1.47$ $[0.62, 2.32]$ & 5/5 & 1107 & 1354 \\
+FerKD replay (max) & G & 65.57 & 65.51 & 1.279 & $+0.41$ $[-0.36, 1.18]$ & 5/5 & 1041 & 1109 \\
+RLD-style & G & 66.85 & 66.80 & 1.231 & $+1.69$ $[0.77, 2.60]$ & 5/5 & 1114 & 1397 \\
+Entropy gate & G & 66.36 & 66.32 & 1.253 & $+1.20$ $[0.42, 1.96]$ & 5/5 & 991 & 1193 \\
+Budget-matched uniform & G & 66.42 & 66.38 & 1.250 & $+1.26$ $[0.52, 2.02]$ & 5/5 & 926 & 1138 \\
+Replay + region rank & G & 63.88 & 63.82 & 1.362 & $-1.29$ $[-2.13, -0.46]$ & 0/5 & 1344 & 1130 \\
+\midrule
+\multicolumn{9}{l}{\textbf{Ceiling / Flowers / DINOv2 / EffNet-B0} ($n=3$)} \\
+\addlinespace[2pt]
+G & -- & 95.62 & 95.62 & 0.188 & -- & -- & -- & -- \\
+Uniform region KL & G & 95.95 & 95.95 & 0.177 & $+0.33$ $[-0.42, 1.18]$ & 2/3 & 31 & 41 \\
+Replay + region rank & G & 96.50 & 96.50 & 0.155 & $+0.88$ $[0.00, 1.83]$ & 3/3 & 35 & 62 \\
+\midrule
+\multicolumn{9}{l}{\textbf{Wall-clock matched / CUB / DINOv2 / MNv3-L} ($n=3$)} \\
+\addlinespace[2pt]
+G & -- & 79.47 & 79.47 & 0.872 & -- & -- & -- & -- \\
+Uniform region KL & G & 78.83 & 78.83 & 0.879 & $-0.63$ $[-2.10, 0.80]$ & 0/3 & 176 & 157 \\
+\midrule
+\multicolumn{9}{l}{\textbf{Wall-clock matched / Aircraft / DINOv2 / MNv3-L} ($n=3$)} \\
+\addlinespace[2pt]
+G & -- & 70.09 & 70.06 & 1.141 & -- & -- & -- & -- \\
+Uniform region KL & G & 71.29 & 71.26 & 1.040 & $+1.20$ $[-0.03, 2.46]$ & 3/3 & 732 & 852 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize
+NLL in nats. Unadjusted 95\% bootstrap CI. C = correct, W = wrong; flips summed over seeds.
+\end{table*}
+% Source: outputs/ravd/analysis/paper_products/step3_val_stats.json
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/prereg_v3.json
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/validation_results.json
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_G_025_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_G_025_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_G_025_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_G_025_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_G_025_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_crop_replay_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_crop_replay_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_crop_replay_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_crop_replay_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_crop_replay_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_replay_region_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_replay_region_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_replay_region_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_replay_region_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/cub_dinov2_mnv3l_strong_replay_region_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_G_025_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_G_025_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_G_025_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_G_025_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_G_025_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_crop_replay_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_crop_replay_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_crop_replay_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_crop_replay_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_crop_replay_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_replay_region_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_replay_region_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_replay_region_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_replay_region_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_strong/aircraft_dinov2_mnv3l_strong_replay_region_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_G_025_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_G_025_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_G_025_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_G_025_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_G_025_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_uniform_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_uniform_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_uniform_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_uniform_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_uniform_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_ferkd_replay_max_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_ferkd_replay_max_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_ferkd_replay_max_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_ferkd_replay_max_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_ferkd_replay_max_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_rld_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_rld_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_rld_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_rld_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_rld_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_entropy_gate_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_entropy_gate_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_entropy_gate_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_entropy_gate_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_entropy_gate_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_budget_uniform_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_budget_uniform_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_budget_uniform_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_budget_uniform_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_region_budget_uniform_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_replay_region_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_replay_region_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_replay_region_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_replay_region_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/cub_vitb16_mnv3l_replay_region_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_G_025_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_G_025_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_G_025_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_G_025_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_G_025_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_uniform_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_uniform_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_uniform_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_uniform_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_uniform_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_ferkd_replay_max_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_ferkd_replay_max_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_ferkd_replay_max_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_ferkd_replay_max_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_ferkd_replay_max_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_rld_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_rld_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_rld_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_rld_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_rld_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_entropy_gate_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_entropy_gate_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_entropy_gate_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_entropy_gate_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_entropy_gate_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_budget_uniform_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_budget_uniform_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_budget_uniform_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_budget_uniform_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_region_budget_uniform_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_replay_region_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_replay_region_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_replay_region_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_replay_region_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_weak_teacher/aircraft_vitb16_mnv3l_replay_region_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_ceiling/flowers_dinov2_effb0_G_025_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_ceiling/flowers_dinov2_effb0_G_025_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_ceiling/flowers_dinov2_effb0_G_025_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_ceiling/flowers_dinov2_effb0_region_uniform_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_ceiling/flowers_dinov2_effb0_region_uniform_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_ceiling/flowers_dinov2_effb0_region_uniform_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_ceiling/flowers_dinov2_effb0_replay_region_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_ceiling/flowers_dinov2_effb0_replay_region_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_ceiling/flowers_dinov2_effb0_replay_region_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/cub_dinov2_mnv3l_wall_G_025_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/cub_dinov2_mnv3l_wall_G_025_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/cub_dinov2_mnv3l_wall_G_025_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/cub_dinov2_mnv3l_wall_region_uniform_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/cub_dinov2_mnv3l_wall_region_uniform_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/cub_dinov2_mnv3l_wall_region_uniform_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/aircraft_dinov2_mnv3l_wall_G_025_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/aircraft_dinov2_mnv3l_wall_G_025_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/aircraft_dinov2_mnv3l_wall_G_025_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/aircraft_dinov2_mnv3l_wall_region_uniform_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/aircraft_dinov2_mnv3l_wall_region_uniform_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_wall_clock/aircraft_dinov2_mnv3l_wall_region_uniform_x25_s307/val_predictions_selected.npz
