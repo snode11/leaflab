@@ -191,6 +191,7 @@ def test_complete_build_sources_numbers_and_vector_pdfs(bundle):
             cells.extend(f"$[{c[k][0]:.4f}, {c[k][1]:.4f}]$" for k in ("interval_pp", "fixed_models_interval_pp"))
         assert " & ".join(cells) in text
     assert "H1 missed" in text and "H2 testing was disabled" in text and "decision proceed" in text
+    assert "& Descriptive \\\\" in text and "& descriptive \\\\" not in text
 
     diag = diagnostic_source()
     text = (bundle / DIAG_TABLE).read_text()
@@ -247,7 +248,7 @@ def test_optional_json_precedence_and_custom_version_c(bundle):
 
 
 def test_missing_optional_report_removes_only_stale_owned_products(bundle, capsys):
-    other = bundle / paper.STATUS.parent / "step3_val_stats.json"
+    other = bundle / legacy.PRODUCTS / "step3_val_stats.json"
     write_json(other, {"legacy": True})
     assert paper.main([], root=bundle) == 0
     (bundle / paper.E3_E4).unlink()
@@ -301,13 +302,43 @@ def test_custom_input_cannot_be_overwritten_by_manifest(bundle):
     assert (bundle / paper.STATUS).read_bytes() == before and not (bundle / V4_TABLE).exists()
 
 
-def test_legacy_check_exempts_only_shared_exploration_manifest(tmp_path):
+def test_exploration_manifest_stays_isolated_from_legacy_products(tmp_path):
     stage = tmp_path / "stage"
     stage.mkdir()
-    extra = [paper.STATUS.parent / "unknown.json", legacy.TABLES / paper.STATUS.name]
-    for path in [paper.STATUS, *extra]:
-        write_json(tmp_path / path, {})
-    assert set(legacy.publish(tmp_path, stage, True)) == {f"unexpected {p}" for p in extra}
+    assert paper.STATUS.parent != legacy.PRODUCTS
+    write_json(tmp_path / paper.STATUS, {})
+    assert legacy.publish(tmp_path, stage, True) == []
+
+
+def test_check_ignores_dotfiles_like_ds_store(bundle):
+    assert paper.main([], root=bundle) == 0
+    for directory in (paper.TABLES, paper.FIGURES, paper.STATUS.parent):
+        (bundle / directory / ".DS_Store").write_bytes(b"finder metadata")
+    assert paper.main(["--check"], root=bundle) == 0
+
+
+def test_external_source_paths_are_rejected(bundle, tmp_path):
+    outside = tmp_path.parent / f"{tmp_path.name}_outside.json"
+    write_json(outside, diagnostic_source())
+    try:
+        assert paper.main(["--diag-json", str(outside)], root=bundle) == 1
+        assert paper.main(["--e3-e4", str(outside)], root=bundle) == 1
+        assert paper.main(["--diag-json", "../" + outside.name], root=bundle) == 1
+        assert not (bundle / V4_TABLE).exists()
+    finally:
+        outside.unlink(missing_ok=True)
+
+
+@pytest.mark.parametrize("keep_prefix", ["E3/", "E4/"])
+def test_partial_version_c_report_builds_table_and_figure(bundle, keep_prefix):
+    full = read(bundle / paper.E3_E4)
+    partial = {**full, "contrasts": {k: v for k, v in full["contrasts"].items() if k.startswith(keep_prefix)}}
+    write_json(bundle / paper.E3_E4, partial)
+    assert paper.main([], root=bundle) == 0
+    text = (bundle / paper.C_TABLE).read_text(encoding="utf-8")
+    assert_contrast_rows(text, partial)
+    assert (bundle / paper.C_FIGURE).read_bytes().startswith(b"%PDF-")
+    assert paper.main(["--check"], root=bundle) == 0
 
 
 def test_forest_intervals_and_recipe_sources(bundle, monkeypatch):
@@ -343,7 +374,7 @@ def test_forest_intervals_and_recipe_sources(bundle, monkeypatch):
         for heading, label, source, key in [
             ("D2   Replay controls", "Replay − overview", diag, f"D2/{dataset}/dinov2/crop_replay-crop_replay_overview"),
             ("E1   Position mismatch", "Replay − mismatch", a, f"E1/{dataset}/dinov2/crop_replay-crop_replay_vfixed"),
-            ("E2   Teacher × hard/soft target", "(Hard − soft), ViT − DINOv2", a, f"E2/{dataset}/vitb16-dinov2/H"),
+            ("E2   Teacher × target", "(Hard − soft), ViT − DINOv2", a, f"E2/{dataset}/vitb16-dinov2/H"),
             ("E3   Deployment-grid scale", "352 px − 176 px", c, f"E3/{dataset}/dinov2/crop_replay_deploy_grid-crop_replay_deploy_176"),
             ("E4   Replay minus uniform KL", "Standard recipe (D2)", diag, f"D2/{dataset}/dinov2/crop_replay-region_uniform"),
             ("E4   Replay minus uniform KL", "Modern fine-tuning", c, f"E4/{dataset}/dinov2/crop_replay-region_uniform"),
