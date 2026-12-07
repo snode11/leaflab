@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+import math
 import os
 from pathlib import Path
 
@@ -121,7 +122,9 @@ def analyze(work, *, device=None, workers=4, data_paths=None):
             distributions[ds].setdefault(group, {})[seed] = epoch
             distributions[ds].setdefault(arm + "/E4", {})[seed] = original["selected_epoch"]
             jobs.append({**row, "epoch": epoch, "original_epoch": original["selected_epoch"],
-                         "raw": best["val_metrics_raw"]["macro_recall"], "recal": best["val_metrics"]["macro_recall"]})
+                         "raw": best["val_metrics_raw"]["macro_recall"], "recal": best["val_metrics"]["macro_recall"],
+                         "raw_accuracy": best["val_metrics_raw"]["accuracy"], "recal_accuracy": best["val_metrics"]["accuracy"],
+                         "raw_nll": best["val_metrics_raw"]["nll"], "recal_nll": best["val_metrics"]["nll"]})
             verify_selected(directory, cfg, epoch, best[key], device, workers, data_paths or {})
             counts["selected"] += 1
         except Exception as exc:
@@ -137,8 +140,13 @@ def analyze(work, *, device=None, workers=4, data_paths=None):
                 selected = "raw" if group == BATCH else "recal"
                 for mode in ("raw", "recal"):
                     label = group if mode == selected else group + "/" + mode
-                    if float(data.metrics[label][row["seed"]].macro_recall) != row[mode]:
+                    measured = data.metrics[label][row["seed"]]
+                    if float(measured.macro_recall) != row[mode]:
                         raise ValueError(f"{row['run_name']} {mode} 宏召回与同轮预测不同")
+                    if measured.top1 != row[f"{mode}_accuracy"]:
+                        raise ValueError(f"{row['run_name']} {mode} 准确率与同轮预测不同")
+                    if not math.isclose(measured.nll, row[f"{mode}_nll"], rel_tol=1e-12, abs_tol=1e-12):
+                        raise ValueError(f"{row['run_name']} {mode} NLL 与同轮预测不同")
             ps, draws = bootstrap_dataset_pairs(data, PAIRS, dataset_seed=seeds[ds], n_boot=N_BOOT)
             contrasts[ds] = {f"{a} − {b}": summarize_contrast(ps[a, b], draws[a, b],
                              level="主要" if ds == "aircraft" and (a, b) == PAIRS[0] else "辅助")
@@ -148,7 +156,7 @@ def analyze(work, *, device=None, workers=4, data_paths=None):
     primary = contrasts.get("aircraft", {}).get(f"{CROP} − {UNIFORM}")
     return {"passed": not errors, "acceptance": counts, "local_replay_device": device,
             "errors": errors, "contrasts": contrasts,
-            "interpretation": interpretation(primary["interval_pp"]) if primary else None,
+            "interpretation": interpretation(primary["interval_pp"]) if (primary and not errors) else None,
             "seeds": list(SEEDS), "n_boot": N_BOOT, "dataset_rng_seeds": seeds,
             "coverage": 0.95, "epochs_by_seed": distributions, "jobs": jobs}
 
@@ -158,11 +166,16 @@ def markdown(result):
     lines = [f"# {title}" if result["passed"] else f"# 验收失败 · {title}", "", "## 主要读数与判读", ""]
     contrasts = result["contrasts"]
     primary = contrasts.get("aircraft", {}).get(f"{CROP} − {UNIFORM}")
-    if primary:
+    if primary and result["passed"]:
         lo, hi = primary["interval_pp"]
         lines.extend([f"Aircraft 重标定选轮下，crop_replay 减 region_uniform 的验证宏召回均差为 "
                       f"**{primary['mean_pp']:+.3f} pp**，95% 区间为 [{lo:+.3f}, {hi:+.3f}] pp。",
                       "", result["interpretation"]])
+    elif primary:
+        lo, hi = primary["interval_pp"]
+        lines.extend(["**验收未通过，以下主读数与对照不作正式判读（详见下方验收错误）。**", "",
+                      f"当前未验收读数：Aircraft 重标定选轮下，crop_replay 减 region_uniform 的验证宏召回均差为 "
+                      f"{primary['mean_pp']:+.3f} pp，95% 区间为 [{lo:+.3f}, {hi:+.3f}] pp。"])
     else:
         lines.append("主要对照数据不完整，无法判读。")
     lines.extend(["", "宏召回差以百分点（pp）表示。各类别内重抽图像，五个种子配对重抽，共 20,000 次，"
@@ -180,11 +193,12 @@ def markdown(result):
     if result["errors"]:
         lines.append("")
     lines.extend(f"- {error}" for error in result["errors"])
-    lines.extend(["", "## 逐作业验证宏召回", "", "| 作业 | E4 轮次 | 修正轮次 | 同轮原始（%） | 同轮重标定（%） |",
-                  "|---|---:|---:|---:|---:|"])
+    lines.extend(["", "## 逐作业验证指标", "", "| 作业 | E4 轮次 | 修正轮次 | 同轮原始（%） | 同轮重标定（%） | 原始 NLL | 重标定 NLL |",
+                  "|---|---:|---:|---:|---:|---:|---:|"])
     for row in result["jobs"]:
         lines.append(f"| {row['run_name']} | {row['original_epoch']} | {row['epoch']} | "
-                     f"{100 * row['raw']:.3f} | {100 * row['recal']:.3f} |")
+                     f"{100 * row['raw']:.3f} | {100 * row['recal']:.3f} | "
+                     f"{row['raw_nll']:.6f} | {row['recal_nll']:.6f} |")
     lines.extend(["", "## 选轮分布", "", "| 数据集 | 实验臂 / 组 | 轮次 × 作业数 |", "|---|---|---|"])
     for ds, groups in result["epochs_by_seed"].items():
         for group, by_seed in sorted(groups.items()):

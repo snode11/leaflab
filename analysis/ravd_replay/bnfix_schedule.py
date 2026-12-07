@@ -36,8 +36,12 @@ def worker(cfg_path, work, end, workers, gpu):
         seconds = h["wall_seconds"]
         event = {"utc": utc(), "action": "epoch", "run": name, "gpu": gpu, "epoch": h["epoch"],
                  "samples": h["samples"], "seconds": seconds, "samples_per_second": h["samples"] / seconds}
-        with (work / "events.jsonl").open("a") as stream:
-            stream.write(json.dumps(event) + "\n")
+        line = json.dumps(event) + "\n"
+        with (work / "events.jsonl").open("a", encoding="utf-8") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            stream.seek(0, os.SEEK_END)
+            stream.write(line)
+            stream.flush()
 
     record = train.run_training(cfg, run_root=root, through_epoch=end, epoch_callback=progress,
                                 device="cuda:0", num_workers=workers)
@@ -121,13 +125,20 @@ def schedule(rows, work, devices, workers, journal):
     totals = Counter(kinds.values())
     pending = set(by_name)
     epochs = dict.fromkeys(by_name, 0)
+    replay_only = set()
     last_gpu = {}
     capacities = defaultdict(Capacity)
     waves = {}
     owned = set()
     try:
         while pending or waves:
-            for gpu, (kind, jobs) in list(waves.items()):
+            for gpu, (kind, probing_wave, jobs) in list(waves.items()):
+                for name, end, proc in jobs:
+                    rc = proc.poll()
+                    if rc is not None and rc not in (0, 75):
+                        owned.discard(proc)
+                        journal.event("exit", run=name, gpu=gpu, through_epoch=end, returncode=rc)
+                        raise RuntimeError(f"{name} failed on GPU {gpu}; see logs/{name}.log")
                 if any(p.poll() is None for _, _, p in jobs):
                     continue
                 rates, oom = [], False
@@ -138,21 +149,33 @@ def schedule(rows, work, devices, workers, journal):
                         oom = True
                         path = work / "runs" / name / "history.json"
                         if path.exists():
-                            # A full checkpoint can still need its independent inference replay.
-                            epochs[name] = min(read(path)[-1]["epoch"], MODERN_EPOCHS - 1)
+                            hist = read(path)
+                            if hist:
+                                done = hist[-1]["epoch"]
+                                if done >= MODERN_EPOCHS:
+                                    # A full checkpoint can still need its independent inference replay.
+                                    replay_only.add(name)
+                                    epochs[name] = MODERN_EPOCHS - 1
+                                else:
+                                    epochs[name] = done
                         pending.add(name)
                         continue
                     if proc.returncode:
                         raise RuntimeError(f"{name} failed on GPU {gpu}; see logs/{name}.log")
                     history = read(work / "runs" / name / "history.json")
-                    segment = history[epochs[name]:end]
-                    rates.append(sum(h["samples"] for h in segment) / sum(h["wall_seconds"] for h in segment))
+                    if name in replay_only:
+                        replay_only.discard(name)
+                    else:
+                        segment = history[epochs[name]:end]
+                        if not segment:
+                            raise RuntimeError(f"{name} produced no new epochs in history.json (expected through {end})")
+                        rates.append(sum(h["samples"] for h in segment) / sum(h["wall_seconds"] for h in segment))
                     epochs[name] = end
                     if end < MODERN_EPOCHS:
                         pending.add(name)
                 cap = capacities[gpu, kind]
                 rate = sum(rates)
-                action = cap.observe(len(jobs), rate, totals[kind], oom)
+                action = cap.observe(len(jobs), rate, totals[kind], oom) if (oom or probing_wave) else "hold"
                 journal.event("wave", gpu=gpu, kind=kind, concurrency=len(jobs), runs=[j[0] for j in jobs],
                               samples_per_second=rate, job_rates=rates, decision=action, next_limit=cap.limit)
                 del waves[gpu]
@@ -166,7 +189,7 @@ def schedule(rows, work, devices, workers, journal):
                         groups[kinds[name]].append(name)
                 if not groups:
                     continue
-                busy = Counter(kind for kind, _ in waves.values())
+                busy = Counter(kind for kind, _, _ in waves.values())
                 # Prefer a whole matching cohort and retain measured GPU-specific capacities.
                 def priority(k):
                     cap = capacities[gpu, k]
@@ -175,7 +198,8 @@ def schedule(rows, work, devices, workers, journal):
                 kind = max(groups, key=priority)
                 cap = capacities[gpu, kind]
                 names = groups[kind][:cap.limit]
-                stride = 1 if cap.probing else 5
+                probing_wave = cap.probing and len(names) == cap.limit and not any(n in replay_only for n in names)
+                stride = 1 if probing_wave else 5
                 jobs = []
                 for name in names:
                     pending.remove(name)
@@ -190,7 +214,7 @@ def schedule(rows, work, devices, workers, journal):
                     jobs.append((name, end, proc))
                     journal.event("start", run=name, gpu=gpu, pid=proc.pid, start_epoch=epochs[name] + 1,
                                   through_epoch=end, concurrency=len(names))
-                waves[gpu] = kind, jobs
+                waves[gpu] = kind, probing_wave, jobs
             if pending and not waves:
                 raise RuntimeError("no GPU has sufficient memory for the remaining jobs")
             if waves:
@@ -210,13 +234,24 @@ def interrupt_on_term():
         signal.signal(signal.SIGTERM, previous)
 
 
+def _is_cuda_oom(exc):
+    if isinstance(exc, torch.cuda.OutOfMemoryError):
+        return True
+    if isinstance(exc, RuntimeError):
+        msg = str(exc).lower()
+        return "out of memory" in msg or "cudnn_status_alloc_failed" in msg
+    return False
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["worker"]:
         _, config, work, end, workers, gpu = argv
         try:
             worker(Path(config), Path(work), int(end), int(workers), int(gpu))
-        except torch.cuda.OutOfMemoryError as exc:
+        except RuntimeError as exc:
+            if not _is_cuda_oom(exc):
+                raise
             print(exc, file=sys.stderr)
             return 75
         return 0

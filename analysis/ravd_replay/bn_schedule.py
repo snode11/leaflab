@@ -30,8 +30,12 @@ class Journal:
         self.lock = threading.Lock()
 
     def event(self, action, **information):
+        line = json.dumps({"utc": utc(), "action": action, **information}) + "\n"
         with self.lock, (self.work / "events.jsonl").open("a", encoding="utf-8") as stream:
-            print(json.dumps({"utc": utc(), "action": action, **information}), file=stream)
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            stream.seek(0, os.SEEK_END)
+            stream.write(line)
+            stream.flush()
 
     def stop(self, **information):
         with self.lock:

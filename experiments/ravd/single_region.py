@@ -64,6 +64,13 @@ def _target_kl(method, logits, targets, batch):
 def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False, freeze_crop_bn: bool = False,
                 crop_bn_mode="frozen"):
     """Use the supplied overview when a regional readout already encoded the whole image."""
+    if crop_bn_mode not in ("frozen", "batch_stats"):
+        raise ValueError(f"unsupported crop_bn_mode {crop_bn_mode!r}")
+    batch_stats = crop_bn_mode == "batch_stats"
+    if batch_stats and freeze_crop_bn:
+        raise ValueError("freeze_crop_bn cannot be combined with crop_bn_mode='batch_stats'")
+    if batch_stats and not model.training:
+        raise ValueError("crop_bn_mode='batch_stats' requires model.training=True")
     crops, views = batch["crop_views"], batch["views"]
     if (crops.ndim != 5 or crops.shape[:3] != (len(views), losses.N_LOCAL, views.shape[2])
             or not crops.shape[-1] == crops.shape[-2] >= 1):
@@ -72,7 +79,6 @@ def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False
     if batched_crops:
         overview = model(views)
     crop_bns = []
-    batch_stats = crop_bn_mode == "batch_stats"
     if batch_stats or freeze_crop_bn or (model.training and not getattr(model, "freeze_bn", True)):
         crop_bns = [(m, m.training, m.track_running_stats) for m in model.modules()
                     if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)]
