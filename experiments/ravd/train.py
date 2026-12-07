@@ -139,8 +139,8 @@ def validate_config(config: dict | str | Path) -> dict:
     if type(recal) is not bool or (recal and resolution is None):
         raise ValueError("val_bn_recal must be Boolean and requires a single-view student when enabled")
     source = config.get("selection_source", "raw")
-    if source not in ("raw", "recal"):
-        raise ValueError("selection_source must be raw or recal")
+    if source not in ("raw", "recal") or (source == "recal" and not recal):
+        raise ValueError("selection_source must be raw, or recal when val_bn_recal is enabled")
     crop_mode = config.get("crop_bn_mode", "frozen")
     if crop_mode not in ("frozen", "batch_stats") or (crop_mode == "batch_stats"
                                                       and not single_training.uses_replay_loss(config)):
@@ -259,14 +259,16 @@ def _save_checkpoint(path, state):
         torch.save(state, stream)
 
 
-def _recalibrated_validation(model, config, val_data, num_workers, device):
+def _recalibrated_validation(model, config, val_data, num_workers, device, *,
+                             recal_data=None, recal_order=None):
     python_state, numpy_state = random.getstate(), np.random.get_state()
     try:
         # Include iterator construction and evaluation. Each extra loader also has its own generator.
         devices = list(range(torch.cuda.device_count())) if torch.cuda.is_initialized() else []
         with torch.random.fork_rng(devices=devices):
             replica = deepcopy(model)
-            bn_recal.recalibrate_overviews(replica, config, device, num_workers)
+            bn_recal.recalibrate_overviews(replica, config, device, num_workers,
+                                           dataset=recal_data, order=recal_order)
             loader = make_loader(val_data, config["batch_size"], num_workers=num_workers)
             predictions, metrics = evaluate_model(replica, loader, device)
             return replica, predictions, metrics
@@ -335,6 +337,10 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
     recal = config.get("val_bn_recal", False)
     select_recal = recal and config.get("selection_source", "raw") == "recal"
     metric_key = "val_metrics_raw" if recal and not select_recal else "val_metrics"
+    recal_data = recal_order = None
+    if recal:
+        recal_data = bn_recal.development_images(config, "train")
+        recal_order = epoch_order(len(recal_data), bn_recal.ORDER_SEED, 1)
     last_path = directory / "last.pt"
     previous_seconds, previous_peak = 0., 0
     if through_epoch is not None and last_path.exists():
@@ -344,6 +350,12 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
             previous_seconds, previous_peak = previous["total_seconds"], previous["peak_memory_bytes"]
         saved = torch.load(last_path, map_location="cpu", weights_only=True)
         history = saved["history"]
+        if saved.get("epoch") != len(history) or not history:
+            raise ValueError("checkpoint epoch does not match saved history")
+        if through_epoch < len(history):
+            raise ValueError(f"through_epoch={through_epoch} precedes saved epoch {len(history)}")
+        if "val_generator_state" not in saved:
+            raise ValueError("segmented resume requires val_generator_state in last.pt")
         model.load_state_dict(saved["model_state_dict"], strict=True)
         optimizer.load_state_dict(saved["optimizer_state_dict"])
         scheduler.load_state_dict(saved["scheduler_state_dict"])
@@ -383,7 +395,8 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
                 if recal:
                     entry["val_metrics_raw"] = metrics
                     replica, recal_predictions, metrics = _recalibrated_validation(
-                        model, config, val_data, num_workers, device)
+                        model, config, val_data, num_workers, device,
+                        recal_data=recal_data, recal_order=recal_order)
                 entry["val_metrics"] = metrics
             except FloatingPointError:
                 entry["nonfinite"] = ["val_fused_probs_or_nll"]

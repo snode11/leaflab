@@ -24,12 +24,14 @@ class CropAudit:
         self.forwards = 0
         self.layers = []
         self.differences = []
+        self.initial_tracked = {}
 
     def attach(self, model, crop_batch):
         layers = [(n, m) for n, m in model.named_modules() if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)]
         self.layers = [n for n, _ in layers]
         if len(layers) != 46:
             raise ValueError(f"expected 46 BatchNorm layers, found {len(layers)}")
+        self.initial_tracked = {n: int(m.num_batches_tracked) for n, m in layers}
         before = None
 
         def buffers():
@@ -141,6 +143,11 @@ def smoke(manifest, work, device, workers, epochs=2):
                     steps = sum(h["steps"] for h in history)
                     if not steps or audit.forwards != steps:
                         raise ValueError(f"checked {audit.forwards} of {steps} crop forwards")
+                    last_state = torch.load(new / "last.pt", map_location="cpu", weights_only=True)["model_state_dict"]
+                    bad_tracked = [n for n, initial in audit.initial_tracked.items()
+                                   if int(last_state[f"{n}.num_batches_tracked"]) - initial != steps]
+                    if bad_tracked:
+                        raise ValueError(f"overview BN update count mismatch: {bad_tracked[:5]}")
                     report["finite_loss_epochs"] = len(history)
             pairs["archived_e4"] = _comparison(compare_archived_e4, originals)
         errors = [f"{name}: {pair['error']}" for name, pair in pairs.items() if not pair["passed"]]

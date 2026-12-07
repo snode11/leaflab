@@ -206,7 +206,34 @@ def test_crop_mode_validation_and_calibration_identity(cfg):
     single_training.check_calibrations(train.validate_config(new))
     assert single_training._scale_inputs(new) == single_training._scale_inputs(cfg)
     for updates in ({"crop_bn_mode": "other"}, {"method": "region_uniform", "crop_bn_mode": "batch_stats"},
-                    {"val_bn_recal": 1}, {"selection_source": "inverted"}):
+                    {"val_bn_recal": 1}, {"selection_source": "inverted"},
+                    {"val_bn_recal": False, "selection_source": "recal"}):
         with pytest.raises(ValueError, match="crop_bn_mode|val_bn_recal|selection_source"):
             train.validate_config({**cfg, **updates})
-    train.validate_config({**cfg, "val_bn_recal": False, "selection_source": "recal"})
+    with pytest.raises(ValueError, match="unsupported crop_bn_mode"):
+        single_region.replay_loss(BNStudent(3, freeze_bn=False).train(), {}, crop_bn_mode="typo")
+    with pytest.raises(ValueError, match="freeze_crop_bn"):
+        single_region.replay_loss(BNStudent(3, freeze_bn=False).train(), {}, freeze_crop_bn=True,
+                                  crop_bn_mode="batch_stats")
+    with pytest.raises(ValueError, match="model.training"):
+        single_region.replay_loss(BNStudent(3, freeze_bn=False).eval(), {}, crop_bn_mode="batch_stats")
+
+
+def test_recalibrate_overviews_respects_config_resolution(cfg, monkeypatch):
+    seen = []
+
+    def fake_dev(c, split):
+        seen.append((c["input_resolution"], split))
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(bn_recal, "development_images", fake_dev)
+    with pytest.raises(RuntimeError, match="stop"):
+        bn_recal.recalibrate_overviews(BNStudent(3, freeze_bn=False), {**cfg, "input_resolution": 256}, "cpu", 0)
+    assert seen == [(256, "train")]
+
+
+def test_through_epoch_rejects_backwards_resume(cfg, tmp_path):
+    cfg = {**cfg, "val_bn_recal": True, "selection_source": "recal"}
+    train.run_training(cfg, run_root=tmp_path, through_epoch=2, device="cpu", num_workers=0, student_factory=Student)
+    with pytest.raises(ValueError, match="precedes saved epoch"):
+        train.run_training(cfg, run_root=tmp_path, through_epoch=1, device="cpu", num_workers=0, student_factory=Student)

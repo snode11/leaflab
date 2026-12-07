@@ -237,6 +237,87 @@ def test_scheduler_tunes_comparable_jobs_and_redistributes_on_oom(tmp_path, monk
     assert all(len(read(tmp_path / "runs" / r["run_name"] / "history.json")) == 60 for r in rows)
 
 
+def test_scheduler_uses_full_stride_on_partial_wave_and_fails_fast(tmp_path, monkeypatch):
+    # Partial wave (len(names) < cap.limit) while probing must use stride=5 instead of getting stuck at stride=1.
+    rows = [{"run_name": f"job{i}", "group": "val_recal", "arm": "crop_replay", "dataset": "cub",
+             "config": f"job{i}.json"} for i in range(2)]
+    strides = []
+
+    class Delayed:
+        pid = 100
+        def __init__(self, ticks):
+            self.ticks = ticks
+            self.returncode = None
+        def poll(self):
+            if self.ticks > 0:
+                self.ticks -= 1
+                return None
+            self.returncode = 0
+            return 0
+        def wait(self, **kwargs):
+            self.returncode = 0
+            return 0
+
+    class Log:
+        def event(self, action, **info):
+            if action == "start":
+                strides.append((info["gpu"], info["concurrency"], info["through_epoch"] - info["start_epoch"] + 1))
+
+    def launch(cmd, uuid, log):
+        name = Path(cmd[2]).stem
+        end, gpu = int(cmd[4]), int(cmd[6])
+        directory = tmp_path / "runs" / name
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / "history.json"
+        history = read(path) if path.exists() else []
+        for epoch in range(len(history) + 1, end + 1):
+            history.append({"epoch": epoch, "samples": 12, "wall_seconds": 1})
+        evaluate.write_json(path, history)
+        # Keep GPU 1 busy while GPU 0 finishes wave 1 so GPU 0 faces a partial wave (1 < limit 2).
+        return Delayed(4 if gpu == 1 else 0)
+
+    monkeypatch.setattr(scheduler, "launch", launch)
+    monkeypatch.setattr(scheduler, "sleep", lambda _: None)
+    scheduler.schedule(rows, tmp_path, {0: "A", 1: "B"}, 0, Log())
+    assert any(gpu == 0 and conc == 1 and stride == 5 for gpu, conc, stride in strides)
+
+    # Fail-fast: if one process exits with rc=1 while its sibling is still running, schedule aborts immediately.
+    class Running:
+        pid = 201
+        returncode = None
+        def poll(self):
+            return None
+        def wait(self, **kwargs):
+            return 0
+
+    class Crashed:
+        pid = 202
+        returncode = 1
+        def poll(self):
+            return 1
+        def wait(self, **kwargs):
+            return 1
+
+    stopped = []
+    monkeypatch.setattr(scheduler, "stop_owned", lambda procs: stopped.append(len(procs)))
+    launched = iter([Running(), Crashed()])
+    # Force concurrency 2 on GPU 0 directly by launching 2 rows with a patched Capacity starting at limit=2.
+    class Two(scheduler.Capacity):
+        def __init__(self):
+            super().__init__(limit=2, best_rate=10., probing=False)
+    monkeypatch.setattr(scheduler, "Capacity", Two)
+    monkeypatch.setattr(scheduler, "launch", lambda *args: next(launched))
+    with pytest.raises(RuntimeError, match="failed on GPU 0"):
+        scheduler.schedule(rows, tmp_path / "ff", {0: "A"}, 0, Log())
+    assert stopped == [1]
+
+
+def test_is_cuda_oom_detects_allocator_and_cudnn_errors():
+    assert scheduler._is_cuda_oom(torch.cuda.OutOfMemoryError("CUDA out of memory"))
+    assert scheduler._is_cuda_oom(RuntimeError("cuDNN error: CUDNN_STATUS_ALLOC_FAILED"))
+    assert not scheduler._is_cuda_oom(RuntimeError("shape mismatch"))
+
+
 class Tiny(nn.Module):
     def __init__(self, *args, **kwargs):
         super().__init__()
@@ -295,6 +376,9 @@ def test_summary_cpu_replay_all_jobs_and_failed_report_first_line(matrix, monkey
     evaluate.write_predictions(directory / "val_predictions_selected.npz", changed)
     assert summary.main([str(work)]) == 1
     assert "验收失败" in (work / "REPORT.md").read_text().splitlines()[0]
-    assert read(work / "contrasts.json")["acceptance"]["selected"] == 29
+    assert "不作正式判读" in (work / "REPORT.md").read_text()
+    failed_result = read(work / "contrasts.json")
+    assert failed_result["acceptance"]["selected"] == 29
+    assert failed_result["interpretation"] is None
     assert summary.interpretation([-2, -.00001]).startswith("(ii)")
     assert summary.interpretation([.001, 2]).startswith("(iii)")
