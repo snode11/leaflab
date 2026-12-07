@@ -5,7 +5,7 @@ import math
 
 import torch
 
-from . import baselines, losses, perms, single_diag
+from . import baselines, losses, perms, single_diag, single_rrc
 
 
 _PARAMS = {
@@ -18,7 +18,7 @@ _PARAMS = {
               "epsilon", "denominator"),
     "C": (), "D": ("salt",), "M": (), "C_w": (),
 }
-_OPTIONAL_PARAMS = {"A": ("kd_weight", "global_target"), "ferkd": ("calib_T",), "ls": ("T",)}
+_OPTIONAL_PARAMS = {"A": ("kd_weight", "global_target", "online_rrc"), "ferkd": ("calib_T",), "ls": ("T",)}
 FERKD_COUNTS = ("dropped", "calibrated", "kept")
 
 
@@ -32,6 +32,8 @@ def validate_method(method: str, method_params: dict) -> None:
     unknown = method_params.keys() - required.union(_OPTIONAL_PARAMS.get(method, ()))
     if missing or unknown:
         raise ValueError(f"{method} method_params: missing {sorted(missing)}, unknown {sorted(unknown)}")
+    if "online_rrc" in method_params:
+        single_rrc.validate(method_params)
     if "global_target" in method_params:
         single_diag.validate_options(method, method_params)
     if method == "A" and "kd_weight" in method_params:

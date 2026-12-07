@@ -1,4 +1,4 @@
-"""Strong single-image recipe: deterministic horizontal flips with mirrored regional inputs.
+"""Single-image recipes with deterministic horizontal flips and mirrored regional inputs.
 
 A flipped training sample is the mirror image of the standard sample. The overview and every
 replay crop are flipped; the 3 x 3 regional slots are reordered by column c -> 2 - c; the
@@ -18,6 +18,9 @@ from . import single_diag
 from .single_augmentation import _generator
 from .single_comparisons import EDGE_PAIRS
 
+MODERN = "modern_ft"
+MODERN_BN = {"overview": "train", "crops": "eval"}
+MODERN_ETA_MIN = 1e-6
 STRONG = "strong"
 STRONG_EPOCHS = 60
 STRONG_METHODS = frozenset(("A", "crop_replay", "replay_region_rank", "region_uniform", "region_sdd"))
@@ -48,11 +51,34 @@ _MIRRORED = frozenset(("views", "crop_views", "region_targets", "region_boxes", 
 
 
 def validate_recipe(config: dict, resolution: int | None) -> None:
-    """Accept an absent recipe (standard) or the strong recipe with its fixed epochs and methods."""
+    """Validate recipe-specific augmentation, model and optimizer settings."""
+    online = "online_rrc" in config["method_params"]
+    if config.get("recipe") == MODERN:
+        if resolution is None or config["method"] not in ("A", "region_uniform", "crop_replay"):
+            raise ValueError("modern_ft requires a single-view A, region_uniform or crop_replay job")
+        if config["trainable_stages"] != 0 or not config["drop_last"] or config["batch_size"] != 12:
+            raise ValueError("modern_ft requires trainable_stages=0, drop_last=True and batch_size=12")
+        if config["epochs"] != 60 and not (config["epochs"] == 1 and online and config["method"] == "A"):
+            raise ValueError("modern_ft requires 60 epochs or a one-epoch online_rrc smoke test")
+        if online and resolution != 352:
+            raise ValueError("online_rrc requires a 352-square student overview")
+        if (config["lr_head"], config["lr_encoder"], config["weight_decay"]) != (1e-3, 1e-4, 1e-4):
+            raise ValueError("modern_ft requires the standard head/encoder rates and weight decay")
+        if config.get("bn_mode", MODERN_BN) != MODERN_BN:
+            raise ValueError("modern_ft requires BN train on overviews and eval on crops")
+        expected = modern_scheduler(config)
+        scheduler = config.get("lr_scheduler", expected)
+        if scheduler != expected or type(scheduler["T_max"]) is not int:
+            raise ValueError("modern_ft requires epoch cosine annealing with T_max=epochs and eta_min=1e-6")
+        if _WALL_CLOCK in config:
+            raise ValueError("modern_ft does not take a wall-clock limit")
+        return
+    if online or "lr_scheduler" in config or "bn_mode" in config:
+        raise ValueError("online_rrc, lr_scheduler and bn_mode require modern_ft")
     if "recipe" not in config:
         return
     if config["recipe"] != STRONG:
-        raise ValueError('recipe must be "strong" or absent for the standard recipe')
+        raise ValueError('recipe must be "strong", "modern_ft" or absent for the standard recipe')
     if resolution is None:
         raise ValueError("the strong recipe requires a single-view student")
     if config["method"] not in STRONG_METHODS:
@@ -61,6 +87,17 @@ def validate_recipe(config: dict, resolution: int | None) -> None:
         raise ValueError(f"the strong recipe requires epochs = {STRONG_EPOCHS}")
     if _WALL_CLOCK in config:
         raise ValueError("the strong recipe does not take a wall-clock limit")
+
+
+def student_options(config):
+    options = {"trainable_stages": config["trainable_stages"]}
+    if config.get("recipe") == MODERN:
+        options["freeze_bn"] = False
+    return options
+
+
+def modern_scheduler(config):
+    return {"name": "cosine", "T_max": config["epochs"], "eta_min": MODERN_ETA_MIN}
 
 
 def flipped(seed: int, epoch: int, image_id: str) -> bool:
@@ -122,9 +159,11 @@ class StrongRecipeData(Dataset):
 
 
 def training_data(config: dict, data):
-    """Adapt A's ordinary RAVDDataset before applying any strong-recipe flips."""
+    """Adapt A's cached global target and mirror training samples for recipes with synchronized flips."""
     target = config.get("method_params", {}).get("global_target", "formal_raw")
     if config.get("method") == "A" and target != "formal_raw":
         data = copy(data)
         data.t_glob = single_diag.calibrated_global(config, data, target)
-    return StrongRecipeData(data, config["seed"]) if config.get("recipe") == STRONG else data
+    if config.get("recipe") in (STRONG, MODERN) and "online_rrc" not in config["method_params"]:
+        return StrongRecipeData(data, config["seed"])
+    return data

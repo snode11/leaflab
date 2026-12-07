@@ -61,16 +61,28 @@ def _target_kl(method, logits, targets, batch):
     return losses.TEMPERATURE ** 2 * kl.mean()
 
 
-def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False):
+def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False, freeze_crop_bn: bool = False):
     """Use the supplied overview when a regional readout already encoded the whole image."""
     crops, views = batch["crop_views"], batch["views"]
-    if crops.shape != (views.shape[0], losses.N_LOCAL, *views.shape[2:]):
-        raise ValueError("crop_views must contain nine real crops at the overview resolution")
-    if overview is None:
+    if (crops.ndim != 5 or crops.shape[:3] != (len(views), losses.N_LOCAL, views.shape[2])
+            or not crops.shape[-1] == crops.shape[-2] >= 1):
+        raise ValueError("crop_views must contain nine square nonempty crops per overview")
+    batched_crops = overview is None
+    if batched_crops:
         overview = model(views)
-        logits = model(crops.flatten(0, 1).unsqueeze(1))["s_over"].unflatten(0, (len(views), losses.N_LOCAL))
-    else:
-        logits = torch.stack([model(crop.unsqueeze(1))["s_over"] for crop in crops.unbind(1)], dim=1)
+    crop_bns = []
+    if freeze_crop_bn or (model.training and not getattr(model, "freeze_bn", True)):
+        crop_bns = [(m, m.training) for m in model.modules() if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)]
+    try:
+        for bn, _ in crop_bns:
+            bn.eval()
+        if batched_crops:
+            logits = model(crops.flatten(0, 1).unsqueeze(1))["s_over"].unflatten(0, (len(views), losses.N_LOCAL))
+        else:
+            logits = torch.stack([model(crop.unsqueeze(1))["s_over"] for crop in crops.unbind(1)], dim=1)
+    finally:
+        for bn, training in crop_bns:
+            bn.train(training)
     if hard:
         labels = batch["y"][:, None].expand(-1, losses.N_LOCAL)
         return overview, torch.nn.functional.cross_entropy(logits.flatten(0, 1), labels.flatten())
