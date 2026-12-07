@@ -183,6 +183,10 @@ def test_online_smoke_uses_paired_pixels_formal_logits_and_only_train_rows(tmp_p
                      {"temperature": 2}, {"teacher_resolution": 352}, {"teacher_backbone": "tv_vit_b16"}):
         with pytest.raises(ValueError, match="online_rrc"):
             train.validate_config({**cfg, "method_params": {"kd_weight": 0.25, "online_rrc": {**spec, **override}}})
+    unsealed = tmp_path / "unsealed_manifest.json"
+    unsealed.write_text(json.dumps({**json.loads(Path(cfg["manifest_path"]).read_text()), "test_sealed": False}))
+    with pytest.raises(ValueError, match="sealed development manifest"):
+        single_rrc.OnlineCropData({**cfg, "manifest_path": str(unsealed)})
     data = single_rrc.OnlineCropData(cfg)
     for epoch in (1, 2):
         data.epoch = epoch

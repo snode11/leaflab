@@ -35,6 +35,8 @@ class OnlineCropData(_ImageRows):
 
     def __init__(self, config):
         manifest = _read_manifest(config)
+        if manifest.get("scope") != "development" or manifest.get("test_sealed") is not True:
+            raise ValueError("online RRC training requires a sealed development manifest")
         rows = ((i, row) for i, row in enumerate(manifest["records"]) if row["split"] == "train")
         super().__init__(manifest, config["image_root"], rows, input_resolution=config["input_resolution"])
         self.teacher_resolution = config["method_params"]["online_rrc"]["teacher_resolution"]
