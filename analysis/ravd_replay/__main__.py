@@ -8,12 +8,13 @@ Subcommands:
     python -m analysis.ravd_replay eval-a      ...
     python -m analysis.ravd_replay jobs-c      ...
     python -m analysis.ravd_replay eval-c      ...
+    python -m analysis.ravd_replay audit-c     ...
 """
 from __future__ import annotations
 
 import sys
 
-from . import eval_a, eval_c, jobs_a, jobs_c, s4_targets, step0
+from . import audit_c, eval_a, eval_c, jobs_a, jobs_c, s4_targets, step0
 
 _COMMANDS = {
     "s4": s4_targets.main,
@@ -23,6 +24,7 @@ _COMMANDS = {
     "eval-a": eval_a.main,
     "jobs-c": jobs_c.main,
     "eval-c": eval_c.main,
+    "audit-c": audit_c.main,
 }
 
 
