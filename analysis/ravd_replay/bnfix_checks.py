@@ -49,6 +49,14 @@ def check_history(history, epochs):
         losses = row["loss_components"]
         if "nonfinite" in row or not losses or not np.isfinite(list(losses.values())).all():
             raise ValueError(f"nonfinite or missing loss at epoch {row['epoch']}")
+        for key in ("val_metrics", "val_metrics_raw"):
+            if key not in row:
+                if key == "val_metrics":
+                    raise ValueError(f"missing {key} at epoch {row['epoch']}")
+                continue
+            metrics = row[key]
+            if not isinstance(metrics, dict) or not metrics or not np.isfinite(list(metrics.values())).all():
+                raise ValueError(f"nonfinite or missing {key} at epoch {row['epoch']}")
 
 
 def _check_history_fields(left, right, epochs, fields, label):

@@ -54,8 +54,12 @@ def recalibrate(model, batches, expected_ids, device):
             "all_included_ids_checked": True}
 
 
-def recalibrate_overviews(model, config, device, num_workers, *, wrap_batches=iter):
-    training = development_images({**config, "input_resolution": 352}, "train")
-    order = epoch_order(len(training), ORDER_SEED, 1)
-    loader = make_loader(training, BATCH, order=order, drop_last=True, num_workers=num_workers)
-    return recalibrate(model, wrap_batches(loader), [training.image_ids[i] for i in order], device)
+def recalibrate_overviews(model, config, device, num_workers, *, wrap_batches=iter,
+                          dataset=None, order=None):
+    if dataset is None:
+        resolution = config.get("input_resolution", 352)
+        dataset = development_images({**config, "input_resolution": resolution}, "train")
+    if order is None:
+        order = epoch_order(len(dataset), ORDER_SEED, 1)
+    loader = make_loader(dataset, BATCH, order=order, drop_last=True, num_workers=num_workers)
+    return recalibrate(model, wrap_batches(loader), [dataset.image_ids[i] for i in order], device)
