@@ -93,7 +93,8 @@ def publish(root, stage, check):
         dest = root / directory
         if check and dest.is_dir():
             changes.extend(f"unexpected {p.relative_to(root)}" for p in sorted(dest.iterdir())
-                           if p.name not in names and not p.name.startswith("."))
+                           if p.name not in names and not p.name.startswith(".")
+                           and not (directory == PRODUCTS and p.name == "exploration_status.json" and p.is_file()))
         for name in sorted(names):
             rel = directory / name
             src, dst = stage / rel, root / rel
