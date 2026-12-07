@@ -247,6 +247,73 @@ def test_calibration_seed_batches_ratio_and_pair_fields(bundle, tmp_path):
     assert all(any(token in reason for reason in reasons) for token in ("seed 17", "8 full batches", "ratio", "unpaired"))
 
 
+def test_six_new_calibrations_without_step3_references_pass_and_external_ref_dir_works(bundle, tmp_path):
+    ref_dir = tmp_path / "step3_refs"
+    ref_dir.mkdir()
+    for ds in DATASETS:
+        (bundle / "calibrations" / f"{ds}_reference.json").rename(ref_dir / f"{ds}_reference.json")
+    # Normal 6-calibration Version C return (no Step 3 reference files inside return_dir/calibrations/)
+    report = audit_c.audit_return(bundle)
+    assert report["ok"] and not report["issues"]
+    skipped = [c for c in report["checks"] if c["kind"] == "calibration_pair" and c["status"] == "skipped"]
+    assert {(c["group"], c["dataset"]) for c in skipped} == {("R3", "cub"), ("R3", "aircraft")}
+    passed_pairs = [c for c in report["checks"] if c["kind"] == "calibration_pair" and c["status"] == "passed"]
+    assert {(c["group"], c["dataset"]) for c in passed_pairs} == {("R4", "cub"), ("R4", "aircraft")}
+
+    # Passing --reference-calibrations verifies E3 pairing too
+    out = tmp_path / "audit_with_refs.json"
+    assert cli.main(["audit-c", str(bundle), "--reference-calibrations", str(ref_dir), "--json", str(out)]) == 0
+    with_refs = read(out)
+    assert with_refs["ok"] and not with_refs["issues"]
+    assert sum(c["kind"] == "calibration_pair" and c["status"] == "passed" for c in with_refs["checks"]) == 4
+
+    # Missing one reference when --reference-calibrations is explicitly passed must fail
+    (ref_dir / "cub_reference.json").unlink()
+    failed = audit_c.audit_return(bundle, reference_calibrations=ref_dir)
+    assert not failed["ok"] and any("reference/cub/crop_replay" in i["reason"] for i in failed["issues"])
+
+
+def test_coef_a_mismatch_rrc_fields_e3_recipe_and_dataset_alignment_fail(bundle, tmp_path):
+    # 1. Wrong coef_a (e.g. 1.0 * ratio instead of 0.25 * ratio) on calibrated E4 crop_replay
+    cr_dir = _job(bundle, "diag_R4", "crop_replay")
+    cr_cfg = {**read(cr_dir / "config.json"), "coef_a": 999.0}
+    write_json(cr_dir / "config.json", cr_cfg)
+    _edit(cr_dir / "run_record.json", config_sha256=config_sha256(cr_cfg))
+
+    # 2. Wrong hflip / temperature in G_modern_rrc
+    rrc_dir = _job(bundle, "diag_R4", "G_modern_rrc")
+    rrc_cfg = read(rrc_dir / "config.json")
+    rrc_cfg["method_params"]["online_rrc"]["hflip"] = False
+    rrc_cfg["method_params"]["online_rrc"]["temperature"] = 2.0
+    write_json(rrc_dir / "config.json", rrc_cfg)
+    _edit(rrc_dir / "run_record.json", config_sha256=config_sha256(rrc_cfg))
+
+    # 3. Wrong E3 standard-recipe fields (trainable_stages, drop_last)
+    e3_dir = _job(bundle, "diag_R3", "region_uniform")
+    e3_cfg = {**read(e3_dir / "config.json"), "trainable_stages": 0, "drop_last": True}
+    write_json(e3_dir / "config.json", e3_cfg)
+    _edit(e3_dir / "run_record.json", config_sha256=config_sha256(e3_cfg))
+
+    # 4. Wrong E4 input_resolution
+    e4_g_dir = _job(bundle, "diag_R4", "G_modern")
+    e4_g_cfg = {**read(e4_g_dir / "config.json"), "input_resolution": 224}
+    write_json(e4_g_dir / "config.json", e4_g_cfg)
+    _edit(e4_g_dir / "run_record.json", config_sha256=config_sha256(e4_g_cfg))
+
+    # 5. Misaligned validation split (different image_ids) in one run
+    misaligned = _job(bundle, "diag_R3", "crop_replay_deploy_grid")
+    np.savez(misaligned / "val_predictions_selected.npz", image_ids=np.array([10, 11, 12, 13]),
+             labels=np.array([0, 1, 0, 1]), fused_probs=np.eye(2, dtype="f4")[np.array([0, 1, 0, 1])])
+
+    issues = _failure(bundle, tmp_path)
+    reasons = [i["reason"] for i in issues]
+    assert any("coef_a" in r and "0.25 * ratio" in r for r in reasons)
+    assert any("online_rrc.hflip" in r and "online_rrc.temperature" in r for r in reasons)
+    assert any("trainable_stages" in r and "drop_last" in r for r in reasons)
+    assert any("input_resolution" in r for r in reasons)
+    assert any(i["kind"] == "dataset_alignment" and "validation split" in i["reason"] for i in issues)
+
+
 def test_missing_native_reference_or_pairing_evidence(bundle, tmp_path):
     (bundle / "calibrations" / "cub_reference.json").unlink()
     for name in ("aircraft_176.json", "aircraft_reference.json"):
@@ -295,8 +362,9 @@ def test_mechanism_tables_from_eval_c_and_both_d1_d3_formats(bundle, tmp_path):
                     assert actual["positive_seeds"] == source[name]["positive_seeds"]
                     assert actual["interval_pp"] == pytest.approx(source[name]["interval_pp"], abs=5e-5)
         rendered = md.read_text()
+        assert "e4_reversal_did" in summary
         assert all(token in rendered for token in ("33.33%", "150.00%", "-50.00%", "crop_replay-G_modern_rrc",
-                                                  "正种子 / 5", "95% 区间"))
+                                                  "正种子 / 5", "95% 区间", "E4/aircraft-cub/dinov2/crop_replay-region_uniform"))
 
     for a, b, _ in eval_c.E3_CONTRASTS:
         contrasts[f"E3/cub/dinov2/{a}-{b}"].update(mean_pp=0, mean_pp_exact="0")
