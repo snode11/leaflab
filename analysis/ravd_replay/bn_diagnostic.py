@@ -8,15 +8,13 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from torch.nn.modules.batchnorm import _BatchNorm
 
 from experiments.ravd import evaluate, single_flip, students, train
-from experiments.ravd.data.dataset import _ImageRows, _read_manifest, epoch_order, make_loader
+from experiments.ravd.bn_recal import BATCH, ORDER_SEED, development_images, recalibrate, recalibrate_overviews
+from experiments.ravd.data.dataset import make_loader
 from . import DATASETS, SEEDS, STUDENT
 from .jobs_c import E4_ARMS, MODERN_EPOCHS
 
-BATCH = 12
-ORDER_SEED = 17
 SOURCE_COMMIT = "95980a881310fbe9af92dff49aceced9401f2b1b"
 FIELDS = ("image_ids", "labels", "s_over", "pooled", "fused_probs")
 
@@ -49,55 +47,11 @@ def compare_arrays(reference, predictions):
     return result
 
 
-def development_images(config, split):
-    if split not in ("train", "val"):
-        raise ValueError("BN diagnostics accept train and val only")
-    manifest = _read_manifest(config)
-    if manifest.get("scope") != "development" or manifest.get("test_sealed") is not True:
-        raise ValueError("expected a sealed development manifest")
-    if {r["split"] for r in manifest["records"]} != {"train", "val"}:
-        raise ValueError("expected only training and validation records")
-    rows = ((i, r) for i, r in enumerate(manifest["records"]) if r["split"] == split)
-    return _ImageRows(manifest, config["image_root"], rows, input_resolution=config["input_resolution"])
-
-
 def checked_batches(loader, work):
     for batch in loader:
         if (work / "STOP.json").exists():
             raise RuntimeError("another run stopped the diagnostic")
         yield batch
-
-
-@torch.no_grad()
-def recalibrate(model, batches, expected_ids, device):
-    model.requires_grad_(False).eval()
-    layers = [m for m in model.modules() if isinstance(m, _BatchNorm)]
-    if not layers or not all(m.track_running_stats for m in layers):
-        raise ValueError("expected tracked BatchNorm layers")
-    for layer in layers:
-        layer.reset_running_stats()
-        layer.momentum = None
-        layer.train()
-    if any(m.training for m in model.modules() if not isinstance(m, _BatchNorm)):
-        raise ValueError("a non-BatchNorm module is in train mode")
-    ids = []
-    sizes = []
-    for batch in batches:
-        ids.extend(batch["image_ids"])
-        sizes.append(len(batch["image_ids"]))
-        model(batch["views"].to(device))
-    used = len(expected_ids) // BATCH * BATCH
-    if ids != expected_ids[:used] or not sizes or any(n != BATCH for n in sizes):
-        raise ValueError("training coverage, batch size or sample order differs")
-    if any(int(m.num_batches_tracked) != len(sizes) or
-           not (torch.isfinite(m.running_mean).all() and torch.isfinite(m.running_var).all()) for m in layers):
-        raise ValueError("invalid BN running statistics or update count")
-    model.eval()
-    return {"images": len(ids), "batches": len(sizes), "last_batch_size": sizes[-1],
-            "bn_layers": len(layers), "updates_per_layer": len(sizes), "order_seed": ORDER_SEED,
-            "order_epoch": 1, "drop_last": True, "available_images": len(expected_ids),
-            "dropped_images": len(expected_ids) - used, "dropped_image_ids": expected_ids[used:],
-            "all_included_ids_checked": True}
 
 
 def load_state(path):
@@ -142,11 +96,8 @@ def run(stage, name, source, work, device, workers, release):
         result = read(dest / "metrics.json")
         if not (work / "reproduction_passed.json").is_file() or not result["reproduced"]:
             raise RuntimeError("the 40-run reproduction gate is closed")
-        training = development_images(cfg, "train")
-        order = epoch_order(len(training), ORDER_SEED, 1)
-        loader = make_loader(training, BATCH, order=order, drop_last=True, num_workers=workers)
-        result["calibration"] = recalibrate(model, checked_batches(loader, work),
-                                             [training.image_ids[i] for i in order], device)
+        result["calibration"] = recalibrate_overviews(
+            model, cfg, device, workers, wrap_batches=lambda loader: checked_batches(loader, work))
     del state
     val_loader = make_loader(val, BATCH, num_workers=workers)
     pred, metrics = evaluate.evaluate_model(model, checked_batches(val_loader, work), device)

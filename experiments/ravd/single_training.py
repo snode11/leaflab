@@ -351,14 +351,21 @@ class SingleImageTrainingData(_ImageRows):
         return sample
 
 
-def auxiliary_loss(model, batch, method, state=None, *, hard_replay=False):
+def uses_replay_loss(config):
+    method = config["method"]
+    if method in step3.INHERITED_METHODS:
+        method = config["method_params"].get("main")
+    return method in REPLAY_METHODS or method in REPLAY_RANK
+
+
+def auxiliary_loss(model, batch, method, state=None, *, hard_replay=False, crop_bn_mode="frozen"):
     """state carries the training-only ROI projection; other methods have no training-only modules."""
     if hard_replay:
-        return single_region.replay_loss(model, batch, hard=True)
+        return single_region.replay_loss(model, batch, hard=True, crop_bn_mode=crop_bn_mode)
     if method in step3.MAIN_METHODS:
         return step3.auxiliary_loss(model, batch, method, state)
     if method not in SINGLE_METHODS:
-        return single_region.auxiliary_loss(model, batch, method)
+        return single_region.auxiliary_loss(model, batch, method, crop_bn_mode=crop_bn_mode)
     out, features = model.forward_with_features(batch["views"])
     if method in EDGE_METHODS:
         return out, ranking_loss(method, model.overview_head, features, out["s_over"], batch)
@@ -368,6 +375,7 @@ def auxiliary_loss(model, batch, method, state=None, *, hard_replay=False):
 
 def training_objective(config):
     method = config["method"]
+    crop_bn_mode = config.get("crop_bn_mode", "frozen")
     if method in AUGMENTATIONS:
         def augmented(model, batch, epoch):
             loss = mixed_loss(model, batch, method, config["seed"], epoch)
@@ -378,7 +386,7 @@ def training_objective(config):
         main = _main_config(config)
         check_calibrations(config)
         return _control_objective(method, main["method"], main["method_params"]["kd_weight"],
-                                  config["coef_a"], config["coef_b"])
+                                  config["coef_a"], config["coef_b"], crop_bn_mode=crop_bn_mode)
     check_calibrations(config)
     params = config["method_params"]
     if method in step3.MAIN_METHODS:
@@ -387,7 +395,7 @@ def training_objective(config):
             state = step3.RoiProjection(config["seed"], config["lr_head"], config["weight_decay"])
         return _step3_objective(method, params["kd_weight"], config["coef_a"], state)
     return _regional_objective(method, params["kd_weight"], config["coef_a"], config["coef_b"],
-                               hard_replay=params.get("replay_target") == "hard")
+                               hard_replay=params.get("replay_target") == "hard", crop_bn_mode=crop_bn_mode)
 
 
 def gate_mean(path):
@@ -468,11 +476,11 @@ def _step3_objective(method, kd_weight, coef_a, state):
     return step3_objective
 
 
-def _control_objective(control, main, kd_weight, coef_a, coef_b):
+def _control_objective(control, main, kd_weight, coef_a, coef_b, *, crop_bn_mode="frozen"):
     """Keep the main method's terms, coefficients and inputs, and replace its regional or ranking term."""
     if control in step3.LABEL_CONTROLS:
         # The confusers, edge targets and edge mask in the batch already come from the control.
-        return _regional_objective(main, kd_weight, coef_a, coef_b)
+        return _regional_objective(main, kd_weight, coef_a, coef_b, crop_bn_mode=crop_bn_mode)
     base = build_objective("A", {"kd_weight": kd_weight}, 0, 0)
     term = v4.RET_CONTROL if control in v4.METHODS else control
 
@@ -482,21 +490,22 @@ def _control_objective(control, main, kd_weight, coef_a, coef_b):
         glob, components = base(out, batch, epoch)
         components = {**components, "G": glob.item(), term: aux.item()}
         if main in REPLAY_RANK:
-            _, replay = single_region.replay_loss(model, batch, overview=out)
+            _, replay = single_region.replay_loss(model, batch, overview=out, crop_bn_mode=crop_bn_mode)
             return glob + coef_a * replay + coef_b * aux, {**components, "replay": replay.item()}
         return glob + coef_a * aux, components
 
     return controlled
 
 
-def _regional_objective(method, kd_weight, coef_a, coef_b, *, hard_replay=False):
+def _regional_objective(method, kd_weight, coef_a, coef_b, *, hard_replay=False, crop_bn_mode="frozen"):
     base = build_objective("A", {"kd_weight": kd_weight}, 0, 0)
 
     def regional(model, batch, epoch):
-        out, aux = auxiliary_loss(model, batch, REPLAY_RANK.get(method, method), hard_replay=hard_replay)
+        out, aux = auxiliary_loss(model, batch, REPLAY_RANK.get(method, method), hard_replay=hard_replay,
+                                  crop_bn_mode=crop_bn_mode)
         glob, components = base(out, batch, epoch)
         if method in REPLAY_RANK:
-            _, replay = single_region.replay_loss(model, batch, overview=out)
+            _, replay = single_region.replay_loss(model, batch, overview=out, crop_bn_mode=crop_bn_mode)
             return glob + coef_a * replay + coef_b * aux, {
                 **components, "G": glob.item(), "replay": replay.item(), "ranking": aux.item()}
         if method in SINGLE_METHODS:
