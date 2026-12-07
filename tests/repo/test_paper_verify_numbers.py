@@ -277,3 +277,42 @@ def test_repository_paper_smoke(tmp_path):
     assert all(not (verify.ROOT / source).is_file() for _, _, source in missing)
     assert report["failures"] == []
     assert result.returncode == int(bool(missing))
+
+
+def test_thin_space_intervals_negative_zero_wrapped_prose_abbreviations_and_repo_root(tmp_path):
+    repo = tmp_path / "main_repo"
+    separate_paper = tmp_path / "external_paper"
+    write(repo / "outputs/metrics.json", json.dumps({
+        "a": 1.234, "b": 4.561, "tiny_neg": -0.0001, "neg_half_zero": -0.4,
+        "ci": [-1.46, 0.82],
+    }))
+    write(separate_paper / "sections/prose.tex", r"""
+% verify: outputs/metrics.json :: ci = [-1.46, 0.82] fmt=.2f
+The interval is $[-1.46,\,0.82]$ (and also $[-1.46,\;0.82]$).
+% verify: outputs/metrics.json :: tiny_neg = 0.00 fmt=.2f
+The difference is $0.00$\,pp.
+% verify: outputs/metrics.json :: neg_half_zero = 0 fmt=int
+There are $0$ regressions.
+% verify: outputs/metrics.json :: a = 1.23 fmt=.2f
+% verify: outputs/metrics.json :: b = 4.56 fmt=.2f
+Crop replay improves CUB by 1.23 pp
+and Aircraft by 4.56 pp.
+% verify: outputs/metrics.json :: b = 4.56 fmt=.2f
+\texttt{crop\_replay}
+achieves 4.56 pp on Aircraft.
+% verify: outputs/metrics.json :: b = 4.56 fmt=.2f
+As shown in Fig. 1 and Sec. 3, Beyer et al.
+report a gain of 4.56 pp.
+""")
+    write(separate_paper / "tables/generated/t.tex", "% Source: outputs/metrics.json\n1.23 \\\\\n")
+
+    # Without --repo-root, sources in separate_paper are missing
+    res_missing, rep_missing = run_cli(separate_paper, tmp_path / "missing.json")
+    assert res_missing.returncode == 1 and rep_missing["missing_sources"]
+
+    # With --repo-root pointing to main_repo, all assertions and table sources pass
+    res_ok, rep_ok = run_cli(separate_paper, tmp_path / "ok.json", "--repo-root", str(repo))
+    assert res_ok.returncode == 0, res_ok.stdout
+    assert rep_ok["failures"] == [] and rep_ok["missing_sources"] == []
+    assert rep_ok["assertions_checked"] == rep_ok["assertions_passed"] == 7
+    assert rep_ok["table_source_references"] == 1
