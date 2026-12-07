@@ -4,4 +4,4 @@
 
 - [`ravd/frozen/`](ravd/frozen/) — Tracked RAVD pre-registration and expectation records.
 - `ravd/returns/` — Local server return artifacts and run outputs (gitignored).
-- `ravd/` local working subdirectories (`analysis/`, `codex_specs/`, `handoff/`, `notes/`) — Local working artifacts (gitignored).
+- `ravd/` local working subdirectories (`analysis/`, `notes/`) — Local working artifacts (gitignored).
