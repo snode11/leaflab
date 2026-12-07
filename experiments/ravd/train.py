@@ -15,7 +15,7 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from . import single_flip, single_training, students
+from . import single_flip, single_rrc, single_training, students, teacher
 from .data.dataset import (RAVDDataset, epoch_order, file_sha256, make_loader, order_sha256,
                            student_input_resolution)
 from .evaluate import atomic_output, evaluate_model, write_json, write_predictions
@@ -80,6 +80,7 @@ def validate_config(config: dict | str | Path) -> dict:
     if not isinstance(config, dict):
         raise ValueError("config must be a JSON object")
     optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", WALL_CLOCK_LIMIT, "recipe",
+                "lr_scheduler", "bn_mode",
                 *single_training.TARGET_FILES}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
@@ -190,12 +191,18 @@ def _rng_state(device):
 def _provenance(config, device):
     root = Path(__file__).resolve().parent
     code = {p.relative_to(root).as_posix(): file_sha256(p) for p in sorted(root.rglob("*.py"))}
-    inputs = {k: file_sha256(config[k]) if config[k] is not None else None for k in _INPUT_FILES}
-    for key in ("view_target_logits_path", "weight_table_nc_path", *single_training.TARGET_FILES):
-        if key in config:
-            inputs[key] = file_sha256(config[key])
+    paths = {k: config[k] for k in _INPUT_FILES}
+    paths.update({k: config[k] for k in ("view_target_logits_path", "weight_table_nc_path",
+                                         *single_training.TARGET_FILES) if k in config})
+    online = config["method_params"].get("online_rrc")
     for key in ("teacher_global_cache", "teacher_view_cache"):
-        inputs[key + "_sidecar"] = file_sha256(Path(config[key]).with_suffix(".json"))
+        if online is None:
+            paths[key + "_sidecar"] = Path(config[key]).with_suffix(".json")
+        else:
+            del paths[key]
+    if online is not None:
+        paths["teacher_weights_path"] = online["teacher_weights_path"]
+    inputs = {k: file_sha256(path) if path is not None else None for k, path in paths.items()}
     gpu = torch.cuda.get_device_properties(device) if device.type == "cuda" else None
     uuid = getattr(gpu, "uuid", None)
     return {"config_sha256": config_sha256(config), "code_sha256": _json_sha256(code),
@@ -241,14 +248,21 @@ def _save_checkpoint(path, state):
         torch.save(state, stream)
 
 
-def _run(config, directory, student_factory, num_workers, device):
+def _run(config, directory, student_factory, num_workers, device, teacher_factory):
     started = perf_counter()
     apply_determinism(device)
     record = _provenance(config, device)
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
     single_method = config["method"] in single_training.METHODS
-    train_data = single_training.SingleImageTrainingData(config) if single_method else RAVDDataset(config, "train")
+    online = "online_rrc" in config["method_params"]
+    modern = config.get("recipe") == single_flip.MODERN
+    if online:
+        train_data = single_rrc.OnlineCropData(config)
+    elif single_method:
+        train_data = single_training.SingleImageTrainingData(config)
+    else:
+        train_data = RAVDDataset(config, "train")
     train_data = single_flip.training_data(config, train_data)
     val_data = RAVDDataset(config, "val")
     if config["drop_last"] and len(train_data) < config["batch_size"]:
@@ -260,16 +274,27 @@ def _run(config, directory, student_factory, num_workers, device):
     torch.manual_seed(seed)
     model = student_factory(num_classes=train_data.num_classes, backbone=config["student_backbone"],
                             pretrained_state=config["pretrained_state_path"],
-                            trainable_stages=config["trainable_stages"]).float()
+                            **single_flip.student_options(config)).float()
     record["initial_state_sha256"] = _state_sha256(model)
     model.to(device)
     optimizer = _optimizer(model, config)
+    scheduler = None
+    if modern:
+        schedule = config.get("lr_scheduler", single_flip.modern_scheduler(config))
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=schedule["T_max"], eta_min=schedule["eta_min"])
     if single_method:
         objective = single_training.training_objective(config)
     else:
         logits_objective = build_objective(config["method"], config["method_params"], config["coef_a"], config["coef_b"])
 
+        online_teacher = None
+        if online:
+            online_teacher = single_rrc.OnlineTeacher(config, train_data.num_classes, teacher_factory).to(device)
+
         def objective(student, batch, epoch):
+            if online_teacher is not None:
+                batch["t_glob"] = online_teacher(batch["teacher_view"])
             return logits_objective(student(batch["views"]), batch, epoch)
 
     history = []
@@ -293,6 +318,8 @@ def _run(config, directory, student_factory, num_workers, device):
         train_seconds = perf_counter() - train_start
         entry.update(order_sha256=order_sha256(order), val_metrics=None,
                      train_seconds=train_seconds, val_seconds=None)
+        if scheduler is not None:
+            entry["lr_head"], entry["lr_encoder"] = scheduler.get_last_lr()
         if "nonfinite" not in entry:
             val_start = perf_counter()
             try:
@@ -313,6 +340,9 @@ def _run(config, directory, student_factory, num_workers, device):
             best, selected_epoch = score, epoch
             _save_checkpoint(directory / "selected.pt", checkpoint)
             write_predictions(directory / "val_predictions_selected.npz", predictions)
+        if scheduler is not None:
+            scheduler.step()
+            checkpoint["scheduler_state_dict"] = scheduler.state_dict()
         _save_checkpoint(directory / "last.pt", {**checkpoint, "optimizer_state_dict": optimizer.state_dict(),
                                                  "rng_state": _rng_state(device), "history": history})
         write_json(directory / "history.json", history)
@@ -330,8 +360,8 @@ def _run(config, directory, student_factory, num_workers, device):
 
 
 def run_training(config, *, num_workers: int = 4, device="cuda:0",
-                 student_factory=students.build_student) -> dict:
-    """Run a job and return its terminal record. Concurrent calls serialize per run name."""
+                 student_factory=students.build_student, teacher_factory=teacher.load_dinov2_vitb14) -> dict:
+    """Run a job under its run-name lock. teacher_factory(hub_dir, weights_path) builds the online CLS encoder."""
     config = validate_config(config)
     digest = config_sha256(config)
     directory = Path(config["output_dir"]) / config["run_name"]
@@ -354,7 +384,7 @@ def run_training(config, *, num_workers: int = 4, device="cuda:0",
             json.dump(config, claim, ensure_ascii=False, indent=2, allow_nan=False)
             claim.write("\n")
             claim.flush()
-        return _run(config, directory, student_factory, num_workers, torch.device(device))
+        return _run(config, directory, student_factory, num_workers, torch.device(device), teacher_factory)
 
 
 def main(argv=None):
