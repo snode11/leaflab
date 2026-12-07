@@ -1,0 +1,5695 @@
+{
+  "_generated_by": "tools/paper_setup_appendix.py",
+  "diagnostics": {
+    "job_counts": {
+      "D1": 100,
+      "D2": 40,
+      "D3": 50
+    },
+    "rows": [
+      {
+        "arm": "G",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_cal",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {
+          "global_target": "formal_cal"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_oof",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {
+          "global_target": "oof_cal"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform",
+        "coef_a": 0.7160161774875778,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform_cal",
+        "coef_a": 0.7160161774875778,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_uniform",
+        "method_params": {
+          "global_target": "formal_cal",
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "G_cal",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {
+          "global_target": "formal_cal"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "G_oof",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {
+          "global_target": "oof_cal"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_uniform",
+        "coef_a": 0.7555227034999352,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_uniform_cal",
+        "coef_a": 0.7555227034999352,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_uniform",
+        "method_params": {
+          "global_target": "formal_cal",
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "G",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_cal",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {
+          "global_target": "formal_cal"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_oof",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {
+          "global_target": "oof_cal"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform",
+        "coef_a": 0.38701107740008545,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform_cal",
+        "coef_a": 0.38701107740008545,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_uniform",
+        "method_params": {
+          "global_target": "formal_cal",
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "G_cal",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {
+          "global_target": "formal_cal"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "G_oof",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {
+          "global_target": "oof_cal"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_uniform",
+        "coef_a": 0.8215475390115962,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_uniform_cal",
+        "coef_a": 0.8215475390115962,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_uniform",
+        "method_params": {
+          "global_target": "formal_cal",
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D1",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "crop_replay",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D2",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_deploy_grid",
+        "coef_a": 1.9861045984132377,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "replay_source": "deploy_grid",
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D2",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_hard",
+        "coef_a": 0.4584553313726258,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "replay_target": "hard",
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D2",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_overview",
+        "coef_a": 0.6467898101025455,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "replay_target": "overview",
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D2",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D2",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_deploy_grid",
+        "coef_a": 0.9291378126026973,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "replay_source": "deploy_grid",
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D2",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_hard",
+        "coef_a": 0.31891354496759833,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "replay_target": "hard",
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D2",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_overview",
+        "coef_a": 0.7055080565288064,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "replay_target": "overview",
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D2",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd",
+        "coef_a": 0.5016922959173767,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform",
+        "coef_a": 0.7160161774875778,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay",
+        "coef_a": 1.9764617387754742,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "replay_region_rank",
+        "coef_a": 1.9764617387754742,
+        "coef_b": 0.36903114149098376,
+        "dataset": "aircraft",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "crop_replay",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd",
+        "coef_a": 0.3529754777948334,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform",
+        "coef_a": 0.38701107740008545,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay",
+        "coef_a": 1.9347326503921276,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "replay_region_rank",
+        "coef_a": 1.9347326503921276,
+        "coef_b": 0.30500677903509826,
+        "dataset": "cub",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "D3",
+        "teacher": "vitb16"
+      }
+    ],
+    "source_index": "outputs/ravd/returns/.D1-D3-00ovfcks/diag_job_configs.json"
+  },
+  "sources": {
+    "outputs/ravd/analysis/replay_version_a_e1_e2.json": "29784751fcf83db5a078f05b04b7d66b8986e31a9ee5a52e1203fe794541926a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_cal_s101.json": "9f9a3f9603fbad9846585bfae1c1119b5468a13bc518a0de8c3d4f8b23f5b904",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_cal_s211.json": "bc3357797b20ac4ed28f6480a53ce311aa5125c1b0eb057e6e499f96a5ec97b9",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_cal_s307.json": "b1a77935d329f7ce49b390ef1b36421aef90f1e36535d9ddd7b0957195c4cadc",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_cal_s401.json": "e3302562067c0dfa0b834285625c5f1b2b20ce5b150d77217539621ae4f22419",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_cal_s503.json": "a8ee88bb11a1d906aad56a31409255f50a2078b2b8d1399a5829fd1eed2b2f4d",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_oof_s101.json": "f65552447e1515ec5fdc1e1be49bd8d2de64825ad6ae544a10e8ee23da333f1f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_oof_s211.json": "b25eb2b9ae71490791d2d2c43275525925a434c93db2f8534699cc263c5da5b0",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_oof_s307.json": "261d223500ed0822c90eb0978afb4fd592467ff99c38f17647353ef1a655cf54",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_oof_s401.json": "19e7bdc6f6d739755500e20d07e346b79d90fbf0683f05f93110e53b6931b139",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_oof_s503.json": "b784e707aafdd813ab993d0ce29a0a28a813bb0a1b7ba26a061878c46672adf5",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_s101.json": "995f850994ef754eaa925ee3d325f9483fc117a0acca7dc69c01363f747fbffb",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_s211.json": "1ae6af0e208d5281f685ea9796f2ac42f3d9ad2e4fb3ae7226b53d9235606c3c",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_s307.json": "d58096ea84ebdcf90361a129e8d4c77a1d42a231e575e685fa4151d17cd9eb40",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_s401.json": "5fe8c9dbd5a87a91394c88f776208bdbb988852eaa98447f705838c62fa6c44f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_G_s503.json": "427fe2ec050d0fd6456f29a561906f31c37ce3074686b0a2d5ec48a196fe0c03",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s101.json": "1d8d82a57357d42bf75227cb119c084f16e90a1ef476db67fcd8243a6b6c7358",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s211.json": "789b14951dc792076f506d97e148a3d863ba05fbd488c0f347ed22011a51c625",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s307.json": "970593e36823d8f34a7c0d815125106f6dc78f13392ca56ef3c5f4ec2bd3b63a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s401.json": "79038a9793ca489457e62b7b9ec8ba2ebfa02db700e33a5dce245d7766d42e9e",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s503.json": "091404991a09dc4ea779670c15a165bdf8faeabf98b95afbb1d51126570494f8",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_s101.json": "a33db3399a1608fafbb547f4b2edcc9f0eae2b6236f0063f573f473f2f029ba4",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_s211.json": "9a7a2bf466dc94978e1d29c2dbc91bb1c8c51d99d60d50410322ea26d7e4fb1c",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_s307.json": "5154d2cc9a3444e4b18afee0f04015d2d63aec3e6c24d57e737374952a77d12d",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_s401.json": "538f2d34f4e78c9547c2566c2dd80c53850b99a378f2c20f25e85b120be4d39a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_dinov2_mnv3l_region_uniform_s503.json": "70a41e2fe6a4228a85f9495d93a93f764e6110776bb17bfe8a68cd3710b2e6df",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_cal_s101.json": "c2bb879fd2e8e6882270594a8f381f52fb1db14a4314be9f9ede86d71f768b5b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_cal_s211.json": "ef24b29744d00977c2a7c3a82f836e426580f511fdcbb130abea162a4cf4a5b4",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_cal_s307.json": "bb2bab4866980ccf773c40a479d1bde2e511b86809d7c601ab8e9fdca10d8a7a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_cal_s401.json": "96c8e2a32bc252827ff42ce1a6513a9a26af09774bbb87e6298ce6ceafaf3e09",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_cal_s503.json": "e423324ed59c4cb9bcbae4c7c41e133ac0dd3a2b9f70a49b5c144db1b9b19b84",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_oof_s101.json": "4ed7232e10809cf3e56b5b0a0e21c37bf0e373a5a7b2e31456bfc20c3524cd72",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_oof_s211.json": "020d2bd999453e7f0f12c384985dfca146bdc09ece3d123f527cc6cff4c696aa",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_oof_s307.json": "1ea4950cf7533b06c12848a87bc394922457c2c3ab66512bf2078aac70acd97c",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_oof_s401.json": "c2bc26884b5bf41d2ca414a20a54cdf6813975547c9ba7c7d4dbeeda4fe35aa9",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_oof_s503.json": "3c814ec13d5049890c1bab0d80f5c8f041d4cc67c46fc6e6a041628a5c488c93",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_s101.json": "4aa9ce07596a6d669f7c07ff379ad2e8a8402944d70e4b832500e17bd4e27157",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_s211.json": "011bc09fb61d428c1e9eee7b0db21530c593aa1cf6eddfc219901e26847d91e9",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_s307.json": "6d96d2e627670972e2fc229b03c60e629cff65246a2664e991ae983978b9f4dd",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_s401.json": "971e40ac374b9bf43f1631867e739f2977c692490abebcb678495c3ada0cbe22",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_G_s503.json": "0b8a149b4d7f9f43bd9abf3c7d23cfc478d98b6b6e3f139e23fb8e881f5e4afa",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s101.json": "441cbf0dcc413d23d56944355fe96f35c8ba76072724a0975bbc3a4ab1387eb3",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s211.json": "e7fb8a964281687ca24d2034453d73656e153bdc8018aa70f594f97878cbf292",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s307.json": "5a92da3897d2238758d3acaf448cd094ae0744bd12fcf384087e1c04eda03449",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s401.json": "fb89ae729a40dcfa61bfcc28fc2304807b26859544c36abfeeee12bac8c371f3",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s503.json": "256cb82a27beb8b94cc2178e7276c701a7ee6a5fa14594f3926595125b81dcd5",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_s101.json": "34a242a52e77bb851f152f8edd158c068d981516f466e7e4e9c42f7e927a0092",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_s211.json": "8cf91ada0af32b0dd8ec54c973684e44aa87240b859f9ae3be53cfdd0e86f77f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_s307.json": "8be903b07d5c19bedc8b108361614d56dcdbf4171a7cc432a74faec9c527872d",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_s401.json": "72d54c3c88308cb36d1f5b4ca795a63e3af1db8eb05aea609492266ca7b1a143",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_aircraft_vitb16_mnv3l_region_uniform_s503.json": "3550718e5817abfeaca0e28b8965d8625757607198b911190b48637dae6fb4ce",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_cal_s101.json": "bfc48970fd0c28d3534d88c4bdd9139858c7ea7ba6d343fd0db577ac924b8218",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_cal_s211.json": "0d2256afa6d5bd2f9e32b6c60010cd6afdb078a4e9a238a08ed7fe21da96f5e6",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_cal_s307.json": "c07441de52857acea361f2b48f27fb77aa4f97b2a8f9efe71f99cfff90518191",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_cal_s401.json": "eb0a120c3c74866f1e9fca49f4c189e49a8e70f995f98888a32aa8994e5a3254",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_cal_s503.json": "c887daace0ed1b7f8cd85440b88fde44541a55838cdd8350d248bd1638509a78",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_oof_s101.json": "50ef60239c85f0b9b7b3e5b7a14fb9e809dd1906736f9782bd6877015c181f77",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_oof_s211.json": "cdc1956c238ffd3534d909da25f382236d0826d0cfde5ed5b2bd1ca5c1d7576d",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_oof_s307.json": "703da8596829d372c736c03b5b2697a11d8e1b7911f82b452f0489b16860c5dc",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_oof_s401.json": "078a3d6819ab85211d021e99f8a938a3358e16d357e788e9a47d309343618f8d",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_oof_s503.json": "ca24c8b93d2b7fbd48b953172c082dcc2eb47a41cd1a4c5720e570b838818536",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_s101.json": "01ca6af8800b42474ad41cf4628d4768534900d2314649a33d1fb2984e6992f4",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_s211.json": "af5d357da8e6ed5bf0e8e5338a995032c5973ae9fd483a26158480c47946f23f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_s307.json": "0798a54717f0ef326b5edacc9e32a846bcefe9db66582c2e2ee45650466e4283",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_s401.json": "8b53199a1382618615f3ec6e1f96ed267d274e301abf96a4a3d6f198d864c2b2",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_G_s503.json": "4498cb67c1155867ce2888c9b7f5e510dc7632dcbcef43359866bed793d94464",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s101.json": "87573c36311d8e5278431c7545c89a5f23e0d37e9166677e343f4032e9b163b9",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s211.json": "34040ac03a5faaffba057d2960ab83cc7f67dd5c8145963d660a7b3f68a912e2",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s307.json": "eec089d10bc5e5b1f16fa31892c672980251aa6a7d6fc065c8fd9510dcb00ab8",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s401.json": "54476cfc5e7e3ad44bb6e0df044bd085a2bf38b6cf2288dd24d6db732e68a285",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s503.json": "d12acdaf19995263954fa901c032bc6f7420afdd8cc86dc56c15149b7cebc0aa",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_s101.json": "cbe4478550f34be984d2c8d8e9ab3781a03f55690fb8d52b4546f1bdc836b672",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_s211.json": "efeaf07bd9f304e825ce8ecb6c98feeb0dcf069c81778f01a664155b04e8a19a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_s307.json": "ac80a0e0d425ab4016169995366df598c1d592c8ab04351148386fda1ebbb68b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_s401.json": "a5f03a544990445e28535aefb54703a72fd440754718bfad15b95a58f8f1b1b5",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_dinov2_mnv3l_region_uniform_s503.json": "09349b62ce30888574da002636f6b521eaab1b5d0cf65590a912fbad77007500",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_cal_s101.json": "1f547a0a860c52f05095fbfa76b098dd6185f19f83d14b11ee02aa7a0a10d3c2",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_cal_s211.json": "6b0048244b767f9deb299a3dc07f6c6fadd485b427e3bea818c8b23d14056f05",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_cal_s307.json": "cec4f2da18d8f715d9e0fe40ca42a9c7f24e365aa4ff863ab3860b51726e295b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_cal_s401.json": "21025f618527ae79f189f8cd44a9a35aa99dbb25a7f8db15766aaef2acfa5393",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_cal_s503.json": "3a22cbb06ac5dd96c1d3efa60d1ecd055fbbde66d9aaa869fc78623c78ec6d3f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_oof_s101.json": "58172ed69fc585bdb0f7ce36e48a6349f43baabb2e8807b8e207448210ae49b2",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_oof_s211.json": "1c3023d01fe9de25ebd3bf9697273162b3a57b4aaf55131aecf09a5de5525802",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_oof_s307.json": "58edeebf861ef418a99635a534f555cc83a977f325c486f0dc4f806e3fde6218",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_oof_s401.json": "cc419a3fa9e05279cf2382dabb2cbdbd1ffee7f62102e16e3a787d4bb503bce6",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_oof_s503.json": "592ebeae7af6a32527e51a641f22c8274ac5d955029e1720d3791b00c172b361",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_s101.json": "fe52a645d215ff6db69a490558c5587ae618e1f4d19bb0759105ad7ad5712a4b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_s211.json": "3849661015502430d7dfa8cfcba9d778b4ccae5baf058b4b7e826d245d426999",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_s307.json": "b770b41c8cc61142329145804f0299c2d82f8af53999850b2525ef3f5629c2c6",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_s401.json": "1a971015958d982b20b3c871d6fd7012a95d73a3a69327c9c30a914e595fca60",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_G_s503.json": "a8628da9ea4b44c0a57b1f171ea97d322066ed3b2c03a26403a4c4d4493fb466",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s101.json": "85dbf5fbe689eec202f98026ac8f580a4065547953fbbe3b8565b929886abcf9",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s211.json": "5a8efe1cdbd179d6661837479fd461fff4ac10817e988ec06fa5224043e0cedc",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s307.json": "edd777490eb15b517a9cfe173ac13deae6009f377255ed42050a64c302bb3b5e",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s401.json": "244a515b79641bee8ed53bd897b074b8414c4de2712b09273797cb2c4e5be52a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s503.json": "fe8cb25e4d2d3b4c1efefeb242abed35c8b795400481465edfa48fe8597c2f79",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_s101.json": "1712ac54d9fd94b0bafc3cf3c02ab54f8623a9e7a3306e706141f18c9faf0e3b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_s211.json": "59354948e7bb4fc26744661a14a9c36de3dc5839c8ca29502b95f99bb6587d60",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_s307.json": "f0d1cc245c7ddb8052edf13b12bef9221224b82aa78fd1c0a0f7005ce9adf0df",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_s401.json": "6fcf1fe4bcd116ff8d06048e7aafad3b4f8ddee0811687f25953c40ed343c88e",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D1_cub_vitb16_mnv3l_region_uniform_s503.json": "e1d6de2cd6a7f89f0c79b85d4d26aa6c953e28bd8adcbcf7ff9eebf05141eb90",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s101.json": "2b35a79ea741ce868ecd9a52a3b8d14a702cb10fba257c0f9e3c5687042e5031",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s211.json": "da51f891ffe6005b6931507eb5a706f218de030138a1c3241ef2efdf203ed187",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s307.json": "68cc5fd0b5db4b86106594ae26da759defff8828376589b9ef13c30065b1f509",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s401.json": "9d361b6423aef0071fafbf0100ed4453ef29ed37fc1335ef369fe79c8272b8f0",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s503.json": "dab0fec0be96428e9c5b92a3f820d740fa68b770ddb5c6a0ff305a3e8d0fc20c",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s101.json": "47ad19b98d9f553417bb32ab1aef77d85064a515139080633c0792fdb130b712",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s211.json": "7465b1a4f9520f8f22a1970dbed2e53a25b34eb3d7cf938f4ced0964d5cdeac3",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s307.json": "18a5c9b0f2ef5fd7038821b7d7fc2772fe71f324a04196d341a5b971a0b4c909",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s401.json": "de04f3f4c77df3a7f696eaa84a5757da701ff97b950354a128af6582b62ea3c5",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s503.json": "0cc4b6cf7d80327adf017f16d4e8dbcf4078f6c8b0db5d790a8c8945edd53d8e",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s101.json": "2fa30ed406c444ca72f99c236eb3bf463d13d46d7944fb6a565f6e55bc6f9c7f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s211.json": "657c5bbf109d1332db3821f7c99069a57a5a561156f86c2a3a41fb0d188f47a0",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s307.json": "fccffce364ce185df2a28fea208c9bf4cabac6242a7302b569dd5cea6f2292b2",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s401.json": "de7be666ef611b3c71c4ce41e24a01b0530bf6a78eaa40eed75bd9b3bd86d361",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s503.json": "69d179d277541b217a0d6cb0ebf97650915fbfd9e902798eca2b84888d5a4aed",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_s101.json": "d815288cc382106f5dd123fe1dc587e553cd7296f77f02302f921674113689db",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_s211.json": "7aa307282dffff730200694229fdb3776259f48803d3b135f2276990934abc7f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_s307.json": "58cfccd60b0e1cec90f3d65d8a02c8815dc3f72eeb301bec9949620fe4009a0d",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_s401.json": "b8918881f79b12ba3d250e57a84f741ebaf6953745f500d2931f6a985474d955",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_aircraft_dinov2_mnv3l_crop_replay_s503.json": "921f8075c2762a32be98eb31fbb3b5163f4736444c865f7f1dd5ada17767d7c7",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s101.json": "15fd465998cd8c048a8d161faeeb209f44916df8b5e130fbcbaa9762cb4ecde2",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s211.json": "67799a23e084e3c625b6236b4e868466c404219c307a1ebcc90e0fc4628b8b4c",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s307.json": "1c532a3b4f70a537d15c493bdecd787e810ff9e3df9ee18f474d9dadae34ee3b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s401.json": "e5deaf5d9832163a1f7c61b499325e6bbfa499ce6c46e90e26b6f933621ebdd4",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s503.json": "575f99cafcde87f2cc989f56597e4bd3fcf5a0525e434819b2857231bc48370f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s101.json": "7f4e590d2831b80938210af7c9ff4551bc28002430f213afb6cf1a3471e7905f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s211.json": "ae1e6cb72359411d7f6d61e3b23d5668caf0f909a4263c483cfa34642ca8206f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s307.json": "ff9b827e088ba7bb01d60c49b46fd9c252bce1b17b279541ea6aecb5fb28b5e3",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s401.json": "505c95306557186ad0c8290f11b0381279649fc00c7ece95df6ecdb03974b9d0",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s503.json": "f98bfe1a59eceaddedc268a2f3d6cf6d13f7b7d430a8f3669c8f33874b19de77",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s101.json": "5ad60270ece0188fd495c87363c23b439fbabfb37bd6a9030b0736abd26cdb55",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s211.json": "aaa9ed2d1c02261fba801a9df7523a15616fac37a41d278183cbb2482d34f2c0",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s307.json": "321b55a37dc2748853f63c21d216c7252a5088d3f6474353dc932a7b1d2f598f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s401.json": "6eb5c1720b04548aaa62f2b06a50866d76c48cc7624fcc942fd0d1621de0c379",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s503.json": "f32f01a2493c7eba0c3588bfb0fb7e9ff9db8d2f36e7ae169f82a0e3bacc696b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_s101.json": "c5d9f689c94776e654d30be7a8eb4faccc033f7d5597a651bf2ba5717596928a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_s211.json": "d368fd806fed4847d71d0d656e73dfba8fcdecc521921c3279d6a095ecb4392c",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_s307.json": "e825ac6e20cf15e867dd4306248abfaf8d55e32a69e4eaf5af1ca31b0e38957c",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_s401.json": "af6a71fa99f5607ff8c28b8ea66b2ec8b7e73614b342373463bb703a5986dfc7",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D2_cub_dinov2_mnv3l_crop_replay_s503.json": "7adc3778294d1f97f3fdadc8c932f1b1aedf6675340cfe381d2719c599e5eb91",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_crop_replay_s101.json": "11d16e78110a64b17557fdaa7a34bfcdf5d3704086ea4eae7d404096b0a3dd4a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_crop_replay_s211.json": "ef4c66b82fb56033c9eaa2527e5e1a6b24030d082e57c65df56dd76ab5b47129",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_crop_replay_s307.json": "ff662f7b9774a8c6ca9a0538b290950ff371b5841cada5d071b9b1363db8ba94",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_crop_replay_s401.json": "08aedf3f52aa6346f026f3e6076a208036696f844c6e4eeee02a92de9da06585",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_crop_replay_s503.json": "927f2e64d585cfd78c5d6edf3633da5957ba9ec08a6d0cb93fa4a440d6d1562b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_sdd_s101.json": "d2fc4ad2618e12e0ed7e3f986fc59d283c2264c38dde3ecd45bbad04f19b89bc",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_sdd_s211.json": "a335fea725f3ea0eeb02fa33a47910cde8c83484c0f82cdc175b37f2381b7de8",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_sdd_s307.json": "2b34904372bbc5dd14a28b4226fb849c3dfbb0786ff6e2ac9cdbf4cd3a989557",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_sdd_s401.json": "e6a95547b736809b0c9f024596ed60647d0f1c2d4a73a901614ed6cecf800568",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_sdd_s503.json": "21c41246e784ed282da6cead1fc66e570ba55da2392d09900af9b2b6fcaa029a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_uniform_s101.json": "572c63a08b2db84c89e1bf551477f3e7524881a071bda78dec86226ff7eddb4c",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_uniform_s211.json": "9504400a81dd5d95d8ec6553d1c0a5592cbcbae51c1adeb023c403c3abe1c19e",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_uniform_s307.json": "b90af6f1a0d000c6b04c77a13937d2f4ccf3d4c612ff7b8c3ed3f6cc1d94dc83",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_uniform_s401.json": "ffaba487177a16544ff2f9c8cad1842341f419a8cf0020dd48b097c6ac6e1c80",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_dinov2_mnv3l_region_uniform_s503.json": "74f3bc73f48b94313adda20255fab8c8cb4575f7e2dd60c275df1cd2d49157f6",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_crop_replay_s101.json": "65a66e787b7b976fba45007d7f235f9fdc2cfb6721a77d4640ee51177d193dab",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_crop_replay_s211.json": "8cf488aeaec28ed141687a801e09b5af0d624b0ee1e1f142a3dabc1df854c5ef",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_crop_replay_s307.json": "342dd0f523f4e796c74ea950956c6966f0b018629d7c34e41b77896785f22656",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_crop_replay_s401.json": "f9ed851c5fa94a51e03978f02a72a56db0d61c8a233894a1ea78ff32659bfa3b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_crop_replay_s503.json": "f02f4ef9df8f05e02fb7786c46ee8e2af305e9bff6bad0c1202a2fed9b217d5b",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_replay_region_rank_s101.json": "38d68534963d39b147055ca3cc49e5d3cd32b3df23d40c3ad9c337f68f871d38",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_replay_region_rank_s211.json": "d8ea01fcbe7eeedea44bf9b558f2a857d082dc922643fdee54c729ce27bb6bfc",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_replay_region_rank_s307.json": "cf5eff76f06e2c116e7385497e472bc6dd38f1a81cd44a7a6f8df5bb49d67a12",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_replay_region_rank_s401.json": "c2b29c0cb63171d41e4a716f9a6f5dd88ee180fd9e018b5ea9823df797124e40",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_aircraft_vitb16_mnv3l_replay_region_rank_s503.json": "f0824f82bd5f6b7fef2354fb9a1de6ba4b25a909eec0250dee6f719cbdab3036",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_crop_replay_s101.json": "e3dc05fc7ec676b09e5454e6f88c496f2eb3578c6a20ecb4fcceedd956e6b080",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_crop_replay_s211.json": "ac399d859386adc856361005cb965c720aa90e5af0b8fbc3d03d9b0e327a2463",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_crop_replay_s307.json": "f2c29f166f765b397e12c1987eaeae38187d2a7232f847f8d361b300cdfda070",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_crop_replay_s401.json": "576181539660a1a85446bc40fbe36bc27ef3c0963b366ebf5b8c69906acf7cd2",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_crop_replay_s503.json": "08bb60f3d148b16f021aab694ad38919be274fd63ed9d3b9675a203ab3ca228f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_sdd_s101.json": "39a43cac20cdfaf48db2907ec039cfbadfce25e9738bf7ddff6833c1eb12365e",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_sdd_s211.json": "6c596af865d2af5a366a79d15ea0dfefa01e5b9237cdf8a7add5bd34d64b9b26",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_sdd_s307.json": "364178ded9c780dfbe641bd29d2fff0a9d57babeadd09c8d263199e4411326a8",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_sdd_s401.json": "1ebdd066d3b78c6d2ac278c5c5e01a3fdd53d252dea09a420d3e02aa3158b4ba",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_sdd_s503.json": "3e524ecf25faadb7c291b795577b2367948d1f7adb41fc6de47711e725a1e681",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_uniform_s101.json": "6a1e041388424c4ab0d5feb78a21e381e969c4d5be468704aa238fb6d37b52d7",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_uniform_s211.json": "a84a6d647ac0cb5e99cf65faf58e24e2f1287162d0bf7a63a5e4dee35c797909",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_uniform_s307.json": "ef14ecb44e2e0f5ad42399081d8bcac1218240f7c556e77874c33e05b84797a0",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_uniform_s401.json": "1adb3af6fd6e2b94401d7cac39364bcb43031a27914a9af0abbf83aefd5b9367",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_dinov2_mnv3l_region_uniform_s503.json": "40d72e2fc0fe33d276cf4aa0b71a9ac1b49e143e0a7979c528fcf2e2a32379b1",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_crop_replay_s101.json": "bddeda84cff401615db75b4322abe4d822b2cf818481540eff66eafd91e5d75a",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_crop_replay_s211.json": "18ffab135d52285bd27e67855688aff79165472587d9a3b39f6e1c779e45a1b2",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_crop_replay_s307.json": "09f691aa54efec696cd2052a784e3ab5971fe63d09f548725bb98562625b4173",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_crop_replay_s401.json": "a2cefd341cf34fc108b7800df0592a4a3631bfd73075d6076006affc78c3798f",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_crop_replay_s503.json": "4426a48de60d2648fce6ac013efb0413b5c60a5804986bedaa5c801dabca9963",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_replay_region_rank_s101.json": "df3871e7948551f9e4826f7e4991fad5d44c0680797e10f6d6176ba7b0fa755e",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_replay_region_rank_s211.json": "1e01382e2b02d0b6354b895498d871c6239b2f0032b38ca64728610d8e6d277c",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_replay_region_rank_s307.json": "7ddddeb3b3ad666b47e70dc106c8a82fe4f1bd4d0f4f07d0161e38d20599a148",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_replay_region_rank_s401.json": "4874a4d8771e425ccb19073887a9b10432242b8a22a8d5c0f60b089f00a833f6",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/configs/diag_D3_cub_vitb16_mnv3l_replay_region_rank_s503.json": "254c1c41ba0390be3aa02157329e5f8e0581ffe463a27942302c23261fc9aae2",
+    "outputs/ravd/returns/.D1-D3-00ovfcks/diag_job_configs.json": "db0bd118d1e0329c53c3412807821b565e81d1ca50f2b46835131216de4b44e1",
+    "outputs/ravd/returns/20261206_v4確認驗證/prereg_v4.json": "5390bdf55cfeafa5808aca6c325a197d38a6d0e11905a40b67a6c4145b8267ba",
+    "outputs/ravd/returns/20261206_第三步確認矩陣最終/prereg_v3.json": "a12475e2481fbfebe47ec35299fe1bd1f37623a37a1e1d37899c6e2339d26e4e",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/REPORT.md": "ae1438ad19ab79946b0b6cc4b89cb13fe989e5604cc870ee5b5a950242c418fe",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/calibrations/aircraft_vitb16_crop_replay_hard.json": "956dab9e5b805bafabfdc53224bdfe297d1a4c2cce6d7f20f98e42e72d03567a",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/calibrations/cub_vitb16_crop_replay_hard.json": "436354c633527f3aa96f8dc4a12be42ced5c777634733b35a1d047c5004752e1",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_aircraft_dinov2_mnv3l_crop_replay_rerun_s101/config.json": "27684d9124365178f1d6c9b15f96842158eda119c41db188beb3c08ae5ded5bf",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s101/config.json": "f9221947a48991d24e4b8dba1e06147c5118a59ba54c0b54415d8cf03f0a9e9d",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s211/config.json": "ee2201e4942ba525c4b08148d762ddab884d26d3f1f87b712b4a148e4aeaa531",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s307/config.json": "080bf0bb39c2cf3e07766f117cf107602eea3d168460a17bddc33655bcc71f4b",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s401/config.json": "b6ad2225f1c4da76e876160983d34a4ff8c8400b7031ee2114c5f91175a9d7c7",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s503/config.json": "4456c01beca206eca972567781943bbb28b9c09efa3a18c00b21497b661b5213",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_aircraft_vitb16_mnv3l_crop_replay_rerun_s101/config.json": "c8c336687c3a61bf0ba5b8531a5fe0a80795c742bb3c60c78f516015650ad7b6",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_cub_dinov2_mnv3l_crop_replay_rerun_s101/config.json": "f5b3d1a3e1872d6c3e0293d1a109982e6593cfdeca8548fc857954c9e4d47dd0",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s101/config.json": "868a082d242ab5e7bc25efe73cb4bc7ee62ff12a6299d8a18d8afd2d77794adb",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s211/config.json": "fce10d11985c149f41e8ddcde9e2a311de20afeedf0ea947ced574e571da333e",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s307/config.json": "7286b1b2e45ce5ed33c79d33f5b781233625d11505c651a4021ef27afdd7aba0",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s401/config.json": "73a1b210344d95f59d8266f067f596a11ce6e0c41724f5dff017c0cf59a95c82",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s503/config.json": "551557d370a6e352548b2eba20a0ad4c92e4345d8c730df398148aedf30821a9",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R1/diag_R1_cub_vitb16_mnv3l_crop_replay_rerun_s101/config.json": "f9d97414e25720a483ec1d96a3783d6ef065edd22424c75414bd00f65fb0ef52",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s101/config.json": "a1725e4325b3274ace30f04c1ed3bc4eee2f0775a45117ec5215e701e72cba72",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s211/config.json": "a5ef832112e2c4fd15694df0987a7cbcaceca73d9a5d427882be179d5c61a2d8",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s307/config.json": "2ff51896e63d383ba985c4bcfc3d5405a08b1e0397372b4a24da93e53af9351b",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s401/config.json": "f002d14be261a1bf65192eb538cd8793fc130ab8867345676f7783ecc79d2808",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s503/config.json": "64ba9839969116f63e6ee5837ca4ad9bd9282383ea8769fecbe64ac95a882c2d",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s101/config.json": "32983c78aefae3805c0822ae443624ced9a2fa0754e8b8a3313465c3065ef510",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s211/config.json": "89242f692398617b34ab6742ce2aeeac75ff34c98663f42b1918f056fea16b67",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s307/config.json": "d14b303f95bae3652ab3386f32a831dad5148fb588ee835372a8d1f9bb58084a",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s401/config.json": "873bdc6563b8d811cb3efd449ffec1bc5f05d0935b2e0ee33e1d3ad39ead2d6c",
+    "outputs/ravd/returns/20261207_版本A_E1_E2/runs/diag_R2/diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s503/config.json": "6994b6aacbde6dad598c943131d81a2d1a4c483416d4597988d4f7bdabcb2402"
+  },
+  "v3": {
+    "g_weights": [
+      {
+        "dataset": "aircraft",
+        "kd_weight": 0.25,
+        "student": "effb0",
+        "teacher": "dinov2"
+      },
+      {
+        "dataset": "aircraft",
+        "kd_weight": 0.25,
+        "student": "mnv3l",
+        "teacher": "dinov2"
+      },
+      {
+        "dataset": "aircraft",
+        "kd_weight": 0.25,
+        "student": "mnv3l",
+        "teacher": "vitb16"
+      },
+      {
+        "dataset": "cub",
+        "kd_weight": 0.25,
+        "student": "effb0",
+        "teacher": "dinov2"
+      },
+      {
+        "dataset": "cub",
+        "kd_weight": 0.25,
+        "student": "mnv3l",
+        "teacher": "dinov2"
+      },
+      {
+        "dataset": "cub",
+        "kd_weight": 0.25,
+        "student": "mnv3l",
+        "teacher": "vitb16"
+      },
+      {
+        "dataset": "flowers",
+        "kd_weight": 0.25,
+        "student": "effb0",
+        "teacher": "dinov2"
+      }
+    ],
+    "job_count": 441,
+    "methods": {
+      "comparator": {
+        "method": "crop_replay",
+        "name": "crop_replay_x25"
+      },
+      "cross_image_donor": {
+        "method": "control_cross_image_donor",
+        "name": "control_cross_image_donor"
+      },
+      "fixed_mismatch": {
+        "method": "control_rank_vfixed",
+        "name": "control_rank_vfixed"
+      },
+      "main": {
+        "method": "replay_region_rank",
+        "name": "replay_region_rank_x25"
+      }
+    },
+    "rows": [
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 1.4652941169871814,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "explain_kd_x25",
+        "coef_a": 0.054618382750696234,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "explain_kd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "ferkd_replay_max_x25",
+        "coef_a": 1.179227762569082,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "ferkd_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25,
+          "score_type": "max"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "mixup",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "mixup",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_ckd_x25",
+        "coef_a": 0.4977861930540306,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_ckd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_dkd_x25",
+        "coef_a": 0.8530608313610594,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_dkd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd_x25",
+        "coef_a": 0.607451226481601,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform_x25",
+        "coef_a": 0.8764480402123974,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_rank_x25",
+        "coef_a": 1.4652941169871814,
+        "coef_b": 0.345318927277725,
+        "dataset": "aircraft",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "roi_align_x25",
+        "coef_a": 0.3228149730627633,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "roi_align",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "whole_ensemble_x25",
+        "coef_a": 0.6477175612664233,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "whole_ensemble",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 200,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "wall-clock",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_cross_image_donor_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "control_cross_image_donor",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_deletion_ce_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "control_deletion_ce",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_formal_confuser_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "control_formal_confuser",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_rank_vfixed_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "control_rank_vfixed",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_region_ret_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "control_region_ret",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_sampled_confuser_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "control_sampled_confuser",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_strip_rank_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3942832609473496,
+        "dataset": "aircraft",
+        "method": "control_strip_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "explain_kd_x25",
+        "coef_a": 0.14771063588833072,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "explain_kd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "ferkd_replay_max_x25",
+        "coef_a": 1.5790046325706981,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "ferkd_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25,
+          "score_type": "max"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "mixup",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "mixup",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_ckd_x25",
+        "coef_a": 0.4249735153474149,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_ckd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_dkd_x25",
+        "coef_a": 0.6940664762550259,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_dkd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd_x25",
+        "coef_a": 0.5016922959173767,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform_x25",
+        "coef_a": 0.7160161774875778,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform_x25",
+        "coef_a": 0.7160161774875778,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 200,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "wall-clock",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_edge_rank_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.4312451410948032,
+        "dataset": "aircraft",
+        "method": "replay_edge_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_rank_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_rank_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "roi_align_x25",
+        "coef_a": 0.8232181898540223,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "roi_align",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "whole_ensemble_x25",
+        "coef_a": 0.6799329058330793,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "whole_ensemble",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "ferkd_replay_max_x25",
+        "coef_a": 1.0494018549920163,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "ferkd_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25,
+          "score_type": "max"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_budget_uniform_x25",
+        "coef_a": 0.10931291953090176,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_budget_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_entropy_gate_x25",
+        "coef_a": 0.7555227034999352,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_entropy_gate",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_rld_x25",
+        "coef_a": 0.1940588648322018,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_rld",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_uniform_x25",
+        "coef_a": 0.7555227034999352,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "replay_region_rank_x25",
+        "coef_a": 1.9764617387754742,
+        "coef_b": 0.36903114149098376,
+        "dataset": "aircraft",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 0.7832300222486246,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "explain_kd_x25",
+        "coef_a": 0.04845365561513241,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "explain_kd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "ferkd_replay_max_x25",
+        "coef_a": 0.7002345735271339,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "ferkd_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25,
+          "score_type": "max"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "mixup",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "mixup",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_ckd_x25",
+        "coef_a": 1.3195184291117552,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_ckd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_dkd_x25",
+        "coef_a": 0.35179201292546336,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_dkd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd_x25",
+        "coef_a": 0.3287378789003782,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform_x25",
+        "coef_a": 0.3628252691940012,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_rank_x25",
+        "coef_a": 0.7832300222486246,
+        "coef_b": 0.20056590503744592,
+        "dataset": "cub",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "roi_align_x25",
+        "coef_a": 0.4160700139766532,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "roi_align",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "whole_ensemble_x25",
+        "coef_a": 0.5420605629466927,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "whole_ensemble",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 200,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "wall-clock",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_cross_image_donor_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "control_cross_image_donor",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_deletion_ce_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "control_deletion_ce",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_formal_confuser_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "control_formal_confuser",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_rank_vfixed_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "control_rank_vfixed",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_region_ret_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "control_region_ret",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_sampled_confuser_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "control_sampled_confuser",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "control_strip_rank_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22441490250749097,
+        "dataset": "cub",
+        "method": "control_strip_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "explain_kd_x25",
+        "coef_a": 0.07699982043624219,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "explain_kd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "ferkd_replay_max_x25",
+        "coef_a": 0.9375067163549498,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "ferkd_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25,
+          "score_type": "max"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "mixup",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "mixup",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_ckd_x25",
+        "coef_a": 1.1839702972108344,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_ckd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_dkd_x25",
+        "coef_a": 0.3769436422283715,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_dkd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd_x25",
+        "coef_a": 0.3529754777948334,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform_x25",
+        "coef_a": 0.38701107740008545,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform_x25",
+        "coef_a": 0.38701107740008545,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 200,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "wall-clock",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_edge_rank_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.2510454938438127,
+        "dataset": "cub",
+        "method": "replay_edge_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_rank_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_rank_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 60,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "strong",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "roi_align_x25",
+        "coef_a": 0.6375256134213462,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "roi_align",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "whole_ensemble_x25",
+        "coef_a": 0.5516981434239183,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "whole_ensemble",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "ferkd_replay_max_x25",
+        "coef_a": 1.3621637557091524,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "ferkd_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25,
+          "score_type": "max"
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_budget_uniform_x25",
+        "coef_a": 0.3515506453285549,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_budget_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_entropy_gate_x25",
+        "coef_a": 0.8215475390115962,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_entropy_gate",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_rld_x25",
+        "coef_a": 0.25592433322939157,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_rld",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "region_uniform_x25",
+        "coef_a": 0.8215475390115962,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "replay_region_rank_x25",
+        "coef_a": 1.9347326503921276,
+        "coef_b": 0.30500677903509826,
+        "dataset": "cub",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v3",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "G_025",
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "flowers",
+        "method": "A",
+        "method_params": {},
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_uniform_x25",
+        "coef_a": 0.08701960157638142,
+        "coef_b": 0,
+        "dataset": "flowers",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_rank_x25",
+        "coef_a": 0.15009223830360655,
+        "coef_b": 0.4820043601082283,
+        "dataset": "flowers",
+        "method": "replay_region_rank",
+        "method_params": {
+          "kd_weight": 0.25,
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v3",
+        "teacher": "dinov2"
+      }
+    ],
+    "seeds": [
+      101,
+      211,
+      307,
+      401,
+      503
+    ],
+    "selection_calibrations": [
+      {
+        "applied": 0.9510328264164728,
+        "coefficient": "coef_a",
+        "gradient_ratio": 3.804131305665891,
+        "multiplier": 0.25,
+        "role": "comparator",
+        "term": "crop_replay"
+      },
+      {
+        "applied": 0.9510328264164728,
+        "coefficient": "coef_a",
+        "gradient_ratio": 3.804131305665891,
+        "multiplier": 0.25,
+        "role": "main",
+        "term": "crop_replay"
+      },
+      {
+        "applied": 0.22306375813111143,
+        "coefficient": "coef_b",
+        "gradient_ratio": 0.8922550325244457,
+        "multiplier": 0.25,
+        "role": "main",
+        "term": "region_rank"
+      }
+    ],
+    "source": "outputs/ravd/returns/20261206_第三步確認矩陣最終/prereg_v3.json"
+  },
+  "v4": {
+    "families": {
+      "H1": [
+        {
+          "a": "replay_region_ret",
+          "b": "crop_replay",
+          "dataset": "cub",
+          "name": "cub-mnv3l-comparator",
+          "student": "mnv3l"
+        },
+        {
+          "a": "replay_region_ret",
+          "b": "crop_replay",
+          "dataset": "aircraft",
+          "name": "aircraft-mnv3l-comparator",
+          "student": "mnv3l"
+        }
+      ],
+      "H2": [
+        {
+          "a": "replay_region_ret",
+          "b": "replay_region_ret_vfixed",
+          "dataset": "cub",
+          "name": "cub-mnv3l-fixed_mismatch",
+          "student": "mnv3l"
+        },
+        {
+          "a": "replay_region_ret",
+          "b": "replay_region_ret_donor",
+          "dataset": "cub",
+          "name": "cub-mnv3l-cross_image_donor",
+          "student": "mnv3l"
+        }
+      ],
+      "Reported": [
+        {
+          "a": "replay_region_ret",
+          "b": "region_sdd",
+          "dataset": "cub",
+          "name": "cub-mnv3l-strongest_aircraft",
+          "student": "mnv3l"
+        },
+        {
+          "a": "replay_region_ret",
+          "b": "crop_replay",
+          "dataset": "cub",
+          "name": "cub-effb0-comparator",
+          "student": "effb0"
+        },
+        {
+          "a": "replay_region_ret",
+          "b": "region_sdd",
+          "dataset": "aircraft",
+          "name": "aircraft-mnv3l-strongest_aircraft",
+          "student": "mnv3l"
+        },
+        {
+          "a": "replay_region_ret",
+          "b": "crop_replay",
+          "dataset": "aircraft",
+          "name": "aircraft-effb0-comparator",
+          "student": "effb0"
+        }
+      ]
+    },
+    "job_count": 80,
+    "methods": {
+      "comparator": {
+        "method": "crop_replay",
+        "name": "crop_replay"
+      },
+      "cross_image_donor": {
+        "method": "replay_region_ret_donor",
+        "name": "replay_region_ret_donor"
+      },
+      "fixed_mismatch": {
+        "method": "replay_region_ret_vfixed",
+        "name": "replay_region_ret_vfixed"
+      },
+      "main": {
+        "method": "replay_region_ret",
+        "name": "replay_region_ret"
+      },
+      "strongest_aircraft": {
+        "method": "region_sdd",
+        "name": "region_sdd"
+      }
+    },
+    "rows": [
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 1.4652941169871814,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd_x25",
+        "coef_a": 0.607451226481601,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_ret_x25",
+        "coef_a": 1.4652941169871814,
+        "coef_b": 0.345318927277725,
+        "dataset": "aircraft",
+        "method": "replay_region_ret",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd_x25",
+        "coef_a": 0.5016922959173767,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_ret_donor_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "replay_region_ret_donor",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_ret_vfixed_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "replay_region_ret_vfixed",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_ret_x25",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0.3684473634895619,
+        "dataset": "aircraft",
+        "method": "replay_region_ret",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 0.7832300222486246,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd_x25",
+        "coef_a": 0.3287378789003782,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_ret_x25",
+        "coef_a": 0.7832300222486246,
+        "coef_b": 0.20056590503744592,
+        "dataset": "cub",
+        "method": "replay_region_ret",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 256,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 6,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "effb0",
+        "student_backbone": "efficientnet_b0",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "region_sdd_x25",
+        "coef_a": 0.3529754777948334,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "region_sdd",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_ret_donor_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "replay_region_ret_donor",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_ret_vfixed_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "replay_region_ret_vfixed",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "replay_region_ret_x25",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0.22306375813111143,
+        "dataset": "cub",
+        "method": "replay_region_ret",
+        "method_params": {
+          "kd_weight": 0.25,
+          "main": "replay_region_rank",
+          "rank_scale_multiplier": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          613,
+          727,
+          839,
+          947,
+          1051
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "v4",
+        "teacher": "dinov2"
+      }
+    ],
+    "seeds": [
+      613,
+      727,
+      839,
+      947,
+      1051
+    ],
+    "source": "outputs/ravd/returns/20261206_v4確認驗證/prereg_v4.json",
+    "statistics": {
+      "correction": "bonferroni",
+      "familywise_alpha": 0.05,
+      "fixed_models_interval": {
+        "image_resampling": "class_stratified",
+        "seed_resampling": "none"
+      },
+      "h1": {
+        "confidence": 0.975,
+        "min_effect_pp": 0.5
+      },
+      "h2": {
+        "confidence": 0.975,
+        "requires": "h1"
+      },
+      "image_resampling": "class_stratified",
+      "interval": "percentile",
+      "metric": "macro_recall",
+      "n_boot": 20000,
+      "rng_seed": 20270111,
+      "seed_resampling": "paired",
+      "shared_indices": true,
+      "sides": "two_sided"
+    },
+    "validation_gate": {
+      "enabled": false
+    }
+  },
+  "version_a": {
+    "calibrations": {
+      "aircraft": {
+        "batch_size": 12,
+        "batches": 8,
+        "coef_a": 0.39943110193760256,
+        "ratio": 1.5977244077504102,
+        "seed": 17
+      },
+      "cub": {
+        "batch_size": 12,
+        "batches": 8,
+        "coef_a": 0.44343940336966986,
+        "ratio": 1.7737576134786794,
+        "seed": 17
+      }
+    },
+    "coefficient_source": "outputs/ravd/analysis/replay_version_a_e1_e2.json",
+    "coefficients": {
+      "aircraft/dinov2": {
+        "a_CE": 0.4584553313726258,
+        "a_CE_over_a_KL": 0.2670077179462607,
+        "a_KL": 1.717011533969579
+      },
+      "aircraft/vitb16": {
+        "a_CE": 0.39943110193760256,
+        "a_CE_over_a_KL": 0.20209402190860112,
+        "a_KL": 1.9764617387754742
+      },
+      "cub/dinov2": {
+        "a_CE": 0.31891354496759833,
+        "a_CE_over_a_KL": 0.33533389816761267,
+        "a_KL": 0.9510328264164728
+      },
+      "cub/vitb16": {
+        "a_CE": 0.44343940336966986,
+        "a_CE_over_a_KL": 0.22919931768339905,
+        "a_KL": 1.9347326503921276
+      }
+    },
+    "rows": [
+      {
+        "arm": "crop_replay_rerun",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "A rerun",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_rerun",
+        "coef_a": 1.9764617387754742,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "A rerun",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "crop_replay_rerun",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "A rerun",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_rerun",
+        "coef_a": 1.9347326503921276,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "A rerun",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "crop_replay_vfixed",
+        "coef_a": 1.717011533969579,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay_vfixed",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "E1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_vfixed",
+        "coef_a": 0.9510328264164728,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay_vfixed",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "E1",
+        "teacher": "dinov2"
+      },
+      {
+        "arm": "crop_replay_hard",
+        "coef_a": 0.39943110193760256,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "replay_target": "hard",
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "E2",
+        "teacher": "vitb16"
+      },
+      {
+        "arm": "crop_replay_hard",
+        "coef_a": 0.44343940336966986,
+        "coef_b": 0,
+        "dataset": "cub",
+        "method": "crop_replay",
+        "method_params": {
+          "kd_weight": 0.25,
+          "replay_target": "hard",
+          "scale_multiplier": 0.25
+        },
+        "recipe": {
+          "batch_size": 12,
+          "drop_last": false,
+          "epochs": 20,
+          "input_resolution": 352,
+          "lr_encoder": 0.0001,
+          "lr_head": 0.001,
+          "name": "standard",
+          "selection_metric": "macro_recall",
+          "trainable_stages": 12,
+          "weight_decay": 0.0001
+        },
+        "seeds": [
+          101,
+          211,
+          307,
+          401,
+          503
+        ],
+        "student": "mnv3l",
+        "student_backbone": "mobilenet_v3_large",
+        "study": "E2",
+        "teacher": "vitb16"
+      }
+    ],
+    "seeds": [
+      101,
+      211,
+      307,
+      401,
+      503
+    ]
+  }
+}
