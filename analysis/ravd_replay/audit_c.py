@@ -12,6 +12,8 @@ import re
 from zipfile import BadZipFile
 import zlib
 
+import numpy as np
+
 from experiments.ravd import single_stats
 from experiments.ravd.data.dataset import file_sha256
 from experiments.ravd.evaluate import atomic_output, write_json
@@ -184,7 +186,8 @@ def _config(cfg: dict, job: jobs_c.JobC, name: str, group: str, epochs: int):
     method = {"crop_replay_deploy_grid": "crop_replay", "crop_replay_deploy_176": "crop_replay",
               "G_modern": "A", "G_modern_rrc": "A"}.get(job.arm, job.arm)
     _expect(cfg, {"run_name": name, "dataset": job.dataset, "seed": job.seed, "method": method,
-                  "epochs": epochs, "selection_metric": "macro_recall"})
+                  "epochs": epochs, "selection_metric": "macro_recall",
+                  "student_backbone": jobs_c.STUDENT_BACKBONE, "input_resolution": RESOLUTION})
     if Path(cfg["output_dir"]).name != group:
         raise ValueError(f"output_dir must identify {group}")
     params = _object(cfg.get("method_params"), "method_params")
@@ -192,12 +195,22 @@ def _config(cfg: dict, job: jobs_c.JobC, name: str, group: str, epochs: int):
         raise ValueError(f"unexpected global_target for {job.arm}")
     if job.group == "R4":
         _expect(cfg, jobs_c._apply_modern_recipe({}, epochs=epochs))
-    elif cfg.get("recipe") is not None or cfg.get("input_resolution") != RESOLUTION:
-        raise ValueError(f"E3 requires the standard recipe and input_resolution={RESOLUTION}")
+    else:
+        _expect(cfg, {"trainable_stages": 12, "drop_last": False})
+        if (cfg.get("recipe") is not None or cfg.get("lr_scheduler") is not None
+                or cfg.get("bn_mode") is not None):
+            raise ValueError("E3 requires the standard recipe without modern_ft scheduler or bn_mode")
+        bs = cfg.get("batch_size")
+        if (type(bs) is not int or bs < 1
+                or not _finite(cfg.get("lr_head")) or cfg["lr_head"] <= 0
+                or not _finite(cfg.get("lr_encoder")) or cfg["lr_encoder"] <= 0
+                or not _finite(cfg.get("weight_decay")) or cfg["weight_decay"] < 0):
+            raise ValueError("E3 requires valid standard batch_size, learning rates and weight_decay")
     if job.arm == "G_modern_rrc":
         rrc = _object(params.get("online_rrc"), "method_params.online_rrc")
-        _expect(rrc, {"scale": jobs_c.RRC_SCALE, "ratio": jobs_c.RRC_RATIO,
-                      "teacher_resolution": jobs_c.RRC_TEACHER_SIZE}, "online_rrc.")
+        _expect(rrc, {"scale": jobs_c.RRC_SCALE, "ratio": jobs_c.RRC_RATIO, "hflip": True,
+                      "teacher_backbone": "dinov2_vitb14", "teacher_resolution": jobs_c.RRC_TEACHER_SIZE,
+                      "temperature": 4.0}, "online_rrc.")
     elif "online_rrc" in params:
         raise ValueError("online_rrc belongs to G_modern_rrc")
     if method == "crop_replay":
@@ -213,6 +226,16 @@ def _config(cfg: dict, job: jobs_c.JobC, name: str, group: str, epochs: int):
             raise ValueError("native crop_replay cannot specify deploy_crop_size")
     elif params.keys() & {"replay_source", "replay_target", "deploy_crop_size"}:
         raise ValueError(f"unexpected replay parameters for {job.arm}")
+    if params.get("kd_weight") != 0.25:
+        raise ValueError(f"method_params.kd_weight must be 0.25 for {job.arm}")
+    if method == "A":
+        if cfg.get("coef_a", 0) != 0 or cfg.get("coef_b", 0) != 0:
+            raise ValueError(f"{job.arm} requires coef_a == 0 and coef_b == 0")
+    else:
+        if params.get("scale_multiplier") != 0.25:
+            raise ValueError(f"method_params.scale_multiplier must be 0.25 for {job.arm}")
+        if not _finite(cfg.get("coef_a")) or cfg["coef_a"] <= 0 or cfg.get("coef_b", 0) != 0:
+            raise ValueError(f"{job.arm} requires positive finite coef_a and coef_b == 0")
 
 
 def _history(history: list, epochs: int, selected_epoch):
@@ -278,16 +301,18 @@ def _run(audit: _Audit, directory: Path, job: jobs_c.JobC, *, smoke=False):
             _history(history, epochs, record.get("selected_epoch"))
     elif cfg_path not in audit.files and record.get("stopped_epoch", record.get("epochs")) != 1:
         audit.add("smoke_epochs", directory, "failed", reason="missing evidence of one completed epoch")
+    pred = None
     if not smoke:
         pred_path = directory / "val_predictions_selected.npz"
         with audit.check("validation_predictions", pred_path) as details:
             if pred_path not in audit.files:
                 raise ValueError("missing or prohibited validation predictions")
-            pred = single_stats.load_predictions(pred_path)
-            _check_access(pred.image_ids.tolist(), "image_ids")
-            single_stats.align({job.arm: {job.seed: pred}}, n_seeds=1)
-            details["images"] = len(pred.image_ids)
-    return cfg, record
+            loaded = single_stats.load_predictions(pred_path)
+            _check_access(loaded.image_ids.tolist(), "image_ids")
+            single_stats.align({job.arm: {job.seed: loaded}}, n_seeds=1)
+            pred = loaded
+            details["images"] = len(loaded.image_ids)
+    return cfg, record, pred
 
 
 def _groups(audit: _Audit, scale_evidence: dict):
@@ -303,17 +328,32 @@ def _groups(audit: _Audit, scale_evidence: dict):
             if len(locations) != 1 or expected != present:
                 raise ValueError("expected exactly one group directory with the registered jobs")
         versions = defaultdict(list)
+        preds_by_dataset: dict[str, list[tuple[str, object]]] = defaultdict(list)
         for job in jobs:
             if job.run_name not in present:
                 continue
-            cfg, rec = _run(audit, folder / job.run_name, job)
+            cfg, rec, pred = _run(audit, folder / job.run_name, job)
             version = rec.get("code_sha256")
             if not isinstance(version, str) or not version.strip():
                 audit.add("code_sha256", folder / job.run_name, "failed", reason="missing code_sha256")
             else:
                 versions[version].append(job.run_name)
+            if pred is not None:
+                preds_by_dataset[job.dataset].append((job.run_name, pred))
             if job.arm in ("crop_replay_deploy_176", "crop_replay", "region_uniform"):
                 scale_evidence[job.group, job.dataset, job.arm].append((cfg, rec))
+        for dataset in DATASETS:
+            loaded_runs = preds_by_dataset.get(dataset, [])
+            if not loaded_runs:
+                continue
+            with audit.check("dataset_alignment", folder) as item:
+                item.update(dataset=dataset, runs=len(loaded_runs))
+                ref_name, ref_pred = loaded_runs[0]
+                for run_name, pred in loaded_runs[1:]:
+                    if (not np.array_equal(pred.image_ids, ref_pred.image_ids)
+                            or not np.array_equal(pred.labels, ref_pred.labels)
+                            or pred.probs.shape != ref_pred.probs.shape):
+                        raise ValueError(f"validation split of {run_name} differs from {ref_name}")
         with audit.check("group_code_sha256", folder) as item:
             item["counts"] = {v: len(names) for v, names in versions.items()}
             if len(versions) != 1 or sum(item["counts"].values()) != len(jobs):
@@ -364,13 +404,17 @@ def _calibration_role(cal: dict):
     return None
 
 
-def _calibrations(audit: _Audit, evidence: dict):
+def _calibrations(audit: _Audit, evidence: dict, reference_dir: Path | None = None):
     folder = audit.root / "calibrations"
     if folder in audit.files:
         audit.add("calibrations", folder, "failed", reason="expected a calibration directory")
         return
     if folder not in audit.dirs:
-        audit.add("calibrations", folder, "skipped", reason="not supplied")
+        if reference_dir is not None:
+            audit.add("reference_calibrations", reference_dir, "failed",
+                      reason="return calibrations directory is missing")
+        else:
+            audit.add("calibrations", folder, "skipped", reason="not supplied")
         return
     candidates = defaultdict(list)
     for path in sorted(p for p in audit.files if p.is_relative_to(folder) and p.suffix == ".json"):
@@ -380,10 +424,29 @@ def _calibrations(audit: _Audit, evidence: dict):
             if key is not None:
                 candidates[key].append((path, cal))
 
+    if reference_dir is not None:
+        ref_root = Path(reference_dir).absolute()
+        with audit.check("reference_calibrations", ref_root):
+            if ref_root.is_symlink() or _restricted(ref_root) or _restricted(ref_root.resolve()) or not ref_root.is_dir():
+                raise ValueError("expected a non-sealed reference calibrations directory")
+            for path in sorted(ref_root.rglob("*.json")):
+                if path.is_symlink() or _restricted(path.relative_to(ref_root)):
+                    raise ValueError(f"prohibited reference calibration path {path}")
+                cal = _object(json.loads(path.read_text(encoding="utf-8")), path.name)
+                key = _calibration_role(cal)
+                if key is not None and key[0] == "reference":
+                    candidates[key].append((path, cal))
+
+    require_reference = reference_dir is not None or any(
+        candidates["reference", ds, "crop_replay"] for ds in DATASETS
+    )
+
     for dataset in DATASETS:
         verified = {}
-        for group, arm in (("R3", "crop_replay_deploy_176"), ("reference", "crop_replay"),
-                           ("R4", "region_uniform"), ("R4", "crop_replay")):
+        roles = [("R3", "crop_replay_deploy_176"), ("R4", "region_uniform"), ("R4", "crop_replay")]
+        if require_reference:
+            roles.insert(1, ("reference", "crop_replay"))
+        for group, arm in roles:
             key = group, dataset, arm
             matches = candidates[key]
             path = matches[0][0] if len(matches) == 1 else folder
@@ -404,24 +467,44 @@ def _calibrations(audit: _Audit, evidence: dict):
                 if group == "R3":
                     _expect(cal, {"replay_source": "deploy_grid", "deploy_crop_size": 176})
                 if group == "R4":
-                    _expect(inputs, {"trainable_stages": 0, "batch_size": 12})
+                    _expect(inputs, {"recipe": jobs_c.MODERN_RECIPE, "trainable_stages": 0, "batch_size": 12})
                 method = "crop_replay" if group == "R3" else arm
-                item["ratio"] = jobs_c._check_positive_calibration(cal, expected_method=method, batch_size=bs)
+                ratio = jobs_c._check_positive_calibration(cal, expected_method=method, batch_size=bs)
+                item["ratio"] = ratio
                 digest = file_sha256(path)
                 for cfg, record in evidence.get(key, []):
-                    if cfg and cfg.get("batch_size") != bs:
-                        raise ValueError(f"batch_size differs from {cfg['run_name']}")
+                    if cfg:
+                        if cfg.get("batch_size") != bs:
+                            raise ValueError(f"batch_size differs from {cfg['run_name']}")
+                        expected_coef = 0.25 * ratio
+                        actual_coef = cfg.get("coef_a")
+                        if not _finite(actual_coef) or not math.isclose(actual_coef, expected_coef, rel_tol=1e-12, abs_tol=0.0):
+                            raise ValueError(
+                                f"coef_a of {cfg['run_name']} ({actual_coef!r}) differs from 0.25 * ratio ({expected_coef!r})"
+                            )
                     recorded = _object(record.get("input_sha256", {}), "input_sha256").get("gradient_scale_path")
                     if recorded is not None and recorded != digest:
                         raise ValueError(f"gradient_scale_path hash differs from {cfg.get('run_name')}")
                 verified[group, arm] = cal
-        for group, arm, ref in (("R3", "crop_replay_deploy_176", ("reference", "crop_replay")),
-                                ("R4", "region_uniform", ("R4", "crop_replay"))):
+        if require_reference:
             with audit.check("calibration_pair", folder) as item:
-                item.update(group=group, dataset=dataset)
-                if (group, arm) not in verified or ref not in verified:
+                item.update(group="R3", dataset=dataset)
+                if ("R3", "crop_replay_deploy_176") not in verified or ("reference", "crop_replay") not in verified:
                     raise ValueError("incomplete calibration pair")
-                jobs_c._check_paired_calibrations(verified[group, arm], verified[ref], label=f"{group}/{dataset}")
+                jobs_c._check_paired_calibrations(
+                    verified["R3", "crop_replay_deploy_176"], verified["reference", "crop_replay"],
+                    label=f"R3/{dataset}",
+                )
+        else:
+            audit.add("calibration_pair", folder, "skipped", group="R3", dataset=dataset,
+                      reason="reference crop_replay calibration not supplied")
+        with audit.check("calibration_pair", folder) as item:
+            item.update(group="R4", dataset=dataset)
+            if ("R4", "region_uniform") not in verified or ("R4", "crop_replay") not in verified:
+                raise ValueError("incomplete calibration pair")
+            jobs_c._check_paired_calibrations(
+                verified["R4", "region_uniform"], verified["R4", "crop_replay"], label=f"R4/{dataset}",
+            )
 
 
 def _contrast_report(path: Path) -> dict:
@@ -498,6 +581,11 @@ def _mechanisms(audit: _Audit, evaluation: Path, standard: Path | None, groups: 
             with audit.check("e3_decomposition", evaluation) as item:
                 item["dataset"] = dataset
                 summary["e3_decomposition"][dataset] = _decomposition(contrasts, dataset)
+        did_key = "E4/aircraft-cub/dinov2/crop_replay-region_uniform"
+        if did_key in contrasts:
+            with audit.check("e4_reversal_did", evaluation) as item:
+                item["contrast"] = did_key
+                summary["e4_reversal_did"] = _statistics(contrasts, did_key)
         if standard is not None:
             summary.update(standard_source=str(standard), e4_recipe_comparison=[])
             with audit.check("standard_contrasts", standard):
@@ -517,7 +605,8 @@ def _mechanisms(audit: _Audit, evaluation: Path, standard: Path | None, groups: 
     return summary
 
 
-def audit_return(return_dir: Path, *, eval_c_json: Path | None = None, d1_d3_md: Path | None = None) -> dict:
+def audit_return(return_dir: Path, *, eval_c_json: Path | None = None, d1_d3_md: Path | None = None,
+                 reference_calibrations: Path | None = None) -> dict:
     """Inspect returned files. Paths recorded by training are provenance, never input locations."""
     audit = _Audit(Path(return_dir).absolute())
     audit.inventory()
@@ -530,7 +619,7 @@ def audit_return(return_dir: Path, *, eval_c_json: Path | None = None, d1_d3_md:
                 _check_access(audit.json(path, expected_type=None))
     evidence = defaultdict(list)
     groups = _groups(audit, evidence)
-    _calibrations(audit, evidence)
+    _calibrations(audit, evidence, reference_dir=reference_calibrations)
     _smoke(audit)
     result = {"return_dir": str(audit.root), "groups": groups}
     if eval_c_json is not None:
@@ -589,12 +678,20 @@ def markdown(report: dict) -> str:
                 cells.extend((row["contrast"].split("/")[-1], f"{row['mean_pp']:.4f}", str(row["positive_seeds"]),
                               f"[{lo:.4f}, {hi:.4f}]"))
             lines.append("| " + " | ".join(cells) + " |")
+    if "e4_reversal_did" in summary:
+        did = summary["e4_reversal_did"]
+        lo, hi = did["interval_pp"]
+        lines += ["", f"现代微调配方下跨数据集差中差（`{did['contrast']}`）："
+                  f"{did['mean_pp']:.4f} pp，正种子 {did['positive_seeds']}/5，"
+                  f"95% 区间 [{lo:.4f}, {hi:.4f}] pp。"]
     return "\n".join(lines) + "\n"
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("return_dir", type=Path)
+    parser.add_argument("--reference-calibrations", type=Path,
+                        help="Optional directory with Step 3 reference crop_replay calibrations for E3 pairing checks")
     parser.add_argument("--eval-c-json", type=Path)
     parser.add_argument("--d1-d3-md", "--d1-d3-json", type=Path, help="D1–D3 contrast table (.md) or report (.json)")
     parser.add_argument("--json", type=Path, help="Audit JSON (stdout by default)")
@@ -603,15 +700,18 @@ def main(argv=None) -> int:
     destinations = [p for p in (args.json, args.markdown) if p is not None]
     outputs = [p.resolve() for p in destinations]
     root = args.return_dir.resolve()
-    inputs = {p.resolve() for p in (args.eval_c_json, args.d1_d3_md, root / "SHA256SUMS") if p is not None}
+    inputs = {p.resolve() for p in (args.eval_c_json, args.d1_d3_md, args.reference_calibrations, root / "SHA256SUMS")
+              if p is not None}
     if len(set(outputs)) != len(outputs) or inputs.intersection(outputs):
         parser.error("report outputs must be distinct from each other and the audit inputs")
     for path in destinations:
         if _restricted(path.absolute()) or _restricted(path.resolve()):
             parser.error(f"prohibited report output {path}")
-    report = audit_return(args.return_dir, eval_c_json=args.eval_c_json, d1_d3_md=args.d1_d3_md)
-    evidence = {root / entry["path"] for entry in report["checks"]}
-    evidence.update(root / entry["file"] for entry in report["checks"] if entry["kind"] == "sha256" and "file" in entry)
+    report = audit_return(args.return_dir, eval_c_json=args.eval_c_json, d1_d3_md=args.d1_d3_md,
+                          reference_calibrations=args.reference_calibrations)
+    evidence = {(root / entry["path"]).resolve() for entry in report["checks"]}
+    evidence.update((root / entry["file"]).resolve() for entry in report["checks"]
+                    if entry["kind"] == "sha256" and "file" in entry)
     if evidence.intersection(outputs):
         parser.error("report output would overwrite audit evidence")
     for path in outputs:
