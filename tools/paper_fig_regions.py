@@ -41,10 +41,14 @@ SELECTION_RULE = {
 }
 STYLE = {
     "font.family": "DejaVu Sans", "font.size": 8, "axes.labelsize": 8,
-    "axes.titlesize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8,
+    "axes.titlesize": 8.5, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
+    "text.color": "#1E293B", "xtick.color": "#334155", "ytick.color": "#1E293B",
     "pdf.fonttype": 42, "pdf.use14corefonts": False, "text.usetex": False,
     "figure.facecolor": "white", "savefig.facecolor": "white", "savefig.bbox": None,
 }
+COLOR_TRUE = "#542788"      # Matches the positive-margin end of PuOr
+COLOR_CONFUSER = "#D95F02"  # Matches the negative-margin end of PuOr
+COLOR_OTHER = "#94A3B8"     # Neutral slate for non-target top-5 classes
 
 
 def select_examples(ids, margins):
@@ -143,7 +147,7 @@ def ink(rgba):
 
 
 def draw_regions(ax, sample, color):
-    from matplotlib.patches import Rectangle
+    from matplotlib.patches import FancyBboxPatch
 
     ax.set(xlim=(-0.5, 2.5), ylim=(2.5, -0.5))
     ax.set_axis_off()
@@ -151,15 +155,23 @@ def draw_regions(ax, sample, color):
                                               sample["p_confuser"], strict=True)):
         row, col = divmod(v, 3)
         fill = color.to_rgba(margin)
-        ax.add_patch(Rectangle((col - 0.39, row - 0.36), 0.78, 0.72, facecolor=fill, edgecolor="none"))
-        ax.text(col, row - 0.15, percent(py, soft=True), ha="center", va="center", color=ink(fill), weight="bold")
-        ax.text(col, row + 0.15, percent(pc, soft=True), ha="center", va="center", color=ink(fill))
+        tile = FancyBboxPatch(
+            (col - 0.39, row - 0.36), 0.78, 0.72,
+            boxstyle="round,pad=0,rounding_size=0.05",
+            facecolor=fill, edgecolor="#CBD5E1", linewidth=0.5,
+        )
+        ax.add_patch(tile)
+        fg = ink(fill)
+        ax.text(col, row - 0.15, percent(py, soft=True), ha="center", va="center",
+                color=fg, weight="bold", fontsize=7.8)
+        ax.text(col, row + 0.15, percent(pc, soft=True), ha="center", va="center",
+                color=fg, fontsize=7.2, alpha=0.92)
 
     for edge in sample["edges"]:
         j, k = (np.array(divmod(edge[key] - 1, 3)[::-1]) for key in ("j", "k"))
         mid = (j + k) / 2
         if not edge["valid"]:
-            ax.text(*mid, "×", ha="center", va="center")
+            ax.text(*mid, "×", ha="center", va="center", color="#64748B", fontsize=8)
             continue
         # Arrows occupy the white gutter. b=1 points back to the canonical edge's first endpoint.
         step = (k - j) * np.array([0.09, 0.12])
@@ -167,24 +179,53 @@ def draw_regions(ax, sample, color):
             step = -step
         style = "<->" if edge["b_jk"] == 0.5 else "-|>"
         ax.annotate("", xy=mid + step, xytext=mid - step,
-                    arrowprops={"arrowstyle": style, "lw": 0.85, "color": "#222222",
-                                "mutation_scale": 6, "shrinkA": 0, "shrinkB": 0})
+                    arrowprops={"arrowstyle": style, "lw": 0.9, "color": "#334155",
+                                "mutation_scale": 6.5, "shrinkA": 0, "shrinkB": 0})
 
 
 def draw_overview(ax, sample, upper_percent):
     entries = sample["overview_top5"]
     y = np.arange(len(entries))
     probs = [r["probability"] for r in entries]
-    ax.barh(y, probs, height=0.49, color="#31688e", zorder=2)
+    true_idx = sample["true_class"]["index"]
+    conf_idx = sample["confuser"]["index"]
+    colors = [
+        COLOR_TRUE if r["index"] == true_idx else
+        COLOR_CONFUSER if r["index"] == conf_idx else
+        COLOR_OTHER
+        for r in entries
+    ]
+    ax.barh(y, probs, height=0.52, color=colors, edgecolor="none", zorder=2)
     limit = upper_percent / 100
     ax.set(xlim=(0, limit), ylim=(len(y) - 0.48, -0.52))
     ax.set_yticks(y, [display_name(r) for r in entries])
+    for tick, r in zip(ax.get_yticklabels(), entries, strict=True):
+        if r["index"] == true_idx:
+            tick.set_fontweight("bold")
+            tick.set_color("#0F172A")
+        elif r["index"] == conf_idx:
+            tick.set_color("#9A3412")
+        else:
+            tick.set_color("#475569")
     ax.set_xticks([0, limit / 2, limit], ["0", f"{upper_percent / 2:g}", str(upper_percent)])
-    ax.tick_params(axis="both", length=0, pad=3)
-    ax.spines[:].set_visible(False)
-    ax.grid(axis="x", color="#c6cbd1", lw=0.5)
-    for pos, p in zip(y, probs, strict=True):
-        ax.text(1.04, pos, percent(p, soft=True), va="center", transform=ax.get_yaxis_transform())
+    ax.tick_params(axis="both", length=0, pad=3.5)
+    for side in ("top", "right", "bottom"):
+        ax.spines[side].set_visible(False)
+    ax.spines["left"].set_visible(True)
+    ax.spines["left"].set_color("#CBD5E1")
+    ax.spines["left"].set_linewidth(0.65)
+    ax.grid(axis="x", color="#E2E8F0", lw=0.55, linestyle="--", zorder=1)
+    ax.set_axisbelow(True)
+    for pos, (p, r) in enumerate(zip(probs, entries, strict=True)):
+        is_key = r["index"] in (true_idx, conf_idx)
+        ax.text(
+            1.04, pos, percent(p, soft=True),
+            va="center",
+            fontsize=7.4,
+            fontweight="bold" if r["index"] == true_idx else "normal",
+            color="#0F172A" if is_key else "#475569",
+            transform=ax.get_yaxis_transform(),
+        )
 
 
 def vector_colorbar(fig, color, bounds, ticks, labels):
@@ -193,71 +234,118 @@ def vector_colorbar(fig, color, bounds, ticks, labels):
     bar.solids.set_rasterized(False)
     bar.solids.set_edgecolor("face")
     bar.set_ticklabels(labels)
-    bar.outline.set_visible(False)
-    ax.tick_params(length=2, pad=2, width=0.5)
+    bar.outline.set_visible(True)
+    bar.outline.set_edgecolor("#94A3B8")
+    bar.outline.set_linewidth(0.45)
+    ax.tick_params(length=2.2, pad=2, width=0.5, labelsize=7.3, colors="#334155")
+
+
+def _divider(fig, y_pos, *, x0=0.025, x1=0.975, color="#E2E8F0", lw=0.6):
+    from matplotlib.lines import Line2D
+
+    fig.add_artist(Line2D([x0, x1], [y_pos, y_pos], transform=fig.transFigure,
+                          color=color, linewidth=lw, clip_on=False))
 
 
 def example_figure(panel):
     import matplotlib as mpl
     from matplotlib.figure import Figure
+    from matplotlib.patches import Rectangle
 
-    fig = Figure(figsize=(6.9, 6.1))
+    fig = Figure(figsize=(6.9, 6.2))
     samples = panel["samples"]
     limit = panel["margin_color_limit"]
     color = mpl.cm.ScalarMappable(norm=mpl.colors.Normalize(-limit, limit), cmap="PuOr")
-    fig.text(0.025, 0.975, f"{DATASETS[panel['dataset']]}   /   {panel['teacher']}", weight="bold")
-    fig.text(0.975, 0.975, f"Training soft targets   ·   T = {TEMPERATURE:g}", ha="right")
-    fig.text(0.025, 0.932, "Region probabilities (%)", weight="bold")
-    fig.text(0.025, 0.904, "Upper  P(true y)     Lower  P(confuser c)")
-    fig.text(0.54, 0.932, "Full view 0", weight="bold")
-    fig.text(0.54, 0.904, "Five highest class probabilities (%)")
+    fig.text(0.025, 0.968, f"{DATASETS[panel['dataset']]}  /  {panel['teacher']}",
+             weight="bold", fontsize=9.2, color="#0F172A")
+    fig.text(0.975, 0.968, f"Training soft targets  ·  T = {TEMPERATURE:g}",
+             ha="right", fontsize=7.6, color="#475569")
+    _divider(fig, 0.951, color="#CBD5E1", lw=0.75)
+
+    fig.text(0.025, 0.927, "Region probabilities (%)", weight="bold", fontsize=8.0, color="#0F172A")
+    fig.text(0.025, 0.903, "Upper (bold): P(true y)   ·   Lower: P(confuser c)",
+             fontsize=7.3, color="#475569")
+    fig.text(0.54, 0.927, "Full view 0 (top-5 probabilities, %)",
+             weight="bold", fontsize=8.0, color="#0F172A")
+    # Inline semantic legend tying bar colors to y / c.
+    swatch_y = 0.901
+    for x0, col, lbl in ((0.54, COLOR_TRUE, "True y"),
+                         (0.645, COLOR_CONFUSER, "Confuser c"),
+                         (0.79, COLOR_OTHER, "Other")):
+        fig.add_artist(Rectangle((x0, swatch_y), 0.013, 0.012, transform=fig.transFigure,
+                                 facecolor=col, edgecolor="none", clip_on=False))
+        fig.text(x0 + 0.018, swatch_y + 0.006, lbl, va="center", fontsize=7.2, color="#475569")
 
     for i, sample in enumerate(samples):
-        top = 0.863 - i * 0.267
-        fig.text(0.025, top, f"P{sample['percentile']}   ·   ID {sample['image_id']}", weight="bold")
-        fig.text(0.275, top, f"y   {display_name(sample['true_class'])}      c   {display_name(sample['confuser'])}")
-        ax = fig.add_axes([0.021, top - 0.219, 0.385, 0.205])
+        top = 0.858 - i * 0.264
+        if i > 0:
+            _divider(fig, top + 0.024, color="#E2E8F0", lw=0.55)
+        fig.text(0.025, top, f"P{sample['percentile']}  ·  ID {sample['image_id']}",
+                 weight="bold", fontsize=7.9, color="#0F172A")
+        fig.text(0.255, top, "y:", weight="bold", fontsize=7.6, color=COLOR_TRUE)
+        fig.text(0.278, top, display_name(sample["true_class"]), fontsize=7.6, color="#0F172A")
+        fig.text(0.565, top, "c:", weight="bold", fontsize=7.6, color=COLOR_CONFUSER)
+        fig.text(0.588, top, display_name(sample["confuser"]), fontsize=7.6, color="#475569")
+        ax = fig.add_axes([0.021, top - 0.214, 0.385, 0.200])
         draw_regions(ax, sample, color)
-        bars = fig.add_axes([0.71, top - 0.192, 0.21, 0.172])
+        bars = fig.add_axes([0.71, top - 0.188, 0.21, 0.168])
         draw_overview(bars, sample, panel["overview_axis_max_percent"])
 
-    fig.text(0.025, 0.054, "Raw logit margin", va="center")
-    vector_colorbar(fig, color, [0.182, 0.05, 0.18, 0.012], [-limit, 0, limit],
-                    [f"−{limit}", "0", str(limit)])
-    fig.text(0.436, 0.066, "Arrows point to the larger margin   ·   ↔ tie", va="center")
-    fig.text(0.436, 0.035, "P50 / P75 / P90   Percentile of the margin range", va="center")
+    _divider(fig, 0.088, color="#CBD5E1", lw=0.6)
+    fig.text(0.025, 0.052, "Raw logit margin", va="center", weight="bold", fontsize=7.5, color="#334155")
+    vector_colorbar(fig, color, [0.182, 0.048, 0.18, 0.013], [-limit, 0, limit],
+                    [f"−{limit}", "0", f"+{limit}"])
+    fig.text(0.436, 0.063, "Arrows point to larger margin (→)   ·   ↔ tie",
+             va="center", fontsize=7.3, color="#334155")
+    fig.text(0.436, 0.032, "P50 / P75 / P90: empirical percentile of per-image margin range",
+             va="center", fontsize=7.3, color="#64748B")
     return fig
 
 
 def accuracy_figure(panels):
     import matplotlib as mpl
     from matplotlib.figure import Figure
-    from matplotlib.patches import Rectangle
+    from matplotlib.patches import FancyBboxPatch, Rectangle
 
-    fig = Figure(figsize=(6.9, 3.65))
-    color = mpl.cm.ScalarMappable(norm=mpl.colors.Normalize(0, 1), cmap="cividis")
-    grid = fig.add_gridspec(2, 3, left=0.145, right=0.985, top=0.86, bottom=0.15, wspace=0.14, hspace=0.12)
+    fig = Figure(figsize=(6.9, 3.55))
+    color = mpl.cm.ScalarMappable(norm=mpl.colors.Normalize(0, 1), cmap="YlGnBu")
+    grid = fig.add_gridspec(2, 3, left=0.145, right=0.985, top=0.825, bottom=0.175, wspace=0.14, hspace=0.14)
     lookup = {(p["dataset"], p["teacher"]): p for p in panels}
+    n_by_dataset = {p["dataset"]: p["n_train"] for p in panels}
     for row, teacher in enumerate(TEACHERS):
         for col, (dataset, name) in enumerate(DATASETS.items()):
             ax = fig.add_subplot(grid[row, col])
             ax.set(xlim=(0, 3), ylim=(3, 0), aspect="equal")
             ax.set_axis_off()
             if col == 0:
-                ax.text(-0.12, 0.5, teacher, transform=ax.transAxes, va="center", ha="right", weight="bold")
+                ax.text(-0.14, 0.5, teacher, transform=ax.transAxes, va="center", ha="right",
+                        weight="bold", fontsize=8.2, color="#0F172A")
             if row == 0:
-                ax.set_title(name, weight="bold", pad=4)
+                n_train = n_by_dataset.get(dataset)
+                title = f"{name} (n = {n_train:,})" if n_train is not None else name
+                ax.set_title(title, weight="bold", fontsize=8.2, color="#0F172A", pad=6)
             panel = lookup.get((dataset, teacher))
             if panel is None:
-                ax.text(1.5, 1.5, "No returned cache", ha="center", va="center", color="#555555")
+                placeholder = FancyBboxPatch(
+                    (0.08, 0.08), 2.84, 2.84,
+                    boxstyle="round,pad=0,rounding_size=0.12",
+                    facecolor="#F8FAFC", edgecolor="#CBD5E1", linewidth=0.8, linestyle="--",
+                )
+                ax.add_patch(placeholder)
+                ax.text(1.5, 1.5, "No returned\nteacher cache", ha="center", va="center",
+                        fontsize=7.4, color="#64748B", style="italic")
                 continue
             for (r, c), value in np.ndenumerate(panel["accuracy"]):
                 fill = color.to_rgba(value)
-                ax.add_patch(Rectangle((c, r), 1, 1, fc=fill, ec="white", lw=1))
-                ax.text(c + 0.5, r + 0.5, percent(value), ha="center", va="center", color=ink(fill))
-    fig.text(0.025, 0.95, "Regional top-1 accuracy (%)", weight="bold")
-    fig.text(0.975, 0.95, "Formal head   ·   Training images", ha="right")
-    vector_colorbar(fig, color, [0.32, 0.078, 0.36, 0.02], [0, 0.5, 1], ["0", "50", "100"])
+                ax.add_patch(Rectangle((c, r), 1, 1, fc=fill, ec="white", lw=1.2))
+                ax.text(c + 0.5, r + 0.5, percent(value), ha="center", va="center",
+                        color=ink(fill), fontsize=7.8)
+    fig.text(0.025, 0.945, "Regional top-1 accuracy (%)", weight="bold", fontsize=9.0, color="#0F172A")
+    fig.text(0.975, 0.945, "Formal local head  ·  Training images", ha="right", fontsize=7.6, color="#475569")
+    _divider(fig, 0.916, color="#CBD5E1", lw=0.7)
+    fig.text(0.352, 0.085, "Accuracy (%)", ha="right", va="center", fontsize=7.4, color="#475569")
+    vector_colorbar(fig, color, [0.37, 0.075, 0.39, 0.022], [0, 0.25, 0.5, 0.75, 1],
+                    ["0", "25", "50", "75", "100"])
     return fig
 
 

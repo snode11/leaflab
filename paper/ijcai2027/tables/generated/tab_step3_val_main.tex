@@ -1,30 +1,41 @@
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{4pt}
 \caption{\pending{caption}}
 \label{tab:step3-val-main}
 \begin{tabular}{lcccc}
 \toprule
-Method & \shortstack{CUB / MNv3-L\\DINOv2 ($n=5$)} & \shortstack{CUB / EffNet-B0\\DINOv2 ($n=5$)} & \shortstack{Aircraft / MNv3-L\\DINOv2 ($n=5$)} & \shortstack{Aircraft / EffNet-B0\\DINOv2 ($n=5$)} \\
+\textbf{Method} & \shortstack{\textbf{CUB / MNv3-L}\\DINOv2 ($n=5$)} & \shortstack{\textbf{CUB / EffNet-B0}\\DINOv2 ($n=5$)} & \shortstack{\textbf{Aircraft / MNv3-L}\\DINOv2 ($n=5$)} & \shortstack{\textbf{Aircraft / EffNet-B0}\\DINOv2 ($n=5$)} \\
 \midrule
-Mixup & \shortstack{72.62 / 72.62 / 1.099\\$-7.60$ $[-9.30, -5.86]$\\0/5, 625 / 245} & \shortstack{74.92 / 74.92 / 1.059\\$-6.22$ $[-7.78, -4.70]$\\0/5, 527 / 216} & \shortstack{64.87 / 64.81 / 1.415\\$-5.88$ $[-7.19, -4.47]$\\0/5, 2312 / 1329} & \shortstack{63.25 / 63.20 / 1.486\\$-7.50$ $[-8.63, -6.34]$\\0/5, 2452 / 1200} \\
-G & \shortstack{78.42 / 78.42 / 0.879\\$-1.80$ $[-3.04, -0.56]$\\0/5, 308 / 218} & \shortstack{78.68 / 78.68 / 0.833\\$-2.46$ $[-3.70, -1.24]$\\0/5, 326 / 203} & \shortstack{69.70 / 69.67 / 1.151\\$-1.04$ $[-2.15, 0.05]$\\0/5, 1385 / 1212} & \shortstack{69.70 / 69.67 / 1.177\\$-1.04$ $[-1.91, -0.18]$\\0/5, 1222 / 1048} \\
-Whole-image ensemble & \shortstack{78.44 / 78.44 / 0.842\\$-1.78$ $[-2.98, -0.56]$\\0/5, 289 / 200} & \shortstack{79.12 / 79.12 / 0.781\\$-2.02$ $[-3.26, -0.80]$\\0/5, 285 / 184} & \shortstack{70.25 / 70.21 / 1.089\\$-0.50$ $[-1.40, 0.39]$\\0/5, 1278 / 1195} & \shortstack{69.91 / 69.86 / 1.111\\$-0.84$ $[-1.63, -0.06]$\\0/5, 1202 / 1061} \\
+Mixup & \shortstack{72.62 / 72.62 / 1.099\\{\scriptsize $-7.60$ $[-9.30, -5.86]$}\\{\scriptsize 0/5, 625 / 245}} & \shortstack{74.92 / 74.92 / 1.059\\{\scriptsize $-6.22$ $[-7.78, -4.70]$}\\{\scriptsize 0/5, 527 / 216}} & \shortstack{64.87 / 64.81 / 1.415\\{\scriptsize $-5.88$ $[-7.19, -4.47]$}\\{\scriptsize 0/5, 2312 / 1329}} & \shortstack{63.25 / 63.20 / 1.486\\{\scriptsize $-7.50$ $[-8.63, -6.34]$}\\{\scriptsize 0/5, 2452 / 1200}} \\
+\addlinespace[2.5pt]
+G & \shortstack{78.42 / 78.42 / 0.879\\{\scriptsize $-1.80$ $[-3.04, -0.56]$}\\{\scriptsize 0/5, 308 / 218}} & \shortstack{78.68 / 78.68 / 0.833\\{\scriptsize $-2.46$ $[-3.70, -1.24]$}\\{\scriptsize 0/5, 326 / 203}} & \shortstack{69.70 / 69.67 / 1.151\\{\scriptsize $-1.04$ $[-2.15, 0.05]$}\\{\scriptsize 0/5, 1385 / 1212}} & \shortstack{69.70 / 69.67 / 1.177\\{\scriptsize $-1.04$ $[-1.91, -0.18]$}\\{\scriptsize 0/5, 1222 / 1048}} \\
+\addlinespace[2.5pt]
+Whole-image ensemble & \shortstack{78.44 / 78.44 / 0.842\\{\scriptsize $-1.78$ $[-2.98, -0.56]$}\\{\scriptsize 0/5, 289 / 200}} & \shortstack{79.12 / 79.12 / 0.781\\{\scriptsize $-2.02$ $[-3.26, -0.80]$}\\{\scriptsize 0/5, 285 / 184}} & \shortstack{70.25 / 70.21 / 1.089\\{\scriptsize $-0.50$ $[-1.40, 0.39]$}\\{\scriptsize 0/5, 1278 / 1195}} & \shortstack{69.91 / 69.86 / 1.111\\{\scriptsize $-0.84$ $[-1.63, -0.06]$}\\{\scriptsize 0/5, 1202 / 1061}} \\
+\midrule
 Crop replay ($C^*$) & \shortstack{80.22 / 80.22 / 0.769} & \shortstack{81.14 / 81.14 / 0.702} & \shortstack{70.75 / 70.71 / 1.113} & \shortstack{70.75 / 70.71 / 1.093} \\
-FerKD replay (max) & \shortstack{78.14 / 78.14 / 0.854\\$-2.08$ $[-3.22, -0.96]$\\0/5, 278 / 174} & \shortstack{79.92 / 79.92 / 0.767\\$-1.22$ $[-2.24, -0.20]$\\0/5, 220 / 159} & \shortstack{70.80 / 70.75 / 1.081\\$+0.05$ $[-0.77, 0.88]$\\3/5, 1005 / 1012} & \shortstack{70.77 / 70.73 / 1.081\\$+0.02$ $[-0.65, 0.69]$\\3/5, 800 / 803} \\
-Uniform region KL & \shortstack{78.00 / 78.00 / 0.891\\$-2.22$ $[-3.44, -1.02]$\\0/5, 322 / 211} & \shortstack{79.34 / 79.34 / 0.802\\$-1.80$ $[-3.06, -0.58]$\\0/5, 272 / 182} & \shortstack{71.12 / 71.08 / 1.047\\$+0.37$ $[-0.54, 1.28]$\\5/5, 1325 / 1387} & \shortstack{71.00 / 70.97 / 1.079\\$+0.25$ $[-0.72, 1.21]$\\3/5, 1184 / 1227} \\
-SDD-style & \shortstack{78.18 / 78.18 / 0.883\\$-2.04$ $[-3.34, -0.74]$\\0/5, 324 / 222} & \shortstack{79.22 / 79.22 / 0.793\\$-1.92$ $[-3.14, -0.74]$\\0/5, 275 / 179} & \shortstack{71.30 / 71.27 / 1.027\\$+0.55$ $[-0.38, 1.48]$\\5/5, 1276 / 1369} & \shortstack{71.13 / 71.10 / 1.084\\$+0.38$ $[-0.63, 1.41]$\\3/5, 1185 / 1249} \\
-CKD-style & \shortstack{74.68 / 74.68 / 0.992\\$-5.54$ $[-7.00, -4.10]$\\0/5, 503 / 226} & \shortstack{77.04 / 77.04 / 0.865\\$-4.10$ $[-5.54, -2.74]$\\0/5, 383 / 178} & \shortstack{70.90 / 70.86 / 1.058\\$+0.15$ $[-0.86, 1.19]$\\2/5, 1373 / 1397} & \shortstack{70.26 / 70.21 / 1.111\\$-0.49$ $[-1.44, 0.44]$\\1/5, 1271 / 1188} \\
-ROI alignment & \shortstack{79.58 / 79.58 / 0.840\\$-0.64$ $[-1.86, 0.56]$\\0/5, 268 / 236} & \shortstack{79.12 / 79.12 / 0.814\\$-2.02$ $[-3.36, -0.74]$\\0/5, 296 / 195} & \shortstack{70.02 / 69.98 / 1.145\\$-0.72$ $[-1.68, 0.21]$\\0/5, 1337 / 1216} & \shortstack{69.63 / 69.58 / 1.171\\$-1.12$ $[-1.98, -0.25]$\\0/5, 1282 / 1094} \\
-Region DKD & \shortstack{78.20 / 78.20 / 0.873\\$-2.02$ $[-3.36, -0.72]$\\0/5, 318 / 217} & \shortstack{79.16 / 79.16 / 0.801\\$-1.98$ $[-3.22, -0.78]$\\0/5, 279 / 180} & \shortstack{71.23 / 71.19 / 1.025\\$+0.48$ $[-0.46, 1.39]$\\4/5, 1333 / 1412} & \shortstack{70.98 / 70.94 / 1.085\\$+0.23$ $[-0.73, 1.20]$\\3/5, 1189 / 1227} \\
-Explanation KD & \shortstack{78.26 / 78.26 / 0.878\\$-1.96$ $[-3.16, -0.74]$\\0/5, 309 / 211} & \shortstack{78.84 / 78.84 / 0.842\\$-2.30$ $[-3.78, -0.90]$\\0/5, 324 / 209} & \shortstack{69.45 / 69.43 / 1.158\\$-1.29$ $[-2.39, -0.17]$\\0/5, 1436 / 1222} & \shortstack{69.48 / 69.43 / 1.179\\$-1.27$ $[-2.12, -0.41]$\\0/5, 1206 / 993} \\
-Replay + region rank & \shortstack{80.00 / 80.00 / 0.774\\$-0.22$ $[-1.30, 0.84]$\\2/5, 212 / 201} & \shortstack{81.18 / 81.18 / 0.706\\$+0.04$ $[-0.82, 0.92]$\\3/5, 162 / 164} & \shortstack{70.15 / 70.11 / 1.120\\$-0.60$ $[-1.54, 0.37]$\\1/5, 1157 / 1056} & \shortstack{70.10 / 70.06 / 1.115\\$-0.65$ $[-1.55, 0.23]$\\1/5, 1149 / 1040} \\
+\midrule
+FerKD replay (max) & \shortstack{78.14 / 78.14 / 0.854\\{\scriptsize $-2.08$ $[-3.22, -0.96]$}\\{\scriptsize 0/5, 278 / 174}} & \shortstack{79.92 / 79.92 / 0.767\\{\scriptsize $-1.22$ $[-2.24, -0.20]$}\\{\scriptsize 0/5, 220 / 159}} & \shortstack{70.80 / 70.75 / 1.081\\{\scriptsize $+0.05$ $[-0.77, 0.88]$}\\{\scriptsize 3/5, 1005 / 1012}} & \shortstack{70.77 / 70.73 / 1.081\\{\scriptsize $+0.02$ $[-0.65, 0.69]$}\\{\scriptsize 3/5, 800 / 803}} \\
+\addlinespace[2.5pt]
+Uniform region KL & \shortstack{78.00 / 78.00 / 0.891\\{\scriptsize $-2.22$ $[-3.44, -1.02]$}\\{\scriptsize 0/5, 322 / 211}} & \shortstack{79.34 / 79.34 / 0.802\\{\scriptsize $-1.80$ $[-3.06, -0.58]$}\\{\scriptsize 0/5, 272 / 182}} & \shortstack{71.12 / 71.08 / 1.047\\{\scriptsize $+0.37$ $[-0.54, 1.28]$}\\{\scriptsize 5/5, 1325 / 1387}} & \shortstack{71.00 / 70.97 / 1.079\\{\scriptsize $+0.25$ $[-0.72, 1.21]$}\\{\scriptsize 3/5, 1184 / 1227}} \\
+\addlinespace[2.5pt]
+SDD-style & \shortstack{78.18 / 78.18 / 0.883\\{\scriptsize $-2.04$ $[-3.34, -0.74]$}\\{\scriptsize 0/5, 324 / 222}} & \shortstack{79.22 / 79.22 / 0.793\\{\scriptsize $-1.92$ $[-3.14, -0.74]$}\\{\scriptsize 0/5, 275 / 179}} & \shortstack{71.30 / 71.27 / 1.027\\{\scriptsize $+0.55$ $[-0.38, 1.48]$}\\{\scriptsize 5/5, 1276 / 1369}} & \shortstack{71.13 / 71.10 / 1.084\\{\scriptsize $+0.38$ $[-0.63, 1.41]$}\\{\scriptsize 3/5, 1185 / 1249}} \\
+\addlinespace[2.5pt]
+CKD-style & \shortstack{74.68 / 74.68 / 0.992\\{\scriptsize $-5.54$ $[-7.00, -4.10]$}\\{\scriptsize 0/5, 503 / 226}} & \shortstack{77.04 / 77.04 / 0.865\\{\scriptsize $-4.10$ $[-5.54, -2.74]$}\\{\scriptsize 0/5, 383 / 178}} & \shortstack{70.90 / 70.86 / 1.058\\{\scriptsize $+0.15$ $[-0.86, 1.19]$}\\{\scriptsize 2/5, 1373 / 1397}} & \shortstack{70.26 / 70.21 / 1.111\\{\scriptsize $-0.49$ $[-1.44, 0.44]$}\\{\scriptsize 1/5, 1271 / 1188}} \\
+\addlinespace[2.5pt]
+ROI alignment & \shortstack{79.58 / 79.58 / 0.840\\{\scriptsize $-0.64$ $[-1.86, 0.56]$}\\{\scriptsize 0/5, 268 / 236}} & \shortstack{79.12 / 79.12 / 0.814\\{\scriptsize $-2.02$ $[-3.36, -0.74]$}\\{\scriptsize 0/5, 296 / 195}} & \shortstack{70.02 / 69.98 / 1.145\\{\scriptsize $-0.72$ $[-1.68, 0.21]$}\\{\scriptsize 0/5, 1337 / 1216}} & \shortstack{69.63 / 69.58 / 1.171\\{\scriptsize $-1.12$ $[-1.98, -0.25]$}\\{\scriptsize 0/5, 1282 / 1094}} \\
+\addlinespace[2.5pt]
+Region DKD & \shortstack{78.20 / 78.20 / 0.873\\{\scriptsize $-2.02$ $[-3.36, -0.72]$}\\{\scriptsize 0/5, 318 / 217}} & \shortstack{79.16 / 79.16 / 0.801\\{\scriptsize $-1.98$ $[-3.22, -0.78]$}\\{\scriptsize 0/5, 279 / 180}} & \shortstack{71.23 / 71.19 / 1.025\\{\scriptsize $+0.48$ $[-0.46, 1.39]$}\\{\scriptsize 4/5, 1333 / 1412}} & \shortstack{70.98 / 70.94 / 1.085\\{\scriptsize $+0.23$ $[-0.73, 1.20]$}\\{\scriptsize 3/5, 1189 / 1227}} \\
+\addlinespace[2.5pt]
+Explanation KD & \shortstack{78.26 / 78.26 / 0.878\\{\scriptsize $-1.96$ $[-3.16, -0.74]$}\\{\scriptsize 0/5, 309 / 211}} & \shortstack{78.84 / 78.84 / 0.842\\{\scriptsize $-2.30$ $[-3.78, -0.90]$}\\{\scriptsize 0/5, 324 / 209}} & \shortstack{69.45 / 69.43 / 1.158\\{\scriptsize $-1.29$ $[-2.39, -0.17]$}\\{\scriptsize 0/5, 1436 / 1222}} & \shortstack{69.48 / 69.43 / 1.179\\{\scriptsize $-1.27$ $[-2.12, -0.41]$}\\{\scriptsize 0/5, 1206 / 993}} \\
+\midrule
+Replay + region rank & \shortstack{80.00 / 80.00 / 0.774\\{\scriptsize $-0.22$ $[-1.30, 0.84]$}\\{\scriptsize 2/5, 212 / 201}} & \shortstack{81.18 / 81.18 / 0.706\\{\scriptsize $+0.04$ $[-0.82, 0.92]$}\\{\scriptsize 3/5, 162 / 164}} & \shortstack{70.15 / 70.11 / 1.120\\{\scriptsize $-0.60$ $[-1.54, 0.37]$}\\{\scriptsize 1/5, 1157 / 1056}} & \shortstack{70.10 / 70.06 / 1.115\\{\scriptsize $-0.65$ $[-1.55, 0.23]$}\\{\scriptsize 1/5, 1149 / 1040}} \\
 \bottomrule
 \end{tabular}
 \par\smallskip\footnotesize
-MR (\%) / Top-1 (\%) / NLL (nats)\\
-Paired $\Delta$ vs.\ $C^*$ [unadjusted 95\% bootstrap CI] (pp)\\
-Positive seeds/$n$, correct-to-wrong / wrong-to-correct (summed over seeds)
+Top line: MR (\%) / Top-1 (\%) / NLL (nats).\\
+Middle line: paired $\Delta$ vs.\ $C^*$ [unadjusted 95\% bootstrap CI] (pp).\\
+Bottom line: positive seeds/$n$, correct-to-wrong / wrong-to-correct (summed over seeds).
 \end{table*}
 % Source: outputs/ravd/analysis/paper_products/step3_val_stats.json
 % Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/prereg_v3.json

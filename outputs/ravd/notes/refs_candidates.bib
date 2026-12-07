@@ -1,3 +1,13 @@
+% Verified bibliography candidates for outputs/ravd/notes/文献公式比对_CVPD_TeDri_EAKD.md.
+% Key mapping to paper/ijcai2027/refs.bib:
+%   venkatraman2026perception -> venkatraman2026cvpd
+%   zhang2026tedri            -> zhang2026tedri
+%   su2023knowledge           -> su2023erkd
+%   su2025eakd                -> su2025eakd
+%   shen2022a                 -> shen2022fkd
+%   shen2023ferkd             -> ferkd
+%   wu2026perview             -> INTERNAL / CAMERA-READY ONLY (DO NOT COPY INTO ANONYMOUS SUBMISSION)
+
 @inproceedings{venkatraman2026perception,
   author        = {Venkatraman, Shravan and Thawakar, Omkar and Thawkar, Ritesh and Shaker, Abdelrahman M and Anwer, Rao Muhammad},
   title         = {Perception Before Supervision: Self-Contained Visual Distillation from Counterfactual Blind Spots},
@@ -22,9 +32,11 @@
   url     = {https://ieeexplore.ieee.org/document/11450070}
 }
 
-@misc{su2023knowledge,
+% Uses @article + journal so IJCAI's named.bst renders the arXiv identifier (named.bst ignores eprint).
+@article{su2023knowledge,
   author        = {Su, Chi-Ping and Tseng, Ching-Hsun and Lee, Shin-Jye},
   title         = {Knowledge From the Dark Side: Entropy-Reweighted Knowledge Distillation for Balanced Knowledge Transfer},
+  journal       = {arXiv preprint arXiv:2311.13621v1},
   year          = {2023},
   month         = nov,
   eprint        = {2311.13621v1},
@@ -45,6 +57,9 @@
   url           = {https://openaccess.thecvf.com/content/ICCV2025/html/Su_EA-KD_Entropy-based_Adaptive_Knowledge_Distillation_ICCV_2025_paper.html}
 }
 
+% WARNING: INTERNAL PROVENANCE / CAMERA-READY ONLY.
+% Contains author names, affiliation, thesis title, and repository path.
+% DO NOT copy into paper/ijcai2027/refs.bib during double-blind review!
 @misc{wu2026perview,
   author       = {Wu, Yichen and Tang, Jin and Te, Virayatta},
   title        = {Per-View Knowledge Distillation for Compact Fine-Grained Visual Recognition},

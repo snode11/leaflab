@@ -52,6 +52,9 @@ def interval(bounds):
     lo, hi = bounds
     if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
         raise ValueError(f"invalid interval bounds: {bounds!r}")
+    # Eliminate floating-point -0.00 noise (e.g. -7e-17) while preserving genuine tiny negatives.
+    lo = 0.0 if abs(lo) < 1e-12 else lo
+    hi = 0.0 if abs(hi) < 1e-12 else hi
     return f"$[{lo:.2f}, {hi:.2f}]$"
 
 
@@ -71,8 +74,16 @@ def cell(value, fmt=".2f"):
     return f"${value:{fmt}}$"
 
 
+def int_cell(value):
+    if value is None:
+        return PENDING
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"invalid integer table cell: {value!r}")
+    return "$" + f"{value:,}".replace(",", "{,}") + "$"
+
+
 def table(label, body, sources):
-    return "\n".join([r"\begin{table*}[t]", r"\centering\small", r"\setlength{\tabcolsep}{3pt}",
+    return "\n".join([r"\begin{table*}[t]", r"\centering\small", r"\setlength{\tabcolsep}{4pt}",
                       rf"\caption{{{CAPTION}}}", rf"\label{{tab:{label}}}", *body,
                       r"\end{table*}", ""]) + source_comments(sources)
 
@@ -83,16 +94,31 @@ def row(cells):
 
 def replication_table(replication, sources):
     settings = replication.get("settings", {})
-    headers = [r"\shortstack{" + r"\\".join(parts) + "}" for parts in SETTINGS.values()]
-    lines = [r"\begin{tabular}{lrrrrr}", r"\toprule",
-             row([r"\shortstack[l]{Method\\Five-seed MR (\%)}", *headers]), r"\midrule"]
+    col_headers = [r"\shortstack{" + parts[1] + r"\\" + parts[2] + "}" for parts in SETTINGS.values()]
+    lines = [
+        r"\begin{tabular}{lrrrrr}",
+        r"\toprule",
+        row(["", r"\multicolumn{3}{c}{DINOv2 teacher}", r"\multicolumn{2}{c}{ViT-B/16 teacher}"]),
+        r"\cmidrule(lr){2-4}\cmidrule(lr){5-6}",
+        row([r"\shortstack[l]{Method\\Five-seed MR (\%)}", *col_headers]),
+        r"\midrule",
+    ]
+    group_breaks = {"dravd_js1_b1", "Vfixed"}
     for key, name in METHODS.items():
+        if key in group_breaks:
+            lines.append(r"\addlinespace[3pt]")
         means = [settings.get(s, {}).get("methods", {}).get(key, {}).get("mean_pp") for s in SETTINGS]
         lines.append(row([name, *(cell(v) for v in means)]))
-    lines.extend([r"\bottomrule", r"\end{tabular}", r"\par\smallskip", r"\begin{tabular}{lrrr}",
-                  r"\toprule", row(["Setting", *CONTRASTS.values()]),
-                  row(["", r"\multicolumn{3}{c}{Paired mean difference [95\% image-bootstrap interval] (pp)}"]),
-                  r"\midrule"])
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular}",
+        r"\par\medskip",
+        r"\begin{tabular}{lrrr}",
+        r"\toprule",
+        row(["Setting", *CONTRASTS.values()]),
+        row(["", r"\multicolumn{3}{c}{\footnotesize Paired mean difference [95\% image-bootstrap CI] (pp)}"]),
+        r"\midrule",
+    ])
     for setting, parts in SETTINGS.items():
         cells = [" / ".join(parts)]
         for key in CONTRASTS:
@@ -125,7 +151,9 @@ def efficiency_table(models, sources):
              r"\cmidrule(lr){5-6}\cmidrule(lr){7-8}",
              row(["Model", r"Views $\times$ side", "Parameters", "MACs/image",
                   "Forward", "End-to-end", "Forward", "End-to-end"]), r"\midrule"]
-    for key in dict.fromkeys([*MODELS, *models]):
+    for idx, key in enumerate(dict.fromkeys([*MODELS, *models])):
+        if idx > 0 and key == LARGE:
+            lines.append(r"\addlinespace[3pt]")
         model = models.get(key, {})
         counts = [(model.get(field) or {}).get("total") for field in ("params", "macs_per_image")]
         medians = []
@@ -134,7 +162,7 @@ def efficiency_table(models, sources):
             timings = (result.get("timings_ms") or {}) if result.get("status") == "ok" else {}
             medians.extend((timings.get(stage) or {}).get("median") for stage in ("forward", "end_to_end"))
         lines.append(row([escape(MODELS.get(key, key[0])), rf"${key[1]}\times {key[2]}$",
-                          *(cell(n, "d") for n in counts), *(cell(v, ".3f") for v in medians)]))
+                          *(int_cell(n) for n in counts), *(cell(v, ".3f") for v in medians)]))
     lines.extend([r"\bottomrule", r"\end{tabular}"])
     return table("efficiency", lines, sources)
 

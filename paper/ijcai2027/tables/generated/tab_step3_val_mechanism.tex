@@ -1,13 +1,14 @@
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{4pt}
 \caption{\pending{caption}}
 \label{tab:step3-val-mechanism}
 \begin{tabular}{llrrrrrrr}
 \toprule
-Method & Reference & MR (\%) & Top-1 (\%) & NLL & $\Delta$ [95\% CI] (pp) & Pos./$n$ & C$\to$W & W$\to$C \\
+\textbf{Method} & \textbf{Reference} & \textbf{MR (\%)} & \textbf{Top-1 (\%)} & \textbf{NLL} & \textbf{$\Delta$ [95\% CI] (pp)} & \textbf{Pos./$n$} & \textbf{C$\to$W} & \textbf{W$\to$C} \\
 \midrule
-\multicolumn{9}{l}{Mechanism / CUB / DINOv2 / MNv3-L ($n=5$)} \\
+\multicolumn{9}{l}{\textbf{Mechanism / CUB / DINOv2 / MNv3-L} ($n=5$)} \\
+\addlinespace[2pt]
 Fixed mismatch & Replay + region rank & 79.90 & 79.90 & 0.777 & $-0.10$ $[-1.12, 0.92]$ & 2/5 & 185 & 180 \\
 Cross-image donor & Replay + region rank & 78.80 & 78.80 & 0.802 & $-1.20$ $[-2.24, -0.18]$ & 0/5 & 258 & 198 \\
 Formal-head confuser & Replay + region rank & 79.98 & 79.98 & 0.775 & $-0.02$ $[-0.76, 0.68]$ & 2/5 & 116 & 115 \\
@@ -20,7 +21,8 @@ Replay + deletion CE & Replay + region rank & 79.76 & 79.76 & 0.776 & $-0.24$ $[
 Replay + region rank & -- & 80.00 & 80.00 & 0.774 & -- & -- & -- & -- \\
 Crop replay & -- & 80.22 & 80.22 & 0.769 & -- & -- & -- & -- \\
 \midrule
-\multicolumn{9}{l}{Mechanism / Aircraft / DINOv2 / MNv3-L ($n=5$)} \\
+\multicolumn{9}{l}{\textbf{Mechanism / Aircraft / DINOv2 / MNv3-L} ($n=5$)} \\
+\addlinespace[2pt]
 Fixed mismatch & Replay + region rank & 70.07 & 70.04 & 1.095 & $-0.07$ $[-0.84, 0.65]$ & 3/5 & 1017 & 1006 \\
 Cross-image donor & Replay + region rank & 69.59 & 69.55 & 1.121 & $-0.56$ $[-1.36, 0.23]$ & 0/5 & 1099 & 1006 \\
 Formal-head confuser & Replay + region rank & 70.16 & 70.12 & 1.134 & $+0.01$ $[-0.69, 0.69]$ & 3/5 & 894 & 896 \\
@@ -35,7 +37,7 @@ Crop replay & -- & 70.75 & 70.71 & 1.113 & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}
 \par\smallskip\footnotesize
-NLL in nats. Unadjusted bootstrap CI. C = correct, W = wrong. Flips summed over seeds.
+NLL in nats. Unadjusted 95\% bootstrap CI. C = correct, W = wrong; flips summed over seeds.
 \end{table*}
 % Source: outputs/ravd/analysis/paper_products/step3_val_stats.json
 % Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/prereg_v3.json
