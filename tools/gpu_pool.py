@@ -1,20 +1,27 @@
 """Unified multi-GPU pool scheduler for RAVD training queues.
 
-Replaces running multiple static ``per_gpu`` queue runners in parallel with a
-single dynamic pool tailored to shared multi-GPU hosts (default: 4x NVIDIA L40):
+Schedules jobs from one or more ``ravd_job_queue_v1`` queues (or explicit config
+lists) through a single shared pool tuned for multi-GPU hosts (default: 4x
+NVIDIA L40):
 
-1. Single-pool LPT ordering: merges one or more ``ravd_job_queue_v1`` queues (or
-   explicit config lists) and schedules longest/heaviest jobs first while using
-   shorter/lighter jobs to backfill tail waves.
-2. Dynamic concurrency & shared-GPU-aware placement: removes fixed per-queue
-   ``per_gpu`` caps, detects external compute processes via ``nvidia-smi``,
-   prefers clean GPUs for heavy jobs, and carpools light jobs onto shared GPUs
-   without ever touching external processes.
-3. Virtual VRAM reservation & staggered launches: reserves ``peak * 1.15`` MiB
-   during startup warmup, staggers consecutive launches per GPU, learns real
-   peak VRAM from telemetry, and bumps reservations with cooldown on OOM.
-4. Adaptive DataLoader ``num_workers``: scales per-job worker count against a
-   global CPU worker budget so high concurrency does not oversubscribe CPU cores.
+1. Single-pool LPT ordering: merges all input queues into one pool and orders
+   longest/heaviest jobs first so shorter/lighter jobs backfill tail waves.
+2. Dynamic per-GPU load limits & shared-GPU-aware placement: inspects live GPU
+   telemetry via ``nvidia-smi``, routes heavy jobs to clean GPUs first, and
+   carpools light jobs onto shared GPUs without touching external processes.
+3. Full-lifetime virtual VRAM reservation & staggered launches: reserves
+   ``ceil(estimate_peak_mib * reserve_factor)`` MiB minus currently observed
+   process VRAM for the entire lifetime of every running job, staggers launches
+   per GPU, learns real peak VRAM from telemetry, and handles OOM retries with
+   cooldown and peak backoff (skipping peak inflation when external VRAM grew).
+4. Adaptive DataLoader ``num_workers``: scales per-job workers against a global
+   CPU worker budget so high concurrency does not oversubscribe host threads.
+
+Policy notes:
+- ``gpu_hour_budget`` is a soft admission cap: once reached, waiting jobs are
+  marked ``budget_stopped`` and no new jobs start, while running jobs finish.
+- Two ``nan`` outcomes for the same method mark remaining waiting jobs of that
+  method ``paused_nan``; already-running jobs finish so their logs are kept.
 
 Lives outside ``experiments/ravd/`` and ``analysis/ravd_v4/`` so frozen code
 snapshots (``freeze.py`` / ``freeze_v4.py``) remain untouched.
@@ -135,12 +142,13 @@ class PoolPolicy:
     reserve_factor: float = 1.15
     min_free_mib: int = 2048
     stagger_seconds: float = 12.0
-    warmup_seconds: float = 30.0
     oom_cooldown_seconds: float = 30.0
     oom_bump_factor: float = 1.25
+    external_oom_growth_mib: int = 512
     oom_retries: int = 2
     crash_retries: int = 1
     external_min_mib: int = 100
+    pid_visibility_warn_seconds: float = 30.0
     cpu_worker_budget: int = 96
     min_workers: int = 2
     max_workers: int = 4
@@ -162,15 +170,22 @@ class PoolPolicy:
             raise ValueError("reserve_factor and oom_bump_factor must be >= 1.0")
         if self.max_jobs_per_gpu < 1:
             raise ValueError("max_jobs_per_gpu must be >= 1")
-        for name in ("min_free_mib", "oom_retries", "crash_retries", "external_min_mib",
-                     "min_workers", "max_workers"):
+        for name in (
+            "min_free_mib",
+            "external_oom_growth_mib",
+            "oom_retries",
+            "crash_retries",
+            "external_min_mib",
+            "min_workers",
+            "max_workers",
+        ):
             if getattr(self, name) < 0:
                 raise ValueError(f"{name} must be >= 0")
         if self.max_workers > 0 and self.min_workers > self.max_workers:
             raise ValueError("min_workers cannot exceed max_workers")
         if self.cpu_worker_budget < 0:
             raise ValueError("cpu_worker_budget must be >= 0")
-        for name in ("stagger_seconds", "warmup_seconds", "oom_cooldown_seconds", "poll_seconds"):
+        for name in ("stagger_seconds", "oom_cooldown_seconds", "pid_visibility_warn_seconds", "poll_seconds"):
             val = getattr(self, name)
             if not math.isfinite(val) or val < 0:
                 raise ValueError(f"{name} must be finite and >= 0")
@@ -183,8 +198,18 @@ class GpuProbe(Protocol):
         ...
 
 
+def _parse_nonneg_int(raw: str) -> int:
+    text = raw.strip()
+    if not text or text in ("[N/A]", "N/A"):
+        raise ValueError(f"missing numeric field: {raw!r}")
+    val = float(text)
+    if not math.isfinite(val) or val < 0:
+        raise ValueError(f"invalid numeric field: {raw!r}")
+    return int(val)
+
+
 class NvidiaSmiProbe:
-    """Read-only GPU telemetry via ``nvidia-smi``."""
+    """Read-only GPU telemetry via ``nvidia-smi``, isolating faulty/Xid GPU rows."""
 
     def __init__(self, *, timeout: float = 8.0):
         self.timeout = timeout
@@ -204,13 +229,22 @@ class NvidiaSmiProbe:
         for row in self._run_csv("gpu", "index,uuid,memory.total,memory.free,utilization.gpu"):
             if len(row) < 5:
                 continue
-            idx = int(row[0])
-            if idx not in wanted:
+            try:
+                idx = _parse_nonneg_int(row[0])
+                if idx not in wanted:
+                    continue
+                uuid = row[1].strip()
+                if not uuid or uuid in ("[N/A]", "N/A"):
+                    continue
+                total_mib = _parse_nonneg_int(row[2])
+                free_mib = _parse_nonneg_int(row[3])
+            except ValueError:
+                # Skip cards reporting [N/A] / corrupt metrics (e.g. Xid error) without stalling healthy cards.
                 continue
-            uuid = row[1].strip()
-            total_mib = int(float(row[2]))
-            free_mib = int(float(row[3]))
-            util_pct = int(float(row[4])) if row[4].strip() not in ("", "[N/A]", "N/A") else 0
+            try:
+                util_pct = _parse_nonneg_int(row[4])
+            except ValueError:
+                util_pct = 0
             raw_gpus[idx] = (uuid, total_mib, free_mib, util_pct)
             uuid_to_idx[uuid] = idx
 
@@ -222,11 +256,15 @@ class NvidiaSmiProbe:
             idx = uuid_to_idx.get(uuid)
             if idx is None:
                 continue
-            pid_s, mem_s = row[1].strip(), row[2].strip()
-            if not pid_s.isdigit():
+            try:
+                pid = _parse_nonneg_int(row[1])
+            except ValueError:
                 continue
-            used_mib = int(float(mem_s)) if mem_s not in ("", "[N/A]", "N/A") else 0
-            apps_by_idx[idx].append(ComputeApp(pid=int(pid_s), used_memory_mib=used_mib))
+            try:
+                used_mib = _parse_nonneg_int(row[2])
+            except ValueError:
+                used_mib = 0
+            apps_by_idx[idx].append(ComputeApp(pid=pid, used_memory_mib=used_mib))
 
         return {
             idx: GpuSnapshot(
@@ -334,6 +372,39 @@ def detect_oom_in_log(log_path: Path, *, tail_bytes: int = 65536) -> bool:
     except OSError:
         return False
     return bool(_OOM_PATTERN.search(text))
+
+
+def _pid_is_alive(pid: int | None) -> bool:
+    """Return True when ``pid`` refers to a live (non-zombie) process."""
+    if not isinstance(pid, int) or pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    stat_path = Path(f"/proc/{pid}/stat")
+    if stat_path.exists():
+        try:
+            fields = stat_path.read_text(encoding="utf-8", errors="ignore").rsplit(")", 1)[1].split()
+            if fields and fields[0] == "Z":
+                return False
+        except (OSError, IndexError):
+            pass
+    return True
+
+
+def _open_unique_log(logs_dir: Path, run_name: str, start_attempt: int):
+    """Create a fresh log file without colliding with orphan logs from prior crashes."""
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    number = max(1, start_attempt)
+    while True:
+        candidate = logs_dir / f"{run_name}.attempt{number}.log"
+        try:
+            return candidate, candidate.open("xb")
+        except FileExistsError:
+            number += 1
 
 
 def _config_sha256(config: dict) -> str:
@@ -623,7 +694,8 @@ def status_counts(state: dict) -> dict[str, int]:
 
 
 def _pool_digest(jobs: list[dict]) -> str:
-    payload = [(j["run_name"], j["config_sha256"], j["output_dir"]) for j in jobs]
+    """Order-independent digest of the pool's job set so queue flag ordering cannot break resume."""
+    payload = sorted((j["run_name"], j["config_sha256"], j["output_dir"]) for j in jobs)
     return hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
@@ -634,6 +706,7 @@ class _ActiveProcess:
     gpu: int
     gpu_uuid: str
     reserved_mib: int
+    launch_external_mem_mib: int
     launched_mono: float
     log_path: Path
 
@@ -653,6 +726,7 @@ class PoolRunner:
         repo_root: Path = REPO_ROOT,
         ignore_pids: frozenset[int] = frozenset(),
         clock: Callable[[], float] = time.monotonic,
+        pid_alive_fn: Callable[[int | None], bool] = _pid_is_alive,
     ):
         policy.validate()
         self.state_dir = state_dir.resolve()
@@ -663,24 +737,55 @@ class PoolRunner:
         self.repo_root = repo_root.resolve()
         self.ignore_pids = ignore_pids
         self.clock = clock
+        self.pid_alive_fn = pid_alive_fn
 
+        self.utc_origin = datetime.now(timezone.utc)
+        self.origin = self.last_tick = self.clock()
         self.digest = _pool_digest(jobs)
         self.state = self._load_or_init_state(jobs)
         self.all_names = {j["run_name"] for j in self.state["jobs"]}
         self.active: dict[str, _ActiveProcess] = {}
         self.last_launch_mono: dict[int, float] = {}
         self.last_oom_mono: dict[int, float] = {}
+        self._last_external_mem_mib: dict[int, int] = {}
         self._lock_state: dict[int, bool] = {}
+        self._seen_in_smi: set[str] = set()
+        self._pid_warned: set[str] = set()
         self.stop_signal: int | None = None
         self.wake: SimpleQueue = SimpleQueue()
-        self.utc_origin = datetime.now(timezone.utc)
-        self.origin = self.last_tick = self.clock()
 
     def _state_path(self) -> Path:
         return self.state_dir / "pool_state.json"
 
     def _events_path(self) -> Path:
         return self.state_dir / "events.jsonl"
+
+    def _reconcile_running(self, state: dict) -> bool:
+        reconciled = False
+        now_iso = self._now_iso(self.clock())
+        for job in state["jobs"]:
+            if job["status"] != "running":
+                continue
+            attempts = job.get("attempts") or []
+            last = attempts[-1] if attempts else None
+            pid = last.get("pid") if isinstance(last, dict) else None
+            if self.pid_alive_fn(pid):
+                raise RuntimeError(
+                    f"running job {job['run_name']!r} still has live pid {pid}; wait for or stop it before resuming"
+                )
+            run_dir = Path(job["output_dir"]) / job["run_name"]
+            if _already_completed(job):
+                new_status = "completed"
+            elif _outcome(run_dir, 1) == "nan":
+                new_status = "nan"
+            else:
+                new_status = "interrupted"
+            job["status"] = new_status
+            if isinstance(last, dict):
+                last.update(status=new_status, end_utc=now_iso, reconciled=True)
+            self._log_event("reconciled_running", run_name=job["run_name"], pid=pid, new_status=new_status)
+            reconciled = True
+        return reconciled
 
     def _load_or_init_state(self, jobs: list[dict]) -> dict:
         path = self._state_path()
@@ -690,8 +795,8 @@ class PoolRunner:
                 raise ValueError(f"{path}: unexpected schema {state.get('schema')!r}")
             if state.get("pool_sha256") != self.digest:
                 raise ValueError(f"{path}: pool job set differs from saved state")
-            if any(j["status"] == "running" for j in state["jobs"]):
-                raise RuntimeError("unclosed running attempt in pool_state.json; reconcile its process first")
+            if self._reconcile_running(state):
+                write_json(path, state)
             return state
 
         learned = {}
@@ -735,6 +840,25 @@ class PoolRunner:
         wc = job["workload_class"]
         return int(max(job["default_peak_mib"], self.state["learned_peak_mib"].get(wc, 0)))
 
+    def _current_external_mem_mib(self, gpu: int, fallback: int) -> int:
+        try:
+            snaps = self.probe.query((gpu,))
+        except Exception:
+            return self._last_external_mem_mib.get(gpu, fallback)
+        snap = snaps.get(gpu)
+        if snap is None:
+            return self._last_external_mem_mib.get(gpu, fallback)
+        managed_pids = {a.proc.pid for a in self.active.values() if a.proc is not None}
+        ext_mem = sum(
+            app.used_memory_mib
+            for app in snap.apps
+            if app.pid not in managed_pids
+            and app.pid not in self.ignore_pids
+            and app.used_memory_mib >= self.policy.external_min_mib
+        )
+        self._last_external_mem_mib[gpu] = ext_mem
+        return ext_mem
+
     def _archive_run_dir(self, job: dict, kind: str) -> None:
         run_dir = Path(job["output_dir"]) / job["run_name"]
         if not run_dir.exists():
@@ -753,6 +877,8 @@ class PoolRunner:
         job = active.job
         name = job["run_name"]
         self.active.pop(name, None)
+        self._seen_in_smi.discard(name)
+        self._pid_warned.discard(name)
 
         run_dir = Path(job["output_dir"]) / name
         result = "interrupted" if interrupted else _outcome(run_dir, exit_code)
@@ -778,9 +904,30 @@ class PoolRunner:
                 now = self.clock()
                 self.last_oom_mono[active.gpu] = now
                 wc = job["workload_class"]
-                bumped = int(math.ceil(max(self.estimate_peak_mib(job), active.reserved_mib) * self.policy.oom_bump_factor))
-                self.state["learned_peak_mib"][wc] = bumped
-                self._log_event("oom_detected", run_name=name, gpu=active.gpu, workload_class=wc, bumped_peak_mib=bumped)
+                cur_ext = self._current_external_mem_mib(active.gpu, active.launch_external_mem_mib)
+                ext_growth = cur_ext - active.launch_external_mem_mib
+                if ext_growth >= self.policy.external_oom_growth_mib:
+                    self._log_event(
+                        "oom_detected",
+                        run_name=name,
+                        gpu=active.gpu,
+                        workload_class=wc,
+                        attributed="external_memory_growth",
+                        external_growth_mib=ext_growth,
+                        bumped_peak_mib=None,
+                    )
+                else:
+                    bumped = int(math.ceil(self.estimate_peak_mib(job) * self.policy.oom_bump_factor))
+                    self.state["learned_peak_mib"][wc] = bumped
+                    self._log_event(
+                        "oom_detected",
+                        run_name=name,
+                        gpu=active.gpu,
+                        workload_class=wc,
+                        attributed="workload_peak",
+                        external_growth_mib=ext_growth,
+                        bumped_peak_mib=bumped,
+                    )
                 oom_count = sum(a.get("failure_kind") == "cuda_oom" for a in job["attempts"])
                 retryable = oom_count <= self.policy.oom_retries
             else:
@@ -873,13 +1020,31 @@ class PoolRunner:
             current_load = 0.0
             for a in gpu_active:
                 current_load += float(a.job["load_weight"])
+                run_name = a.job["run_name"]
                 observed = actual_by_pid.get(a.proc.pid, 0)
                 wc = a.job["workload_class"]
-                if observed > self.state["learned_peak_mib"].get(wc, 0):
-                    self.state["learned_peak_mib"][wc] = observed
-                    peak_changed = True
-                if (now - a.launched_mono) < self.policy.warmup_seconds:
-                    in_flight_extra += max(0, a.reserved_mib - observed)
+                if a.proc.pid in actual_by_pid:
+                    self._seen_in_smi.add(run_name)
+                    if observed > self.state["learned_peak_mib"].get(wc, 0):
+                        self.state["learned_peak_mib"][wc] = observed
+                        peak_changed = True
+                elif (
+                    run_name not in self._seen_in_smi
+                    and run_name not in self._pid_warned
+                    and (now - a.launched_mono) >= self.policy.pid_visibility_warn_seconds
+                ):
+                    self._pid_warned.add(run_name)
+                    self._log_event(
+                        "pid_not_visible_in_smi",
+                        run_name=run_name,
+                        gpu=gpu,
+                        pid=a.proc.pid,
+                        elapsed_seconds=round(now - a.launched_mono, 1),
+                        gpu_apps_count=len(snap.apps),
+                    )
+                # Keep reserving remaining expected peak VRAM throughout the job's lifetime.
+                target_reserve = int(math.ceil(self.estimate_peak_mib(a.job) * self.policy.reserve_factor))
+                in_flight_extra += max(0, target_reserve - observed)
 
             external_apps = [
                 app for app in snap.apps
@@ -889,6 +1054,7 @@ class PoolRunner:
             ]
             external_count = len(external_apps)
             external_mem_mib = sum(app.used_memory_mib for app in external_apps)
+            self._last_external_mem_mib[gpu] = external_mem_mib
 
             stagger_cool = (gpu in self.last_launch_mono
                             and (now - self.last_launch_mono[gpu]) < self.policy.stagger_seconds)
@@ -938,19 +1104,17 @@ class PoolRunner:
         env = {**os.environ, **env_overrides}
 
         name = job["run_name"]
-        logs_dir = self.state_dir / "logs"
-        logs_dir.mkdir(parents=True, exist_ok=True)
-        log_path = logs_dir / f"{name}.attempt{len(attempts) + 1}.log"
-
         start_iso = self.account()
         if self.stop_signal or self.state["gpu_hours"] >= self.policy.gpu_hour_budget:
             return
 
         now = self.clock()
-        with log_path.open("xb") as log:
-            attempts.append({
+        log_path, log = _open_unique_log(self.state_dir / "logs", name, len(attempts) + 1)
+        with log:
+            attempt_entry = {
                 "gpu": gpu_state.gpu,
                 "gpu_uuid": gpu_state.uuid,
+                "pid": None,
                 "num_workers": num_workers,
                 "reserved_mib": reserved_mib,
                 "placement_reason": reason,
@@ -961,7 +1125,8 @@ class PoolRunner:
                 "renamed_dir": None,
                 "status": "running",
                 "failure_kind": None,
-            })
+            }
+            attempts.append(attempt_entry)
             job["status"] = "running"
             try:
                 proc = subprocess.Popen(
@@ -974,16 +1139,21 @@ class PoolRunner:
                 )
             except OSError as exc:
                 log.write(f"Cannot start training process: {exc}\n".encode())
-                dummy = _ActiveProcess(job, None, gpu_state.gpu, gpu_state.uuid, reserved_mib, now, log_path)  # type: ignore[arg-type]
+                dummy = _ActiveProcess(
+                    job, None, gpu_state.gpu, gpu_state.uuid, reserved_mib,  # type: ignore[arg-type]
+                    gpu_state.external_mem_mib, now, log_path,
+                )
                 self._finish(dummy, None)
                 return
 
+            attempt_entry["pid"] = proc.pid
             self.active[name] = _ActiveProcess(
                 job=job,
                 proc=proc,
                 gpu=gpu_state.gpu,
                 gpu_uuid=gpu_state.uuid,
                 reserved_mib=reserved_mib,
+                launch_external_mem_mib=gpu_state.external_mem_mib,
                 launched_mono=now,
                 log_path=log_path,
             )
@@ -1087,13 +1257,7 @@ class PoolRunner:
                     if not self.active and not waiting:
                         break
                     self.save()
-                    timeout = self.policy.poll_seconds
-                    occupied = {a.gpu for a in self.active.values()}
-                    if occupied and math.isfinite(self.policy.gpu_hour_budget):
-                        hours_left = self.policy.gpu_hour_budget - self.state["gpu_hours"]
-                        if hours_left > 0:
-                            timeout = min(timeout, hours_left * 3600.0 / len(occupied))
-                    self._wait(timeout)
+                    self._wait(self.policy.poll_seconds)
             finally:
                 if self.active:
                     self._shutdown()
@@ -1158,16 +1322,20 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--reserve-factor", type=float, default=1.15)
     run_p.add_argument("--min-free-mib", type=int, default=2048)
     run_p.add_argument("--stagger-seconds", type=float, default=12.0)
-    run_p.add_argument("--warmup-seconds", type=float, default=30.0)
     run_p.add_argument("--oom-cooldown-seconds", type=float, default=30.0)
     run_p.add_argument("--oom-bump-factor", type=float, default=1.25)
+    run_p.add_argument("--external-oom-growth-mib", type=int, default=512,
+                       help="Skip workload peak inflation on OOM if external GPU memory grew by at least this many MiB")
     run_p.add_argument("--oom-retries", type=int, default=2)
     run_p.add_argument("--crash-retries", type=int, default=1)
     run_p.add_argument("--external-min-mib", type=int, default=100)
+    run_p.add_argument("--pid-visibility-warn-seconds", type=float, default=30.0,
+                       help="Warn once if a running job PID has not appeared in nvidia-smi after this many seconds")
     run_p.add_argument("--cpu-worker-budget", type=int, default=96)
     run_p.add_argument("--min-workers", type=int, default=2)
     run_p.add_argument("--max-workers", type=int, default=4)
-    run_p.add_argument("--gpu-hour-budget", type=float, default=math.inf)
+    run_p.add_argument("--gpu-hour-budget", type=float, default=math.inf,
+                       help="Soft admission cap in GPU hours: stops launching new jobs once reached; running jobs finish")
     run_p.add_argument("--poll-seconds", type=float, default=2.0)
     run_p.add_argument("--ignore-pid", dest="ignore_pids", action="append", type=int, default=[])
     run_p.add_argument("--no-resume-completed", action="store_true")
@@ -1233,12 +1401,13 @@ def main(argv: list[str] | None = None) -> int:
             reserve_factor=args.reserve_factor,
             min_free_mib=args.min_free_mib,
             stagger_seconds=args.stagger_seconds,
-            warmup_seconds=args.warmup_seconds,
             oom_cooldown_seconds=args.oom_cooldown_seconds,
             oom_bump_factor=args.oom_bump_factor,
+            external_oom_growth_mib=args.external_oom_growth_mib,
             oom_retries=args.oom_retries,
             crash_retries=args.crash_retries,
             external_min_mib=args.external_min_mib,
+            pid_visibility_warn_seconds=args.pid_visibility_warn_seconds,
             cpu_worker_budget=args.cpu_worker_budget,
             min_workers=args.min_workers,
             max_workers=args.max_workers,
