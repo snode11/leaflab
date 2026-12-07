@@ -5401,6 +5401,12 @@
         "seed": 17
       }
     },
+    "cited_sources": [
+      "outputs/ravd/analysis/replay_version_a_e1_e2.json",
+      "outputs/ravd/returns/20261207_版本A_E1_E2/REPORT.md",
+      "outputs/ravd/returns/20261207_版本A_E1_E2/calibrations/aircraft_vitb16_crop_replay_hard.json",
+      "outputs/ravd/returns/20261207_版本A_E1_E2/calibrations/cub_vitb16_crop_replay_hard.json"
+    ],
     "coefficient_source": "outputs/ravd/analysis/replay_version_a_e1_e2.json",
     "coefficients": {
       "aircraft/dinov2": {

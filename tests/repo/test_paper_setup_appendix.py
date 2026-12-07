@@ -134,8 +134,11 @@ def test_synthetic_sources_and_registered_axes(bundle):
         assert sha256((bundle / rel).read_bytes()).hexdigest() == digest
     assert paper.V3.as_posix() in m["sources"] and paper.E1_E2.as_posix() in m["sources"]
     assert all(files[k].startswith(paper.HEADER.encode()) for k in (paper.V3_TABLE, paper.OTHER_TABLE))
+    assert f"% Source: {paper.V3.as_posix()}\n".encode() in files[paper.V3_TABLE]
+    assert f"% Source: {paper.V4.as_posix()}\n".encode() in files[paper.OTHER_TABLE]
+    assert f"% Source: {paper.E1_E2.as_posix()}\n".encode() in files[paper.OTHER_TABLE]
     assert b"1.25781" in files[paper.V3_TABLE] and b"p\\%\\#\\&" in files[paper.V3_TABLE]
-    assert b"0.987" in files[paper.OTHER_TABLE] and b"0.625" in files[paper.OTHER_TABLE]
+    assert b"0.987" in files[paper.OTHER_TABLE] and b"0.625000" in files[paper.OTHER_TABLE]
     for data in files.values():
         for forbidden in (b"/Users/", b"/home/", str(bundle).encode(), rb"\pending"):
             assert forbidden not in data
@@ -172,6 +175,42 @@ def test_check_is_read_only_and_byte_exact_for_all_outputs(bundle):
     assert all(p.name in check.stderr for p in (v3, v4, manifest))
     assert v3.read_bytes() == crlf and not v4.exists() and manifest.read_bytes() == b"{}"
 
+    # Rebuild cleanly, then verify --check ignores .DS_Store and catches unexpected extra files
+    assert run_cli(bundle).returncode == 0
+    (dest / ".DS_Store").write_bytes(b"finder metadata")
+    assert run_cli(bundle, "--check").returncode == 0
+    extra = dest / "stray.tex"
+    extra.write_text("stray", encoding="utf-8")
+    check_extra = run_cli(bundle, "--check")
+    assert check_extra.returncode == 1 and "stray.tex" in check_extra.stderr
+
+
+def test_external_paths_are_rejected_and_canonical_hidden_diag_is_pinned(bundle, tmp_path):
+    outside_audit = tmp_path.parent / f"{tmp_path.name}_outside_audit.json"
+    outside_diag = tmp_path.parent / f"{tmp_path.name}_outside_diag"
+    outside_audit.write_text("{}", encoding="utf-8")
+    outside_diag.mkdir(exist_ok=True)
+    try:
+        for flag, arg in (("--c-audit", outside_audit), ("--c-audit", "../" + outside_audit.name),
+                          ("--diag-dir", outside_diag), ("--diag-dir", "../" + outside_diag.name)):
+            res = run_cli(bundle, flag, arg)
+            assert res.returncode == 1 and "outside the repository" in res.stderr
+        assert not (bundle / paper.OUTPUT).exists()
+    finally:
+        outside_audit.unlink(missing_ok=True)
+        if outside_diag.exists():
+            outside_diag.rmdir()
+
+    # When only hidden .D1-D3-* dirs exist, canonical .D1-D3-00ovfcks wins even over lexicographically earlier .D1-D3-000aaa
+    src = bundle / DIAG
+    canonical = bundle / paper.CANONICAL_HIDDEN_DIAG
+    earlier = bundle / paper.RETURNS / ".D1-D3-000aaa"
+    src.rename(canonical)
+    earlier.mkdir(parents=True)
+    (earlier / "diag_job_configs.json").write_text("[]", encoding="utf-8")
+    m = json.loads(paper.build(bundle)[paper.MANIFEST])
+    assert m["diagnostics"]["source_index"] == (paper.CANONICAL_HIDDEN_DIAG / "diag_job_configs.json").as_posix()
+
 
 def test_report_fallback_and_inconsistent_calibration(bundle):
     for p in (bundle / paper.VERSION_A / "calibrations").glob("*.json"):
@@ -204,7 +243,7 @@ def c_return(root):
                     c.update(recipe="modern_ft", epochs=47, lr_scheduler={"name": "cosine", "T_max": 47},
                              bn_mode={"overview": "train", "crops": "eval"}, trainable_stages=0, drop_last=True)
                 else:
-                    c["lr_encoder"] = 0.00037 if s == 11 else 0.00041
+                    c["lr_encoder"] = 0.00037
                 rel = Path("runs", "diag_" + group, c["run_name"], "config.json")
                 write(root, folder / rel, c)
                 checks.append({"kind": "config", "path": rel.as_posix(), "status": "passed"})
@@ -225,14 +264,24 @@ def test_optional_c_uses_native_audit_ratios_and_returned_recipes(bundle):
     assert len(c["calibrations"]) == 6
     assert dict(study="E4", dataset="cub", arm="crop_replay", ratio=2.125, coef_a=0.796875) in c["calibrations"]
     modern = next(r["recipe"] for r in c["rows"] if r["study"] == "E4")
-    assert {(r["recipe"]["lr_encoder"], tuple(r["seeds"])) for r in c["rows"] if r["study"] == "E3"} == {
-        (0.00037, (11,)), (0.00041, (23,))}
+    e3_rows = [r for r in c["rows"] if r["study"] == "E3"]
+    assert {(r["recipe"]["lr_encoder"], tuple(r["seeds"])) for r in e3_rows} == {(0.00037, (11, 23))}
     assert (modern["epochs"], modern["lr_scheduler"], modern["bn_mode"]) == (
         47, {"name": "cosine", "T_max": 47}, {"overview": "train", "crops": "eval"})
     assert path.as_posix() in m["sources"]
     other = (dest / paper.OTHER_TABLE).read_bytes()
+    assert f"% Source: {path.as_posix()}\n".encode() in other
     assert b"E4" in other and b"0.796875" in other and b"cosine" in other
     assert str(bundle).encode() not in other
+
+    # Conflicting E3 seed recipe must raise rather than silently splitting into multiple rows
+    e3_cfg_path = bundle / "outputs/ravd/returns/version-c/runs/diag_R3/diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s23/config.json"
+    e3_cfg = json.loads(e3_cfg_path.read_bytes())
+    write(bundle, e3_cfg_path.relative_to(bundle), {**e3_cfg, "lr_encoder": 0.00099})
+    conflict = run_cli(bundle, *args)
+    assert conflict.returncode == 1 and "conflicting" in conflict.stderr
+    write(bundle, e3_cfg_path.relative_to(bundle), e3_cfg)
+
     audit = json.loads((bundle / path).read_bytes())
     broken = deepcopy(audit)
     broken["checks"].pop(0)
