@@ -43,6 +43,18 @@ FOOTNOTE = re.compile(r"\\footnote(?:\s*\[[^\]]*\])?\s*\{")
 METADATA = re.compile(r"\\(?:label|(?:eq|page)?ref|cite\w*|input|include|url|path|nolinkurl)\s*"
                       r"(?:\[[^\]]*\]\s*)*\{")
 STATEMENT_END = re.compile(r"[.!?](?=\s|$)|[。！？]|\\\\|\\par\b")
+ABBREV_NEVER_END = frozenset({
+    "fig", "figs", "tab", "tabs", "sec", "secs", "app", "eq", "eqs",
+    "ref", "refs", "no", "nos", "vs", "cf", "e.g", "i.e", "dr", "prof",
+})
+STANDALONE_COMMAND = re.compile(
+    r"^\\(?:label|caption|(?:sub)*section|(?:sub)*paragraph|begin|end|"
+    r"input|include|inputsection|bibliography|bibliographystyle|title|author)\*?"
+    r"(?:\[[^\]]*\])?\{.*\}$"
+)
+PROSE_CONTINUATION = re.compile(
+    r"^(?:[a-z(\[,;:—–\-]|\\(?:emph|textit|textbf|texttt|mathrm|text|cite\w*|(?:eq|page)?ref)\b|\$)"
+)
 VALUE_AT_LINE_END = re.compile(r"\d[\s\]}]*(?:\\,\s*)?(?:\\%|pp)?\s*$")
 # Outside source fields a slash must introduce a path, rather than a division sign.
 LOCAL_PATH = re.compile(
@@ -113,12 +125,16 @@ def format_value(value, scale, fmt):
             ctx.prec = max(ctx.prec, len(item.as_tuple().digits))
             ctx.rounding = ROUND_HALF_UP
             scaled = item.scaleb(2) if scale == "100" else item
-            result.append(format(scaled, ".0f" if fmt == "int" else fmt))
+            formatted = format(scaled, ".0f" if fmt == "int" else fmt)
+            if Decimal(formatted) == 0 and formatted.startswith("-"):
+                formatted = formatted[1:]
+            result.append(formatted)
     return result[0] if len(result) == 1 else f"[{result[0]}, {result[1]}]"
 
 
 def tex_numbers(text):
     text = text.replace("−", "-").replace("{,}", ",")
+    text = re.sub(r"\\[,;:! ]|~", " ", text)
     text = re.sub(r"\$\s*([+-])\s*\$", r" \1", text).replace("$", " ")
     text = re.sub(r"([+-])\s+(?=[\d.])", r"\1", text)
     return text.replace(r"\left[", "[").replace(r"\right]", "]")
@@ -177,6 +193,38 @@ def assertion_text(lines, start, text):
     return text.strip(), end
 
 
+def _is_abbreviation_dot(body, dot_pos, lines=None, index=None):
+    if body[dot_pos] != ".":
+        return False
+    prefix = body[:dot_pos]
+    match = re.search(r"(?:^|[\s(~\[{])([A-Za-z.]+)$", prefix)
+    if not match:
+        return False
+    token = match.group(1).lower()
+    if token in ABBREV_NEVER_END:
+        return True
+    after = body[dot_pos + 1:]
+    if token == "etc" or re.search(r"\bet\s+al$", prefix, re.I):
+        if after.strip():
+            return bool(re.match(r"^\s*(?:[a-z0-9(\[,;~]|\\(?:cite\w*|(?:eq|page)?ref)\b)", after))
+        return lines is not None and index is not None and _next_code_continues(lines, index)
+    return False
+
+
+def _next_code_continues(lines, index):
+    for j in range(index + 1, len(lines)):
+        code, comment = lines[j]
+        code = code.strip()
+        if not code:
+            if not comment or VERIFY.match(comment):
+                return False
+            continue
+        if re.match(r"\\(?:begin|end|(?:sub)*section|paragraph|item)\b", code):
+            return False
+        return bool(PROSE_CONTINUATION.match(code))
+    return False
+
+
 def statement(lines, start):
     inline = lines[start][0].strip()
     if inline:
@@ -196,11 +244,13 @@ def statement(lines, start):
         offset = len(body)
         body = (body + " " + code).lstrip()
         for stop in STATEMENT_END.finditer(body, offset):
-            if not open_group(body[:stop.start()]):
+            if not open_group(body[:stop.start()]) and not _is_abbreviation_dot(body, stop.start(), lines, index):
                 return first, body[:stop.end()]
-        command_ended = body.startswith("\\") and body.endswith("}")
-        if not open_group(body) and (command_ended or "&" in code
-                                     or VALUE_AT_LINE_END.search(tex_numbers(code))):
+        command_ended = bool(STANDALONE_COMMAND.match(body))
+        if not open_group(body) and (
+            command_ended or "&" in code
+            or (VALUE_AT_LINE_END.search(tex_numbers(code)) and not _next_code_continues(lines, index))
+        ):
             break
     return first, body
 
@@ -379,10 +429,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--paper-dir", type=Path, default=PAPER)
+    parser.add_argument("--repo-root", type=Path, default=None,
+                        help="repository root used to resolve source paths (auto-detected by default)")
     parser.add_argument("--json", type=Path, metavar="OUT.json", help="also write a JSON report")
     parser.add_argument("--strict", action="store_true", help="also fail on pending placeholders")
     args = parser.parse_args(argv)
-    report = verify_paper(args.paper_dir)
+    report = verify_paper(args.paper_dir, repo_root=args.repo_root)
     print_report(report)
     if args.json:
         try:
