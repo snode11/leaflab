@@ -84,7 +84,7 @@ def decomposition(diag, version_a, sources):
             ("Replay − mismatch", pair(version_a, "E1", "crop_replay-crop_replay_vfixed")),
             ("Mismatch − G", pair(version_a, "E1", "crop_replay_vfixed-G")),
         ]),
-        ("E2   Teacher × hard/soft target", [
+        ("E2   Teacher × target", [
             ("(Hard − soft), ViT − DINOv2", pair(version_a, "E2", "H", "vitb16-dinov2")),
         ]),
     ]
@@ -92,20 +92,26 @@ def decomposition(diag, version_a, sources):
 
 
 def mechanisms(diag, version_c, sources):
-    panels = [
-        ("E3   Deployment-grid scale", [
+    groups = {key.split("/", 1)[0] for key in version_c}
+    panels = []
+    if "E3" in groups:
+        panels.append(("E3   Deployment-grid scale", [
             ("352 px − 176 px", pair(version_c, "E3", "crop_replay_deploy_grid-crop_replay_deploy_176")),
             ("176 px − uniform KL", pair(version_c, "E3", "crop_replay_deploy_176-region_uniform")),
             ("352 px − uniform KL", pair(version_c, "E3", "crop_replay_deploy_grid-region_uniform")),
-        ]),
-        ("E4   Replay minus uniform KL", [
-            ("Standard recipe (D2)", pair(diag, "D2", "crop_replay-region_uniform")),
-            ("Modern fine-tuning", pair(version_c, "E4", "crop_replay-region_uniform")),
-        ]),
-        ("E4   Replay minus whole-image KD", [
-            ("Standard recipe (D2)", pair(diag, "D2", "crop_replay-G")),
-            ("Modern fine-tuning", pair(version_c, "E4", "crop_replay-G_modern")),
-            ("Modern with RRC control", pair(version_c, "E4", "crop_replay-G_modern_rrc")),
-        ]),
-    ]
+        ]))
+    if "E4" in groups:
+        panels.extend([
+            ("E4   Replay minus uniform KL", [
+                ("Standard recipe (D2)", pair(diag, "D2", "crop_replay-region_uniform")),
+                ("Modern fine-tuning", pair(version_c, "E4", "crop_replay-region_uniform")),
+            ]),
+            ("E4   Replay minus whole-image KD", [
+                ("Standard recipe (D2)", pair(diag, "D2", "crop_replay-G")),
+                ("Modern fine-tuning", pair(version_c, "E4", "crop_replay-G_modern")),
+                ("Modern with RRC control", pair(version_c, "E4", "crop_replay-G_modern_rrc")),
+            ]),
+        ])
+    if not panels:
+        raise ValueError("missing E3 and E4 contrasts for mechanism figure")
     return forest(panels, "Grid scale and fine-tuning recipes on validation data", sources)
