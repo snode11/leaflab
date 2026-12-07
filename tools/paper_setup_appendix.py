@@ -43,14 +43,29 @@ BACKBONES = {"mnv3l": "mobilenet_v3_large", "effb0": "efficientnet_b0"}
 FAMILIES = {"primary_family": "H1", "secondary_family": "H2", "reported": "Reported"}
 
 
+CANONICAL_HIDDEN_DIAG = RETURNS / ".D1-D3-00ovfcks"
+
+
+def repo_rel(root, path):
+    path = Path(path)
+    for base in (Path(os.path.abspath(root)), Path(root).resolve()):
+        candidate = Path(os.path.abspath(path if path.is_absolute() else base / path))
+        try:
+            return candidate.relative_to(base)
+        except ValueError:
+            continue
+    raise ValueError(f"path lies outside the repository: {path}")
+
+
 class Sources:
     def __init__(self, root):
         self.root = root
         self.files = {}
 
     def read(self, path):
-        data = (self.root / path).read_bytes()
-        self.files[os.path.relpath(self.root / path, self.root)] = sha256(data).hexdigest()
+        rel = repo_rel(self.root, path)
+        data = (self.root / rel).read_bytes()
+        self.files[rel.as_posix()] = sha256(data).hexdigest()
         return data
 
     def json(self, path):
@@ -136,8 +151,7 @@ def summarize(configs, study):
         recipe["name"] = schedule
         row = dict(study=block, dataset=ds, teacher=teacher, student=student,
                    student_backbone=backbone, **coefs, recipe=recipe)
-        # E3 inherits each seed's standard optimizer settings from its source config.
-        schedule_key = profile_key(recipe) if block == "E3" else (budget or "")
+        schedule_key = budget or ""
         key = (block, ds, teacher, student, arm, schedule_key)
         if key not in rows:
             rows[key] = (row, [], name)
@@ -213,18 +227,23 @@ def registration(sources, path, study):
 
 def diagnostics(sources, directory):
     if directory is None:
-        # The indexed return includes the calibrated D1 and strong D3 arms. The
-        # prediction-only return contains a subset of the configurations.
-        candidates = sorted((sources.root / RETURNS).glob("*D1-D3*"),
-                            key=lambda p: (p.name.startswith("."), p.name))
-        directory = next((p for p in candidates if (p / "diag_job_configs.json").is_file()), None)
+        returns_dir = sources.root / RETURNS
+        visible = sorted(p for p in returns_dir.glob("*D1-D3*") if not p.name.startswith(".")) if returns_dir.is_dir() else []
+        directory = next((p for p in visible if (p / "diag_job_configs.json").is_file()), None)
+        if directory is None and (sources.root / CANONICAL_HIDDEN_DIAG / "diag_job_configs.json").is_file():
+            directory = CANONICAL_HIDDEN_DIAG
+        if directory is None and returns_dir.is_dir():
+            hidden = sorted(p for p in returns_dir.glob(".D1-D3*") if p.is_dir())
+            directory = next((p for p in hidden if (p / "diag_job_configs.json").is_file()), None)
         if directory is None:
             raise ValueError("missing complete D1-D3 config index (supply the indexed return with --diag-dir)")
-    index = sources.json(directory / "diag_job_configs.json")
+    rel_dir = repo_rel(sources.root, directory)
+    index_rel = rel_dir / "diag_job_configs.json"
+    index = sources.json(index_rel)
     configs = []
     for item in index:
         filename = Path(item).name
-        cfg = sources.json(directory / "configs" / filename)
+        cfg = sources.json(rel_dir / "configs" / filename)
         if filename != cfg["run_name"] + ".json":
             raise ValueError(f"diagnostic config differs from its index entry: {filename}")
         configs.append(cfg)
@@ -232,8 +251,7 @@ def diagnostics(sources, directory):
     counts = {group: sum(len(r["seeds"]) for r in rows if r["study"] == group) for group in ("D1", "D2", "D3")}
     if not all(counts.values()):
         raise ValueError("incomplete D1-D3 diagnostic return")
-    return dict(source_index=os.path.relpath(sources.root / directory / "diag_job_configs.json", sources.root),
-                job_counts=counts, rows=rows)
+    return dict(source_index=index_rel.as_posix(), job_counts=counts, rows=rows)
 
 
 def report_calibrations(text):
@@ -289,8 +307,10 @@ def version_a(sources):
     calib_paths = sorted((sources.root / VERSION_A / "calibrations").glob("*_crop_replay_hard.json"))
     report_path = VERSION_A / "REPORT.md"
     cal = {}
+    cited = [E1_E2.as_posix()]
     if (sources.root / report_path).is_file():
         report_text = sources.read(report_path).decode("utf-8")
+        cited.append(report_path.as_posix())
         cal = report_calibrations(report_text)
         runs = set(re.findall(r"^\|\s*(diag_R[12]_\S+)\s*\|", report_text, re.MULTILINE))
         if runs and runs != {cfg["run_name"] for cfg in configs}:
@@ -298,6 +318,7 @@ def version_a(sources):
     seen = set()
     for path in calib_paths:
         raw = sources.json(path)
+        cited.append(repo_rel(sources.root, path).as_posix())
         ds = raw["scale_inputs"]["dataset"]
         sizes = {len(batch) for batch in raw["image_ids"]}
         if ds in seen or sizes != {raw["scale_inputs"]["batch_size"]}:
@@ -317,11 +338,13 @@ def version_a(sources):
         if (not math.isclose(c["ratio"] * r["method_params"]["scale_multiplier"], r["coef_a"], rel_tol=1e-12)
                 or c.setdefault("coef_a", r["coef_a"]) != r["coef_a"]):
             raise ValueError(f"E2 calibration differs from applied coefficient for {r['dataset']}")
-    return dict(coefficient_source=E1_E2.as_posix(), seeds=seeds, coefficients=coefs, calibrations=cal, rows=rows)
+    return dict(coefficient_source=E1_E2.as_posix(), cited_sources=cited, seeds=seeds,
+                coefficients=coefs, calibrations=cal, rows=rows)
 
 
 def version_c(sources, path):
-    audit = sources.json(path)
+    audit_rel = repo_rel(sources.root, path)
+    audit = sources.json(audit_rel)
     if audit["ok"] is not True or audit["issues"]:
         raise ValueError("version C audit did not pass")
     configs, ratios = [], {}
@@ -341,8 +364,16 @@ def version_c(sources, path):
             if not re.match(r"diag_R[34]_(?!smoke_)", name):
                 continue
             base = Path(audit["return_dir"])
-            choices = (base / loc, path.parent / base / loc, path.parent / loc, RETURNS / base.name / loc)
-            target = next((p for p in choices if (sources.root / p).is_file()), None)
+            choices = (base / loc, audit_rel.parent / base / loc, audit_rel.parent / loc, RETURNS / base.name / loc)
+            target = None
+            for candidate in choices:
+                try:
+                    rel_candidate = repo_rel(sources.root, candidate)
+                except ValueError:
+                    continue
+                if (sources.root / rel_candidate).is_file():
+                    target = rel_candidate
+                    break
             if target is None:
                 raise ValueError(f"missing audited config {loc} for the modern recipe and applied weights")
             cfg = sources.json(target)
@@ -365,7 +396,7 @@ def version_c(sources, path):
     if any(not {"lr_scheduler", "bn_mode", "drop_last"} <= r["recipe"].keys()
            or r["recipe"]["name"] != "modern_ft" for r in rows if r["study"] == "E4"):
         raise ValueError("missing audited modern fine-tuning recipe")
-    return dict(audit_source=os.path.relpath(sources.root / path, sources.root), rows=rows,
+    return dict(audit_source=audit_rel.as_posix(), rows=rows,
                 calibrations=[dict(study=k[0], dataset=k[1], arm=k[2], ratio=ratios[k], coef_a=applied[k])
                               for k in sorted(ratios)])
 
@@ -470,6 +501,17 @@ def role_table(reg, study):
                  [[tex(role), tex(m["name"]), tex(m["method"])] for role, m in sorted(reg["methods"].items())])
 
 
+def fmt_float(value, places=6):
+    return f"{number(value, 'table value'):z.{places}f}"
+
+
+def source_header(paths):
+    lines = [HEADER.rstrip("\n")]
+    for path in paths:
+        lines.append(f"% Source: {path}")
+    return "\n".join(lines) + "\n\n"
+
+
 def render(manifest):
     v3, v4, a = (manifest[k] for k in ("v3", "v4", "version_a"))
     v3_blocks = config_tables(v3["rows"], "Third-step", "V", v3["g_weights"])
@@ -478,15 +520,17 @@ def render(manifest):
         v3_blocks.append(table("v3-selected-scales", "Development calibration of the selected v3 methods.",
                                "lllrrr", ["Role", "Coefficient", "Calibrated term", "Gradient ratio",
                                           "Multiplier", "Applied value"],
-                               [[tex(c[k]) for k in ("role", "coefficient", "term", "gradient_ratio",
-                                                     "multiplier", "applied")] for c in v3["selection_calibrations"]]))
+                               [[tex(c["role"]), tex(c["coefficient"]), tex(c["term"]),
+                                 fmt_float(c["gradient_ratio"]), tex(c["multiplier"]), fmt_float(c["applied"])]
+                                for c in v3["selection_calibrations"]]))
     c = manifest.get("version_c")
     rows = [*v4["rows"], *manifest["diagnostics"]["rows"], *a["rows"]]
     if c:
         rows.extend(c["rows"])
     other = config_tables(rows, "Confirmation and exploratory", "X")
     other.append(role_table(v4, "v4"))
-    comparisons = [[tex(family), tex(p["dataset"]), tex(p["student"]), tex(p["a"]), tex(p["b"])]
+    comparisons = [[tex(family), tex(DATASETS.get(p["dataset"], p["dataset"])),
+                    tex(STUDENTS.get(p["student"], p["student"])), tex(p["a"]), tex(p["b"])]
                    for family, pairs in v4["families"].items() for p in pairs]
     other.append(table("v4-families", f"Registered v4 comparisons across {v4['job_count']} jobs. Training seeds "
                        + tex(v4["seeds"]) + ".", "lllll", ["Family", "Dataset", "Student", "Method", "Opponent"],
@@ -497,18 +541,27 @@ def render(manifest):
     other.append(table("a-coefs", "Soft KL and hard-label CE replay coefficients in the Version A comparisons. "
                        "Ratios use the full-precision coefficients.", "llrrr",
                        ["Dataset", "Teacher", r"$a_{\rm KL}$", r"$a_{\rm CE}$", r"$a_{\rm CE}/a_{\rm KL}$"],
-                       [[*(tex(x) for x in k.split("/")), *(tex(v[f]) for f in ("a_KL", "a_CE", "a_CE_over_a_KL"))]
+                       [[tex(DATASETS.get(k.split("/")[0], k.split("/")[0])),
+                         tex(TEACHERS.get(k.split("/")[1], k.split("/")[1])),
+                         *(fmt_float(v[f]) for f in ("a_KL", "a_CE", "a_CE_over_a_KL"))]
                         for k, v in sorted(a["coefficients"].items())]))
     other.append(table("a-calibration", "Version A hard-label replay calibration for E2.", "lrrrrr",
                        ["Dataset", "Calibration seed", "Batches", "Images/batch", "Gradient ratio", "Applied $a$"],
-                       [[tex(ds), tex(v["seed"]), tex(v["batches"]), tex(v["batch_size"]),
-                         tex(v["ratio"]), tex(v["coef_a"])] for ds, v in sorted(a["calibrations"].items())]))
+                       [[tex(DATASETS.get(ds, ds)), tex(v["seed"]), tex(v["batches"]), tex(v["batch_size"]),
+                         fmt_float(v["ratio"]), fmt_float(v["coef_a"])] for ds, v in sorted(a["calibrations"].items())]))
     if c:
         other.append(table("c-calibration", "Audited Version C gradient ratios and applied replay or regional weights.",
                            "lllrr", ["Study", "Dataset", "Arm", "Gradient ratio", "Applied $a$"],
-                           [[tex(r[k]) for k in ("study", "dataset", "arm", "ratio", "coef_a")]
+                           [[tex(r["study"]), tex(DATASETS.get(r["dataset"], r["dataset"])), tex(r["arm"]),
+                             fmt_float(r["ratio"]), fmt_float(r["coef_a"])]
                             for r in c["calibrations"]]))
-    return {V3_TABLE: HEADER + "\n".join(v3_blocks), OTHER_TABLE: HEADER + "\n".join(other)}
+    other_sources = [v4["source"], manifest["diagnostics"]["source_index"], *a["cited_sources"]]
+    if c:
+        other_sources.append(c["audit_source"])
+    return {
+        V3_TABLE: source_header([v3["source"]]) + "\n".join(v3_blocks),
+        OTHER_TABLE: source_header(other_sources) + "\n".join(other),
+    }
 
 
 def build(root, diag_dir=None, c_audit=None):
@@ -536,14 +589,24 @@ def main(argv=None):
     root = args.root.absolute()
     try:
         dest = root / OUTPUT
-        if args.c_audit and (root / args.c_audit).resolve() in {
-                (dest / name).resolve() for name in (V3_TABLE, OTHER_TABLE, MANIFEST)}:
-            raise ValueError("the audit input must be distinct from the three published files")
+        if args.diag_dir is not None:
+            repo_rel(root, args.diag_dir)
+        if args.c_audit is not None:
+            audit_rel = repo_rel(root, args.c_audit)
+            if (root / audit_rel).resolve() in {(dest / name).resolve() for name in (V3_TABLE, OTHER_TABLE, MANIFEST)}:
+                raise ValueError("the audit input must be distinct from the three published files")
         products = build(root, args.diag_dir, args.c_audit)
         changed = [name for name, data in products.items()
                    if not (dest / name).is_file() or (dest / name).read_bytes() != data]
-        if args.check and changed:
-            print("Missing or changed: " + ", ".join(changed), file=sys.stderr)
+        unexpected = (
+            [p.name for p in sorted(dest.iterdir()) if not p.name.startswith(".") and p.name not in products]
+            if dest.is_dir() else []
+        )
+        if args.check and (changed or unexpected):
+            if changed:
+                print("Missing or changed: " + ", ".join(changed), file=sys.stderr)
+            if unexpected:
+                print("Unexpected: " + ", ".join(unexpected), file=sys.stderr)
             return 1
         if changed:
             dest.mkdir(parents=True, exist_ok=True)
