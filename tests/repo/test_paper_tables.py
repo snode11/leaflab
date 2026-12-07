@@ -56,11 +56,16 @@ def test_replication_preserves_reported_means_intervals_and_missing_cells(bundle
 def test_efficiency_uses_totals_device_medians_and_only_val(bundle):
     source = data.read_json(bundle / data.BENCHMARK)
     body = data.efficiency_table(data.benchmark_models(source), [data.BENCHMARK])
-    assert r"$1234$ & $123456789$ & $1.235$ & $2.990$ & $8.111$ & \pending{}" in body
+    assert r"$1{,}234$ & $123{,}456{,}789$ & $1.235$ & $2.990$ & $8.111$ & \pending{}" in body
     assert body.endswith(f"% Source: {data.BENCHMARK}\n")
     source["data"]["split"] = "test"
     with pytest.raises(ValueError, match="validation"):
         data.benchmark_models(source)
+
+
+def test_interval_eliminates_negative_zero_noise():
+    assert data.interval([-7.256359638072919e-17, 1.8300653594771243]) == "$[0.00, 1.83]$"
+    assert data.interval([-0.004, 0.5]) == "$[-0.00, 0.50]$"
 
 
 def test_cost_pairs_models_with_all_five_macro_recalls(bundle):
