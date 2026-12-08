@@ -278,7 +278,7 @@ def _recalibrated_validation(model, config, val_data, num_workers, device, *,
 
 
 def _run(config, directory, student_factory, num_workers, device, teacher_factory, stop_after=None,
-         through_epoch=None, epoch_callback=None):
+         through_epoch=None, epoch_callback=None, eval_num_workers=None):
     started = perf_counter()
     apply_determinism(device)
     record = _provenance(config, device)
@@ -297,7 +297,9 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
     val_data = RAVDDataset(config, "val")
     if config["drop_last"] and len(train_data) < config["batch_size"]:
         raise ValueError("drop_last would discard the entire training split")
-    val_loader = make_loader(val_data, config["batch_size"], num_workers=num_workers)
+    # Validation and BN recalibration read fixed images, so their loader width does not change results.
+    eval_workers = num_workers if eval_num_workers is None else eval_num_workers
+    val_loader = make_loader(val_data, config["batch_size"], num_workers=eval_workers)
     seed = config["seed"]
     random.seed(seed)
     np.random.seed(seed % 2**32)
@@ -395,7 +397,7 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
                 if recal:
                     entry["val_metrics_raw"] = metrics
                     replica, recal_predictions, metrics = _recalibrated_validation(
-                        model, config, val_data, num_workers, device,
+                        model, config, val_data, eval_workers, device,
                         recal_data=recal_data, recal_order=recal_order)
                 entry["val_metrics"] = metrics
             except FloatingPointError:
@@ -452,8 +454,12 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
 
 def run_training(config, *, num_workers: int = 4, device="cuda:0",
                  student_factory=students.build_student, teacher_factory=teacher.load_dinov2_vitb14,
-                 run_root=None, stop_after=None, through_epoch=None, epoch_callback=None) -> dict:
-    """Run a job under its run-name lock. teacher_factory(hub_dir, weights_path) builds the online CLS encoder."""
+                 run_root=None, stop_after=None, through_epoch=None, epoch_callback=None,
+                 eval_num_workers=None) -> dict:
+    """Run a job under its run-name lock. teacher_factory(hub_dir, weights_path) builds the online CLS encoder.
+
+    eval_num_workers sets the DataLoader workers for validation and BN recalibration (default: num_workers).
+    """
     config = validate_config(config)
     digest = config_sha256(config)
     root = Path(run_root or config["output_dir"])
@@ -487,7 +493,7 @@ def run_training(config, *, num_workers: int = 4, device="cuda:0",
             claim.write("\n")
             claim.flush()
         return _run(config, directory, student_factory, num_workers, torch.device(device), teacher_factory,
-                    stop_after, through_epoch, epoch_callback)
+                    stop_after, through_epoch, epoch_callback, eval_num_workers)
 
 
 def main(argv=None):

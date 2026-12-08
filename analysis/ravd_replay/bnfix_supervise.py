@@ -17,6 +17,8 @@ def main(argv=None):
     parser.add_argument("work", type=Path)
     parser.add_argument("locks", type=Path)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--eval-workers", type=int, default=8)
+    parser.add_argument("--max-per-card", type=int, default=2)
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args(argv)
     work = args.work.resolve()
@@ -24,7 +26,8 @@ def main(argv=None):
     complete = work / "complete.json"
     journal = Journal(work)
     command = [sys.executable, "-m", "analysis.ravd_replay.bnfix_schedule",
-               str(args.manifest), str(work), str(args.locks), "--workers", str(args.workers)]
+               str(args.manifest), str(work), str(args.locks), "--workers", str(args.workers),
+               "--eval-workers", str(args.eval_workers), "--max-per-card", str(args.max_per_card)]
     resume = args.resume or any((work / f).exists() for f in ("events.jsonl", "STOP.json", "runs"))
     stopping = False
     child = None
