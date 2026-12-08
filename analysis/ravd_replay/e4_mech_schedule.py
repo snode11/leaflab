@@ -18,6 +18,7 @@ from .bn_diagnostic import read
 from .bn_schedule import Journal, card_locks, utc
 from .bnfix_schedule import interrupt_on_term, launch, schedule, stop_owned
 from .e4_mech_jobs import checked_config, load_jobs
+from .e4_mech_smoke import smoke_inputs
 
 STOP_WAIT_SECONDS = 90
 
@@ -42,6 +43,15 @@ def verify_inputs(work: Path, rows: list[dict]) -> None:
         checked_config(manifest, row)
 
 
+def reuse_smoke(source: Path, manifest: Path, work: Path, journal: Journal) -> None:
+    """Adopt a smoke report that passed for this exact manifest and these exact configurations."""
+    report = read(source / "smoke.json")
+    if not report.get("passed") or report.get("inputs") != smoke_inputs(manifest):
+        raise ValueError(f"{source / 'smoke.json'} did not pass for this manifest and these configurations")
+    evaluate.write_json(work / "smoke.json", report)
+    journal.event("smoke_reused", gpu=0, source=str(source.resolve()))
+
+
 def _smoke_command(manifest: Path, work: Path, workers: int, *,
                    bnfix_ref: Path | None, bnfix_epoch2_pt: Path | None,
                    bnfix_code_dir: Path | None) -> list[str]:
@@ -57,7 +67,7 @@ def _smoke_command(manifest: Path, work: Path, workers: int, *,
 
 def run_scheduler(manifest: Path, work: Path, locks: Path, *,
                   bnfix_ref: Path | None = None, bnfix_epoch2_pt: Path | None = None,
-                  bnfix_code_dir: Path | None = None,
+                  bnfix_code_dir: Path | None = None, smoke_from: Path | None = None,
                   workers: int = 4, eval_workers: int = 8, max_per_card: int = 2,
                   resume: bool = False) -> int:
     work = work.resolve()
@@ -79,6 +89,9 @@ def run_scheduler(manifest: Path, work: Path, locks: Path, *,
                     verify_inputs(work, rows)
                     if (work / "complete.json").exists():
                         return 0
+                elif smoke_from is not None:
+                    reuse_smoke(smoke_from, manifest, work, journal)
+                    prepare_inputs(manifest, work, rows)
                 else:
                     journal.event("smoke_start", gpu=0)
                     cmd = _smoke_command(
@@ -110,7 +123,7 @@ def run_scheduler(manifest: Path, work: Path, locks: Path, *,
 
 def supervise(manifest: Path, work: Path, locks: Path, *,
               bnfix_ref: Path | None = None, bnfix_epoch2_pt: Path | None = None,
-              bnfix_code_dir: Path | None = None,
+              bnfix_code_dir: Path | None = None, smoke_from: Path | None = None,
               workers: int = 4, eval_workers: int = 8, max_per_card: int = 2,
               resume: bool = False) -> int:
     work = work.resolve()
@@ -129,6 +142,8 @@ def supervise(manifest: Path, work: Path, locks: Path, *,
         command.extend(["--bnfix-epoch2-pt", str(bnfix_epoch2_pt)])
     if bnfix_code_dir is not None:
         command.extend(["--bnfix-code-dir", str(bnfix_code_dir)])
+    if smoke_from is not None:
+        command.extend(["--smoke-from", str(smoke_from.resolve())])
     resume_flag = resume or any((work / f).exists() for f in ("events.jsonl", "STOP.json", "runs"))
     stopping = False
     child = None
@@ -195,6 +210,8 @@ def main(argv=None) -> int:
                    help="optional epoch-2 reference checkpoint from bnfix / 7702e37")
     p.add_argument("--bnfix-code-dir", type=Path,
                    help="optional 7702e37 / bnfix codebase directory for epoch-2 state_dict comparison")
+    p.add_argument("--smoke-from", type=Path,
+                   help="directory whose smoke.json passed for this manifest; skips the in-scheduler smoke run")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--eval-workers", type=int, default=8)
     p.add_argument("--max-per-card", type=int, default=2)
@@ -209,6 +226,7 @@ def main(argv=None) -> int:
         bnfix_ref=args.bnfix_ref,
         bnfix_epoch2_pt=args.bnfix_epoch2_pt,
         bnfix_code_dir=args.bnfix_code_dir,
+        smoke_from=args.smoke_from,
         workers=args.workers,
         eval_workers=args.eval_workers,
         max_per_card=args.max_per_card,

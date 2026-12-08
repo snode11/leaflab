@@ -216,6 +216,12 @@ def _check_gate1(
     }
 
 
+def smoke_inputs(manifest: Path) -> dict:
+    """Manifest and every job configuration a smoke report was produced for."""
+    return {"manifest": read(manifest),
+            "configs": {r["config"]: read(manifest.parent / r["config"]) for r in load_jobs(manifest)}}
+
+
 def _wrap(fn, *args, **kwargs) -> dict:
     try:
         return {"passed": True, **fn(*args, **kwargs)}
@@ -248,6 +254,7 @@ def smoke(
         "gate2_mech_arms": {},
     }
     try:
+        report["inputs"] = smoke_inputs(manifest)
         rows = [r for r in load_jobs(manifest) if (r["dataset"], r["seed"]) == ("aircraft", 101)]
         if len(rows) != expected_arms:
             raise ValueError(f"expected {expected_arms} aircraft seed-101 arms for smoke check, found {len(rows)}")
