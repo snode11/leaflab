@@ -1,10 +1,16 @@
-"""Smoke-gated, epoch-boundary scheduling of the BN matrix on four shared L40s."""
+"""Smoke-gated, continuous scheduling of the BN matrix on four shared L40s.
+
+Each job runs in one worker process from its checkpoint to the final epoch. A card admits the next job
+as soon as one of its jobs exits and the job's estimated GPU memory fits; there is no barrier between jobs.
+Admission order prefers the most remaining work, pairs validation-heavy jobs with training-heavy ones, and
+staggers jobs of the same kind on one card so their CPU-bound validation phases do not coincide.
+"""
 from __future__ import annotations
 
 import argparse
-from collections import Counter, defaultdict
+from collections import defaultdict
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import fcntl
 from functools import partial
 import json
@@ -12,9 +18,10 @@ import os
 from pathlib import Path
 import shutil
 import signal
+from statistics import median
 import subprocess
 import sys
-from time import sleep
+from time import monotonic, sleep
 
 import torch
 
@@ -28,103 +35,86 @@ from .jobs_c import MODERN_EPOCHS
 
 E4_FILES = ("last.pt", "config.json", "run_record.json", "history.json", "val_predictions_selected.npz")
 REPRODUCTION_FILES = ("reproduction.json", "val_predictions_reproduced.npz")
-MEMORY_MARGIN = 2 * 1024 ** 3
-PER_JOB_OVERHEAD = 1024 ** 3  # CUDA context outside PyTorch's reserved peak.
+MIB = 1024 ** 2
+GIB = 1024 ** 3
+MEMORY_MARGIN = 2 * GIB
+PER_JOB_OVERHEAD = GIB  # CUDA context outside PyTorch's reserved peak.
+DEFAULT_FOOTPRINT = 16 * GIB  # Used only before any job of any kind has reported its memory.
+DEFAULT_STAGGER_SECONDS = 60.
+VAL_HEAVY = .25  # Validation plus BN recalibration share of an epoch's wall time.
+PAIRING_WINDOW = .6  # A complementary job may be chosen if it has this share of the top job's remaining work.
+SAMPLE_SECONDS = 10.
+OOM_COOLDOWN_SECONDS = 1800.  # A card's job limit stays lowered this long after an OOM.
 MAX_RETRIES = 2
 
 
-def worker(cfg_path, work, end, workers, gpu, replay_only=False):
+def worker(cfg_path, work, workers, eval_workers, gpu):
     cfg = read(cfg_path)
     name = cfg["run_name"]
     directory = work / "runs" / name
     journal = Journal(work)
 
     def progress(h):
-        seconds = h["wall_seconds"]
-        journal.event("epoch", run=name, gpu=gpu, epoch=h["epoch"], samples=h["samples"], seconds=seconds,
-                      samples_per_second=h["samples"] / seconds, peak_memory_bytes=torch.cuda.max_memory_reserved())
+        journal.event("epoch", run=name, gpu=gpu, epoch=h["epoch"], samples=h["samples"],
+                      seconds=h["wall_seconds"], train_seconds=h["train_seconds"], val_seconds=h["val_seconds"],
+                      samples_per_second=h["samples"] / h["wall_seconds"],
+                      peak_memory_bytes=torch.cuda.max_memory_reserved())
 
     try:
         bn_recal.development_images(cfg, "val")
-        record_path = directory / "run_record.json"
-        record = read(record_path) if replay_only and record_path.is_file() else {}
-        if record.get("status") == "completed":
-            if record["config_sha256"] != train.config_sha256(cfg):
-                raise ValueError(f"{name}: checkpoint configuration differs")
-        else:
-            # At the final checkpoint run_training can also finish an interrupted run record.
-            record = train.run_training(cfg, run_root=directory.parent, through_epoch=end, epoch_callback=progress,
-                                        device="cuda:0", num_workers=workers)
-        if record["status"] != ("completed" if end == MODERN_EPOCHS else "in_progress"):
+        # A completed run record returns at once, after its configuration digest is checked.
+        record = train.run_training(cfg, run_root=directory.parent, through_epoch=MODERN_EPOCHS,
+                                    epoch_callback=progress, device="cuda:0", num_workers=workers,
+                                    eval_num_workers=eval_workers)
+        if record["status"] != "completed":
             raise ValueError(f"{name}: {record['status']}")
         path = directory / "history.json"
         history = read(path) if path.is_file() else []
-        if len(history) < end:
+        if len(history) < MODERN_EPOCHS:
             # last.pt is published before history.json at an epoch boundary.
             checkpoint = torch.load(directory / "last.pt", map_location="cpu", weights_only=True)
-            if checkpoint["epoch"] != end:
-                raise ValueError(f"{name}: checkpoint does not reach epoch {end}")
+            if checkpoint["epoch"] != MODERN_EPOCHS:
+                raise ValueError(f"{name}: checkpoint does not reach epoch {MODERN_EPOCHS}")
             history = checkpoint["history"]
             del checkpoint
-            check_history(history, end)
+            check_history(history, MODERN_EPOCHS)
             evaluate.write_json(path, history)
         else:
-            check_history(history, end)
-        if end == MODERN_EPOCHS:
-            save_reproduction(directory, cfg, "cuda:0", workers)
+            check_history(history, MODERN_EPOCHS)
+        save_reproduction(directory, cfg, "cuda:0", eval_workers)
     finally:
         if torch.cuda.is_initialized():
             journal.event("worker_memory", run=name, gpu=gpu, peak_memory_bytes=torch.cuda.max_memory_reserved())
 
 
-def gpu_memory(uuid):
-    """Return total and other-process bytes after all workers on this card have exited."""
-    command = ["nvidia-smi", f"--id={uuid}", "--query-gpu=uuid,memory.total,memory.used", "--format=csv,noheader,nounits"]
+def sample_gpus():
+    """Return ({uuid: (total, used)}, {pid: used}) in bytes, or None when nvidia-smi cannot be run.
+
+    Cards and processes whose memory nvidia-smi cannot report are left out.
+    """
+    def query(fields):
+        return subprocess.check_output(["nvidia-smi", fields, "--format=csv,noheader,nounits"],
+                                       text=True, timeout=10).splitlines()
+
     try:
-        device, = subprocess.check_output(command, text=True, timeout=10).splitlines()
-        card, total, used = map(str.strip, device.split(","))
-        total, used = int(total), int(used)
-        if card != uuid or total <= 0 or not 0 <= used <= total:
-            return None
-        return total * 2**20, used * 2**20
-    except (OSError, subprocess.SubprocessError, ValueError):
+        lines = query("--query-gpu=uuid,memory.total,memory.used")
+    except (OSError, subprocess.SubprocessError):
         return None
-
-
-@dataclass
-class Capacity:
-    limit: int = 1
-    best_rate: float = 0.
-    probing: bool = True
-    peak_memory_bytes: int = 0
-
-    def memory_limit(self, uuid, *, resuming_probe=False):
-        memory = gpu_memory(uuid) if self.peak_memory_bytes > 0 else None
-        if memory is None:
-            # A pending increase on resume has only been tested at limit - 1.
-            return max(1, self.limit - 1) if resuming_probe else self.limit
-        total, other = memory
-        return max(1, (total - other - MEMORY_MARGIN) // (self.peak_memory_bytes + PER_JOB_OVERHEAD))
-
-    def observe(self, count, rate, available, oom, uuid):
-        if oom:
-            self.limit, self.probing = count - 1, False
-            return "oom_rollback"
-        if not self.probing or count != self.limit:
-            return "hold"
-        if rate <= self.best_rate:
-            self.limit = max(1, count - 1)
-            self.probing = False
-            return "rollback"
-        self.best_rate = rate
-        if count < available:
-            if count + 1 > self.memory_limit(uuid):
-                self.probing = False
-                return "memory_hold"
-            self.limit += 1
-            return "increase"
-        self.probing = False
-        return "hold"
+    cards = {}
+    for line in lines:
+        # A card without a valid reading is left out and treated as unmeasured.
+        with suppress(ValueError):
+            uuid, total, used = map(str.strip, line.split(","))
+            total, used = int(total), int(used)
+            if total > 0 and 0 <= used <= total:
+                cards[uuid] = total * MIB, used * MIB
+    apps = {}
+    with suppress(OSError, subprocess.SubprocessError):
+        for line in query("--query-compute-apps=pid,used_gpu_memory"):
+            with suppress(ValueError):
+                pid, used = map(str.strip, line.split(","))
+                apps[int(pid)] = int(used) * MIB
+    return cards, apps
 
 
 def launch(command, uuid, log, *, lock_fds=()):
@@ -193,14 +183,8 @@ class Run:
     epoch: int = 0
     failures: int = 0
     gpu: int | None = None
-    solo: bool = False
-
-    def record_exit(self, rc):
-        if rc == 0:
-            self.solo = False
-        elif rc != 75:
-            self.failures += 1
-            self.solo = True
+    proc: object = None
+    started: float = 0.
 
     def checkpoint(self, work):
         path = work / "runs" / self.name / "history.json"
@@ -210,227 +194,292 @@ class Run:
             if type(epoch) is int and 0 <= epoch <= MODERN_EPOCHS:
                 self.epoch = epoch
         except (OSError, ValueError, TypeError, KeyError, IndexError):
-            # Keep the last known epoch when the worker cannot read its checkpoint metadata.
+            # Keep the last known epoch when the checkpoint metadata cannot be read.
             pass
 
-    def failure(self, gpu, rc):
-        return {"run": self.name, "gpu": gpu, "epoch": self.epoch, "log": f"logs/{self.name}.log", "returncode": rc}
+    def reproduced(self, work):
+        directory = work / "runs" / self.name
+        return self.epoch == MODERN_EPOCHS and all(
+            (directory / f).is_file() and (directory / f).stat().st_size for f in REPRODUCTION_FILES)
+
+    def failure(self, rc):
+        return {"run": self.name, "gpu": self.gpu, "epoch": self.epoch, "log": f"logs/{self.name}.log",
+                "returncode": rc}
 
 
-def record_peak(work, name):
-    record = work / "runs" / name / "run_record.json"
-    try:
-        peak = read(record)["peak_memory_bytes"]
-        return peak if type(peak) is int and peak > 0 else 0
-    except (OSError, ValueError, TypeError, KeyError):
-        return 0
+@dataclass
+class Kinds:
+    """Per-kind timing and GPU memory observed from epochs, worker reports and nvidia-smi."""
+    walls: dict = field(default_factory=lambda: defaultdict(list))
+    vals: dict = field(default_factory=lambda: defaultdict(list))
+    shares: dict = field(default_factory=lambda: defaultdict(list))
+    reserved: dict = field(default_factory=lambda: defaultdict(int))
+    observed: dict = field(default_factory=lambda: defaultdict(int))
+
+    def epoch(self, kind, wall, train_seconds=None, val_seconds=None):
+        if not wall or wall <= 0:
+            return
+        self.walls[kind].append(wall)
+        if val_seconds is not None and train_seconds is not None:
+            self.vals[kind].append(val_seconds)
+            self.shares[kind].append(val_seconds / wall)
+
+    def memory(self, kind, reserved=0, observed=0):
+        self.reserved[kind] = max(self.reserved[kind], reserved or 0)
+        self.observed[kind] = max(self.observed[kind], observed or 0)
+
+    def _known(self, kind):
+        reserved = self.reserved.get(kind, 0)
+        return max(reserved + PER_JOB_OVERHEAD if reserved else 0, self.observed.get(kind, 0))
+
+    def footprint(self, kind):
+        known = self._known(kind)
+        if known:
+            return known
+        others = [self._known(k) for k in {*self.reserved, *self.observed}]
+        return max(others, default=0) or DEFAULT_FOOTPRINT
+
+    def wall(self, kind):
+        if self.walls.get(kind):
+            return median(self.walls[kind])
+        everything = [w for ws in self.walls.values() for w in ws]
+        return median(everything) if everything else 1.
+
+    def val_share(self, kind):
+        return median(self.shares[kind]) if self.shares.get(kind) else None
+
+    def val_seconds(self, kind):
+        return median(self.vals[kind]) if self.vals.get(kind) else DEFAULT_STAGGER_SECONDS
 
 
-class RunQueue:
-    def __init__(self, rows, work, journal):
-        self.work, self.journal = work, journal
+class Scheduler:
+    def __init__(self, rows, work, devices, workers, eval_workers, journal, *, max_per_card=2,
+                 start=launch, sample=None, clock=monotonic):
+        self.work, self.devices, self.journal = work, devices, journal
+        self.workers, self.eval_workers = workers, eval_workers
+        self.start_process, self.sample, self.clock = start, sample or sample_gpus, clock
         self.runs = {r["run_name"]: Run(r["run_name"], r["config"], (r["dataset"], r["arm"], r["group"]))
                      for r in rows}
-        self.totals = Counter(run.kind for run in self.runs.values())
         self.pending = set(self.runs)
-        self.capacities = defaultdict(Capacity)
-        self.failed = {}
-        self.waves = {}
-        self.owned = set()
+        self.done, self.failed = set(), {}
+        self.max_per_card = max_per_card
+        self.lowered = {}  # gpu -> (limit, until)
+        self.running = {gpu: [] for gpu in devices}
+        self.hold = {}
+        self.kinds = Kinds()
+        self.snapshot, self.sampled = None, None
         self.event_offset = 0
-        self.worker_peaks = {}
-        self.resumed_probes = set()
 
-    def new_events(self):
+    # Journal ---------------------------------------------------------------------------------------
+    def read_events(self):
         path = self.work / "events.jsonl"
-        if path.is_file():
-            with path.open("rb") as stream:
-                fcntl.flock(stream, fcntl.LOCK_SH)
-                stream.seek(self.event_offset)
-                for line in stream:
-                    if not line.endswith(b"\n"):
-                        break
-                    yield json.loads(line)
-                    self.event_offset += len(line)
+        if not path.is_file():
+            return
+        with path.open("rb") as stream:
+            fcntl.flock(stream, fcntl.LOCK_SH)
+            stream.seek(self.event_offset)
+            for line in stream:
+                if not line.endswith(b"\n"):
+                    break
+                self.event_offset += len(line)
+                yield json.loads(line)
 
-    def save_failed(self):
-        evaluate.write_json(self.work / "failed.json", {"failed": list(self.failed.values())})
+    def ingest(self):
+        """Fold worker reports into the per-kind estimates and job progress."""
+        for event in self.read_events():
+            run = self.runs.get(event.get("run"))
+            if run is None:
+                continue
+            if event["action"] == "epoch":
+                run.epoch = max(run.epoch, event["epoch"])
+                self.kinds.epoch(run.kind, event.get("seconds"), event.get("train_seconds"), event.get("val_seconds"))
+            if event["action"] in ("epoch", "worker_memory"):
+                self.kinds.memory(run.kind, reserved=event.get("peak_memory_bytes", 0))
 
     def restore(self):
+        """Rebuild progress from checkpoints, retry counts and memory reports of earlier schedulers."""
         path = self.work / "failed.json"
         if path.is_file():
             self.failed = {f["run"]: f for f in read(path)["failed"]}
         for run in self.runs.values():
             run.checkpoint(self.work)
-            directory = self.work / "runs" / run.name
-            outputs = (directory / f for f in REPRODUCTION_FILES)
-            if run.epoch == MODERN_EPOCHS and all(p.is_file() and p.stat().st_size for p in outputs):
-                self.pending.remove(run.name)
-
-        for event in self.new_events():
-            self.restore_event(event)
-        for run in self.runs.values():
-            if run.gpu is not None:
-                cap = self.capacities[run.gpu, run.kind]
-                cap.peak_memory_bytes = max(cap.peak_memory_bytes, record_peak(self.work, run.name))
-        self.resumed_probes = {key for key, cap in self.capacities.items() if cap.probing and cap.limit > 1}
+            history_path = self.work / "runs" / run.name / "history.json"
+            if history_path.is_file():
+                for h in read(history_path):
+                    self.kinds.epoch(run.kind, h.get("wall_seconds"), h.get("train_seconds"), h.get("val_seconds"))
+            if run.reproduced(self.work):
+                self.pending.discard(run.name)
+                self.done.add(run.name)
+        for event in self.read_events():
+            run = self.runs.get(event.get("run"))
+            action = event["action"]
+            if action == "footprint":
+                self.kinds.memory(tuple(event["kind"]), observed=event["bytes"])
+            if run is None:
+                continue
+            if action in ("epoch", "worker_memory"):
+                # Older epoch records carry no peak; run_record.json holds only the allocated peak and is not used.
+                self.kinds.memory(run.kind, reserved=event.get("peak_memory_bytes", 0))
+            elif action == "exit" and event["returncode"] not in (0, 75):
+                run.failures += 1
+                if run.failures > MAX_RETRIES:
+                    self.failed.setdefault(run.name, {**run.failure(event["returncode"]), "gpu": event["gpu"]})
+        self.pending.difference_update(self.failed)
         if self.failed:
-            self.pending.difference_update(self.failed)
             self.save_failed()
 
-    def restore_event(self, event):
-        action = event["action"]
-        if action in ("wave", "resume_capacity"):
-            kind = tuple(event["kind"])
-            cap = self.capacities[event["gpu"], kind]
-            decision = event["decision"]
-            cap.limit = event["next_limit"]
-            if "probing" in event:
-                cap.best_rate, cap.probing = event["best_rate"], event["probing"]
-            else:
-                # Wave records without snapshots encode tuning in the decision and next limit.
-                full = event["concurrency"] == self.totals[kind] == cap.limit
-                if decision in ("increase", "memory_hold") or (cap.probing and full and decision == "hold"):
-                    cap.best_rate = max(cap.best_rate, event["samples_per_second"])
-                if decision in ("rollback", "oom_rollback", "memory_hold") or (full and decision == "hold"):
-                    cap.probing = False
-            cap.peak_memory_bytes = max(cap.peak_memory_bytes, event.get("peak_memory_bytes", 0))
-        elif action in ("start", "epoch", "worker_memory", "exit"):
-            run = self.runs[event["run"]]
-            run.gpu = event["gpu"]
-            cap = self.capacities[run.gpu, run.kind]
-            cap.peak_memory_bytes = max(cap.peak_memory_bytes, event.get("peak_memory_bytes", 0))
-            if action == "exit":
-                run.record_exit(event["returncode"])
-                if run.failures > MAX_RETRIES:
-                    self.failed.setdefault(run.name, run.failure(run.gpu, event["returncode"]))
+    def save_failed(self):
+        evaluate.write_json(self.work / "failed.json", {"failed": list(self.failed.values())})
 
-    def finish_wave(self, gpu, uuid, kind, probing, jobs):
-        for event in self.new_events():
-            if event["action"] in ("epoch", "worker_memory"):
-                name = event["run"]
-                self.worker_peaks[name] = max(self.worker_peaks.get(name, 0), event.get("peak_memory_bytes", 0))
-        rates, oom, errors = [], False, False
-        cap = self.capacities[gpu, kind]
-        for run, end, proc in jobs:
-            self.owned.remove(proc)
-            rc = proc.returncode
-            peak = self.worker_peaks.pop(run.name, 0) or record_peak(self.work, run.name)
-            cap.peak_memory_bytes = max(cap.peak_memory_bytes, peak)
-            if rc:
-                run.checkpoint(self.work)
-            elif run.epoch < MODERN_EPOCHS:
-                history = read(self.work / "runs" / run.name / "history.json")
-                segment = history[run.epoch:end]
-                if not segment:
-                    raise RuntimeError(f"{run.name} produced no new epochs in history.json (expected through {end})")
-                rates.append(sum(h["samples"] for h in segment) / sum(h["wall_seconds"] for h in segment))
-                run.epoch = end
-            self.journal.event("exit", run=run.name, gpu=gpu, through_epoch=end, epoch=run.epoch,
-                               returncode=rc, peak_memory_bytes=peak)
-            run.record_exit(rc)
-            if rc == 75:
-                oom = True
-            elif rc:
-                errors = True
-                if run.failures > MAX_RETRIES:
-                    self.failed[run.name] = run.failure(gpu, rc)
-                    self.save_failed()
-                    continue
-            if rc or end < MODERN_EPOCHS:
-                self.pending.add(run.name)
-        rate = sum(rates)
-        action = "hold"
-        if oom or (probing and not errors):
-            action = cap.observe(len(jobs), rate, self.totals[kind], oom, uuid)
-        self.journal.event("wave", gpu=gpu, kind=kind, concurrency=len(jobs), runs=[r.name for r, _, _ in jobs],
-                           samples_per_second=rate, job_rates=rates, decision=action, next_limit=cap.limit,
-                           best_rate=cap.best_rate, probing=cap.probing, peak_memory_bytes=cap.peak_memory_bytes)
+    # Cards -----------------------------------------------------------------------------------------
+    def limit(self, gpu):
+        limit, until = self.lowered.get(gpu, (self.max_per_card, None))
+        if until is not None and self.clock() >= until:
+            del self.lowered[gpu]
+            return self.max_per_card
+        return limit
 
-    def next_wave(self, gpu):
-        groups = defaultdict(list)
-        for name in sorted(self.pending, key=lambda n: (-self.runs[n].epoch, n)):
-            run = self.runs[name]
-            if self.capacities[gpu, run.kind].limit:
-                if run.solo:
-                    return [run], False
-                groups[run.kind].append(run)
-        if not groups:
-            return [], False
-        busy = Counter(kind for kind, _, _ in self.waves.values())
+    def active(self):
+        return [run for jobs in self.running.values() for run in jobs]
 
-        def priority(kind):
-            cap = self.capacities[gpu, kind]
-            group = groups[kind]
-            return (not busy[kind], len(group) >= cap.limit, cap.best_rate > 0,
-                    min(len(group), cap.limit), group[0].epoch)
-
-        kind = max(groups, key=priority)
-        cap = self.capacities[gpu, kind]
-        runs = groups[kind][:cap.limit]
-        probing = cap.probing and len(runs) == cap.limit and all(r.epoch < MODERN_EPOCHS for r in runs)
-        return runs, probing
-
-    def launch_wave(self, gpu, uuid, workers, start):
-        runs, probing = self.next_wave(gpu)
-        if not runs:
+    def observe(self, force=False):
+        now = self.clock()
+        if not force and self.sampled is not None and now - self.sampled < SAMPLE_SECONDS:
             return
-        key = gpu, runs[0].kind
-        if len(runs) > 1 and key in self.resumed_probes:
-            # A recorded increase may still be untested when the scheduler restarts.
-            self.resumed_probes.remove(key)
-            cap = self.capacities[key]
-            limit = cap.memory_limit(uuid, resuming_probe=True)
-            if limit < cap.limit:
-                cap.limit, cap.probing = limit, False
-                runs, probing = runs[:limit], False
-                self.journal.event("resume_capacity", gpu=gpu, kind=runs[0].kind, decision="memory_hold",
-                                   next_limit=limit, best_rate=cap.best_rate, probing=False,
-                                   peak_memory_bytes=cap.peak_memory_bytes)
-        jobs = []
-        for run in runs:
-            self.pending.remove(run.name)
-            end = min(MODERN_EPOCHS, run.epoch + (1 if run.solo or probing else 5))
-            if run.gpu is not None and run.gpu != gpu:
-                self.journal.event("rebalance", run=run.name, previous_gpu=run.gpu, gpu=gpu, epoch=run.epoch)
-            run.gpu = gpu
-            replay_only = run.epoch == MODERN_EPOCHS
-            cmd = ["analysis.ravd_replay.bnfix_schedule", "worker", str(self.work / "configs" / run.config),
-                   str(self.work), str(end), str(workers), str(gpu)]
-            if replay_only:
-                cmd.append("--replay-only")
-            try:
-                proc = start(cmd, uuid, self.work / "logs" / (run.name + ".log"))
-            except OSError as exc:
-                raise RuntimeError(f"launcher failed on GPU {gpu} for {run.name}: {exc}") from exc
-            self.owned.add(proc)
-            jobs.append((run, end, proc))
-            self.journal.event("start", run=run.name, gpu=gpu, pid=proc.pid, start_epoch=min(run.epoch + 1, end),
-                               through_epoch=end, concurrency=len(runs), retry=run.failures, replay_only=replay_only)
-        self.waves[gpu] = runs[0].kind, probing, jobs
+        self.snapshot, self.sampled = self.sample(), now
+        if self.snapshot is None:
+            return
+        _, apps = self.snapshot
+        for run in self.active():
+            used = apps.get(run.proc.pid, 0)
+            if used > self.kinds.observed.get(run.kind, 0):
+                self.kinds.memory(run.kind, observed=used)
+                self.journal.event("footprint", run=run.name, gpu=run.gpu, kind=run.kind, bytes=used)
+
+    def free_memory(self, gpu):
+        """Bytes a new job may use on this card, or None when the card cannot be measured."""
+        if self.snapshot is None or self.devices[gpu] not in self.snapshot[0]:
+            return None
+        cards, apps = self.snapshot
+        total, used = cards[self.devices[gpu]]
+        jobs = self.running[gpu]
+        # Own processes without a reading stay inside `other`, so their memory is counted twice, not missed.
+        other = max(0, used - sum(apps.get(run.proc.pid, 0) for run in jobs))
+        return total - other - sum(self.kinds.footprint(run.kind) for run in jobs) - MEMORY_MARGIN
+
+    def remaining(self, run):
+        return (MODERN_EPOCHS - run.epoch) * self.kinds.wall(run.kind)
+
+    def candidates(self, gpu):
+        order = sorted((self.runs[n] for n in self.pending), key=lambda r: (-self.remaining(r), r.name))
+        jobs = self.running[gpu]
+        if not order or not any((self.kinds.val_share(r.kind) or 0) >= VAL_HEAVY for r in jobs):
+            return order
+        floor = PAIRING_WINDOW * self.remaining(order[0])
+        light = [r for r in order if self.remaining(r) >= floor
+                 and (share := self.kinds.val_share(r.kind)) is not None and share < VAL_HEAVY]
+        return light + [r for r in order if r not in light]
+
+    def admit(self, gpu):
+        while self.pending:
+            now = self.clock()
+            if now < self.hold.get(gpu, now):
+                return
+            jobs = self.running[gpu]
+            if len(jobs) >= self.limit(gpu):
+                return
+            free = self.free_memory(gpu)
+            choice = None
+            for run in self.candidates(gpu):
+                if (free is None and not jobs) or (free is not None and self.kinds.footprint(run.kind) <= free):
+                    choice = run
+                    break
+            if choice is None:
+                return
+            ready = max((other.started + self.kinds.val_seconds(other.kind) for other in jobs
+                         if other.kind == choice.kind), default=now)
+            if now < ready:
+                self.hold[gpu] = ready
+                self.journal.event("stagger", gpu=gpu, run=choice.name, kind=choice.kind, wait_seconds=ready - now)
+                return
+            self.launch(gpu, choice, free)
+
+    def launch(self, gpu, run, free):
+        cmd = ["analysis.ravd_replay.bnfix_schedule", "worker", str(self.work / "configs" / run.config),
+               str(self.work), str(self.workers), str(self.eval_workers), str(gpu)]
+        try:
+            proc = self.start_process(cmd, self.devices[gpu], self.work / "logs" / (run.name + ".log"))
+        except OSError as exc:
+            raise RuntimeError(f"launcher failed on GPU {gpu} for {run.name}: {exc}") from exc
+        run.proc, run.gpu, run.started = proc, gpu, self.clock()
+        self.pending.remove(run.name)
+        self.running[gpu].append(run)
+        self.journal.event("start", run=run.name, gpu=gpu, pid=proc.pid, start_epoch=min(run.epoch + 1, MODERN_EPOCHS),
+                           through_epoch=MODERN_EPOCHS, concurrency=len(self.running[gpu]), retry=run.failures,
+                           footprint_bytes=self.kinds.footprint(run.kind), free_bytes=free)
+
+    def reap(self):
+        exited = False
+        for gpu, jobs in self.running.items():
+            for run in list(jobs):
+                rc = run.proc.poll()
+                if rc is None:
+                    continue
+                exited = True
+                jobs.remove(run)
+                run.checkpoint(self.work)
+                self.journal.event("exit", run=run.name, gpu=gpu, epoch=run.epoch, returncode=rc)
+                if rc == 0 and run.reproduced(self.work):
+                    self.done.add(run.name)
+                elif rc == 75:
+                    # Admission already checks memory; the lower limit only absorbs a transient surge.
+                    cap = max(1, len(jobs))
+                    if cap < self.limit(gpu):
+                        self.lowered[gpu] = cap, self.clock() + OOM_COOLDOWN_SECONDS
+                        self.journal.event("oom_cap", gpu=gpu, run=run.name, max_per_card=cap,
+                                           seconds=OOM_COOLDOWN_SECONDS)
+                    self.pending.add(run.name)
+                else:
+                    run.failures += 1
+                    if run.failures > MAX_RETRIES:
+                        self.failed[run.name] = run.failure(rc)
+                        self.save_failed()
+                    else:
+                        self.pending.add(run.name)
+        if exited:
+            # Exited workers still appear in the last sample's card usage.
+            self.observe(force=True)
+
+    def run(self):
+        waiting = None
+        try:
+            while self.pending or self.active():
+                self.ingest()
+                self.reap()
+                self.observe()
+                for gpu in self.devices:
+                    self.admit(gpu)
+                if self.pending and not self.active():
+                    now = self.clock()
+                    if waiting is None or now - waiting >= 60:
+                        waiting = now
+                        self.journal.event("waiting_memory", pending=len(self.pending))
+                sleep(1)
+        finally:
+            stop_owned([run.proc for run in self.active()])
+        return {"runs": len(self.runs), "completed": len(self.done), "failed": len(self.failed)}
 
 
-def schedule(rows, work, devices, workers, journal, *, resume=False, start=None):
-    queue = RunQueue(rows, work, journal)
+def schedule(rows, work, devices, workers, journal, *, eval_workers=None, max_per_card=2, resume=False,
+             start=None, sample=None, clock=monotonic):
+    queue = Scheduler(rows, work, devices, workers, workers if eval_workers is None else eval_workers, journal,
+                      max_per_card=max_per_card, start=start or launch, sample=sample, clock=clock)
     if resume:
         queue.restore()
-    try:
-        while queue.pending or queue.waves:
-            for gpu, (kind, probing, jobs) in list(queue.waves.items()):
-                if any(proc.poll() is None for _, _, proc in jobs):
-                    continue
-                queue.finish_wave(gpu, devices[gpu], kind, probing, jobs)
-                del queue.waves[gpu]
-            for gpu, uuid in devices.items():
-                if gpu not in queue.waves and queue.pending:
-                    queue.launch_wave(gpu, uuid, workers, start or launch)
-            if queue.pending and not queue.waves:
-                raise RuntimeError("no GPU has sufficient memory for the remaining jobs")
-            if queue.waves:
-                sleep(1)
-    finally:
-        stop_owned(queue.owned)
-    return {"runs": len(rows), "completed": len(rows) - len(queue.failed), "failed": len(queue.failed)}
+    else:
+        # Smoke and earlier events belong to this run but carry no per-job progress yet.
+        queue.ingest()
+    return queue.run()
 
 
 @contextmanager
@@ -457,11 +506,9 @@ def _is_cuda_oom(exc):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["worker"]:
-        _, config, work, end, workers, gpu, *options = argv
-        if options not in ([], ["--replay-only"]):
-            raise ValueError(f"unknown worker options: {options}")
+        _, config, work, workers, eval_workers, gpu = argv
         try:
-            worker(Path(config), Path(work), int(end), int(workers), int(gpu), replay_only=bool(options))
+            worker(Path(config), Path(work), int(workers), int(eval_workers), int(gpu))
         except RuntimeError as exc:
             if not _is_cuda_oom(exc):
                 raise
@@ -472,7 +519,10 @@ def main(argv=None):
     p.add_argument("manifest", type=Path)
     p.add_argument("work", type=Path, help="output directory for smoke, runs and E4 references")
     p.add_argument("locks", type=Path, help="existing L40 allocation directory containing gpu0.lock ... gpu3.lock")
-    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--workers", type=int, default=4, help="DataLoader workers for training")
+    p.add_argument("--eval-workers", type=int, default=8,
+                   help="DataLoader workers for validation, BN recalibration and the final reproduction")
+    p.add_argument("--max-per-card", type=int, default=2)
     p.add_argument("--resume", action="store_true")
     args = p.parse_args(argv)
     work = args.work.resolve()
@@ -506,7 +556,10 @@ def main(argv=None):
                         raise RuntimeError("smoke gate failed; see smoke.json and logs/smoke.log")
                     journal.event("smoke_passed", gpu=0)
                     prepare_inputs(args.manifest, work, rows)
-                counts = schedule(rows, work, devices, args.workers, journal, resume=args.resume, start=start)
+                journal.event("scheduler", workers=args.workers, eval_workers=args.eval_workers,
+                              max_per_card=args.max_per_card, resume=args.resume)
+                counts = schedule(rows, work, devices, args.workers, journal, eval_workers=args.eval_workers,
+                                  max_per_card=args.max_per_card, resume=args.resume, start=start)
                 if not counts["completed"]:
                     raise RuntimeError("all runs failed; see failed.json")
                 evaluate.write_json(work / "complete.json", {"utc": utc(), **counts})

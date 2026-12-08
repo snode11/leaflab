@@ -195,123 +195,6 @@ def test_scheduler_refuses_failed_smoke_and_releases_locks(matrix, tmp_path, mon
     assert released and (work / "STOP.json").is_file() and not (work / "runs").exists()
 
 
-def test_scheduler_tunes_comparable_jobs_and_redistributes_on_oom(tmp_path, monkeypatch):
-    rows = [{"run_name": f"job{i}", "group": "val_recal", "arm": "crop_replay", "dataset": "cub",
-             "config": f"job{i}.json"} for i in range(10)]
-    class Done:
-        pid = 999
-        def __init__(self, rc):
-            self.returncode = rc
-        def poll(self):
-            return self.returncode
-        def wait(self, **kwargs):
-            return self.returncode
-
-    journal = []
-    class Log:
-        def event(self, action, **info):
-            journal.append({"action": action, **info})
-
-    def launch(cmd, uuid, log):
-        name = Path(cmd[2]).stem
-        end, gpu = int(cmd[4]), int(cmd[6])
-        if gpu == 1:
-            return Done(75)
-        directory = tmp_path / "runs" / name
-        directory.mkdir(parents=True, exist_ok=True)
-        path = directory / "history.json"
-        history = read(path) if path.exists() else []
-        # Four simultaneous streams saturate the card, so the measured optimum is three.
-        concurrent = sum(e["action"] == "start" and e["gpu"] == gpu and e["concurrency"] >= 4 for e in journal)
-        for epoch in range(len(history) + 1, end + 1):
-            history.append({"epoch": epoch, "samples": 12, "wall_seconds": 10 if concurrent else 1})
-        evaluate.write_json(path, history)
-        evaluate.write_json(directory / "run_record.json", {"peak_memory_bytes": 1024**3})
-        return Done(0)
-
-    monkeypatch.setattr(scheduler, "launch", launch)
-    monkeypatch.setattr(scheduler, "gpu_memory", lambda uuid: (44 * 1024**3, 0))
-    monkeypatch.setattr(scheduler, "sleep", lambda _: None)
-    scheduler.schedule(rows, tmp_path, {0: "A", 1: "B"}, 0, Log())
-    decisions = [(e["concurrency"], e["decision"]) for e in journal if e["action"] == "wave"]
-    assert {(1, "increase"), (2, "increase"), (3, "increase"), (4, "rollback"), (1, "oom_rollback")} <= set(decisions)
-    assert any(e["action"] == "rebalance" for e in journal)
-    assert all(len(read(tmp_path / "runs" / r["run_name"] / "history.json")) == 60 for r in rows)
-
-
-def test_scheduler_uses_full_stride_on_partial_wave_and_cleans_up_on_launch_error(tmp_path, monkeypatch):
-    # Partial wave (len(names) < cap.limit) while probing must use stride=5 instead of getting stuck at stride=1.
-    rows = [{"run_name": f"job{i}", "group": "val_recal", "arm": "crop_replay", "dataset": "cub",
-             "config": f"job{i}.json"} for i in range(2)]
-    strides = []
-
-    class Delayed:
-        pid = 100
-        def __init__(self, ticks):
-            self.ticks = ticks
-            self.returncode = None
-        def poll(self):
-            if self.ticks > 0:
-                self.ticks -= 1
-                return None
-            self.returncode = 0
-            return 0
-        def wait(self, **kwargs):
-            self.returncode = 0
-            return 0
-
-    class Log:
-        def event(self, action, **info):
-            if action == "start":
-                strides.append((info["gpu"], info["concurrency"], info["through_epoch"] - info["start_epoch"] + 1))
-
-    def launch(cmd, uuid, log):
-        name = Path(cmd[2]).stem
-        end, gpu = int(cmd[4]), int(cmd[6])
-        directory = tmp_path / "runs" / name
-        directory.mkdir(parents=True, exist_ok=True)
-        path = directory / "history.json"
-        history = read(path) if path.exists() else []
-        for epoch in range(len(history) + 1, end + 1):
-            history.append({"epoch": epoch, "samples": 12, "wall_seconds": 1})
-        evaluate.write_json(path, history)
-        # Keep GPU 1 busy while GPU 0 finishes wave 1 so GPU 0 faces a partial wave (1 < limit 2).
-        evaluate.write_json(directory / "run_record.json", {"peak_memory_bytes": 1024**3})
-        return Delayed(4 if gpu == 1 else 0)
-
-    monkeypatch.setattr(scheduler, "launch", launch)
-    monkeypatch.setattr(scheduler, "gpu_memory", lambda uuid: (44 * 1024**3, 0))
-    monkeypatch.setattr(scheduler, "sleep", lambda _: None)
-    scheduler.schedule(rows, tmp_path, {0: "A", 1: "B"}, 0, Log())
-    assert any(gpu == 0 and conc == 1 and stride == 5 for gpu, conc, stride in strides)
-
-    # A scheduler-level launch error must release the process it already owns.
-    class Running:
-        pid = 201
-        returncode = None
-        def poll(self):
-            return None
-        def wait(self, **kwargs):
-            return 0
-
-    def launch_with_error():
-        yield Running()
-        raise OSError("process limit reached")
-
-    stopped = []
-    monkeypatch.setattr(scheduler, "stop_owned", lambda procs: stopped.append(len(procs)))
-    launched = launch_with_error()
-    # Force concurrency 2 on GPU 0 directly by launching 2 rows with a patched Capacity starting at limit=2.
-    class Two(scheduler.Capacity):
-        def __init__(self):
-            super().__init__(limit=2, best_rate=10., probing=False)
-    monkeypatch.setattr(scheduler, "Capacity", Two)
-    monkeypatch.setattr(scheduler, "launch", lambda *args: next(launched))
-    with pytest.raises(RuntimeError, match="failed on GPU 0"):
-        scheduler.schedule(rows, tmp_path / "ff", {0: "A"}, 0, Log())
-    assert stopped == [1]
-
-
 def test_is_cuda_oom_detects_allocator_and_cudnn_errors():
     assert scheduler._is_cuda_oom(torch.cuda.OutOfMemoryError("CUDA out of memory"))
     assert scheduler._is_cuda_oom(RuntimeError("cuDNN error: CUDNN_STATUS_ALLOC_FAILED"))
@@ -412,6 +295,7 @@ def test_resume_validates_inputs_and_holds_all_locks(prepared_matrix, tmp_path, 
     monkeypatch.setattr(scheduler.subprocess, "check_output", query)
     monkeypatch.setattr(scheduler, "prepare_inputs", lambda *a: pytest.fail("prepared twice"))
     monkeypatch.setattr(scheduler, "sleep", lambda _: None)
+    monkeypatch.setattr(scheduler, "sample_gpus", lambda: None)
     partial, replay, exhausted = [r["run_name"] for r in rows[:3]]
     evaluate.write_json(work / "failed.json", {"failed": [{"run": exhausted, "gpu": 2, "epoch": 17,
                                                            "returncode": 1, "log": f"logs/{exhausted}.log"}]})
@@ -438,7 +322,7 @@ def test_resume_validates_inputs_and_holds_all_locks(prepared_matrix, tmp_path, 
                 fcntl.flock(contender, fcntl.LOCK_EX | fcntl.LOCK_NB)
         name = Path(cmd[2]).stem
         started.append(name)
-        assert cmd[4] == "60" and (("--replay-only" in cmd) == (name == replay))
+        assert cmd[4:6] == ["4", "8"]
         assert not (work / "complete.json").exists()
         directory = work / "runs" / name
         history = read(directory / "history.json")

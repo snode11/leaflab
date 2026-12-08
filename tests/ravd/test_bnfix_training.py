@@ -237,3 +237,30 @@ def test_through_epoch_rejects_backwards_resume(cfg, tmp_path):
     train.run_training(cfg, run_root=tmp_path, through_epoch=2, device="cpu", num_workers=0, student_factory=Student)
     with pytest.raises(ValueError, match="precedes saved epoch"):
         train.run_training(cfg, run_root=tmp_path, through_epoch=1, device="cpu", num_workers=0, student_factory=Student)
+
+
+TIMING_FIELDS = ("train_seconds", "val_seconds", "wall_seconds")
+
+
+@pytest.mark.parametrize("source", ["raw", "recal"])
+def test_eval_workers_do_not_change_training_or_predictions(cfg, tmp_path, source):
+    # Validation and BN recalibration may run with a different loader width than training.
+    cfg = {**cfg, "val_bn_recal": True, "selection_source": source}
+    outputs = {}
+    for eval_workers in (0, 2):
+        root = tmp_path / f"eval{eval_workers}"
+        train.run_training(cfg, run_root=root, through_epoch=2, device="cpu", num_workers=0,
+                           student_factory=Student, eval_num_workers=eval_workers)
+        outputs[eval_workers] = root / cfg["run_name"]
+    a, b = outputs[0], outputs[2]
+    left, right = (torch.load(p / "last.pt", weights_only=True) for p in (a, b))
+    for field in ("model_state_dict", "optimizer_state_dict", "scheduler_state_dict", "rng_state",
+                  "val_generator_state"):
+        nested_equal(left[field], right[field])
+    strip = lambda history: [{k: v for k, v in h.items() if k not in TIMING_FIELDS} for h in history]
+    assert strip(read(a / "history.json")) == strip(read(b / "history.json"))
+    for name in ("val_predictions_selected.npz", "val_predictions_selected_raw.npz",
+                 "val_predictions_selected_recal.npz"):
+        with np.load(a / name) as x, np.load(b / name) as y:
+            checks.check_arrays(x, y)
+    checks.check_states(checks.load_state(a / "selected.pt")[1], checks.load_state(b / "selected.pt")[1])
