@@ -12,7 +12,7 @@ from statistics import median
 import numpy as np
 import torch
 
-from . import single_diag, single_region, single_step3 as step3, single_v4 as v4, students, teacher, views
+from . import perms, single_diag, single_region, single_step3 as step3, single_v4 as v4, students, teacher, views
 from .data.dataset import (_ImageRows, _read_manifest, _teacher_logits, _view_target_logits,
                            epoch_order, file_sha256, make_loader)
 from .evaluate import write_json
@@ -122,8 +122,11 @@ def validate_settings(config):
         if not math.isfinite(config["coef_a"]) or config["coef_a"] <= 0 or config["coef_b"] != 0:
             raise ValueError("regional KD requires a positive auxiliary coefficient and zero relative coefficient")
     for key in TARGET_FILES:
-        required = (method in REPLAY_RANK and key in TARGET_FILES[:4]) or (
-            method in AUXILIARY_METHODS and key in ("region_targets_path", "gradient_scale_path"))
+        required = (
+            (method in REPLAY_RANK and key in TARGET_FILES[:4])
+            or (method in AUXILIARY_METHODS and key in ("region_targets_path", "gradient_scale_path"))
+            or (method == single_region.REGION_UNIFORM_DONOR and key == "control_targets_path")
+        )
         if (key in config) != required:
             raise ValueError(f"{key} is required only for single-image regional distillation")
         if key in config and (not isinstance(config[key], str) or not config[key] or "\x00" in config[key]):
@@ -188,7 +191,7 @@ class SingleImageTrainingData(_ImageRows):
         def check_table(table, kind):
             meta = json.loads(str(table["metadata"]))
             if (table["image_ids"].tolist() != self.image_ids or table["labels"].tolist() != labels
-                    or meta["kind"] != kind or (kind in ("crop", "patch") and meta["T"] != 4)
+                    or meta["kind"] != kind or (kind in ("crop", "crop_donor", "patch") and meta["T"] != 4)
                     or meta["manifest_sha256"] != manifest_hash or meta["teacher_report_sha256"] != report_hash):
                 raise ValueError("teacher target rows or provenance differ from the training inputs")
 
@@ -236,6 +239,15 @@ class SingleImageTrainingData(_ImageRows):
                     self.target_key = None
                 else:
                     self.targets = _check_probs(table[self.target_key], shape)
+                if self.method == single_region.REGION_UNIFORM_VFIXED:
+                    # Permute in original image coordinates before any synchronized horizontal flip so
+                    # each (box j, permuted target) pair moves together when mirrored.
+                    mapping = perms.cycle_table(self.image_ids, perms.SALT_VFIXED)
+                    index = torch.as_tensor(mapping, dtype=torch.long).unsqueeze(-1).expand_as(self.targets)
+                    self.targets = self.targets.gather(1, index)
+                elif self.method == single_region.REGION_UNIFORM_DONOR:
+                    self._load_crop_donor(config["control_targets_path"], check_table, labels,
+                                          [row["fold"] for _, row in rows], shape)
                 if (self.method == "region_dkd" and "tau" in table) or self.method == step3.REGION_RLD:
                     tau = torch.from_numpy(table["tau"])
                     if tau.shape != (len(self),) or not (torch.isfinite(tau) & (tau > 0)).all():
@@ -288,6 +300,22 @@ class SingleImageTrainingData(_ImageRows):
             targets, mask = step3.rank_vfixed(self.extra_targets["edge_targets"], self.extra_targets["valid_edges"],
                                               self.image_ids)
             self.extra_targets.update(edge_targets=targets, edge_mask=mask)
+
+    def _load_crop_donor(self, path, check_table, labels, folds, shape):
+        """Replace region_targets with validated same-class, cross-fold donor distributions."""
+        with np.load(path, allow_pickle=False) as table:
+            check_table(table, "crop_donor")
+            meta = json.loads(str(table["metadata"]))
+            if meta.get("label_source") != single_targets.DONOR_LABEL_SOURCE:
+                raise ValueError("donor crop table label_source differs from cross_image_donor")
+            donors = single_targets.select_donors(self.image_ids, labels, folds)
+            if (table["donor_ids"].tolist() != [self.image_ids[i] for i in donors]
+                    or not np.array_equal(table["donor_rows"], donors)):
+                raise ValueError("donor crop table donors differ from the same-class cross-fold selection")
+            donor_targets = _check_probs(table["region_targets"], shape)
+        if not torch.allclose(donor_targets, self.targets[torch.from_numpy(donors)], rtol=1e-6, atol=1e-6):
+            raise ValueError("donor crop targets differ from the reference crop targets at donor rows")
+        self.targets = donor_targets
 
     def _load_donor(self, table, labels, folds):
         """Donor labels with the main table's confusers; edges invalid in the receiver or the donor are masked."""
@@ -534,7 +562,7 @@ def calibrate(base_path, method, targets_path, out, device, workers, *, score_ty
     from . import train
     if method in REPLAY_RANK:
         raise ValueError("replay combinations reuse the replay and standalone ranking calibrations")
-    if method in step3.SCALE_SOURCE or method in step3.INHERITED_METHODS:
+    if method in step3.SCALE_SOURCE or method in step3.INHERITED_METHODS or method in MATCHED_METHOD:
         raise ValueError(f"{method} reuses the calibration of the term it modifies or inherits")
     if method == step3.FERKD_REPLAY:
         if score_type not in step3.FERKD_SCORE_TYPES:
@@ -556,7 +584,8 @@ def calibrate(base_path, method, targets_path, out, device, workers, *, score_ty
     if base_config["method_params"].get("global_target", "formal_raw") != "formal_raw":
         raise ValueError("calibration requires the raw development G target")
     modern = base_config.get("recipe") == single_flip.MODERN
-    if modern and (method not in ("crop_replay", "region_uniform") or "online_rrc" in base_config["method_params"]):
+    if modern and (method not in ("crop_replay", "region_uniform", "region_sdd")
+                   or "online_rrc" in base_config["method_params"]):
         raise ValueError("modern_ft calibration requires the ordinary G base and a regional method")
     data_config = {**base_config, "method": method, "region_targets_path": str(targets_path),
                    "method_params": {**base_config["method_params"], **rule}}

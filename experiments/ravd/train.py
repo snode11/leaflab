@@ -466,7 +466,7 @@ def run_training(config, *, num_workers: int = 4, device="cuda:0",
     if through_epoch is not None and (stop_after is not None or type(through_epoch) is not int
                                      or not 1 <= through_epoch <= config["epochs"]
                                      or config.get("recipe") != single_flip.MODERN
-                                     or config["method"] not in ("A", "region_uniform", "crop_replay")
+                                     or config["method"] not in single_flip.MODERN_METHODS
                                      or "online_rrc" in config["method_params"]):
         raise ValueError("through_epoch requires an E4 non-online modern_ft training epoch")
     if stop_after is not None:
