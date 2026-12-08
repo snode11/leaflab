@@ -272,8 +272,33 @@ def test_nvidia_smi_process_reading_raises_the_estimate(tmp_path, clock):
 def test_unknown_kind_uses_largest_known_footprint_or_default(tmp_path, clock):
     queue = make(tmp_path, rows_for("a"), clock)
     assert queue.kinds.footprint(CUB) == scheduler.DEFAULT_FOOTPRINT
+    # Partial startup observation or unconfirmed worker_memory must not lower the fallback.
+    queue.kinds.memory(CUB, observed=GIB // 2)
+    queue.kinds.memory(CUB, reserved=4 * GIB, confirmed=False)
+    assert queue.kinds.footprint(CUB) == scheduler.DEFAULT_FOOTPRINT
+    queue.kinds.memory(CUB, observed=22 * GIB)
+    assert queue.kinds.footprint(CUB) == 22 * GIB
     queue.kinds.memory(AIRCRAFT, reserved=12 * GIB)
-    assert queue.kinds.footprint(CUB) == 13 * GIB
+    assert queue.kinds.footprint(("cub", "region_uniform", "val_recal")) == 13 * GIB
+
+
+def test_unreported_apps_falls_back_after_grace_and_guards_external_usage(tmp_path, clock):
+    queue = make(tmp_path, rows_for("abc"), clock, max_per_card=3)
+    queue.kinds.memory(CUB, reserved=int(14.9 * GIB))
+    queue.observe(force=True)
+    queue.admit(0)
+    queue.sample = card(used=int(16.0 * GIB), apps={})
+    clock.sleep(20)
+    queue.observe(force=True)
+    queue.admit(0)
+    assert len(queue.running[0]) == 1 and not events(tmp_path, "apps_unreported")
+    clock.sleep(scheduler.APPS_FALLBACK_SECONDS)
+    queue.observe(force=True)
+    queue.admit(0)
+    assert len(queue.running[0]) == 2 and len(events(tmp_path, "apps_unreported")) == 1
+    queue.sample = card(used=int(36.0 * GIB), apps={})  # External user holds ~20 GiB.
+    queue.observe(force=True)
+    assert queue.free_memory(0) < queue.kinds.footprint(CUB)
 
 
 @pytest.mark.parametrize("max_per_card", [1, 2])
@@ -302,13 +327,19 @@ def test_pairs_validation_heavy_job_with_training_heavy_job(tmp_path, clock):
     assert [r.name for r in queue.candidates(0)] == ["cub2", "air2", "cub1"]
     queue.runs["cub2"].epoch = 2
     assert [r.name for r in queue.candidates(0)] == ["air2", "cub1", "cub2"]
+    # Symmetric: a training-heavy job on the card prefers an eligible validation-heavy job over a longer CUB.
+    queue.runs["cub2"].epoch = 0  # 3 x 250 s > 3 x 210 s, yet air2 (630 s >= 60% of 750 s) is paired first.
+    queue.running[0] = [queue.runs["cub1"]]
+    queue.pending.discard("cub1")
+    assert [r.name for r in queue.candidates(0)] == ["air2", "cub2"]
 
 
 def test_same_kind_jobs_start_one_validation_phase_apart(tmp_path, clock):
-    queue = make(tmp_path, rows_for("ab"), clock)
-    queue.kinds.memory(CUB, reserved=10 * GIB)
-    for _ in range(3):
-        queue.kinds.epoch(CUB, 100., 60., 40.)
+    batch_cub = ("cub", "crop_replay", "crop_bn_batch")
+    queue = make(tmp_path, rows_for(["a"], CUB) + rows_for(["b"], batch_cub), clock)
+    for kind in (CUB, batch_cub):
+        queue.kinds.memory(kind, reserved=10 * GIB)
+        queue.kinds.epoch(kind, 100., 60., 40.)
     queue.observe(force=True)
     queue.admit(0)
     assert [r.name for r in queue.running[0]] == ["a"]
@@ -320,6 +351,14 @@ def test_same_kind_jobs_start_one_validation_phase_apart(tmp_path, clock):
     clock.sleep(1)
     queue.admit(0)
     assert [r.name for r in queue.running[0]] == ["a", "b"]
+    # Exiting clears any active stagger hold so an empty card admits at once.
+    queue.hold[0] = (clock() + 40., "b")
+    for run in queue.running[0]:
+        run.proc = Process(0)
+    save_history(tmp_path, "a", EPOCHS)
+    save_reproduction(tmp_path, "a")
+    queue.reap()
+    assert 0 not in queue.hold
 
 
 # Scheduling loop ------------------------------------------------------------------------------------
@@ -364,6 +403,19 @@ def test_oom_limit_expires_after_cooldown(tmp_path, clock):
     clock.sleep(scheduler.OOM_COOLDOWN_SECONDS)
     queue.admit(0)
     assert queue.limit(0) == 2 and len(queue.running[0]) == 2
+
+
+def test_solo_oom_backs_off_card_without_blocking_other_cards(tmp_path, clock):
+    queue = scheduler.Scheduler(rows_for("a"), tmp_path, {0: "GPU-A", 1: "GPU-B"}, 4, 8, Journal(tmp_path),
+                                clock=clock, start=lambda *a: Process(ticks=10**9), sample=lambda: None)
+    queue.observe(force=True)
+    queue.admit(0)
+    queue.running[0][0].proc = Process(75)
+    queue.reap()
+    queue.admit(0)
+    assert not queue.running[0] and len(events(tmp_path, "oom_backoff")) == 1
+    queue.admit(1)
+    assert [r.name for r in queue.running[1]] == ["a"]
 
 
 def test_failure_retries_from_checkpoint_then_records_failed_json(tmp_path, clock):
@@ -526,20 +578,28 @@ def test_supervisor_forwards_sigterm_only_to_active_child_and_cancels_restart(tm
     launches, terms = [], []
 
     class Child:
+        waits = 0
+
         def terminate(self):
             terms.append(self)
 
         def wait(self, timeout):
-            if when == "running":
+            self.waits += 1
+            if when == "running" and self.waits == 1:
                 signal.raise_signal(signal.SIGTERM)
+                raise subprocess.TimeoutExpired("child", timeout)
             return 1
+
+    children = []
 
     def start(cmd):
         launches.append(cmd)
         assert cmd[-1] == "--resume"
         if when == "spawn":
             signal.raise_signal(signal.SIGTERM)
-        return Child()
+        child = Child()
+        children.append(child)
+        return child
 
     def pause(seconds):
         if when == "complete_during_backoff":
@@ -554,5 +614,6 @@ def test_supervisor_forwards_sigterm_only_to_active_child_and_cancels_restart(tm
     rc = supervisor.main(["manifest", str(tmp_path), "locks"])
     assert rc == (0 if when == "complete_during_backoff" else 128 + signal.SIGTERM)
     assert len(launches) == 1 and len(terms) == int(when in ("spawn", "running"))
+    assert children[0].waits == (2 if when == "running" else 1)
     assert not events(tmp_path, "supervisor_restart")
     assert signal.getsignal(signal.SIGTERM) == before
