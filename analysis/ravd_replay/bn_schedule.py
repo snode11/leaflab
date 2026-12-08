@@ -31,10 +31,21 @@ class Journal:
 
     def event(self, action, **information):
         line = json.dumps({"utc": utc(), "action": action, **information}) + "\n"
-        with self.lock, (self.work / "events.jsonl").open("a", encoding="utf-8") as stream:
+        with self.lock, (self.work / "events.jsonl").open("a+b") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX)
-            stream.seek(0, os.SEEK_END)
-            stream.write(line)
+            if stream.seek(0, os.SEEK_END):
+                stream.seek(-1, os.SEEK_END)
+                if stream.read(1) != b"\n":
+                    # A killed writer can leave its final JSON record incomplete.
+                    stream.seek(0)
+                    prefix, newline, tail = stream.read().rpartition(b"\n")
+                    try:
+                        json.loads(tail)
+                    except ValueError:
+                        stream.truncate(len(prefix) + len(newline))
+                    else:
+                        stream.write(b"\n")
+            stream.write(line.encode("utf-8"))
             stream.flush()
 
     def stop(self, **information):
@@ -45,7 +56,7 @@ class Journal:
 
 
 @contextmanager
-def card_locks(directory, journal):
+def card_locks(directory, journal, lock_fds=None):
     raw = subprocess.check_output(["nvidia-smi", "--query-gpu=index,uuid,name",
                                    "--format=csv,noheader"], text=True)
     devices = {}
@@ -57,10 +68,12 @@ def card_locks(directory, journal):
         raise ValueError("expected the four E4 NVIDIA L40 devices")
     while True:
         stack = ExitStack()
+        acquired = []
         try:
             for i in sorted(devices):
                 f = stack.enter_context((directory / f"gpu{i}.lock").open("rb"))
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                acquired.append(f.fileno())
         except BlockingIOError:
             stack.close()
             journal.event("lock_busy", gpu=i)
@@ -71,6 +84,9 @@ def card_locks(directory, journal):
             raise
         break
     with stack:
+        if lock_fds is not None:
+            # Workers inherit the locks so a replacement scheduler waits for orphaned segments.
+            lock_fds.extend(acquired)
         for i, uuid in devices.items():
             journal.event("acquired", gpu=i, uuid=uuid, pid=os.getpid())
         try:
