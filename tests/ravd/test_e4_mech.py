@@ -18,6 +18,7 @@ from analysis.ravd_replay import (
     e4_mech_summary as summary,
 )
 from analysis.ravd_replay.bn_diagnostic import load_state, read
+from analysis.ravd_replay.bn_schedule import Journal
 from experiments.ravd import (
     evaluate,
     perms,
@@ -448,6 +449,18 @@ def test_sdd_calibration_smoke_gate_and_summary_end_to_end(tmp_path, monkeypatch
     assert report["cross_batch_region_uniform_ok"] is True
     assert report["gate1_bnfix_region_uniform"]["passed"] is True
     assert set(report["gate2_mech_arms"]) == {"region_uniform_vfixed", "region_uniform_donor", "region_sdd", "G_modern"}
+
+    # A passed smoke is reused only for the exact manifest and configurations it ran on.
+    reused = tmp_path / "reused"
+    reused.mkdir()
+    sched.reuse_smoke(work, manifest, reused, Journal(reused))
+    assert read(reused / "smoke.json") == read(work / "smoke.json")
+    first = manifest.parent / jobs.load_jobs(manifest)[0]["config"]
+    original = first.read_text()
+    first.write_text(original.replace('"seed": ', '"seed": 1', 1))
+    with pytest.raises(ValueError, match="did not pass for this manifest"):
+        sched.reuse_smoke(work, manifest, reused, Journal(reused))
+    first.write_text(original)
 
     # Prepare scheduler inputs and run a 2-epoch synthetic full matrix + bnfix region_uniform runs for summary check.
     rows = jobs.load_jobs(manifest)
