@@ -270,6 +270,58 @@ def donor_targets(manifest, directory, out):
     _write_edges(out, inputs, confusers, targets, valid, metadata, donor_ids=ids[donors])
 
 
+def crop_donor_targets(manifest, directory, out):
+    """Write cross-image donor crop region targets with the same format and temperature rule as crop_targets.
+
+    Each training image keeps its own row identity and true label, and receives the nine calibrated
+    regional probability distributions q_{d,j} of its same-class, cross-fold donor image d chosen by
+    select_donors (the exact Step-3 donor mapping).
+    """
+    rows, report = _training_rows(manifest, directory)
+    ids = np.asarray([row["image_id"] for row in rows])
+    labels = np.asarray([row["label"] for row in rows])
+    folds = np.asarray([row["fold"] for row in rows])
+    cache_meta = json.loads(_checked_file(directory, "train_views.json", report).read_text())["meta"]
+    if cache_meta["image_ids"] != ids.tolist() or cache_meta["labels"] != labels.tolist():
+        raise ValueError("teacher cache and training rows differ")
+    with np.load(_checked_file(directory, "oof_view_logits.npz", report)) as oof:
+        if not np.array_equal(ids, oof["image_ids"]) or not np.array_equal(folds, oof["folds"]):
+            raise ValueError("OOF rows differ from the manifest")
+        global_tau = oof["tau_per_image"]
+        tau, comparison = local_temperatures(oof["logits"][:, 1:], labels, folds, global_tau)
+    with np.load(_checked_file(directory, "formal_view_logits.npz", report)) as formal:
+        if not np.array_equal(formal["image_ids"], ids):
+            raise ValueError("formal targets differ from the manifest")
+        logits = formal["logits"]
+    donors = select_donors(ids.tolist(), labels, folds)
+    probs = softmax(logits[:, 1:] / (TEMPERATURE * tau[:, None, None]), axis=-1).astype("f4")
+    metadata = {
+        "kind": "crop_donor",
+        "temperature_selection": comparison,
+        "T": TEMPERATURE,
+        "label_source": DONOR_LABEL_SOURCE,
+        "donor_salt": SALT_DONOR,
+        "donor_rule": "same label, other training fold, smallest SHA-256 of salt|receiver|candidate",
+        "n_train": int(len(rows)),
+        "donor_match_failures": 0,
+        "teacher_report_sha256": file_sha256(directory / "teacher_report.json"),
+        "manifest_sha256": file_sha256(manifest),
+    }
+    with atomic_output(out) as stream:
+        np.savez(
+            stream,
+            image_ids=ids,
+            labels=labels,
+            tau=tau[donors],
+            region_targets=probs[donors],
+            donor_ids=ids[donors],
+            donor_rows=donors,
+            metadata=json.dumps(metadata),
+        )
+    print(json.dumps(metadata), flush=True)
+    return metadata
+
+
 def entropy_gate(probs, labels):
     """lambda = (1 - H(q)/log C) * min(1, exp(H(q)) q_y) per region, without renormalization."""
     probs = np.asarray(probs, dtype=np.float64)
@@ -461,7 +513,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="kind", required=True)
     parsers = {name: commands.add_parser(name) for name in
-               ("crop", "patch", "edges", "donor", "gate", "gradcam", "ret_donor")}
+               ("crop", "crop_donor", "patch", "edges", "donor", "gate", "gradcam", "ret_donor")}
     for cmd in parsers.values():
         for key in ("manifest", "teacher-dir", "out"):
             cmd.add_argument("--" + key, type=Path, required=True)
@@ -480,6 +532,8 @@ def main():
         parser.error(f"output exists: {args.out}")
     if args.kind == "crop":
         crop_targets(args.manifest, args.teacher_dir, args.out)
+    elif args.kind == "crop_donor":
+        crop_donor_targets(args.manifest, args.teacher_dir, args.out)
     elif args.kind == "edges":
         edge_targets(args.manifest, args.teacher_dir, args.out, args.confusers)
     elif args.kind == "donor":
