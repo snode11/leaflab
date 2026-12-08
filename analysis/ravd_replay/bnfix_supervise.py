@@ -11,6 +11,9 @@ from time import sleep
 from .bn_schedule import Journal
 
 
+STOP_WAIT_SECONDS = 90
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
@@ -59,18 +62,21 @@ def main(argv=None):
                 journal.event("supervisor_restart", attempt=attempt, returncode=rc)
             if stopping:
                 return 128 + signal.SIGTERM
+            forwarded = False
             child = subprocess.Popen(command + (["--resume"] if resume or attempt else []))
             if stopping:
                 forward_term()
+            stop_waited = 0
             while True:
                 try:
                     rc = child.wait(timeout=1)
                     break
                 except subprocess.TimeoutExpired:
                     if stopping:
-                        return 128 + signal.SIGTERM
-                    if complete.is_file():
-                        return 0
+                        forward_term()
+                        stop_waited += 1
+                        if stop_waited >= STOP_WAIT_SECONDS:
+                            return 128 + signal.SIGTERM
             child = None
             if stopping:
                 return 128 + signal.SIGTERM

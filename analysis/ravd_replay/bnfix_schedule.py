@@ -44,7 +44,9 @@ DEFAULT_STAGGER_SECONDS = 60.
 VAL_HEAVY = .25  # Validation plus BN recalibration share of an epoch's wall time.
 PAIRING_WINDOW = .6  # A complementary job may be chosen if it has this share of the top job's remaining work.
 SAMPLE_SECONDS = 10.
+APPS_FALLBACK_SECONDS = 60.  # Grace period before falling back when nvidia-smi omits worker PIDs.
 OOM_COOLDOWN_SECONDS = 1800.  # A card's job limit stays lowered this long after an OOM.
+OOM_BACKOFF_SECONDS = 60.  # Pause a card briefly after a solo OOM to avoid tight retry loops.
 MAX_RETRIES = 2
 
 
@@ -215,6 +217,7 @@ class Kinds:
     shares: dict = field(default_factory=lambda: defaultdict(list))
     reserved: dict = field(default_factory=lambda: defaultdict(int))
     observed: dict = field(default_factory=lambda: defaultdict(int))
+    confirmed: set = field(default_factory=set)
 
     def epoch(self, kind, wall, train_seconds=None, val_seconds=None):
         if not wall or wall <= 0:
@@ -224,9 +227,11 @@ class Kinds:
             self.vals[kind].append(val_seconds)
             self.shares[kind].append(val_seconds / wall)
 
-    def memory(self, kind, reserved=0, observed=0):
+    def memory(self, kind, reserved=0, observed=0, *, confirmed=True):
         self.reserved[kind] = max(self.reserved[kind], reserved or 0)
         self.observed[kind] = max(self.observed[kind], observed or 0)
+        if confirmed and reserved:
+            self.confirmed.add(kind)
 
     def _known(self, kind):
         reserved = self.reserved.get(kind, 0)
@@ -234,10 +239,11 @@ class Kinds:
 
     def footprint(self, kind):
         known = self._known(kind)
-        if known:
+        if kind in self.confirmed:
             return known
-        others = [self._known(k) for k in {*self.reserved, *self.observed}]
-        return max(others, default=0) or DEFAULT_FOOTPRINT
+        others = [self._known(k) for k in self.confirmed]
+        fallback = max(others, default=0) or DEFAULT_FOOTPRINT
+        return max(known, fallback)
 
     def wall(self, kind):
         if self.walls.get(kind):
@@ -264,8 +270,10 @@ class Scheduler:
         self.done, self.failed = set(), {}
         self.max_per_card = max_per_card
         self.lowered = {}  # gpu -> (limit, until)
+        self.oom_backoff = {}  # gpu -> until
         self.running = {gpu: [] for gpu in devices}
         self.hold = {}
+        self.apps_warned = set()
         self.kinds = Kinds()
         self.snapshot, self.sampled = None, None
         self.event_offset = 0
@@ -293,8 +301,9 @@ class Scheduler:
             if event["action"] == "epoch":
                 run.epoch = max(run.epoch, event["epoch"])
                 self.kinds.epoch(run.kind, event.get("seconds"), event.get("train_seconds"), event.get("val_seconds"))
-            if event["action"] in ("epoch", "worker_memory"):
-                self.kinds.memory(run.kind, reserved=event.get("peak_memory_bytes", 0))
+                self.kinds.memory(run.kind, reserved=event.get("peak_memory_bytes", 0), confirmed=True)
+            elif event["action"] == "worker_memory":
+                self.kinds.memory(run.kind, reserved=event.get("peak_memory_bytes", 0), confirmed=False)
 
     def restore(self):
         """Rebuild progress from checkpoints, retry counts and memory reports of earlier schedulers."""
@@ -317,9 +326,11 @@ class Scheduler:
                 self.kinds.memory(tuple(event["kind"]), observed=event["bytes"])
             if run is None:
                 continue
-            if action in ("epoch", "worker_memory"):
+            if action == "epoch":
                 # Older epoch records carry no peak; run_record.json holds only the allocated peak and is not used.
-                self.kinds.memory(run.kind, reserved=event.get("peak_memory_bytes", 0))
+                self.kinds.memory(run.kind, reserved=event.get("peak_memory_bytes", 0), confirmed=True)
+            elif action == "worker_memory":
+                self.kinds.memory(run.kind, reserved=event.get("peak_memory_bytes", 0), confirmed=False)
             elif action == "exit" and event["returncode"] not in (0, 75):
                 run.failures += 1
                 if run.failures > MAX_RETRIES:
@@ -349,12 +360,28 @@ class Scheduler:
         self.snapshot, self.sampled = self.sample(), now
         if self.snapshot is None:
             return
-        _, apps = self.snapshot
+        cards, apps = self.snapshot
         for run in self.active():
-            used = apps.get(run.proc.pid, 0)
+            pid = run.proc.pid
+            used = apps.get(pid, 0)
             if used > self.kinds.observed.get(run.kind, 0):
                 self.kinds.memory(run.kind, observed=used)
                 self.journal.event("footprint", run=run.name, gpu=run.gpu, kind=run.kind, bytes=used)
+            elif (pid not in apps and now - run.started >= APPS_FALLBACK_SECONDS
+                  and cards.get(self.devices[run.gpu], (0, 0))[1] > 0
+                  and (run.gpu, pid) not in self.apps_warned):
+                self.apps_warned.add((run.gpu, pid))
+                attributed = self.kinds.reserved[run.kind] if run.kind in self.kinds.confirmed else 0
+                self.journal.event("apps_unreported", run=run.name, gpu=run.gpu, pid=pid,
+                                   attributed_bytes=attributed)
+
+    def _attributed_memory(self, run, apps, now):
+        pid = run.proc.pid
+        if pid in apps:
+            return apps[pid]
+        if now - run.started >= APPS_FALLBACK_SECONDS and run.kind in self.kinds.confirmed:
+            return self.kinds.reserved[run.kind]
+        return 0
 
     def free_memory(self, gpu):
         """Bytes a new job may use on this card, or None when the card cannot be measured."""
@@ -363,29 +390,42 @@ class Scheduler:
         cards, apps = self.snapshot
         total, used = cards[self.devices[gpu]]
         jobs = self.running[gpu]
-        # Own processes without a reading stay inside `other`, so their memory is counted twice, not missed.
-        other = max(0, used - sum(apps.get(run.proc.pid, 0) for run in jobs))
+        now = self.clock()
+        # Own processes without a reading stay inside `other` while starting; once past
+        # APPS_FALLBACK_SECONDS, attribute their confirmed reserved peak so missing PIDs do not
+        # permanently double-count them and collapse concurrency to 1.
+        other = max(0, used - sum(self._attributed_memory(run, apps, now) for run in jobs))
         return total - other - sum(self.kinds.footprint(run.kind) for run in jobs) - MEMORY_MARGIN
 
     def remaining(self, run):
         return (MODERN_EPOCHS - run.epoch) * self.kinds.wall(run.kind)
 
+    def _val_heavy(self, kind):
+        share = self.kinds.val_share(kind)
+        return None if share is None else share >= VAL_HEAVY
+
     def candidates(self, gpu):
         order = sorted((self.runs[n] for n in self.pending), key=lambda r: (-self.remaining(r), r.name))
         jobs = self.running[gpu]
-        if not order or not any((self.kinds.val_share(r.kind) or 0) >= VAL_HEAVY for r in jobs):
+        if not order or not jobs:
             return order
+        has_heavy = any(self._val_heavy(r.kind) is True for r in jobs)
+        has_light = any(self._val_heavy(r.kind) is False for r in jobs)
+        if has_heavy == has_light:
+            return order
+        want_heavy = has_light
         floor = PAIRING_WINDOW * self.remaining(order[0])
-        light = [r for r in order if self.remaining(r) >= floor
-                 and (share := self.kinds.val_share(r.kind)) is not None and share < VAL_HEAVY]
-        return light + [r for r in order if r not in light]
+        paired = [r for r in order if self.remaining(r) >= floor and self._val_heavy(r.kind) is want_heavy]
+        return paired + [r for r in order if r not in paired]
 
     def admit(self, gpu):
         while self.pending:
             now = self.clock()
-            if now < self.hold.get(gpu, now):
+            if now < self.oom_backoff.get(gpu, now):
                 return
             jobs = self.running[gpu]
+            if not jobs:
+                self.hold.pop(gpu, None)
             if len(jobs) >= self.limit(gpu):
                 return
             free = self.free_memory(gpu)
@@ -397,11 +437,13 @@ class Scheduler:
             if choice is None:
                 return
             ready = max((other.started + self.kinds.val_seconds(other.kind) for other in jobs
-                         if other.kind == choice.kind), default=now)
+                         if other.kind[:2] == choice.kind[:2]), default=now)
             if now < ready:
-                self.hold[gpu] = ready
-                self.journal.event("stagger", gpu=gpu, run=choice.name, kind=choice.kind, wait_seconds=ready - now)
+                if self.hold.get(gpu) != (ready, choice.name):
+                    self.hold[gpu] = ready, choice.name
+                    self.journal.event("stagger", gpu=gpu, run=choice.name, kind=choice.kind, wait_seconds=ready - now)
                 return
+            self.hold.pop(gpu, None)
             self.launch(gpu, choice, free)
 
     def launch(self, gpu, run, free):
@@ -427,6 +469,8 @@ class Scheduler:
                     continue
                 exited = True
                 jobs.remove(run)
+                self.hold.pop(gpu, None)
+                self.apps_warned.discard((gpu, run.proc.pid))
                 run.checkpoint(self.work)
                 self.journal.event("exit", run=run.name, gpu=gpu, epoch=run.epoch, returncode=rc)
                 if rc == 0 and run.reproduced(self.work):
@@ -434,10 +478,16 @@ class Scheduler:
                 elif rc == 75:
                     # Admission already checks memory; the lower limit only absorbs a transient surge.
                     cap = max(1, len(jobs))
+                    now = self.clock()
                     if cap < self.limit(gpu):
-                        self.lowered[gpu] = cap, self.clock() + OOM_COOLDOWN_SECONDS
+                        self.lowered[gpu] = cap, now + OOM_COOLDOWN_SECONDS
                         self.journal.event("oom_cap", gpu=gpu, run=run.name, max_per_card=cap,
                                            seconds=OOM_COOLDOWN_SECONDS)
+                    elif gpu in self.lowered:
+                        self.lowered[gpu] = cap, now + OOM_COOLDOWN_SECONDS
+                    if not jobs:
+                        self.oom_backoff[gpu] = now + OOM_BACKOFF_SECONDS
+                        self.journal.event("oom_backoff", gpu=gpu, run=run.name, seconds=OOM_BACKOFF_SECONDS)
                     self.pending.add(run.name)
                 else:
                     run.failures += 1
