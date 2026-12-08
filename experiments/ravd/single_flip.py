@@ -21,6 +21,14 @@ from .single_comparisons import EDGE_PAIRS
 MODERN = "modern_ft"
 MODERN_BN = {"overview": "train", "crops": "eval"}
 MODERN_ETA_MIN = 1e-6
+MODERN_METHODS = frozenset((
+    "A",
+    "region_uniform",
+    "crop_replay",
+    "region_uniform_vfixed",
+    "region_uniform_donor",
+    "region_sdd",
+))
 STRONG = "strong"
 STRONG_EPOCHS = 60
 STRONG_METHODS = frozenset(("A", "crop_replay", "replay_region_rank", "region_uniform", "region_sdd"))
@@ -54,8 +62,8 @@ def validate_recipe(config: dict, resolution: int | None) -> None:
     """Validate recipe-specific augmentation, model and optimizer settings."""
     online = "online_rrc" in config["method_params"]
     if config.get("recipe") == MODERN:
-        if resolution is None or config["method"] not in ("A", "region_uniform", "crop_replay"):
-            raise ValueError("modern_ft requires a single-view A, region_uniform or crop_replay job")
+        if resolution is None or config["method"] not in MODERN_METHODS:
+            raise ValueError(f"modern_ft requires a single-view job from {sorted(MODERN_METHODS)}")
         if config["trainable_stages"] != 0 or not config["drop_last"] or config["batch_size"] != 12:
             raise ValueError("modern_ft requires trainable_stages=0, drop_last=True and batch_size=12")
         if config["epochs"] != 60 and not (config["epochs"] == 1 and online and config["method"] == "A"):

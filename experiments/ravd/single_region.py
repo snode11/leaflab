@@ -8,10 +8,20 @@ from .students import SingleViewStudent
 
 
 REPLAY_METHODS = frozenset(("crop_replay", "crop_replay_vfixed"))
-MATCHED_METHOD = {"region_vfixed": "region_uniform", "crop_replay_vfixed": "crop_replay"}
+REGION_UNIFORM_VFIXED = "region_uniform_vfixed"
+REGION_UNIFORM_DONOR = "region_uniform_donor"
+_IN_LOSS_VFIXED = frozenset(("region_vfixed", "crop_replay_vfixed"))
+MATCHED_METHOD = {
+    "region_vfixed": "region_uniform",
+    "crop_replay_vfixed": "crop_replay",
+    REGION_UNIFORM_VFIXED: "region_uniform",
+    REGION_UNIFORM_DONOR: "region_uniform",
+}
 
-AUXILIARY_METHODS = frozenset({"region_uniform", "region_vfixed", "patch_region",
-                               *REPLAY_METHODS, "whole_ensemble"})
+AUXILIARY_METHODS = frozenset({
+    "region_uniform", "region_vfixed", REGION_UNIFORM_VFIXED, REGION_UNIFORM_DONOR,
+    "patch_region", *REPLAY_METHODS, "whole_ensemble",
+})
 
 
 def _cell_overlap(low: torch.Tensor, high: torch.Tensor, cells: int) -> torch.Tensor:
@@ -51,7 +61,7 @@ def area_pool(features: torch.Tensor, boxes: torch.Tensor) -> torch.Tensor:
 def _target_kl(method, logits, targets, batch):
     if targets.shape != logits.shape:
         raise ValueError(f"{method} expects targets with shape {tuple(logits.shape)}")
-    if method in MATCHED_METHOD:
+    if method in _IN_LOSS_VFIXED:
         if len(batch["image_ids"]) != len(logits):
             raise ValueError("a fixed mismatch requires one image ID per overview")
         mapping = perms.cycle_table(batch["image_ids"], perms.SALT_VFIXED)
