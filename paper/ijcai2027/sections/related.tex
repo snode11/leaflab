@@ -1,9 +1,6 @@
 % Related work for the single-image regional distillation paper. The method-by-method loss comparison
 % with CVPD, ER-KD/EA-KD and TeDri (all checked against full-text equations, including TeDri Eqs. 2-11)
 % is in docs/current/文献比对.md; Zooming without Zooming (wei2026zooming) is still described from its abstract only.
-% Note for author rewrite of the TeDri sentence below: inverse-entropy confidence sets the MixUp ratio
-% (not a loss weight), RCL is whole-vs-crop InfoNCE, and RML enforces symmetric-KL consistency on
-% overlapping consistent crops (opposite to adjacent-region ranking); no partial equivalence with our objectives.
 \section{Related Work}
 \label{sec:related}
 
@@ -15,9 +12,11 @@ random crop with RoIAlign; Token Labeling~\cite{jiang2021tokenlabeling} gives ev
 vision transformer a location-specific label. FKD~\cite{shen2022fkd} caches the teacher's soft labels
 for random crops together with their coordinates, so that the student is trained on the same crops
 without running the teacher, and FerKD~\cite{ferkd} adapts the cached labels according to teacher
-confidence. TeDri~\cite{zhang2026tedri} also stores region images with teacher guidance, and adds
-teacher-driven MixUp, region contrastive learning and spatial constraints among regions. Function
-matching~\cite{beyer2022patient} shows that teacher and student should see the same view and that the
+confidence. TeDri~\cite{zhang2026tedri} caches random crops with teacher soft labels and combines
+crop-level KL with MixUp between teacher-consistent and complementary crops, whose mixing ratio is set
+by inverse teacher entropy rather than used as a loss weight; student-side InfoNCE contrasting
+whole-image features against consistent and complementary crops; and symmetric-KL mutual learning that
+pulls predictions of highly overlapping consistent crops together. Function matching~\cite{beyer2022patient} shows that teacher and student should see the same view and that the
 student benefits from long training. Our uniform regional KL and crop replay belong to this family and
 serve as baselines. The differences we study are a fixed grid whose position correspondence can be
 broken by a fixed mismatch, and targets that encode the order of adjacent regions rather than their full

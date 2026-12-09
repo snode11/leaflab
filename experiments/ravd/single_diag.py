@@ -1,4 +1,4 @@
-"""Training inputs and row identities for the validation-only D1–D3 diagnostics."""
+"""Training targets and deployment crop geometry for single-image diagnostics."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,7 +11,7 @@ from . import single_targets, teacher, views
 from .losses import N_LOCAL, TEMPERATURE
 
 GLOBAL_TARGETS = ("formal_raw", "formal_cal", "oof_cal")
-# The canonical parameters also identify the loss measured in each calibration.
+# Canonical rows in the D2 job matrix.
 REPLAY_VARIANTS = {
     "crop_replay_overview": {"replay_target": "overview"},
     "crop_replay_hard": {"replay_target": "hard"},
@@ -24,6 +24,8 @@ def replay_variant(params):
     source = params.get("replay_source", "native")
     if target == "region" and source == "native":
         return "crop_replay"
+    if (target, source) == ("region", "deploy_grid") and params.get("deploy_crop_size") == 176:
+        return "crop_replay_deploy_176"
     for name, options in REPLAY_VARIANTS.items():
         if (target, source) == (options.get("replay_target", "region"), options.get("replay_source", "native")):
             return name
@@ -34,6 +36,11 @@ def validate_options(method, params):
     if "global_target" in params and (method not in ("A", "region_uniform")
                                       or params["global_target"] not in GLOBAL_TARGETS):
         raise ValueError("global_target requires A or region_uniform and a supported target")
+    if "deploy_crop_size" in params:
+        size = params["deploy_crop_size"]
+        if (method != "crop_replay" or params.get("replay_source") != "deploy_grid"
+                or type(size) is not int or size < 1):
+            raise ValueError("deploy_crop_size requires deploy_grid crop_replay and a positive integer")
     if params.keys() & {"replay_target", "replay_source"}:
         if method != "crop_replay":
             raise ValueError("replay_target and replay_source require crop_replay")
@@ -98,10 +105,14 @@ def overview_targets(config, data):
     return torch.from_numpy(overview.astype(np.float32))[:, None].expand(-1, N_LOCAL, -1)
 
 
-def deploy_grid(overview, boxes, width, height):
+def deploy_grid(overview, boxes, width, height, *, crop_size=None):
     """Crop the unnormalized deployment overview, rounding half-open bounds outwards."""
     size = overview.shape[-1]
+    if crop_size is None:
+        crop_size = size
+    elif type(crop_size) is not int or crop_size < 1:
+        raise ValueError("crop_size must be a positive integer")
     mapped = [(l * size // width, t * size // height,
                (r * size + width - 1) // width, (b * size + height - 1) // height)
               for l, t, r, b in boxes]
-    return views.normalize(torch.stack([views.direct_view(overview, box, size) for box in mapped]))
+    return views.normalize(torch.stack([views.direct_view(overview, box, crop_size) for box in mapped]))
