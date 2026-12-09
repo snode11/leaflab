@@ -85,18 +85,19 @@ confirmed) and captures roughly two-thirds of the gain while lowering test NLL b
 \texttt{vfixed} ($77.00\%$, NLL $0.853$) also sits $+0.60$\,pp above $G_{\mathrm{modern}}$
 ($[-0.28, +1.47]$, $4/5$ seeds, inconclusive) and reduces NLL by $0.075$. On the Aircraft test set,
 P1 (\texttt{region\_uniform}$-$\texttt{vfixed}) is positive and confirmed ($+1.49$\,pp,
-$[+0.79, +2.20]$), whereas P2 (\texttt{region\_uniform}$-$\texttt{donor}) barely crosses zero at
-$+0.73$\,pp ($[-0.001, +1.47]$, $5/5$ seeds, inconclusive). Crucially, the preregistered
-Aircraft$-$CUB interactions are all strongly confirmed: $+3.67$\,pp ($[+2.59, +4.77]$) for
+$[+0.79, +2.20]$), whereas P2 (\texttt{region\_uniform}$-$\texttt{donor}) is inconclusive at
+$+0.73$\,pp ($[-0.001, +1.47]$, $5/5$ seeds). Six of the eight preregistered Aircraft$-$CUB
+interactions in this pillar are confirmed: the E1 and E3 interactions discussed below, and $+3.67$\,pp ($[+2.59, +4.77]$) for
 \texttt{donor}$-G_{\mathrm{modern}}$, $+2.36$\,pp ($[+1.24, +3.49]$) for
 \texttt{vfixed}$-G_{\mathrm{modern}}$, $+1.94$\,pp ($[+0.86, +3.00]$) for
-\texttt{region\_uniform}$-G_{\mathrm{modern}}$, and $-1.73$\,pp ($[-2.69, -0.77]$) for P2. Adding
+\texttt{region\_uniform}$-G_{\mathrm{modern}}$, and $-1.73$\,pp ($[-2.69, -0.77]$) for P2. The P1 interaction ($-0.43$\,pp, $[-1.31, +0.47]$) and the \texttt{region\_sdd}
+interaction ($+0.25$\,pp, $[-0.58, +1.10]$) are inconclusive. Adding
 SDD-style weighting (\texttt{region\_sdd}) makes no confirmed difference on either dataset ($-0.21$
 and $+0.04$\,pp).
 
 Standard frozen-BN controls (D2, E1, E3 in Table~\ref{tab:test-p3-mechanism}) confirm the same
 cross-dataset asymmetry for crop replay: on CUB, crop replay strongly beats both
-\texttt{region\_uniform} ($+2.44$\,pp) and \texttt{vfixed} ($+2.87$\,pp), and downsampled $176^2$
+\texttt{region\_uniform} ($+2.44$\,pp) and \texttt{vfixed} ($+2.87$\,pp; Aircraft$-$CUB interaction $-2.04$\,pp, $[-3.17, -0.95]$), and downsampled $176^2$
 crops (\texttt{deploy\_176}) still beat \texttt{region\_uniform} by $+2.13$\,pp (interaction
 $-2.53$\,pp vs.\ Aircraft), showing that native crop resolution is not the main source of CUB's
 replay advantage.

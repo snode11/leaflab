@@ -39,10 +39,12 @@ underpowered perturbation on Aircraft ($2.3\times$ larger optimizer-weighted L1 
 our attribution of Aircraft's position-agnostic regularization to high local temperature
 ($\tau=2.85$), flat regional distributions ($4.5\%$ true-class share of positional KL), and NLL
 reduction is a descriptive decomposition rather than a direct causal intervention on $\tau$.
-Moreover, because P1 ($+1.49$\,pp, $[+0.79, +2.20]$) is confirmed on the Aircraft test set while P2
-($+0.73$\,pp, $[-0.001, +1.47]$) is positive across all five seeds with an interval barely crossing
-zero, we conclude that position-agnostic soft-target regularization accounts for a major share of
-Aircraft's gain---not that spatial correspondence plays zero role.
+On Aircraft, same-class \texttt{donor} targets confirm a $+1.37$\,pp gain over
+$G_{\mathrm{modern}}$, about two-thirds of the confirmed $+2.09$\,pp gain of true
+\texttt{region\_uniform}; on these point estimates, position-agnostic soft-target regularization
+accounts for a major share of that gain (the ratio itself carries no preregistered interval). Spatial correspondence is not ruled out: P1 ($+1.49$\,pp, $[+0.79, +2.20]$)
+is confirmed, and P2 ($+0.73$\,pp, $[-0.001, +1.47]$) is inconclusive, so the test set does not
+determine how much of the remaining third depends on per-image alignment.
 
 \paragraph{Recipes, teachers, grid geometry, and cost.}
 We test two concrete recipes---20-epoch frozen-BN partial fine-tuning and 60-epoch full-backbone

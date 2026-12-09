@@ -66,13 +66,15 @@ findings on the official test sets:
 \item \textbf{Dataset-dependent mechanism divergence (Section~\ref{sec:res-p3}):} Under
   \texttt{modern\_ft} with unified \texttt{val\_recal} selection, identical uniform regional KL acts
   through distinct mechanisms on CUB and Aircraft. On CUB, breaking spatial alignment
-  (\texttt{vfixed}) or replacing targets with same-class donors (\texttt{donor}) degrades
-  whole-image distillation ($-1.76$ and $-2.30$\,pp) and trails true regional KL ($-1.92$ and
-  $-2.46$\,pp). On Aircraft, however, \texttt{donor} targets still beat whole-image distillation by
-  $+1.37$\,pp ($5/5$ seeds) and reduce test NLL ($0.928\to 0.827$), while the donor contrast P2
-  remains inconclusive ($+0.73$\,pp, $[-0.001, +1.47]$) and the Aircraft$-$CUB interactions are
-  strongly confirmed ($+3.67$\,pp for \texttt{donor}$-G_{\mathrm{modern}}$, $+2.36$\,pp for
-  \texttt{vfixed}$-G_{\mathrm{modern}}$, and $-1.73$\,pp for \texttt{region\_uniform}$-$\texttt{donor}).
+  (\texttt{vfixed}) or replacing targets with same-class donors (\texttt{donor}) falls
+  below both whole-image distillation ($-1.76$ and $-2.30$\,pp) and true regional KL ($-1.92$ and
+  $-2.46$\,pp), although true regional KL itself does not beat whole-image distillation ($+0.16$\,pp,
+  inconclusive). On Aircraft, however, \texttt{donor} targets still beat whole-image distillation by
+  $+1.37$\,pp ($5/5$ seeds) and reduce test NLL ($0.928\to 0.827$), while P2
+  (\texttt{region\_uniform}$-$\texttt{donor}) is inconclusive ($+0.73$\,pp, $[-0.001, +1.47]$) and
+  six of eight preregistered Aircraft$-$CUB interactions are confirmed, including
+  $+3.67$\,pp for \texttt{donor}$-G_{\mathrm{modern}}$, $+2.36$\,pp for
+  \texttt{vfixed}$-G_{\mathrm{modern}}$, and $-1.73$\,pp for \texttt{region\_uniform}$-$\texttt{donor}.
   A descriptive target decomposition rules out a weak-control explanation---Aircraft controls carry
   a $2.3\times$ larger optimizer-weighted L1 perturbation---and associates the divergence with
   target shape: Aircraft's higher local calibration temperature ($\tau=2.85$ vs.\ $0.75$ on CUB)

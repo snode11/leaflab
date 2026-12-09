@@ -28,11 +28,12 @@ recalibration on EfficientNet-B0), yet repaired crop replay still trails regiona
 Aircraft ($-1.53$\,pp on EfficientNet-B0; $-0.82$\,pp inconclusive on MobileNetV3-Large) while
 modestly leading it on CUB ($+0.87$ and $+0.72$\,pp).
 Third, identical uniform regional KL behaves differently across datasets. On CUB, breaking spatial
-alignment (\texttt{vfixed}) or replacing targets with same-class donors (\texttt{donor}) degrades
-whole-image distillation ($-1.76$ and $-2.30$\,pp) and falls below true regional KL ($-1.92$ and
-$-2.46$\,pp). On Aircraft, same-class donors still outperform whole-image distillation ($+1.37$\,pp)
-and lower test NLL ($0.928\to 0.827$), while the donor contrast is inconclusive ($+0.73$\,pp,
-$[-0.001, +1.47]$) and the Aircraft$-$CUB interactions are confirmed ($+3.67$\,pp for
+alignment (\texttt{vfixed}) or replacing targets with same-class donors (\texttt{donor}) falls
+below both whole-image distillation ($-1.76$ and $-2.30$\,pp) and true regional KL ($-1.92$ and
+$-2.46$\,pp), although true regional KL itself does not beat whole-image distillation ($+0.16$\,pp,
+inconclusive). On Aircraft, same-class donors outperform whole-image distillation ($+1.37$\,pp)
+and lower test NLL ($0.928\to 0.827$), \texttt{region\_uniform} minus \texttt{donor} is
+inconclusive ($+0.73$\,pp, $[-0.001, +1.47]$), and six of eight preregistered Aircraft$-$CUB interactions are confirmed (including $+3.67$\,pp for
 \texttt{donor} minus whole-image KD, $+2.36$\,pp for \texttt{vfixed} minus whole-image KD, and
 $-1.73$\,pp for \texttt{region\_uniform} minus \texttt{donor}). A descriptive target decomposition
 associates this divergence with flatter Aircraft regional targets (local temperature $\tau=2.85$;
