@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from copy import deepcopy
 import fcntl
 import hashlib
 import json
@@ -15,7 +16,7 @@ from time import perf_counter
 import numpy as np
 import torch
 
-from . import single_flip, single_rrc, single_training, students, teacher
+from . import bn_recal, single_flip, single_rrc, single_training, students, teacher
 from .data.dataset import (RAVDDataset, epoch_order, file_sha256, make_loader, order_sha256,
                            student_input_resolution)
 from .evaluate import atomic_output, evaluate_model, write_json, write_predictions
@@ -80,7 +81,7 @@ def validate_config(config: dict | str | Path) -> dict:
     if not isinstance(config, dict):
         raise ValueError("config must be a JSON object")
     optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", WALL_CLOCK_LIMIT, "recipe",
-                "lr_scheduler", "bn_mode",
+                "lr_scheduler", "bn_mode", "crop_bn_mode", "val_bn_recal", "selection_source",
                 *single_training.TARGET_FILES}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
@@ -134,6 +135,16 @@ def validate_config(config: dict | str | Path) -> dict:
         raise ValueError(f"unsupported student_backbone {backbone!r}")
     if config["selection_metric"] not in ("accuracy", "macro_recall"):
         raise ValueError("selection_metric must be accuracy or macro_recall")
+    recal = config.get("val_bn_recal", False)
+    if type(recal) is not bool or (recal and resolution is None):
+        raise ValueError("val_bn_recal must be Boolean and requires a single-view student when enabled")
+    source = config.get("selection_source", "raw")
+    if source not in ("raw", "recal") or (source == "recal" and not recal):
+        raise ValueError("selection_source must be raw, or recal when val_bn_recal is enabled")
+    crop_mode = config.get("crop_bn_mode", "frozen")
+    if crop_mode not in ("frozen", "batch_stats") or (crop_mode == "batch_stats"
+                                                      and not single_training.uses_replay_loss(config)):
+        raise ValueError("crop_bn_mode must be frozen or, for a replay_loss method, batch_stats")
     if type(config["drop_last"]) is not bool:
         raise ValueError("drop_last must be Boolean")
     if type(config["seed"]) is not int or not 0 <= config["seed"] < 2**64:
@@ -248,7 +259,26 @@ def _save_checkpoint(path, state):
         torch.save(state, stream)
 
 
-def _run(config, directory, student_factory, num_workers, device, teacher_factory):
+def _recalibrated_validation(model, config, val_data, num_workers, device, *,
+                             recal_data=None, recal_order=None):
+    python_state, numpy_state = random.getstate(), np.random.get_state()
+    try:
+        # Include iterator construction and evaluation. Each extra loader also has its own generator.
+        devices = list(range(torch.cuda.device_count())) if torch.cuda.is_initialized() else []
+        with torch.random.fork_rng(devices=devices):
+            replica = deepcopy(model)
+            bn_recal.recalibrate_overviews(replica, config, device, num_workers,
+                                           dataset=recal_data, order=recal_order)
+            loader = make_loader(val_data, config["batch_size"], num_workers=num_workers)
+            predictions, metrics = evaluate_model(replica, loader, device)
+            return replica, predictions, metrics
+    finally:
+        random.setstate(python_state)
+        np.random.set_state(numpy_state)
+
+
+def _run(config, directory, student_factory, num_workers, device, teacher_factory, stop_after=None,
+         through_epoch=None, epoch_callback=None, eval_num_workers=None):
     started = perf_counter()
     apply_determinism(device)
     record = _provenance(config, device)
@@ -267,7 +297,9 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
     val_data = RAVDDataset(config, "val")
     if config["drop_last"] and len(train_data) < config["batch_size"]:
         raise ValueError("drop_last would discard the entire training split")
-    val_loader = make_loader(val_data, config["batch_size"], num_workers=num_workers)
+    # Validation and BN recalibration read fixed images, so their loader width does not change results.
+    eval_workers = num_workers if eval_num_workers is None else eval_num_workers
+    val_loader = make_loader(val_data, config["batch_size"], num_workers=eval_workers)
     seed = config["seed"]
     random.seed(seed)
     np.random.seed(seed % 2**32)
@@ -304,7 +336,43 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
     limit = config.get(WALL_CLOCK_LIMIT)
     used_seconds = 0.0
     stopped_by_limit = False
-    for epoch in range(1, config["epochs"] + 1):
+    recal = config.get("val_bn_recal", False)
+    select_recal = recal and config.get("selection_source", "raw") == "recal"
+    metric_key = "val_metrics_raw" if recal and not select_recal else "val_metrics"
+    recal_data = recal_order = None
+    if recal:
+        recal_data = bn_recal.development_images(config, "train")
+        recal_order = epoch_order(len(recal_data), bn_recal.ORDER_SEED, 1)
+    last_path = directory / "last.pt"
+    previous_seconds, previous_peak = 0., 0
+    if through_epoch is not None and last_path.exists():
+        record_path = directory / "run_record.json"
+        if record_path.is_file():
+            previous = json.loads(record_path.read_bytes())
+            previous_seconds, previous_peak = previous["total_seconds"], previous["peak_memory_bytes"]
+        saved = torch.load(last_path, map_location="cpu", weights_only=True)
+        history = saved["history"]
+        if saved.get("epoch") != len(history) or not history:
+            raise ValueError("checkpoint epoch does not match saved history")
+        if through_epoch < len(history):
+            raise ValueError(f"through_epoch={through_epoch} precedes saved epoch {len(history)}")
+        if "val_generator_state" not in saved:
+            raise ValueError("segmented resume requires val_generator_state in last.pt")
+        model.load_state_dict(saved["model_state_dict"], strict=True)
+        optimizer.load_state_dict(saved["optimizer_state_dict"])
+        scheduler.load_state_dict(saved["scheduler_state_dict"])
+        winner = max(history, key=lambda h: h[metric_key][config["selection_metric"]])
+        selected_epoch, best = winner["epoch"], winner[metric_key][config["selection_metric"]]
+        val_loader.generator.set_state(saved["val_generator_state"])
+        rng = saved["rng_state"]
+        random.setstate(rng["python"])
+        np.random.set_state(rng["numpy"])
+        torch.set_rng_state(rng["torch"])
+        if device.type == "cuda":
+            torch.cuda.set_rng_state(rng["cuda"], device)
+        del saved
+    end_epoch = through_epoch or stop_after or config["epochs"]
+    for epoch in range(len(history) + 1, end_epoch + 1):
         epoch_start = perf_counter()
         if config["method"] in single_training.AUGMENTATIONS or "recipe" in config:
             train_data.epoch = epoch
@@ -318,12 +386,20 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
         train_seconds = perf_counter() - train_start
         entry.update(order_sha256=order_sha256(order), val_metrics=None,
                      train_seconds=train_seconds, val_seconds=None)
+        if recal:
+            entry["val_metrics_raw"] = None
         if scheduler is not None:
             entry["lr_head"], entry["lr_encoder"] = scheduler.get_last_lr()
         if "nonfinite" not in entry:
             val_start = perf_counter()
             try:
-                predictions, entry["val_metrics"] = evaluate_model(model, val_loader, device)
+                predictions, metrics = evaluate_model(model, val_loader, device)
+                if recal:
+                    entry["val_metrics_raw"] = metrics
+                    replica, recal_predictions, metrics = _recalibrated_validation(
+                        model, config, val_data, eval_workers, device,
+                        recal_data=recal_data, recal_order=recal_order)
+                entry["val_metrics"] = metrics
             except FloatingPointError:
                 entry["nonfinite"] = ["val_fused_probs_or_nll"]
             entry["val_seconds"] = perf_counter() - val_start
@@ -335,17 +411,28 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
             write_json(directory / "history.json", history)
             break
         checkpoint = {"model_state_dict": model.state_dict(), "epoch": epoch}
-        score = entry["val_metrics"][config["selection_metric"]]
+        score = entry[metric_key][config["selection_metric"]]
         if score > best:
             best, selected_epoch = score, epoch
-            _save_checkpoint(directory / "selected.pt", checkpoint)
-            write_predictions(directory / "val_predictions_selected.npz", predictions)
+            selected = {"model_state_dict": replica.state_dict(), "epoch": epoch} if select_recal else checkpoint
+            _save_checkpoint(directory / "selected.pt", selected)
+            write_predictions(directory / "val_predictions_selected.npz", recal_predictions if select_recal else predictions)
+            if recal:
+                write_predictions(directory / "val_predictions_selected_raw.npz", predictions)
+                write_predictions(directory / "val_predictions_selected_recal.npz", recal_predictions)
+            del selected
+        if recal:
+            del replica, recal_predictions
         if scheduler is not None:
             scheduler.step()
             checkpoint["scheduler_state_dict"] = scheduler.state_dict()
-        _save_checkpoint(directory / "last.pt", {**checkpoint, "optimizer_state_dict": optimizer.state_dict(),
-                                                 "rng_state": _rng_state(device), "history": history})
+        if through_epoch is not None:
+            checkpoint["val_generator_state"] = val_loader.generator.get_state()
+        _save_checkpoint(last_path, {**checkpoint, "optimizer_state_dict": optimizer.state_dict(),
+                                    "rng_state": _rng_state(device), "history": history})
         write_json(directory / "history.json", history)
+        if epoch_callback is not None:
+            epoch_callback(entry)
         if limit is not None and used_seconds >= limit:
             stopped_by_limit = epoch < config["epochs"]
             break
@@ -353,18 +440,40 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
     if limit is not None:
         record.update({WALL_CLOCK_LIMIT: limit, "wall_clock_used_seconds": used_seconds,
                        "stopped_epoch": len(history), "stopped_by_wall_clock": stopped_by_limit})
-    record.update(status=status, selected_epoch=selected_epoch, peak_memory_bytes=peak,
-                  total_seconds=perf_counter() - started)
+    if stop_after is not None:
+        record["stopped_epoch"] = len(history)
+        if status == "completed":
+            status = "smoke_completed"
+    if through_epoch is not None and len(history) < config["epochs"] and status == "completed":
+        status = "in_progress"
+    record.update(status=status, selected_epoch=selected_epoch, peak_memory_bytes=max(peak, previous_peak),
+                  total_seconds=perf_counter() - started + previous_seconds)
     write_json(directory / "run_record.json", record)
     return record
 
 
 def run_training(config, *, num_workers: int = 4, device="cuda:0",
-                 student_factory=students.build_student, teacher_factory=teacher.load_dinov2_vitb14) -> dict:
-    """Run a job under its run-name lock. teacher_factory(hub_dir, weights_path) builds the online CLS encoder."""
+                 student_factory=students.build_student, teacher_factory=teacher.load_dinov2_vitb14,
+                 run_root=None, stop_after=None, through_epoch=None, epoch_callback=None,
+                 eval_num_workers=None) -> dict:
+    """Run a job under its run-name lock. teacher_factory(hub_dir, weights_path) builds the online CLS encoder.
+
+    eval_num_workers sets the DataLoader workers for validation and BN recalibration (default: num_workers).
+    """
     config = validate_config(config)
     digest = config_sha256(config)
-    directory = Path(config["output_dir"]) / config["run_name"]
+    root = Path(run_root or config["output_dir"])
+    if through_epoch is not None and (stop_after is not None or type(through_epoch) is not int
+                                     or not 1 <= through_epoch <= config["epochs"]
+                                     or config.get("recipe") != single_flip.MODERN
+                                     or config["method"] not in single_flip.MODERN_METHODS
+                                     or "online_rrc" in config["method_params"]):
+        raise ValueError("through_epoch requires an E4 non-online modern_ft training epoch")
+    if stop_after is not None:
+        if type(stop_after) is not int or not 1 <= stop_after <= config["epochs"]:
+            raise ValueError("stop_after must be an epoch within the configured schedule")
+        root = root / f"smoke_{stop_after}"
+    directory = root / config["run_name"]
     directory.mkdir(parents=True, exist_ok=True)
     record_path = directory / "run_record.json"
     with (directory / "config.json").open("a+", encoding="utf-8") as claim:
@@ -373,7 +482,7 @@ def run_training(config, *, num_workers: int = 4, device="cuda:0",
             record = json.loads(record_path.read_text(encoding="utf-8"))
             if record["config_sha256"] != digest:
                 raise ValueError("run_name already has a different config_sha256")
-            if record["status"] in ("completed", "nan"):
+            if record["status"] in ("completed", "nan", "smoke_completed"):
                 return record
         claim.seek(0)
         previous = claim.read()
@@ -384,7 +493,8 @@ def run_training(config, *, num_workers: int = 4, device="cuda:0",
             json.dump(config, claim, ensure_ascii=False, indent=2, allow_nan=False)
             claim.write("\n")
             claim.flush()
-        return _run(config, directory, student_factory, num_workers, torch.device(device), teacher_factory)
+        return _run(config, directory, student_factory, num_workers, torch.device(device), teacher_factory,
+                    stop_after, through_epoch, epoch_callback, eval_num_workers)
 
 
 def main(argv=None):
