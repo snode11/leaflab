@@ -1,4 +1,7 @@
-"""Rebuild validation-only IJCAI tables and figures. --check compares bytes without publishing.
+"""Rebuild IJCAI tables and figures. --check compares bytes without publishing.
+
+Use ``--analysis-test`` to rebuild or verify only the official ``analysis_v1`` test-set
+tables under ``paper/ijcai2027/tables/generated_test`` (pure standard-library path).
 
 Exit 0 for a matching check or a complete build, 1 for drift/errors, and 2 for a
 build that published its available products and recorded blocked items.
@@ -18,11 +21,17 @@ sys.dont_write_bytecode = True
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from tools import paper_step3 as step3
-from tools import paper_tables_data as data
-from tools import paper_tables_figures as figures
+from tools import paper_analysis_tables as analysis_tables
 
-PRODUCTS = step3.STATS_PATH.parent
+
+def _load_validation_modules():
+    from tools import paper_step3 as step3
+    from tools import paper_tables_data as data
+    from tools import paper_tables_figures as figures
+    return step3, data, figures
+
+
+PRODUCTS = Path("outputs/ravd/paper_products")
 TABLES = Path("paper/ijcai2027/tables/generated")
 FIGURES = Path("paper/ijcai2027/figures/generated")
 STEP3_TABLES = ("tab_step3_val_main.tex", "tab_step3_val_mechanism.tex", "tab_step3_val_other.tex")
@@ -32,11 +41,12 @@ RETIRED_TABLES = {f"tab_step3_{name}.tex" for name in ("main", "mechanism", "wea
 OWNED = {
     TABLES: {"tab_replication.tex", "tab_efficiency.tex", *STEP3_TABLES, *RETIRED_TABLES},
     FIGURES: {"fig_cost_accuracy.pdf", STEP3_FIGURE.name},
-    PRODUCTS: {"build_status.json", step3.STATS_PATH.name},
+    PRODUCTS: {"build_status.json", "step3_val_stats.json"},
 }
 
 
 def build(root, stage):
+    step3, data, figures = _load_validation_modules()
     for directory in OWNED:
         (stage / directory).mkdir(parents=True)
     stats_path = stage / step3.STATS_PATH
@@ -79,6 +89,13 @@ def build(root, stage):
         figures.cost_plot(points, [*sources, *paths], stage / FIGURES / "fig_cost_accuracy.pdf")
     else:
         omitted.append("fig_cost_accuracy.pdf: no complete five-seed cost/recall point.")
+    if (root / analysis_tables.ANALYSIS_REPORT).is_file() and (root / analysis_tables.DECOMPOSITION).is_file():
+        test_products = analysis_tables.build_all(root, stage)
+        status["analysis_v1_test"] = {
+            "split": "test",
+            "source": str(analysis_tables.ANALYSIS_REPORT),
+            "products": [str(p) for p in test_products],
+        }
     (stage / PRODUCTS / "build_status.json").write_text(
         json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     for note in omitted:
@@ -115,13 +132,19 @@ def publish(root, stage, check):
                     os.replace(temp, dst)
                 finally:
                     temp.unlink(missing_ok=True)
+    if (stage / analysis_tables.TEST_TABLES_DIR).is_dir():
+        changes.extend(analysis_tables.publish(root, stage, check=check))
     return changes
 
 
 def main(argv=None, *, root=REPO):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--check", action="store_true", help="regenerate privately and compare all product bytes")
+    cli.add_argument("--analysis-test", action="store_true",
+                     help="build or check only the official analysis_v1 test-set tables")
     args = cli.parse_args(argv)
+    if args.analysis_test:
+        return analysis_tables.main(["--check"] if args.check else [], root=root)
     with TemporaryDirectory(prefix="paper-products-") as scratch:
         stage = Path(scratch)
         fonts = {"MPLCONFIGDIR": str(stage / "mpl-config"), "MPL_IGNORE_SYSTEM_FONTS": "1"}
@@ -142,7 +165,7 @@ def main(argv=None, *, root=REPO):
     if args.check:
         print("\n".join(changes) if changes else "All generated files match byte for byte.")
         return int(bool(changes))
-    print(f"Published validation products. Status: {PRODUCTS}/build_status.json")
+    print(f"Published paper products. Status: {PRODUCTS}/build_status.json")
     return 2 if status["omitted"] else 0
 
 
