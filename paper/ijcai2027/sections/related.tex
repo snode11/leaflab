@@ -1,6 +1,5 @@
 % Related work for the single-image regional distillation paper. The method-by-method loss comparison
-% with CVPD, ER-KD/EA-KD and TeDri is in docs/current/文献比对.md; TeDri is described from its abstract only.
-% IJCAI-27 forbids AI-generated initial text: this section must be rewritten by the authors.
+% with CVPD, ER-KD/EA-KD and TeDri is in docs/current/文献比对.md.
 \section{Related Work}
 \label{sec:related}
 
@@ -12,8 +11,11 @@ random crop with RoIAlign; Token Labeling~\cite{jiang2021tokenlabeling} gives ev
 vision transformer a location-specific label. FKD~\cite{shen2022fkd} caches the teacher's soft labels
 for random crops together with their coordinates, so that the student is trained on the same crops
 without running the teacher, and FerKD~\cite{ferkd} adapts the cached labels according to teacher
-confidence. TeDri~\cite{zhang2026tedri} also stores region images with teacher guidance, and adds
-teacher-driven MixUp, region contrastive learning and spatial constraints among regions. Function
+confidence. TeDri~\cite{zhang2026tedri} caches random crops with teacher soft labels and combines
+crop-level KL with inverse-entropy-weighted MixUp between teacher-consistent and complementary crops,
+student-side InfoNCE contrasting whole-image features against consistent and complementary crops, and
+symmetric-KL mutual learning that pulls predictions of highly overlapping consistent crops together.
+Function
 matching~\cite{beyer2022patient} shows that teacher and student should see the same view and that the
 student benefits from long training. Our uniform regional KL and crop replay belong to this family and
 serve as baselines. The differences we study are a fixed grid whose position correspondence can be

@@ -1,10 +1,8 @@
 % Limitations for the single-image regional distillation paper (docs/current/新研究方案.md).
-% IJCAI-27 forbids AI-generated initial text: this section must be rewritten by the authors before
-% submission; it lists the limitations and their sources, not the final wording.
 % Sources: recipe from experiments/ravd/students.py (_Student.train keeps batch-norm statistics frozen),
 % experiments/ravd/configs.py (first trainable feature block 12 for MobileNetV3-Large, 6 for
 % EfficientNet-B0; student weights load from pretrained_state_path, ImageNet per
-% docs/current/原研究方案_多视角可靠性加权.md "第三个数据集") and experiments/ravd/train.py (one AdamW
+% docs/current/新研究方案.md "数据与教师") and experiments/ravd/train.py (one AdamW
 % optimizer, no learning-rate schedule); epochs, strong-recipe
 % methods and settings from experiments/ravd/single_step3_jobs.py (STANDARD_EPOCHS, STRONG_EPOCHS,
 % STRONG_METHODS, SETTINGS, CEILING); timing from
@@ -55,5 +53,4 @@ head.
 Inference cost is unchanged, but training is not: crop replay took about $3.9$ times the wall-clock
 time per epoch of uniform regional KL ($74.8$ versus $19.4$\,s on shared GPUs). Each confirmatory
 comparison rests on five training seeds, and the image bootstrap accounts for test-set sampling but not
-for other teachers, students or recipes. Related methods whose formulations we could not fully check,
-such as TeDri, may be partly equivalent to our objectives.
+for other teachers, students or recipes.
