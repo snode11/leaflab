@@ -3,7 +3,7 @@
 Implements the statistical recalculations, teacher-target mismatch diagnostics,
 Version A (E1, baseline reruns, E2) and Version C (E3, E4) job generation,
 cross-batch reuse checks, and prespecified exploratory interpretation rules
-defined in ``outputs/ravd/proposals/变体方案_混合目标重放与子集重放.md``.
+defined in ``docs/current/新研究方案.md`` (section "重放探索 E1–E4").
 
 This package is outside the v4 frozen analysis snapshot and never reads test
 splits or writes to ``step4_main`` / ``step4_mechanism``.
