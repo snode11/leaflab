@@ -1,0 +1,49 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Crop-replay BN mismatch and repair under \texttt{modern\_ft} (DINOv2-B/14 teacher, five paired seeds) on the official CUB and Aircraft test sets. Top: five-seed mean test macro recall (MR) and NLL. Bottom: preregistered paired bootstrap contrasts (20{,}000 stratified resamples; positive seeds in parentheses).}
+\label{tab:test-p2-bn}
+\begin{tabular}{llrrrr}
+\toprule
+ &  & \multicolumn{2}{c}{CUB test ($5{,}794$)} & \multicolumn{2}{c}{Aircraft test ($3{,}333$)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Backbone & Method / BN mode & MR (\%) & NLL & MR (\%) & NLL \\
+\midrule
+MNv3-L & $G_{\mathrm{modern}}$ (raw) & $80.82$ & $0.766$ & $76.40$ & $0.927$ \\
+MNv3-L & $G_{\mathrm{modern}}$ + RRC (raw) & $80.91$ & $0.746$ & $72.19$ & $1.047$ \\
+MNv3-L & \texttt{crop\_replay} (raw BN) & $81.53$ & $0.692$ & $62.27$ & $1.640$ \\
+MNv3-L & \texttt{crop\_replay} (\texttt{val\_recal}) & $82.21$ & $0.691$ & $76.55$ & $0.907$ \\
+MNv3-L & \texttt{crop\_replay} (\texttt{crop\_bn\_batch}) & $81.75$ & $0.709$ & $77.52$ & $0.878$ \\
+MNv3-L & \texttt{region\_uniform} (raw) & $81.02$ & $0.742$ & $78.34$ & $0.810$ \\
+MNv3-L & \texttt{region\_uniform} (\texttt{val\_recal}) & $80.83$ & $0.746$ & $78.50$ & $0.806$ \\
+\addlinespace[3pt]
+EffB0 & $G_{\mathrm{modern}}$ (\texttt{val\_recal}) & $81.64$ & $0.694$ & $76.13$ & $0.951$ \\
+EffB0 & \texttt{crop\_replay} (\texttt{val\_recal}) & $80.14$ & $0.730$ & $72.86$ & $1.072$ \\
+EffB0 & \texttt{crop\_replay} (\texttt{crop\_bn\_batch}) & $83.27$ & $0.638$ & $76.78$ & $0.911$ \\
+EffB0 & \texttt{region\_uniform} (\texttt{val\_recal}) & $82.40$ & $0.666$ & $78.30$ & $0.853$ \\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{tabular}{lllrcl}
+\toprule
+Backbone & Preregistered paired contrast & Dataset & Mean (pp) & 95\% CI (pp) & Verdict \\
+\midrule
+MNv3-L & raw \texttt{crop\_replay} $-$ \texttt{region\_uniform} & Aircraft & $-16.07$ & $[-17.48, -14.70]$ & Conf. (0/5) \\
+MNv3-L & raw \texttt{crop\_replay} $-$ \texttt{region\_uniform} & CUB & $+0.51$ & $[-0.14, +1.16]$ & Inc. (5/5) \\
+MNv3-L & Interaction (Aircraft $-$ CUB) & Ac$-$CUB & $-16.58$ & $[-18.13, -15.05]$ & Conf. (0/5) \\
+MNv3-L & \texttt{crop\_bn\_batch} $-$ raw \texttt{crop\_replay} & Aircraft & $+15.25$ & $[+13.71, +16.84]$ & Conf. (5/5) \\
+MNv3-L & \texttt{val\_recal} $-$ raw \texttt{crop\_replay} & Aircraft & $+14.28$ & $[+12.92, +15.68]$ & Conf. (5/5) \\
+MNv3-L & \texttt{crop\_bn\_batch} $-$ \texttt{region\_uniform} (raw) & Aircraft & $-0.82$ & $[-1.82, +0.15]$ & Inc. (0/5) \\
+MNv3-L & \texttt{crop\_bn\_batch} $-$ \texttt{region\_uniform} (raw) & CUB & $+0.72$ & $[+0.06, +1.42]$ & Conf. (5/5) \\
+MNv3-L & \texttt{crop\_bn\_batch} $-$ \texttt{val\_recal} & Aircraft & $+0.97$ & $[+0.18, +1.75]$ & Conf. (5/5) \\
+\addlinespace[3pt]
+EffB0 & \texttt{crop\_bn\_batch} $-$ \texttt{val\_recal} & Aircraft & $+3.92$ & $[+2.83, +4.97]$ & Conf. (5/5) \\
+EffB0 & \texttt{crop\_bn\_batch} $-$ \texttt{val\_recal} & CUB & $+3.13$ & $[+2.43, +3.85]$ & Conf. (5/5) \\
+EffB0 & \texttt{crop\_bn\_batch} $-$ \texttt{region\_uniform} & Aircraft & $-1.53$ & $[-2.35, -0.71]$ & Conf. (0/5) \\
+EffB0 & \texttt{crop\_bn\_batch} $-$ \texttt{region\_uniform} & CUB & $+0.87$ & $[+0.14, +1.63]$ & Conf. (5/5) \\
+EffB0 & \texttt{region\_uniform} $-$ $G_{\mathrm{modern}}$ (\texttt{val\_recal}) & Aircraft & $+2.17$ & $[+1.36, +2.98]$ & Conf. (5/5) \\
+EffB0 & \texttt{region\_uniform} $-$ $G_{\mathrm{modern}}$ (\texttt{val\_recal}) & CUB & $+0.76$ & $[+0.18, +1.34]$ & Conf. (5/5) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% Source: outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json

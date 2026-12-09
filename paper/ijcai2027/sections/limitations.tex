@@ -1,49 +1,59 @@
-% Limitations for the locked Controlled Empirical / Mechanism Analysis Paper (2026-12-09).
-% Sources: docs/current/新研究方案.md ("论文主张与最终定位", "待核问题"),
+% Practical Takeaways and Limitations for the locked Controlled Empirical / Mechanism Analysis Paper.
+% Sources: outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json,
+% outputs/ravd/returns/20261209_analysis_v1_完整清单核验/完整清单核验.txt,
 % outputs/ravd/returns/20261204_单图区域开发/analysis/step1_timing.json,
-% outputs/ravd/returns/20261209_EffB0_E4/REPORT.md,
-% outputs/ravd/returns/20261209_E4机制对照结果/REPORT.md,
 % outputs/ravd/returns/20261209_E4区域目标表/decomposition.json.
-\section{Limitations}
+\section{Practical Takeaways and Limitations}
 \label{sec:limitations}
 
-\paragraph{Validation scope and sealed test sets.}
-Our primary findings on CUB-200-2011 and FGVC-Aircraft are currently established on held-out
-validation splits while the official test sets remain sealed to preserve a clean one-shot
-confirmatory evaluation. Because the CUB validation split holds five images per class ($1{,}000$ in
-total), paired intervals on CUB are relatively wide and several contrasts around $\pm 0.5$\,pp
-remain inconclusive. Flowers-102 is used only as a saturated ceiling check outside confirmatory
-claims, and no additional fine-grained benchmark (such as Stanford Cars, whose official distribution
-is unavailable and overlaps ImageNet-1k) is included.
+\paragraph{Actionable takeaways for practitioners.}
+Our official test-set results yield four concrete rules for fine-grained regional distillation:
+(1)~\emph{Benchmark end-to-end latency and deploy single-image students:} matched-MACs single-image
+models outperform ten-view students by $+4.19$ to $+5.11$\,pp on CUB while cutting end-to-end GPU
+latency by $3.3\text{--}3.8\times$.
+(2)~\emph{Never run crop replay in BN evaluation mode under unfrozen fine-tuning:} compute crop
+forwards with batch statistics without updating running buffers (\texttt{crop\_bn\_batch}), which
+eliminates the $-16.07$\,pp Aircraft collapse at training time and outperforms post-hoc BN
+recalibration without extra passes.
+(3)~\emph{Always include \texttt{vfixed} and \texttt{donor} controls before claiming spatial
+transfer:} on Aircraft, same-class donor targets already deliver $+1.37$\,pp over whole-image KD
+and reduce NLL, so raw gain over a global baseline cannot be attributed to spatial localization
+without paired controls.
+(4)~\emph{Calibrate weak teachers before adding regional losses, and avoid naive confidence
+down-weighting:} under ViT-B/16 on Aircraft, whole-image temperature calibration alone gains
+$+2.64$\,pp while per-view supervision hurts by $-2.29$\,pp and reliability down-weighting hurts by
+a further $-1.34$\,pp.
+
+\paragraph{Dataset scope and near-duplicate audit.}
+Our confirmatory test-set evidence covers CUB-200-2011 ($5{,}794$ test images) and FGVC-Aircraft
+($3{,}333$ test images), with Flowers-102 restricted to a saturated ceiling check and no additional
+benchmark (such as Stanford Cars, whose official distribution is unavailable and overlaps
+ImageNet-1k). Full-catalog content hashing at test unlock identified zero exact byte-level
+cross-split duplicates and $3$ (CUB) / $15$ (Aircraft) near-duplicate cross-split pairs (Hamming
+distance $\le 4$); we kept all official test images intact for standard benchmark comparability.
 
 \paragraph{Descriptive versus causal mechanism attribution.}
-The divergence between CUB and Aircraft under \texttt{modern\_ft} is established causally by
-paired \texttt{vfixed} and \texttt{donor} interventions, and target-gap measurements rule out an
-underpowered perturbation on Aircraft. However, our attribution of Aircraft's position-agnostic
-gain to high local calibration temperature ($\tau=2.85$), flat regional distributions ($4.5\%$
-true-class share of positional KL), and NLL reduction is a descriptive decomposition rather than a
-direct causal intervention on $\tau$. Moreover, because P1 ($+0.80$\,pp, $[-0.03, +1.62]$) and P2
-($+0.52$\,pp, $[-0.23, +1.32]$) on Aircraft are positive across all five seeds with intervals
-spanning zero, we conclude that position-agnostic regularization accounts for a substantial portion
-of the gain rather than claiming that position correspondence has zero effect on Aircraft.
+The CUB--Aircraft divergence under \texttt{modern\_ft} is established causally by paired
+\texttt{vfixed} and \texttt{donor} interventions, and target-gap measurements rule out an
+underpowered perturbation on Aircraft ($2.3\times$ larger optimizer-weighted L1 shift). However,
+our attribution of Aircraft's position-agnostic regularization to high local temperature
+($\tau=2.85$), flat regional distributions ($4.5\%$ true-class share of positional KL), and NLL
+reduction is a descriptive decomposition rather than a direct causal intervention on $\tau$.
+Moreover, because P1 ($+1.49$\,pp, $[+0.79, +2.20]$) is confirmed on the Aircraft test set while P2
+($+0.73$\,pp, $[-0.001, +1.47]$) is positive across all five seeds with an interval barely crossing
+zero, we conclude that position-agnostic soft-target regularization accounts for a major share of
+Aircraft's gain---not that spatial correspondence plays zero role.
 
-\paragraph{Training recipes and selection parity.}
-We evaluate two distinct fine-tuning regimes: a 20-epoch partial fine-tuning recipe with frozen BN
-statistics (under which MixUp degraded CUB macro recall by $4.75$\,pp) and a 60-epoch full-backbone
-\texttt{modern\_ft} recipe with unfrozen BN, cosine annealing, and mirrored flips. Stronger modern
-augmentation pipelines or substantially longer schedules are not exhaustively explored. In the
-EfficientNet-B0 \texttt{modern\_ft} replication, the primary \texttt{region\_uniform} versus
-\texttt{G\_modern} comparison paired recalibrated-BN epoch selection against raw-BN selection
-($+0.42$ and $+2.17$\,pp); raw-best-epoch point estimates agree closely ($+0.46$ and $+2.13$\,pp),
-and strict same-rule selection should be unified prior to final test evaluation.
-
-\paragraph{Teachers, grid geometry, and cost.}
-All regional targets come from linear heads on two frozen encoders (DINOv2-B/14 and supervised
-ViT-B/16) over a fixed $3\times3$ grid of half-size crops rather than object- or part-adaptive
-boxes. The strong-versus-weak teacher reversal therefore characterizes only these two teachers and
-does not establish a general teacher-accuracy threshold. Reliability-weighting intervals
-($B_w - B$) are wider than $\pm 0.5$\,pp, so we report lack of reproducible gain rather than
-statistical equivalence. Finally, while single-image deployment adds zero inference overhead,
-training cost differs sharply: crop replay takes roughly $3.9\times$ the wall-clock time per epoch
-of uniform regional KL ($74.8$ vs.\ $19.4$\,s on shared GPUs), and each paired comparison rests on
-five training seeds.
+\paragraph{Recipes, teachers, grid geometry, and cost.}
+We test two concrete recipes---20-epoch frozen-BN partial fine-tuning and 60-epoch full-backbone
+\texttt{modern\_ft}---rather than exhaustively sweeping long-schedule augmentation pipelines
+(e.g., MixUp degraded frozen-BN CUB macro recall by $4.75$\,pp). Unified \texttt{val\_recal}
+selection was applied to EfficientNet-B0 $G_{\mathrm{modern}}$ prior to preregistration and
+confirmed insensitive to selection rule ($-0.11$ and $-0.13$\,pp). All regional targets come from
+linear heads on two frozen encoders (DINOv2-B/14 and supervised ViT-B/16) over a fixed $3\times 3$
+grid of half-size crops rather than object- or part-adaptive boxes; hence the teacher reversal
+characterizes these two teachers rather than a universal accuracy threshold. Reliability-weighting
+intervals ($B_w-B$) remain wider than $\pm 0.5$\,pp, so we report lack of reproducible gain rather
+than statistical equivalence. Finally, while single-image deployment adds zero test-time overhead,
+crop replay costs roughly $3.9\times$ the per-epoch training wall-clock time of uniform regional KL
+($74.8$ vs.\ $19.4$\,s on shared GPUs), and each paired contrast rests on five seeds.

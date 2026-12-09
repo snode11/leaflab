@@ -1,50 +1,47 @@
-% Abstract for the locked Controlled Empirical / Mechanism Analysis Paper (2026-12-09).
-% Positioning: docs/current/新研究方案.md ("论文主张与最终定位").
-% All numbers below are verified from returned validation/benchmark files in the repository:
-% - Efficiency: outputs/ravd/returns/20261204_效率与部位/benchmark/benchmark.md,
-%   outputs/ravd/analysis/确认与复现验收.md (CUB accuracy table: 78.32/78.58 vs 73.70)
-% - BN mismatch & fix (modern_ft): outputs/ravd/analysis/replay_version_c_e3_e4.md,
-%   outputs/ravd/returns/20261207_E4_BN诊断/REPORT.md,
-%   outputs/ravd/returns/20261208_E4_BN修正重跑/REPORT.md (21.9 = mean over five seeds of same-epoch
-%   recalibrated minus raw macro recall for the Aircraft val_recal crop_replay jobs),
-%   outputs/ravd/returns/20261209_EffB0_E4/REPORT.md
-% - Dataset mechanism divergence & target decomposition:
-%   outputs/ravd/returns/20261209_E4机制对照结果/REPORT.md,
-%   outputs/ravd/returns/20261209_E4目标差异/REPORT.md,
-%   outputs/ravd/returns/20261209_E4区域目标表/decomposition.json
-% - Teacher boundary & reliability down-weighting:
-%   outputs/ravd/analysis/确认与复现验收.md, outputs/ravd/analysis/训练前诊断E1-E3.md,
-%   outputs/ravd/analysis/D1-D3验证集诊断报告.md, outputs/ravd/analysis/replay_version_a_e1_e2.md,
-%   outputs/ravd/returns/20261204_效率与部位/REPORT.md (part diagnostics: 66.97% / 73.31%)
+% Abstract for the locked Controlled Empirical / Mechanism Analysis Paper (official test-set results).
+% Sources:
+% - Official test-set report (565 frozen models, 125 preregistered contrasts, 20,000 stratified resamples):
+%   outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json
+% - Efficiency benchmark: outputs/ravd/returns/20261204_效率与部位/benchmark/benchmark.json
+% - Target decomposition: outputs/ravd/returns/20261209_E4区域目标表/decomposition.json
+% - Part diagnostics: outputs/ravd/returns/20261204_效率与部位/REPORT.md
 \begin{abstract}
 Crop-level supervision from a frozen foundation-model teacher is widely used to inject fine-grained
 local detail into compact students, yet its gains are rarely separated from deployment latency,
-training-time normalization dynamics, position-agnostic regularization and teacher quality. We
-conduct a controlled empirical study across CUB-200-2011 and FGVC-Aircraft (validation splits, five
-paired seeds, with position-breaking and cross-image donor controls) that isolates four findings.
+training-time normalization dynamics, position-agnostic regularization, and teacher quality. We
+conduct a preregistered, controlled empirical study across CUB-200-2011 ($5{,}794$ test images) and
+FGVC-Aircraft ($3{,}333$ test images) evaluating $565$ frozen models across $125$ paired five-seed
+contrasts ($70$ confirmed, $0$ opposite, $55$ inconclusive under $20{,}000$-draw class-stratified
+bootstraps), isolating four findings.
 First, at matched MACs ($502\text{--}550$\,M per image), single-image students
 (MobileNetV3-Large $352^2$, EfficientNet-B0 $256^2$) exceed a ten-view MobileNetV3-Small student on
-CUB by $4.62$ and $4.88$\,pp in macro-averaged recall and run $3.8\times$ and $3.3\times$ faster end
-to end on GPU, although their forward passes alone are not faster ($2.15$ and $3.15$ vs.\ $1.97$\,ms).
-Second, under full-backbone fine-tuning with unfrozen batch normalization (BN), FKD-style crop replay
-leaves BN running statistics mismatched to the weights on Aircraft: at the same epoch, recalibrating
-BN raises its macro-averaged recall by $14.3$ and $21.9$\,pp on MobileNetV3-Large (epoch selected
-with raw and with recalibrated BN, respectively) and by $12.8$\,pp on EfficientNet-B0. Running crop
-forwards on batch statistics without updating the running buffers removes the mismatch without
-post-hoc recalibration, yet crop replay still trails single-pass regional pooling on Aircraft by
-$1.33$ and $1.40$\,pp; on CUB the difference is inconclusive.
-Third, the same uniform regional KL behaves differently across datasets. On CUB its gain requires
-position correspondence ($+2.40$\,pp over a fixed spatial mismatch) and image-specific targets
-($+2.30$\,pp over same-class donors), and mismatched targets hurt whole-image distillation
-($-1.98$\,pp). On Aircraft the position and donor contrasts are inconclusive, while even mismatched
-and donor targets beat whole-image distillation ($+1.48$ and $+1.75$\,pp) and lower validation NLL,
-consistent with position-agnostic soft-target regularization; the mismatch-minus-whole-image
-contrast differs between the datasets by $3.46$\,pp. A descriptive target decomposition associates
-this with flatter Aircraft regional targets (local temperature $\tau=2.85$; the true class carries
-$4.5\%$ of positional KL vs.\ $26.0\%$ on CUB); we do not intervene on $\tau$.
-Fourth, per-view supervision in ten-view students helps under DINOv2-B/14 ($+3.10$ to $+6.26$\,pp)
-and under a supervised ViT-B/16 on CUB ($+4.14$\,pp), but hurts under ViT-B/16 on Aircraft
-($-1.30$\,pp). Down-weighting crops by teacher reliability does not beat uniform weighting,
-consistent with part annotations showing that $67.0\%$ (DINOv2) and $73.3\%$ (ViT) of the
-lowest-scoring $20\%$ of CUB crops still contain visible parts.
+the CUB test set by $+4.19$ and $+5.11$\,pp in macro-averaged recall and run $3.8\times$ and
+$3.3\times$ faster end to end on GPU, although their forward passes alone are not faster ($2.15$
+and $3.15$ vs.\ $1.97$\,ms).
+Second, under full-backbone fine-tuning with unfrozen batch normalization (BN), FKD-style crop
+replay leaves BN running statistics severely mismatched on Aircraft: raw-BN macro recall falls
+$-16.07$\,pp below single-pass regional pooling on MobileNetV3-Large (Aircraft$-$CUB interaction
+$-16.58$\,pp). Post-hoc BN recalibration recovers $+14.28$\,pp, and computing crop forwards with
+batch statistics without updating running buffers (\texttt{crop\_bn\_batch}) eliminates the drift at
+training time ($+15.25$\,pp on MobileNetV3-Large; $+3.92$ and $+3.13$\,pp over post-hoc
+recalibration on EfficientNet-B0), yet repaired crop replay still trails regional pooling on
+Aircraft ($-1.53$\,pp on EfficientNet-B0; $-0.82$\,pp inconclusive on MobileNetV3-Large) while
+modestly leading it on CUB ($+0.87$ and $+0.72$\,pp).
+Third, identical uniform regional KL behaves differently across datasets. On CUB, breaking spatial
+alignment (\texttt{vfixed}) or replacing targets with same-class donors (\texttt{donor}) degrades
+whole-image distillation ($-1.76$ and $-2.30$\,pp) and falls below true regional KL ($-1.92$ and
+$-2.46$\,pp). On Aircraft, same-class donors still outperform whole-image distillation ($+1.37$\,pp)
+and lower test NLL ($0.928\to 0.827$), while the donor contrast is inconclusive ($+0.73$\,pp,
+$[-0.001, +1.47]$) and the Aircraft$-$CUB interactions are confirmed ($+3.67$\,pp for
+\texttt{donor} minus whole-image KD, $+2.36$\,pp for \texttt{vfixed} minus whole-image KD, and
+$-1.73$\,pp for \texttt{region\_uniform} minus \texttt{donor}). A descriptive target decomposition
+associates this divergence with flatter Aircraft regional targets (local temperature $\tau=2.85$;
+the true class carries $4.5\%$ of positional KL vs.\ $26.0\%$ on CUB) despite a $2.3\times$ larger
+optimizer-weighted mismatch perturbation; we do not intervene on $\tau$.
+Fourth, ten-view crop supervision helps under DINOv2-B/14 ($+2.78$ to $+6.05$\,pp) and under a
+supervised ViT-B/16 on CUB ($+4.52$\,pp), but hurts under ViT-B/16 on Aircraft ($-2.29$\,pp), where
+simple whole-image temperature calibration gains $+2.64$\,pp and hard crop targets beat soft ones by
+$+1.93$\,pp. Down-weighting crops by teacher reliability yields no reproducible gain ($-1.34$ to
+$+0.16$\,pp), consistent with CUB part annotations showing that $67.0\%$ (DINOv2) and $73.3\%$
+(ViT) of the lowest-scoring $20\%$ of crops still contain visible parts.
 \end{abstract}

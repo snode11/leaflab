@@ -1,14 +1,10 @@
-% Method section for the single-image regional distillation paper (docs/current/新研究方案.md,
-% "教师信号与学生读出" and "候选训练目标"; notation from docs/current/文献比对.md,
-% "本方案的目标（代码中的定义）").
+% Method section for the controlled empirical study (docs/current/新研究方案.md).
 % Definitions follow experiments/ravd/: single_targets.py (targets, temperatures, confusers, edge labels),
 % single_region.py (area pooling, regional KL, crop replay), single_comparisons.py (edge geometry),
 % single_ranking.py (ranking terms), single_training.py (whole-image term, combinations, coefficients),
-% losses.py and objectives.py (KL and whole-image term), students.py (student head).
-% The main objective is chosen by the step-2 rule in 新研究方案.md "决策顺序与停止规则"; the step-2
-% audit is not in the repository, so the choice is marked \pending{}.
+% bn_recal.py (post-hoc BN recalibration), losses.py and objectives.py, students.py.
 % Contains no experimental numbers.
-\section{Method}
+\section{Method and Controls}
 \label{sec:method}
 
 \paragraph{Teacher signals.}
@@ -128,10 +124,24 @@ region readouts and deletions enter only the training loss, and every regional t
 deployed head $h$, so the deployed network has the same computation graph as a standard classifier
 with the same backbone: no extra parameters, multiply--accumulate operations or backbone calls.
 
-\paragraph{Main objective.}
-All objectives above are candidates. The main objective is selected on development data by the rule
-in Section~\ref{sec:setup}:
-\pending{name of the main objective selected in step 2 (uniform regional KL, direct regional ranking,
-edge ranking, or a replay combination) and its multipliers.}
-An entropy-gated regional KL and a budget-matched uniform term are weak-teacher baselines, not part
-of the method, and are described in Section~\ref{sec:setup}.
+\paragraph{BN handling in crop replay and mechanism controls.}
+Under full-backbone fine-tuning with unfrozen batch normalization (\texttt{modern\_ft}), running the
+nine crop forwards in BN evaluation mode (\texttt{raw}) uses whole-image running buffers during
+crop backpropagation and induces a weight--statistic mismatch on Aircraft. We evaluate two repairs:
+(i)~\emph{post-hoc BN recalibration} (\texttt{val\_recal}), which recomputes BN running statistics
+by one deterministic pass over training overviews before evaluating each epoch and saves the
+recalibrated weights in \texttt{selected.pt}; and (ii)~\emph{batch-statistic crop forwards}
+(\texttt{crop\_bn\_batch}), which normalizes crop forwards with their own minibatch statistics while
+freezing updates to the running buffers, keeping running statistics aligned to whole-image
+deployment without post-hoc passes.
+
+To separate genuine spatial localization from position-agnostic soft-target regularization, we pair
+uniform regional KL (\ref{eq:region-kl}) and crop replay (\ref{eq:replay}) with two controls at
+identical loss weight $\lambda$: \emph{fixed spatial mismatch} (\texttt{vfixed}), which applies a
+deterministic derangement permuting each crop's target to a different grid cell within the same
+image; and \emph{same-class cross-image donor} (\texttt{donor}), which substitutes the nine regional
+targets of another training image from the same ground-truth class. We also evaluate an SDD-style
+complementary weighting (\texttt{region\_sdd})~\cite{wei2024sdd}, a relative-logit regional replay
+combination (\texttt{replay\_region\_ret}), and a ten-view reliability-weighted baseline ($B_w$)
+that down-weights crops by out-of-fold teacher confidence. All objectives are evaluated as a
+controlled diagnostic suite rather than competing to propose a single winning loss.

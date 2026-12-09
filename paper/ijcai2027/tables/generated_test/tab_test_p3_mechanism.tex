@@ -1,0 +1,36 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\caption{Dataset-dependent mechanism divergence on the official test sets (MNv3-L, DINOv2-B/14, five paired seeds). Top: \texttt{modern\_ft} arms under unified \texttt{val\_recal} selection. Bottom: preregistered paired and Aircraft$-$CUB interaction contrasts (20{,}000 stratified resamples; $\dagger$ marks $95\%$ confirmation). Std.\ E1/E3 show the 20-epoch frozen-BN replay controls.}
+\label{tab:test-p3-mechanism}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{CUB test ($5{,}794$)} & \multicolumn{2}{c}{Aircraft test ($3{,}333$)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\texttt{modern\_ft} arm (MNv3-L, DINOv2, \texttt{val\_recal}) & MR (\%) & NLL & MR (\%) & NLL \\
+\midrule
+$G_{\mathrm{modern}}$ (whole-image KD) & $80.67$ & $0.771$ & $76.40$ & $0.928$ \\
+\texttt{region\_uniform} (true grid) & $80.83$ & $0.746$ & $78.50$ & $0.806$ \\
+\texttt{region\_uniform\_vfixed} (fixed perm.) & $78.91$ & $0.802$ & $77.00$ & $0.853$ \\
+\texttt{region\_uniform\_donor} (same-class donor) & $78.37$ & $0.850$ & $77.77$ & $0.827$ \\
+\texttt{region\_sdd} (SDD-style weighting) & $80.61$ & $0.749$ & $78.54$ & $0.800$ \\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{tabular}{llll}
+\toprule
+Mechanism contrast (pp, 95\% CI) & CUB test & Aircraft test & Interaction (Ac$-$CUB) \\
+\midrule
+P1: \texttt{region\_uniform} $-$ \texttt{vfixed} & $+1.92^{\dagger}$ $[+1.37, +2.46]$ & $+1.49^{\dagger}$ $[+0.79, +2.20]$ & $-0.43$ $[-1.31, +0.47]$ \\
+P2: \texttt{region\_uniform} $-$ \texttt{donor} & $+2.46^{\dagger}$ $[+1.83, +3.07]$ & $+0.73$ $[-0.00, +1.47]$ & $-1.73^{\dagger}$ $[-2.69, -0.77]$ \\
+\texttt{vfixed} $-$ $G_{\mathrm{modern}}$ & $-1.76^{\dagger}$ $[-2.49, -1.06]$ & $+0.60$ $[-0.28, +1.47]$ & $+2.36^{\dagger}$ $[+1.24, +3.49]$ \\
+\texttt{donor} $-$ $G_{\mathrm{modern}}$ & $-2.30^{\dagger}$ $[-2.90, -1.69]$ & $+1.37^{\dagger}$ $[+0.46, +2.28]$ & $+3.67^{\dagger}$ $[+2.59, +4.77]$ \\
+\texttt{region\_uniform} $-$ $G_{\mathrm{modern}}$ & $+0.16$ $[-0.51, +0.81]$ & $+2.09^{\dagger}$ $[+1.25, +2.94]$ & $+1.94^{\dagger}$ $[+0.86, +3.00]$ \\
+P3: \texttt{region\_sdd} $-$ \texttt{region\_uniform} & $-0.21$ $[-0.73, +0.27]$ & $+0.04$ $[-0.64, +0.71]$ & $+0.25$ $[-0.58, +1.10]$ \\
+\addlinespace[3pt]
+Std.\ E1: \texttt{crop\_replay} $-$ \texttt{vfixed} & $+2.87^{\dagger}$ $[+2.27, +3.49]$ & $+0.83$ $[-0.13, +1.75]$ & $-2.04^{\dagger}$ $[-3.17, -0.95]$ \\
+Std.\ E3: \texttt{deploy\_176} $-$ \texttt{region\_uniform} & $+2.13^{\dagger}$ $[+1.31, +2.93]$ & $-0.40$ $[-1.54, +0.72]$ & $-2.53^{\dagger}$ $[-3.92, -1.15]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% Source: outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json

@@ -1,39 +1,167 @@
-\section{Results}
+% Results section for the locked Controlled Empirical / Mechanism Analysis Paper.
+% Every test-set figure comes from the preregistered one-shot official test evaluation
+% (outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json)
+% and the generated tables in paper/ijcai2027/tables/generated_test/.
+\section{Official Test-Set Results}
 \label{sec:results}
 
-% Development numbers: outputs/ravd/analysis/CUB开发验收.md, computed by
-% outputs/ravd/analysis/cub_dev_recompute.py from the returned val_predictions_selected.npz.
-% Confirmatory, replication and test results are pending.
+All $565$ frozen checkpoints completed official test-set inference with zero failures, yielding
+$125$ preregistered contrasts: $70$ confirmed, $0$ opposite, and $55$ inconclusive. Across all four
+pillars and the transparent \texttt{v4} audit, no directional conclusion reversed between validation
+and the held-out official test sets.
 
-\paragraph{CUB development (validation, three seeds; descriptive).}
-Table~\ref{tab:cubdev} lists the development differences. Per-view supervision is clearly useful
-(B$-$A $=+7.27$\,pp), and the benefit depends on correct position correspondence: replacing each
-crop's target by another crop's (V$_\text{fixed}$) or by the image mean (V$_\text{mean}$) costs
-about $1.5$\,pp with all three seeds agreeing. Reliability weighting does not pass the development
-gate: B$_w-$B $=-0.30$\,pp with no positive seed, and none of the weighting variants or the
-B/B$_w$/B$_\text{oof}$/B$_\text{oof,w}$ contrasts differs from B by more than one standard error.
-These are development descriptions, not confirmatory results.
+\subsection{Pillar 1: Deployment Efficiency Parity}
+\label{sec:res-p1}
 
-\begin{table}[t]
-\centering\small
-\caption{CUB $\times$ MobileNetV3-Small development, validation macro recall differences (pp),
-three-seed mean with paired image-sampling standard error and per-seed values.}
-\label{tab:cubdev}
-\begin{tabular}{lrl}
-\toprule
-Comparison & Mean (SE) & Seeds 17 / 29 / 43 \\
-\midrule
-B $-$ A & $+7.27$ (0.89) & $+6.7$ / $+7.3$ / $+7.8$ \\
-B $-$ V$_\text{fixed}$ & $+1.50$ (0.59) & $+1.4$ / $+1.6$ / $+1.5$ \\
-B $-$ V$_\text{mean}$ & $+1.47$ (0.52) & $+1.1$ / $+1.9$ / $+1.4$ \\
-B$_w$ $-$ B & $-0.30$ (0.51) & $-0.3$ / $-0.5$ / $-0.1$ \\
-B$_w$ $-$ W$_m$ & $-0.23$ (0.44) & $-0.2$ / $-0.3$ / $-0.2$ \\
-B$_w$ $-$ B$_\text{oof}$ & $-0.27$ (0.56) & $-0.3$ / $-0.5$ / $-0.0$ \\
-D-RAVD $-$ B & $-0.37$ (0.55) & $-0.3$ / $-0.0$ / $-0.8$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+Table~\ref{tab:test-p1-efficiency} pairs single-image and ten-view students on CUB-200-2011 at
+matched multiply--accumulate budgets ($502\text{--}550$\,M MACs per image). On the official CUB
+test set ($5{,}794$ images), single-image MobileNetV3-Large $352^2$ reaches $77.70\%$ macro recall
+and EfficientNet-B0 $256^2$ reaches $78.63\%$, exceeding ten-view MobileNetV3-Small ($B$, $73.52\%$)
+by $+4.19$\,pp ($[+3.03, +5.35]$, $5/5$ seeds) and $+5.11$\,pp ($[+4.05, +6.29]$, $5/5$ seeds),
+respectively---both confirmed and even outperforming ten-view ResNet-18 ($77.34\%$ at $34\times$
+higher MACs).
 
-\paragraph{Confirmation, replication and test.}
-\pending{Five-seed CUB confirmation, Aircraft and ResNet-18 replication, second-teacher replication,
-locked-test evaluation, part and occlusion analysis, neighbour-class confusion.}
+Crucially, deployment latency depends sharply on the measured span. On an NVIDIA~L40 at batch~$1$,
+the GPU forward pass of ten-view MobileNetV3-Small ($1.97$\,ms) is actually slightly faster than
+single-image MobileNetV3-Large ($2.15$\,ms) and EfficientNet-B0 ($3.15$\,ms). Once file decoding,
+ten-crop preprocessing, and host--device transfer are included, however, end-to-end GPU median
+latency drops from $19.44$\,ms to $5.18$\,ms ($3.8\times$ speedup) and $5.86$\,ms ($3.3\times$
+speedup), with single-thread CPU end-to-end latency likewise improving from $30.15$\,ms to
+$23.78$\,ms and $25.38$\,ms. Multi-view overhead is therefore dominated by preprocessing and data
+movement rather than device compute, and edge deployment should target single-image students.
+
+\input{tables/generated_test/tab_test_p1_efficiency}
+
+\subsection{Pillar 2: Crop-Replay BN Mismatch and Repair}
+\label{sec:res-p2}
+
+Under \texttt{modern\_ft} with unfrozen BN (Table~\ref{tab:test-p2-bn}), standard FKD-style crop
+replay in BN evaluation mode (\texttt{raw}) suffers a catastrophic collapse on the Aircraft test
+set: MobileNetV3-Large drops to $62.27\%$ macro recall (NLL $1.640$), trailing single-pass
+\texttt{region\_uniform} ($78.34\%$, NLL $0.810$) by $-16.07$\,pp ($[-17.48, -14.70]$, $0/5$ seeds,
+confirmed) and whole-image $G_{\mathrm{modern}}$ ($76.40\%$) by $-14.13$\,pp. On CUB the same raw
+crop replay does not collapse ($81.53\%$ vs.\ $81.02\%$, $+0.51$\,pp, inconclusive), producing a
+confirmed Aircraft$-$CUB interaction of $-16.58$\,pp ($[-18.13, -15.05]$). Even plain random
+resized cropping (\texttt{G\_modern\_rrc}) degrades Aircraft by $-4.21$\,pp ($[-5.33, -3.08]$)
+while leaving CUB unchanged ($+0.09$\,pp), underscoring Aircraft's sensitivity to crop-scale shift.
+
+Both BN repairs largely resolve the collapse on Aircraft. Post-hoc BN recalibration
+(\texttt{val\_recal}) restores $+14.28$\,pp ($[+12.92, +15.68]$, to $76.55\%$), while training-time
+batch-statistic crop forwards (\texttt{crop\_bn\_batch}) restore $+15.25$\,pp ($[+13.71, +16.84]$,
+to $77.52\%$) and significantly outperform \texttt{val\_recal} by $+0.97$\,pp ($[+0.18, +1.75]$)
+with no post-hoc pass. On EfficientNet-B0, \texttt{crop\_bn\_batch} beats \texttt{val\_recal} even
+more decisively: $+3.92$\,pp on Aircraft ($76.78\%$ vs.\ $72.86\%$) and $+3.13$\,pp on CUB
+($83.27\%$ vs.\ $80.14\%$, both $5/5$ confirmed). Even after full BN repair, however, crop replay
+still trails single-pass \texttt{region\_uniform} on Aircraft ($-1.53$\,pp confirmed on
+EfficientNet-B0; $-0.82$\,pp, $[-1.82, +0.15]$, $0/5$ seeds on MobileNetV3-Large) while modestly
+outperforming \texttt{region\_uniform} on CUB ($+0.72$\,pp on MobileNetV3-Large, $+0.87$\,pp on
+EfficientNet-B0, both confirmed). Under unified \texttt{val\_recal} selection on EfficientNet-B0,
+\texttt{region\_uniform} beats $G_{\mathrm{modern}}$ on both Aircraft ($+2.17$\,pp) and CUB
+($+0.76$\,pp), while $G_{\mathrm{modern}}$ itself is insensitive to raw vs.\ recalibrated selection
+($-0.11$ and $-0.13$\,pp, both inconclusive).
+
+\input{tables/generated_test/tab_test_p2_bn}
+
+\subsection{Pillar 3: Dataset-Dependent Mechanism Divergence}
+\label{sec:res-p3}
+
+Table~\ref{tab:test-p3-mechanism} isolates what uniform regional KL actually transfers on CUB versus
+Aircraft under \texttt{modern\_ft} (MobileNetV3-Large, DINOv2-B/14, unified \texttt{val\_recal}).
+On CUB, genuine spatial correspondence and image-specific regional targets are decisive:
+\texttt{region\_uniform} ($80.83\%$) beats both \texttt{vfixed} ($78.91\%$, P1 $=+1.92$\,pp,
+$[+1.37, +2.46]$) and \texttt{donor} ($78.37\%$, P2 $=+2.46$\,pp, $[+1.83, +3.07]$, both $5/5$
+confirmed). Breaking alignment or swapping targets with a same-class donor actively harms
+whole-image distillation ($G_{\mathrm{modern}}$ $80.67\%$): \texttt{vfixed}$-G_{\mathrm{modern}}
+=-1.76$\,pp ($[-2.49, -1.06]$) and \texttt{donor}$-G_{\mathrm{modern}}=-2.30$\,pp
+($[-2.90, -1.69]$, both $0/5$ confirmed), accompanied by worse test NLL ($0.771\to 0.802$ and
+$0.850$). Net \texttt{region\_uniform}$-G_{\mathrm{modern}}$ on CUB is small and inconclusive
+($+0.16$\,pp, $[-0.51, +0.81]$).
+
+On Aircraft, the picture reverses sharply. True \texttt{region\_uniform} ($78.50\%$, NLL $0.806$)
+beats $G_{\mathrm{modern}}$ ($76.40\%$, NLL $0.928$) by $+2.09$\,pp ($[+1.25, +2.94]$, confirmed).
+Yet replacing every image's regional targets with a \emph{same-class donor} (\texttt{donor},
+$77.77\%$, NLL $0.827$) still beats $G_{\mathrm{modern}}$ by $+1.37$\,pp ($[+0.46, +2.28]$, $5/5$
+confirmed) and captures roughly two-thirds of the gain while lowering test NLL by $0.101$;
+\texttt{vfixed} ($77.00\%$, NLL $0.853$) also sits $+0.60$\,pp above $G_{\mathrm{modern}}$
+($[-0.28, +1.47]$, $4/5$ seeds, inconclusive) and reduces NLL by $0.075$. On the Aircraft test set,
+P1 (\texttt{region\_uniform}$-$\texttt{vfixed}) is positive and confirmed ($+1.49$\,pp,
+$[+0.79, +2.20]$), whereas P2 (\texttt{region\_uniform}$-$\texttt{donor}) barely crosses zero at
+$+0.73$\,pp ($[-0.001, +1.47]$, $5/5$ seeds, inconclusive). Crucially, the preregistered
+Aircraft$-$CUB interactions are all strongly confirmed: $+3.67$\,pp ($[+2.59, +4.77]$) for
+\texttt{donor}$-G_{\mathrm{modern}}$, $+2.36$\,pp ($[+1.24, +3.49]$) for
+\texttt{vfixed}$-G_{\mathrm{modern}}$, $+1.94$\,pp ($[+0.86, +3.00]$) for
+\texttt{region\_uniform}$-G_{\mathrm{modern}}$, and $-1.73$\,pp ($[-2.69, -0.77]$) for P2. Adding
+SDD-style weighting (\texttt{region\_sdd}) makes no confirmed difference on either dataset ($-0.21$
+and $+0.04$\,pp).
+
+Standard frozen-BN controls (D2, E1, E3 in Table~\ref{tab:test-p3-mechanism}) confirm the same
+cross-dataset asymmetry for crop replay: on CUB, crop replay strongly beats both
+\texttt{region\_uniform} ($+2.44$\,pp) and \texttt{vfixed} ($+2.87$\,pp), and downsampled $176^2$
+crops (\texttt{deploy\_176}) still beat \texttt{region\_uniform} by $+2.13$\,pp (interaction
+$-2.53$\,pp vs.\ Aircraft), showing that native crop resolution is not the main source of CUB's
+replay advantage.
+
+\input{tables/generated_test/tab_test_p3_mechanism}
+
+\paragraph{Descriptive target decomposition.}
+Could the Aircraft controls simply be weaker perturbations than on CUB?
+Table~\ref{tab:test-p3-decomp} rules out this explanation: positional KL is nearly identical across
+datasets ($0.0466$ nats on CUB vs.\ $0.0449$ on Aircraft), and once scaled by each dataset's
+gradient-calibrated loss weight $\lambda$, the optimizer-weighted L1 mismatch perturbation
+$\lambda\cdot\mathrm{L1}_{\mathrm{vfixed}}$ is $2.3\times$ \emph{larger} on Aircraft ($0.336$
+vs.\ $0.145$). Instead, the two datasets differ markedly in target shape: Aircraft's out-of-fold
+local temperature is nearly four times higher ($\tau=2.85$ vs.\ $0.75$), its single-region teacher
+top-1 accuracy is much lower ($46.1\%$ vs.\ $76.8\%$), and the true class carries only $4.5\%$ of
+positional KL (vs.\ $26.0\%$ on CUB). Flatter, high-entropy regional distributions naturally behave
+as class-conditional soft-target regularizers that reduce overconfident NLL even when swapped across
+same-class images. Because we do not intervene directly on $\tau$, we report this decomposition as
+descriptive mechanistic evidence rather than a causal proof of $\tau$'s role.
+
+\input{tables/generated_test/tab_test_p3_decomp}
+
+\subsection{Pillar 4: Teacher Quality Boundary and Reliability Weighting}
+\label{sec:res-p4}
+
+Table~\ref{tab:test-p4-teacher} tests whether crop supervision remains helpful across teachers and
+whether out-of-fold reliability down-weighting improves over uniform weights. In ten-view students,
+per-view supervision ($B-A$) delivers large confirmed gains under DINOv2-B/14 on CUB ($+6.05$\,pp
+for MobileNetV3-Small, $+4.46$\,pp for ResNet-18), on Aircraft ($+2.78$\,pp), and under supervised
+ViT-B/16 on CUB ($+4.52$\,pp), with true spatial correspondence confirmed over $V_{\mathrm{fixed}}$
+($+1.83$ to $+5.75$\,pp). Under ViT-B/16 on Aircraft (where teacher whole-image validation accuracy
+is only $40.4\%$), however, per-view supervision \emph{reverses} to $-2.29$\,pp ($[-3.54, -0.97]$,
+$0/5$ seeds, confirmed).
+
+Single-image diagnostics clarify why. Under ViT-B/16 on Aircraft, simply calibrating the whole-image
+teacher temperature (D1: $G_{\mathrm{cal}}-G$) yields $+2.64$\,pp ($[+1.74, +3.56]$, confirmed) and
+beats uncalibrated \texttt{region\_uniform} by $+1.26$\,pp ($[+0.29, +2.22]$, confirmed), whereas
+under DINOv2 on Aircraft \texttt{region\_uniform} beats $G_{\mathrm{cal}}$ by $+1.33$\,pp. In E2,
+hard crop labels underperform soft teacher targets on CUB with DINOv2 ($-2.48$\,pp, confirmed), but
+\emph{outperform} soft targets on Aircraft with ViT-B/16 ($+1.93$\,pp, confirmed), showing that
+miscalibrated weak-teacher probabilities actively hurt crop distillation.
+
+Finally, reliability down-weighting ($B_w-B$) fails to produce a confirmed gain in any of the five
+ten-view settings: four contrasts are inconclusive ($-0.64$ to $+0.16$\,pp) and ViT-B/16 on
+Aircraft is confirmed negative ($-1.34$\,pp, $[-2.68, -0.08]$). Part-annotation diagnostics on CUB
+explain this failure: only $3.3\%$ of half-size grid crops are pure background, while $67.0\%$
+(DINOv2) and $73.3\%$ (ViT-B/16) of the lowest-scoring $20\%$ of crops still contain visible
+annotated bird parts. Down-weighting low-confidence crops therefore suppresses hard, informative
+part views rather than filtering background noise.
+
+\input{tables/generated_test/tab_test_p4_teacher}
+
+\subsection{Transparent Audit of the Preregistered v4 Suite}
+\label{sec:res-v4}
+
+To prevent post-validation selection bias, Table~\ref{tab:test-v4} reports the complete official
+test-set confirmation of the $80$-run \texttt{v4} single-image suite (\texttt{replay\_region\_ret},
+which pairs crop replay with a relative-logit regional term under the 20-epoch frozen-BN recipe).
+Consistent with validation, H1 passes on Aircraft ($+1.66$\,pp, $97.5\%$ CI $[+0.39, +2.92]$, $5/5$
+confirmed) but not on CUB ($-0.38$\,pp, $[-0.90, +0.16]$, $0/5$ inconclusive), and both H2
+mechanism controls on CUB remain inconclusive ($+0.41$ and $+0.27$\,pp). On EfficientNet-B0,
+\texttt{replay\_region\_ret} confirms over \texttt{crop\_replay} on Aircraft ($+1.07$\,pp) but is
+inconclusive on CUB ($+0.14$\,pp). Together with the null P3 result for \texttt{region\_sdd}, these
+outcomes reinforce our central conclusion: complex regional loss terms offer inconsistent gains
+relative to simple uniform regional KL or BN-repaired crop replay, and practical progress hinges
+first on deployment parity, BN hygiene, dataset-aware target behavior, and teacher calibration.
+
+\input{tables/generated_test/tab_test_v4}

@@ -1,53 +1,62 @@
+% Experimental protocol for the locked Controlled Empirical / Mechanism Analysis Paper.
+% Sources: docs/current/新研究方案.md, outputs/ravd/returns/20261209_analysis_v1_完整清单核验/完整清单核验.txt,
+% outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/prereg_analysis_v1.json.
 \section{Experimental Protocol}
 \label{sec:setup}
 
-\paragraph{Data and splits.}
-CUB-200-2011 keeps the official train/test boundary; five training images per class
-(1{,}000 in total) are held out by a fixed seed for validation, leaving 4{,}994 for training.
-FGVC-Aircraft uses its official splits. The test sets stay locked until the frozen
-configuration~v2 (below) is written. Flowers-102 test images were used to form the
-hypotheses of earlier work and are reported only as a public benchmark, outside every
-confirmatory claim.
+\paragraph{Datasets, splits, and duplicate audit.}
+We evaluate on CUB-200-2011 ($200$ bird species) and FGVC-Aircraft ($100$ aircraft variants).
+CUB retains its official train/test boundary ($5{,}994$ official train, $5{,}794$ official test);
+five images per class ($1{,}000$ total) are held out deterministically by hash rank for validation,
+leaving $4{,}994$ training images. FGVC-Aircraft uses its official splits ($3{,}334$ train,
+$3{,}333$ validation, $3{,}333$ test). Flowers-102 is used solely as a saturated ceiling check
+outside all confirmatory claims. Throughout model development, epoch selection, and diagnostic
+analysis, test images and labels were strictly sealed behind development-only manifests; full
+manifests containing the official test splits were constructed only immediately prior to the
+one-shot test unlock. Content-based near-duplicate hashing (64-bit dHash, Hamming threshold~$4$)
+over the full catalogs finds zero exact byte-level cross-split duplicates and only $3$ near-duplicate
+train/test pairs on CUB and $15$ near-duplicate cross-split pairs on Aircraft ($3$ train/test, $6$
+train/val, $6$ val/test); all official test images are retained unaltered to preserve standard
+benchmark comparability.
 
-\paragraph{Training.}
-All students share one recipe: AdamW (head learning rate $10^{-3}$, encoder $10^{-4}$,
-weight decay $10^{-4}$), batch 12, 20 epochs, no augmentation or schedule, FP32 with
-deterministic kernels; MobileNetV3-Small trains \texttt{features[8:]} with frozen batch-norm
-statistics, and ResNet-18 trains \texttt{layer4}. The epoch is selected by validation macro
-recall. Baselines replace only the per-view term $V$ and inherit the selected coefficient $a$,
-so every method has the same overall supervision strength.
+\paragraph{Teachers, students, and training recipes.}
+Every training image is covered by the fixed $3\times 3$ grid of half-size crops
+(Section~\ref{sec:method}) scored once by a frozen DINOv2-B/14 or supervised ViT-B/16 linear head
+with five-fold out-of-fold temperature calibration. We compare two matched-MACs single-image
+students---MobileNetV3-Large at $352^2$ ($526.6$\,M MACs) and EfficientNet-B0 at $256^2$
+($502.2$\,M MACs)---against ten-view MobileNetV3-Small ($550.2$\,M MACs) and ResNet-18 ($18.14$\,G
+MACs) at $10\times 224^2$. All training runs use FP32 deterministic kernels and select a single
+checkpoint (\texttt{selected.pt}) by validation macro-averaged recall. We study two explicit
+regimes:
+\begin{enumerate}
+\item \emph{Standard frozen-BN recipe:} $20$ epochs, AdamW (head LR $10^{-3}$, encoder $10^{-4}$,
+  weight decay $10^{-4}$), batch size $12$, partial backbone fine-tuning with frozen BN statistics,
+  no schedule or augmentation. Used for the ten-view replication, deployment-cost parity, single-image
+  D1/D2/E1/E2/E3 diagnostics, and the preregistered \texttt{v4} confirmation suite.
+\item \emph{Modern fine-tuning recipe (\texttt{modern\_ft}):} $60$ epochs, full-backbone fine-tuning
+  with unfrozen BN, cosine annealing, and deterministic horizontal flips (plus an explicit
+  random-resized-crop ablation, \texttt{G\_modern\_rrc}). Used to isolate crop-replay BN dynamics
+  (\texttt{raw}, \texttt{val\_recal}, \texttt{crop\_bn\_batch}) and dataset-dependent mechanism
+  controls (\texttt{vfixed}, \texttt{donor}, \texttt{region\_sdd}) under unified selection rules
+  (including unified \texttt{val\_recal} selection on EfficientNet-B0 \texttt{G\_modern}).
+\end{enumerate}
 
-\paragraph{Development and selection.}
-On CUB $\times$ MobileNetV3-Small with paired seeds 17, 29 and 43, each method receives at most
-four configurations listed in advance, in a fixed simple-to-complex order. A script selects the
-configuration with the highest three-seed mean validation macro recall; when the leader beats an
-earlier configuration by less than the image-sampling standard error of their difference, the
-earlier one is kept. The selected configurations form the frozen configuration~v1 and are applied
-unchanged to every other dataset, student and teacher.
-A development gate decided whether the weighting direction would receive further investment:
-the final candidate had to beat B by at least $+0.5$\,pp in three-seed mean, with at least two
-positive seeds.
+\paragraph{Preregistration, one-shot unlock, and statistics.}
+Before any model touched an official test image, we wrote a canonical preregistration record
+(\texttt{analysis\_v1}) pinning: (i) the SHA-256 digests of both full manifests and their ordered
+test image IDs, (ii) the complete Python code snapshot of the training, evaluation, and statistics
+modules, (iii) all $565$ trained jobs with their explicit epoch-selection source (\texttt{raw} or
+\texttt{recal}) and frozen \texttt{selected.pt} SHA-256 digests, and (iv) all $125$ paired and
+cross-dataset interaction contrasts across Pillars~P1--P4 plus the complete $80$-run \texttt{v4}
+confirmation suite (included transparently to avoid post-validation selection bias). Test inference
+was authorized once via a cryptographic unlock token matching the frozen checkpoint bundle.
 
-\paragraph{Post hoc baseline corrections.}
-After the CUB development results were inspected, two baselines were corrected and selected again
-on the same development runs: the FerKD-style adaptation~\cite{ferkd} now scores calibrated views
-with a unit-temperature KL without the $T^2$ factor, as in the original method, and logit
-standardization~\cite{sun2024logit} adds a $T=2$ configuration. Confirmation and replication use
-these corrected baselines; we report them as post hoc corrections and also report the original
-settings on CUB development. Both corrections strengthen the baselines rather than the proposed
-weighting.
-
-\paragraph{Confirmation and replication.}
-CUB $\times$ MobileNet adds seeds 61 and 83 (five seeds). Aircraft $\times$ MobileNet and
-CUB $\times$ ResNet-18 rerun the first-layer comparisons with five seeds, and the second teacher
-reruns A, B, B$_w$ and the FerKD-style baseline on CUB and Aircraft. Success conditions were
-registered before these runs started; the registration records that it was written after the
-CUB development results were seen.
-
-\paragraph{Statistics.}
-Differences are paired by seed. Intervals use a paired bootstrap over test images with one shared
-index set for all methods (10{,}000 resamples). The primary superiority family is
-Holm-corrected; a superiority claim requires a five-seed mean of at least $+0.5$\,pp, at least
-four positive seeds and a corrected lower bound above zero. Equivalence uses a TOST with a
-$\pm0.5$\,pp margin. The family's composition, the test-image list and the statistics code are
-fixed in configuration~v2 before the test sets are opened.
+Every contrast pairs five seeds on the same dataset and computes the exact macro-averaged recall
+difference (in percentage points, pp) alongside a $20{,}000$-draw two-sided percentile bootstrap
+interval that resamples both paired seeds and test images (class-stratified, with one shared random
+index stream per dataset and seed set). Primary, secondary, reported, and interaction contrasts in
+P1--P4 use $95\%$ intervals; the \texttt{v4} H1/H2 contrasts retain their Bonferroni-adjusted
+$97.5\%$ intervals (with a $0.5$\,pp minimum effect threshold for H1). Each contrast is classified
+mechanically as \emph{confirmed} (interval strictly on the expected side of zero and meeting any
+minimum threshold), \emph{opposite} (interval strictly on the reverse side), or \emph{inconclusive}
+(interval spans zero).

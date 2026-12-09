@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\caption{Descriptive decomposition of DINOv2-B/14 training-set regional targets $q_j$. Aircraft carries a $2.3\times$ larger optimizer-weighted mismatch perturbation ($\lambda\cdot\mathrm{L1}_{\mathrm{vfixed}}$) and nearly identical positional KL, ruling out an underpowered control; its targets are much flatter ($\tau=2.85$ vs.\ $0.75$) with only $4.5\%$ of positional KL on the true class.}
+\label{tab:test-p3-decomp}
+\begin{tabular}{lrr}
+\toprule
+Descriptive regional target statistic & CUB & Aircraft \\
+\midrule
+Training images / classes & 4{,}994 / 200 & 3{,}334 / 100 \\
+Local calibration temperature $\tau$ & $0.755$ & $2.854$ \\
+Total regional KL (nats) & $0.2694$ & $0.1319$ \\
+Image-level share of KL (\%) & $82.7$ & $66.0$ \\
+Positional KL (nats) & $0.0466$ & $0.0449$ \\
+True-class share of positional KL (\%) & $26.0$ & $4.5$ \\
+Single-region teacher top-1 (\%) & $76.8$ & $46.1$ \\
+Mean-target top-1 (\%) & $98.6$ & $80.8$ \\
+Mismatch L1 perturbation ($\lambda \cdot \mathrm{L1}_{\mathrm{vfixed}}$) & $0.145$ & $0.336$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+% Source: outputs/ravd/returns/20261209_E4区域目标表/decomposition.json
