@@ -30,9 +30,11 @@ def fused_log_probs(s_over: torch.Tensor, pooled: torch.Tensor) -> torch.Tensor:
     return torch.logaddexp(F.log_softmax(s_over, -1), F.log_softmax(pooled, -1)) - math.log(2.0)
 
 
-def hard_loss(s_over: torch.Tensor, pooled: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
-    """H = [CE(s_0, y) + CE(b, y)] / 2."""
-    return 0.5 * (F.cross_entropy(s_over, y) + F.cross_entropy(pooled, y))
+def hard_loss(s_over: torch.Tensor, pooled: torch.Tensor, y: torch.Tensor, *,
+              label_smoothing: float = 0.0) -> torch.Tensor:
+    """Mean cross-entropy of the overview and pooled logits with optional label smoothing."""
+    return 0.5 * (F.cross_entropy(s_over, y, label_smoothing=label_smoothing)
+                  + F.cross_entropy(pooled, y, label_smoothing=label_smoothing))
 
 
 def kl_from_probs(q: torch.Tensor, s_logits: torch.Tensor, T: float) -> torch.Tensor:
