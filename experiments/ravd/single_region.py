@@ -10,17 +10,19 @@ from .students import SingleViewStudent
 REPLAY_METHODS = frozenset(("crop_replay", "crop_replay_vfixed"))
 REGION_UNIFORM_VFIXED = "region_uniform_vfixed"
 REGION_UNIFORM_DONOR = "region_uniform_donor"
+REGION_UNIFORM_CLASS_MEAN = "region_uniform_class_mean"
 _IN_LOSS_VFIXED = frozenset(("region_vfixed", "crop_replay_vfixed"))
 MATCHED_METHOD = {
     "region_vfixed": "region_uniform",
     "crop_replay_vfixed": "crop_replay",
     REGION_UNIFORM_VFIXED: "region_uniform",
     REGION_UNIFORM_DONOR: "region_uniform",
+    REGION_UNIFORM_CLASS_MEAN: "region_uniform",
 }
 
 AUXILIARY_METHODS = frozenset({
     "region_uniform", "region_vfixed", REGION_UNIFORM_VFIXED, REGION_UNIFORM_DONOR,
-    "patch_region", *REPLAY_METHODS, "whole_ensemble",
+    REGION_UNIFORM_CLASS_MEAN, "patch_region", *REPLAY_METHODS, "whole_ensemble",
 })
 
 
@@ -74,13 +76,15 @@ def _target_kl(method, logits, targets, batch):
 def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False, freeze_crop_bn: bool = False,
                 crop_bn_mode="frozen"):
     """Use the supplied overview when a regional readout already encoded the whole image."""
-    if crop_bn_mode not in ("frozen", "batch_stats"):
+    if crop_bn_mode not in ("frozen", "batch_stats", "train_update"):
         raise ValueError(f"unsupported crop_bn_mode {crop_bn_mode!r}")
-    batch_stats = crop_bn_mode == "batch_stats"
-    if batch_stats and freeze_crop_bn:
-        raise ValueError("freeze_crop_bn cannot be combined with crop_bn_mode='batch_stats'")
-    if batch_stats and not model.training:
-        raise ValueError("crop_bn_mode='batch_stats' requires model.training=True")
+    train_crop_bn = crop_bn_mode != "frozen"
+    if train_crop_bn and freeze_crop_bn:
+        raise ValueError(f"freeze_crop_bn cannot be combined with crop_bn_mode={crop_bn_mode!r}")
+    if train_crop_bn and not model.training:
+        raise ValueError(f"crop_bn_mode={crop_bn_mode!r} requires model.training=True")
+    if crop_bn_mode == "train_update" and getattr(model, "freeze_bn", True):
+        raise ValueError("crop_bn_mode='train_update' requires freeze_bn=False")
     crops, views = batch["crop_views"], batch["views"]
     if (crops.ndim != 5 or crops.shape[:3] != (len(views), losses.N_LOCAL, views.shape[2])
             or not crops.shape[-1] == crops.shape[-2] >= 1):
@@ -89,13 +93,13 @@ def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False
     if batched_crops:
         overview = model(views)
     crop_bns = []
-    if batch_stats or freeze_crop_bn or (model.training and not getattr(model, "freeze_bn", True)):
+    if train_crop_bn or freeze_crop_bn or (model.training and not getattr(model, "freeze_bn", True)):
         crop_bns = [(m, m.training, m.track_running_stats) for m in model.modules()
                     if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)]
     try:
         for bn, _, _ in crop_bns:
-            bn.train(batch_stats)
-            if batch_stats:
+            bn.train(train_crop_bn)
+            if crop_bn_mode == "batch_stats":
                 # Training BN passes no running buffers to the kernel when tracking is disabled.
                 bn.track_running_stats = False
         if batched_crops:

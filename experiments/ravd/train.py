@@ -142,9 +142,12 @@ def validate_config(config: dict | str | Path) -> dict:
     if source not in ("raw", "recal") or (source == "recal" and not recal):
         raise ValueError("selection_source must be raw, or recal when val_bn_recal is enabled")
     crop_mode = config.get("crop_bn_mode", "frozen")
-    if crop_mode not in ("frozen", "batch_stats") or (crop_mode == "batch_stats"
-                                                      and not single_training.uses_replay_loss(config)):
-        raise ValueError("crop_bn_mode must be frozen or, for a replay_loss method, batch_stats")
+    if crop_mode not in ("frozen", "batch_stats", "train_update"):
+        raise ValueError(f"unsupported crop_bn_mode {crop_mode!r}")
+    if crop_mode != "frozen" and not single_training.uses_replay_loss(config):
+        raise ValueError(f"crop_bn_mode={crop_mode!r} requires a replay_loss method")
+    if crop_mode == "train_update" and config.get("recipe") != single_flip.MODERN:
+        raise ValueError("crop_bn_mode='train_update' requires the modern_ft recipe with unfrozen BN")
     if type(config["drop_last"]) is not bool:
         raise ValueError("drop_last must be Boolean")
     if type(config["seed"]) is not int or not 0 <= config["seed"] < 2**64:
