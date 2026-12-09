@@ -12,7 +12,7 @@ from statistics import median
 import numpy as np
 import torch
 
-from . import single_diag, single_region, single_step3 as step3, single_v4 as v4, students, teacher, views
+from . import perms, single_diag, single_region, single_step3 as step3, single_v4 as v4, students, teacher, views
 from .data.dataset import (_ImageRows, _read_manifest, _teacher_logits, _view_target_logits,
                            epoch_order, file_sha256, make_loader)
 from .evaluate import write_json
@@ -122,8 +122,11 @@ def validate_settings(config):
         if not math.isfinite(config["coef_a"]) or config["coef_a"] <= 0 or config["coef_b"] != 0:
             raise ValueError("regional KD requires a positive auxiliary coefficient and zero relative coefficient")
     for key in TARGET_FILES:
-        required = (method in REPLAY_RANK and key in TARGET_FILES[:4]) or (
-            method in AUXILIARY_METHODS and key in ("region_targets_path", "gradient_scale_path"))
+        required = (
+            (method in REPLAY_RANK and key in TARGET_FILES[:4])
+            or (method in AUXILIARY_METHODS and key in ("region_targets_path", "gradient_scale_path"))
+            or (method == single_region.REGION_UNIFORM_DONOR and key == "control_targets_path")
+        )
         if (key in config) != required:
             raise ValueError(f"{key} is required only for single-image regional distillation")
         if key in config and (not isinstance(config[key], str) or not config[key] or "\x00" in config[key]):
@@ -188,7 +191,7 @@ class SingleImageTrainingData(_ImageRows):
         def check_table(table, kind):
             meta = json.loads(str(table["metadata"]))
             if (table["image_ids"].tolist() != self.image_ids or table["labels"].tolist() != labels
-                    or meta["kind"] != kind or (kind in ("crop", "patch") and meta["T"] != 4)
+                    or meta["kind"] != kind or (kind in ("crop", "crop_donor", "patch") and meta["T"] != 4)
                     or meta["manifest_sha256"] != manifest_hash or meta["teacher_report_sha256"] != report_hash):
                 raise ValueError("teacher target rows or provenance differ from the training inputs")
 
@@ -236,6 +239,15 @@ class SingleImageTrainingData(_ImageRows):
                     self.target_key = None
                 else:
                     self.targets = _check_probs(table[self.target_key], shape)
+                if self.method == single_region.REGION_UNIFORM_VFIXED:
+                    # Permute in original image coordinates before any synchronized horizontal flip so
+                    # each (box j, permuted target) pair moves together when mirrored.
+                    mapping = perms.cycle_table(self.image_ids, perms.SALT_VFIXED)
+                    index = torch.as_tensor(mapping, dtype=torch.long).unsqueeze(-1).expand_as(self.targets)
+                    self.targets = self.targets.gather(1, index)
+                elif self.method == single_region.REGION_UNIFORM_DONOR:
+                    self._load_crop_donor(config["control_targets_path"], check_table, labels,
+                                          [row["fold"] for _, row in rows], shape)
                 if (self.method == "region_dkd" and "tau" in table) or self.method == step3.REGION_RLD:
                     tau = torch.from_numpy(table["tau"])
                     if tau.shape != (len(self),) or not (torch.isfinite(tau) & (tau > 0)).all():
@@ -288,6 +300,22 @@ class SingleImageTrainingData(_ImageRows):
             targets, mask = step3.rank_vfixed(self.extra_targets["edge_targets"], self.extra_targets["valid_edges"],
                                               self.image_ids)
             self.extra_targets.update(edge_targets=targets, edge_mask=mask)
+
+    def _load_crop_donor(self, path, check_table, labels, folds, shape):
+        """Replace region_targets with validated same-class, cross-fold donor distributions."""
+        with np.load(path, allow_pickle=False) as table:
+            check_table(table, "crop_donor")
+            meta = json.loads(str(table["metadata"]))
+            if meta.get("label_source") != single_targets.DONOR_LABEL_SOURCE:
+                raise ValueError("donor crop table label_source differs from cross_image_donor")
+            donors = single_targets.select_donors(self.image_ids, labels, folds)
+            if (table["donor_ids"].tolist() != [self.image_ids[i] for i in donors]
+                    or not np.array_equal(table["donor_rows"], donors)):
+                raise ValueError("donor crop table donors differ from the same-class cross-fold selection")
+            donor_targets = _check_probs(table["region_targets"], shape)
+        if not torch.allclose(donor_targets, self.targets[torch.from_numpy(donors)], rtol=1e-6, atol=1e-6):
+            raise ValueError("donor crop targets differ from the reference crop targets at donor rows")
+        self.targets = donor_targets
 
     def _load_donor(self, table, labels, folds):
         """Donor labels with the main table's confusers; edges invalid in the receiver or the donor are masked."""
@@ -351,14 +379,21 @@ class SingleImageTrainingData(_ImageRows):
         return sample
 
 
-def auxiliary_loss(model, batch, method, state=None, *, hard_replay=False):
+def uses_replay_loss(config):
+    method = config["method"]
+    if method in step3.INHERITED_METHODS:
+        method = config["method_params"].get("main")
+    return method in REPLAY_METHODS or method in REPLAY_RANK
+
+
+def auxiliary_loss(model, batch, method, state=None, *, hard_replay=False, crop_bn_mode="frozen"):
     """state carries the training-only ROI projection; other methods have no training-only modules."""
     if hard_replay:
-        return single_region.replay_loss(model, batch, hard=True)
+        return single_region.replay_loss(model, batch, hard=True, crop_bn_mode=crop_bn_mode)
     if method in step3.MAIN_METHODS:
         return step3.auxiliary_loss(model, batch, method, state)
     if method not in SINGLE_METHODS:
-        return single_region.auxiliary_loss(model, batch, method)
+        return single_region.auxiliary_loss(model, batch, method, crop_bn_mode=crop_bn_mode)
     out, features = model.forward_with_features(batch["views"])
     if method in EDGE_METHODS:
         return out, ranking_loss(method, model.overview_head, features, out["s_over"], batch)
@@ -368,6 +403,7 @@ def auxiliary_loss(model, batch, method, state=None, *, hard_replay=False):
 
 def training_objective(config):
     method = config["method"]
+    crop_bn_mode = config.get("crop_bn_mode", "frozen")
     if method in AUGMENTATIONS:
         def augmented(model, batch, epoch):
             loss = mixed_loss(model, batch, method, config["seed"], epoch)
@@ -378,7 +414,7 @@ def training_objective(config):
         main = _main_config(config)
         check_calibrations(config)
         return _control_objective(method, main["method"], main["method_params"]["kd_weight"],
-                                  config["coef_a"], config["coef_b"])
+                                  config["coef_a"], config["coef_b"], crop_bn_mode=crop_bn_mode)
     check_calibrations(config)
     params = config["method_params"]
     if method in step3.MAIN_METHODS:
@@ -387,7 +423,7 @@ def training_objective(config):
             state = step3.RoiProjection(config["seed"], config["lr_head"], config["weight_decay"])
         return _step3_objective(method, params["kd_weight"], config["coef_a"], state)
     return _regional_objective(method, params["kd_weight"], config["coef_a"], config["coef_b"],
-                               hard_replay=params.get("replay_target") == "hard")
+                               hard_replay=params.get("replay_target") == "hard", crop_bn_mode=crop_bn_mode)
 
 
 def gate_mean(path):
@@ -468,11 +504,11 @@ def _step3_objective(method, kd_weight, coef_a, state):
     return step3_objective
 
 
-def _control_objective(control, main, kd_weight, coef_a, coef_b):
+def _control_objective(control, main, kd_weight, coef_a, coef_b, *, crop_bn_mode="frozen"):
     """Keep the main method's terms, coefficients and inputs, and replace its regional or ranking term."""
     if control in step3.LABEL_CONTROLS:
         # The confusers, edge targets and edge mask in the batch already come from the control.
-        return _regional_objective(main, kd_weight, coef_a, coef_b)
+        return _regional_objective(main, kd_weight, coef_a, coef_b, crop_bn_mode=crop_bn_mode)
     base = build_objective("A", {"kd_weight": kd_weight}, 0, 0)
     term = v4.RET_CONTROL if control in v4.METHODS else control
 
@@ -482,21 +518,22 @@ def _control_objective(control, main, kd_weight, coef_a, coef_b):
         glob, components = base(out, batch, epoch)
         components = {**components, "G": glob.item(), term: aux.item()}
         if main in REPLAY_RANK:
-            _, replay = single_region.replay_loss(model, batch, overview=out)
+            _, replay = single_region.replay_loss(model, batch, overview=out, crop_bn_mode=crop_bn_mode)
             return glob + coef_a * replay + coef_b * aux, {**components, "replay": replay.item()}
         return glob + coef_a * aux, components
 
     return controlled
 
 
-def _regional_objective(method, kd_weight, coef_a, coef_b, *, hard_replay=False):
+def _regional_objective(method, kd_weight, coef_a, coef_b, *, hard_replay=False, crop_bn_mode="frozen"):
     base = build_objective("A", {"kd_weight": kd_weight}, 0, 0)
 
     def regional(model, batch, epoch):
-        out, aux = auxiliary_loss(model, batch, REPLAY_RANK.get(method, method), hard_replay=hard_replay)
+        out, aux = auxiliary_loss(model, batch, REPLAY_RANK.get(method, method), hard_replay=hard_replay,
+                                  crop_bn_mode=crop_bn_mode)
         glob, components = base(out, batch, epoch)
         if method in REPLAY_RANK:
-            _, replay = single_region.replay_loss(model, batch, overview=out)
+            _, replay = single_region.replay_loss(model, batch, overview=out, crop_bn_mode=crop_bn_mode)
             return glob + coef_a * replay + coef_b * aux, {
                 **components, "G": glob.item(), "replay": replay.item(), "ranking": aux.item()}
         if method in SINGLE_METHODS:
@@ -525,7 +562,7 @@ def calibrate(base_path, method, targets_path, out, device, workers, *, score_ty
     from . import train
     if method in REPLAY_RANK:
         raise ValueError("replay combinations reuse the replay and standalone ranking calibrations")
-    if method in step3.SCALE_SOURCE or method in step3.INHERITED_METHODS:
+    if method in step3.SCALE_SOURCE or method in step3.INHERITED_METHODS or method in MATCHED_METHOD:
         raise ValueError(f"{method} reuses the calibration of the term it modifies or inherits")
     if method == step3.FERKD_REPLAY:
         if score_type not in step3.FERKD_SCORE_TYPES:
@@ -547,7 +584,8 @@ def calibrate(base_path, method, targets_path, out, device, workers, *, score_ty
     if base_config["method_params"].get("global_target", "formal_raw") != "formal_raw":
         raise ValueError("calibration requires the raw development G target")
     modern = base_config.get("recipe") == single_flip.MODERN
-    if modern and (method not in ("crop_replay", "region_uniform") or "online_rrc" in base_config["method_params"]):
+    if modern and (method not in ("crop_replay", "region_uniform", "region_sdd")
+                   or "online_rrc" in base_config["method_params"]):
         raise ValueError("modern_ft calibration requires the ordinary G base and a regional method")
     data_config = {**base_config, "method": method, "region_targets_path": str(targets_path),
                    "method_params": {**base_config["method_params"], **rule}}
