@@ -1,8 +1,8 @@
 {
   "label": "analysis_v1",
   "manifests": {
-    "cub": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/cub.json",
-    "aircraft": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/provisional/aircraft.json"
+    "cub": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/full/cub.json",
+    "aircraft": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/full/aircraft.json"
   },
   "run_roots": [
     "/home/ET/chenhan/fyp-ravd/runs/cub_dev",
