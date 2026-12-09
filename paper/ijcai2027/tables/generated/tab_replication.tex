@@ -1,0 +1,45 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{\pending{caption}}
+\label{tab:replication}
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{3}{c}{DINOv2 teacher} & \multicolumn{2}{c}{ViT-B/16 teacher} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}
+\shortstack[l]{Method\\Five-seed MR (\%)} & \shortstack{CUB\\MNv3-S} & \shortstack{Aircraft\\MNv3-S} & \shortstack{CUB\\ResNet-18} & \shortstack{CUB\\MNv3-S} & \shortstack{Aircraft\\MNv3-S} \\
+\midrule
+$L$ & $65.10$ & $57.61$ & $66.76$ & \pending{} & \pending{} \\
+$A$ & $67.44$ & $60.05$ & $71.26$ & $68.20$ & $57.29$ \\
+$B$ & $73.70$ & $63.15$ & $76.50$ & $72.34$ & $55.99$ \\
+$B_w$ & $73.58$ & $62.46$ & $77.12$ & $71.72$ & $54.92$ \\
+\addlinespace[3pt]
+D-RAVD & $73.54$ & $62.20$ & $76.36$ & \pending{} & \pending{} \\
+$B_{\mathrm{OOF}}$ & $73.62$ & $62.61$ & $76.16$ & \pending{} & \pending{} \\
+$B_{\mathrm{OOF},w}$ & $73.62$ & $62.06$ & $76.76$ & \pending{} & \pending{} \\
+DKD & $73.64$ & $62.82$ & $76.70$ & \pending{} & \pending{} \\
+LS & $69.96$ & $62.19$ & $74.86$ & \pending{} & \pending{} \\
+SDD & $73.58$ & $62.94$ & $76.98$ & \pending{} & \pending{} \\
+FerKD (c1) & $73.16$ & $62.47$ & $75.48$ & $71.56$ & $56.89$ \\
+\addlinespace[3pt]
+$V_{\mathrm{fixed}}$ & $72.32$ & $57.72$ & $74.34$ & \pending{} & \pending{} \\
+$W_m$ & $73.72$ & $62.25$ & $76.68$ & \pending{} & \pending{} \\
+$W_s$ & $73.52$ & $61.32$ & $76.42$ & \pending{} & \pending{} \\
+$W_{\mathrm{raw}}$ & $73.62$ & $62.34$ & $76.50$ & \pending{} & \pending{} \\
+\bottomrule
+\end{tabular}
+\par\medskip
+\begin{tabular}{lrrr}
+\toprule
+Setting & $B-A$ & $B-V_{\mathrm{fixed}}$ & $B_w-B$ \\
+ & \multicolumn{3}{c}{\footnotesize Paired mean difference [95\% image-bootstrap CI] (pp)} \\
+\midrule
+DINOv2 / CUB / MNv3-S & $+6.26$ $[4.71, 7.77]$ & $+1.38$ $[0.47, 2.31]$ & $-0.12$ $[-0.97, 0.74]$ \\
+DINOv2 / Aircraft / MNv3-S & $+3.10$ $[2.23, 4.01]$ & $+5.43$ $[4.59, 6.29]$ & $-0.69$ $[-1.44, 0.04]$ \\
+DINOv2 / CUB / ResNet-18 & $+5.24$ $[3.85, 6.64]$ & $+2.16$ $[1.20, 3.13]$ & $+0.62$ $[-0.23, 1.47]$ \\
+ViT-B/16 / CUB / MNv3-S & $+4.14$ $[2.61, 5.66]$ & \pending{} & $-0.62$ $[-1.60, 0.34]$ \\
+ViT-B/16 / Aircraft / MNv3-S & $-1.30$ $[-2.22, -0.37]$ & \pending{} & $-1.07$ $[-1.77, -0.37]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% Source: outputs/ravd/analysis/确认与复现_重算.json

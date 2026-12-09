@@ -92,4 +92,4 @@ python -m analysis.ravd_step3.latex --products "$WORK/analysis/ravd_step3" --pre
 | `step3_strong.tex` | `tab:step3-strong` | 行取自预注册中 `recipe` 为 `strong` 的作业；分析模块没有强配方组的产物，数值格为 `\pending{}` |
 | `step3_wall_clock.tex` | `tab:step3-wall-clock` | 行取自预注册的墙钟作业；限时列为 `collect.json` 中同数据集、学生、种子主方法 run 的 `training_wall_seconds` 均值；分析模块没有墙钟组精度的产物，精度列为 `\pending{}` |
 
-产物缺失时，表格按预注册排出全部行，缺失的格子写 `\pending{}`。表题写 `\pending{caption}`，由作者撰写。每张表末尾的脚注列出数值来源文件、尚缺的产物和列的含义。空子组显示为 `--`。`\pending` 宏由 `paper/ijcai2027/main.tex` 定义。
+产物缺失时，表格按预注册排出全部行，缺失的格子写 `\pending{}`。表题写 `\pending{caption}`。每张表末尾的脚注列出数值来源文件、尚缺的产物和列的含义。空子组显示为 `--`。`\pending` 宏由 `paper/ijcai2027/main.tex` 定义。

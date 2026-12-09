@@ -1,0 +1,144 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{\pending{caption}}
+\label{tab:step3-val-mechanism}
+\begin{tabular}{llrrrrrrr}
+\toprule
+\textbf{Method} & \textbf{Reference} & \textbf{MR (\%)} & \textbf{Top-1 (\%)} & \textbf{NLL} & \textbf{$\Delta$ [95\% CI] (pp)} & \textbf{Pos./$n$} & \textbf{C$\to$W} & \textbf{W$\to$C} \\
+\midrule
+\multicolumn{9}{l}{\textbf{Mechanism / CUB / DINOv2 / MNv3-L} ($n=5$)} \\
+\addlinespace[2pt]
+Fixed mismatch & Replay + region rank & 79.90 & 79.90 & 0.777 & $-0.10$ $[-1.12, 0.92]$ & 2/5 & 185 & 180 \\
+Cross-image donor & Replay + region rank & 78.80 & 78.80 & 0.802 & $-1.20$ $[-2.24, -0.18]$ & 0/5 & 258 & 198 \\
+Formal-head confuser & Replay + region rank & 79.98 & 79.98 & 0.775 & $-0.02$ $[-0.76, 0.68]$ & 2/5 & 116 & 115 \\
+Sampled confuser & Replay + region rank & 79.70 & 79.70 & 0.768 & $-0.30$ $[-1.36, 0.76]$ & 1/5 & 196 & 181 \\
+Replay + edge rank & Replay + region rank & 79.56 & 79.56 & 0.788 & $-0.44$ $[-1.44, 0.52]$ & 0/5 & 203 & 181 \\
+Same-strip ranking & Replay + region rank & 79.56 & 79.56 & 0.796 & $-0.44$ $[-1.44, 0.52]$ & 2/5 & 155 & 133 \\
+Replay + region RET & Replay + region rank & 80.12 & 80.12 & 0.776 & $+0.12$ $[-0.82, 1.04]$ & 4/5 & 171 & 177 \\
+Replay + region RET & Crop replay & 80.12 & 80.12 & 0.776 & $-0.10$ $[-1.12, 0.90]$ & 2/5 & 195 & 190 \\
+Replay + deletion CE & Replay + region rank & 79.76 & 79.76 & 0.776 & $-0.24$ $[-1.44, 0.98]$ & 1/5 & 222 & 210 \\
+Replay + region rank & -- & 80.00 & 80.00 & 0.774 & -- & -- & -- & -- \\
+Crop replay & -- & 80.22 & 80.22 & 0.769 & -- & -- & -- & -- \\
+\midrule
+\multicolumn{9}{l}{\textbf{Mechanism / Aircraft / DINOv2 / MNv3-L} ($n=5$)} \\
+\addlinespace[2pt]
+Fixed mismatch & Replay + region rank & 70.07 & 70.04 & 1.095 & $-0.07$ $[-0.84, 0.65]$ & 3/5 & 1017 & 1006 \\
+Cross-image donor & Replay + region rank & 69.59 & 69.55 & 1.121 & $-0.56$ $[-1.36, 0.23]$ & 0/5 & 1099 & 1006 \\
+Formal-head confuser & Replay + region rank & 70.16 & 70.12 & 1.134 & $+0.01$ $[-0.69, 0.69]$ & 3/5 & 894 & 896 \\
+Sampled confuser & Replay + region rank & 70.14 & 70.09 & 1.119 & $-0.01$ $[-0.84, 0.81]$ & 2/5 & 1055 & 1053 \\
+Replay + edge rank & Replay + region rank & 70.16 & 70.12 & 1.094 & $+0.01$ $[-0.71, 0.72]$ & 3/5 & 957 & 960 \\
+Same-strip ranking & Replay + region rank & 69.79 & 69.74 & 1.109 & $-0.35$ $[-1.07, 0.36]$ & 0/5 & 959 & 899 \\
+Replay + region RET & Replay + region rank & 71.35 & 71.31 & 1.040 & $+1.20$ $[0.29, 2.10]$ & 5/5 & 1104 & 1304 \\
+Replay + region RET & Crop replay & 71.35 & 71.31 & 1.040 & $+0.61$ $[-0.26, 1.50]$ & 5/5 & 1171 & 1270 \\
+Replay + deletion CE & Replay + region rank & 71.35 & 71.31 & 1.098 & $+1.20$ $[0.36, 2.05]$ & 5/5 & 1134 & 1335 \\
+Replay + region rank & -- & 70.15 & 70.11 & 1.120 & -- & -- & -- & -- \\
+Crop replay & -- & 70.75 & 70.71 & 1.113 & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize
+NLL in nats. Unadjusted 95\% bootstrap CI. C = correct, W = wrong; flips summed over seeds.
+\end{table*}
+% Source: outputs/ravd/analysis/paper_products/step3_val_stats.json
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/prereg_v3.json
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/validation_results.json
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_rank_vfixed_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_rank_vfixed_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_rank_vfixed_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_rank_vfixed_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_rank_vfixed_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_cross_image_donor_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_cross_image_donor_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_cross_image_donor_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_cross_image_donor_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_cross_image_donor_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_formal_confuser_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_formal_confuser_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_formal_confuser_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_formal_confuser_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_formal_confuser_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_sampled_confuser_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_sampled_confuser_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_sampled_confuser_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_sampled_confuser_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_sampled_confuser_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_replay_edge_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_replay_edge_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_replay_edge_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_replay_edge_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_replay_edge_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_strip_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_strip_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_strip_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_strip_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_strip_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_region_ret_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_region_ret_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_region_ret_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_region_ret_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_region_ret_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_deletion_ce_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_deletion_ce_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_deletion_ce_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_deletion_ce_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/cub_dinov2_mnv3l_control_deletion_ce_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_replay_region_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_replay_region_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_replay_region_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_replay_region_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_replay_region_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_crop_replay_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_crop_replay_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_crop_replay_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_crop_replay_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/cub_dinov2_mnv3l_crop_replay_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_rank_vfixed_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_rank_vfixed_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_rank_vfixed_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_rank_vfixed_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_rank_vfixed_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_cross_image_donor_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_cross_image_donor_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_cross_image_donor_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_cross_image_donor_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_cross_image_donor_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_formal_confuser_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_formal_confuser_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_formal_confuser_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_formal_confuser_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_formal_confuser_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_sampled_confuser_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_sampled_confuser_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_sampled_confuser_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_sampled_confuser_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_sampled_confuser_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_replay_edge_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_replay_edge_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_replay_edge_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_replay_edge_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_replay_edge_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_strip_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_strip_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_strip_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_strip_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_strip_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_region_ret_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_region_ret_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_region_ret_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_region_ret_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_region_ret_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_deletion_ce_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_deletion_ce_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_deletion_ce_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_deletion_ce_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_mechanism/aircraft_dinov2_mnv3l_control_deletion_ce_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_replay_region_rank_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_replay_region_rank_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_replay_region_rank_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_replay_region_rank_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_replay_region_rank_x25_s503/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_crop_replay_x25_s101/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_crop_replay_x25_s211/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_crop_replay_x25_s307/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_crop_replay_x25_s401/val_predictions_selected.npz
+% Source: outputs/ravd/returns/20261206_第三步確認矩陣最終/runs/step3_main/aircraft_dinov2_mnv3l_crop_replay_x25_s503/val_predictions_selected.npz
