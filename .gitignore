@@ -160,6 +160,7 @@ htmlcov/
 /output/**/*.out
 /output/**/*.toc
 /docs/finishing/**/documentation.diff
+/docs/current/*.pdf
 
 # Additional model/array/archive formats and common duplicate download stores.
 *.gguf

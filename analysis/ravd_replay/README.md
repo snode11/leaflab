@@ -1,6 +1,6 @@
 # 重放探索方案分析与作业脚本（S1–S4、E1–E4）
 
-对应提案：[`outputs/ravd/proposals/变体方案_混合目标重放与子集重放.md`](../../outputs/ravd/proposals/变体方案_混合目标重放与子集重放.md)。
+对应方案：[`docs/current/新研究方案.md`](../../docs/current/新研究方案.md)“重放探索 E1–E4”一节；判读规则随提交 `32b56cc` 在结果返回前写定。
 
 本目录不在 v4 冻结分析快照（`freeze_v4._analysis_snapshot`）之内；所有脚本只读验证集或训练集教师缓存，绝不读取测试集，并拒绝写入 `step4_main`、`step4_mechanism`。
 

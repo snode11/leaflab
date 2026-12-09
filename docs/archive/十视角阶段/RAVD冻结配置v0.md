@@ -1,6 +1,6 @@
 # RAVD 冻结配置 v0（CUB 开发预算）
 
-本文件列出冻结配置 v0 的全部取值。规则来源为 [研究方案](原研究方案_多视角可靠性加权.md)（下称“方案”）、[执行规划](RAVD实验执行规划.md) 和 [基线规格](../../outputs/ravd/notes/baseline_reference_specs.md)。下列取值已确认。FerKD 的 `score_T` 数值在 CUB 教师阶段回传后填入，之后由 `experiments/ravd/freeze.py` 写成 `ravd_frozen_config_v1` 文件（label = v0），其 SHA256 记入执行规划。
+本文件列出冻结配置 v0 的全部取值。规则来源为[研究方案](../../current/新研究方案.md)“十视角阶段：逐视角监督与可靠性加权”一节（下称“方案”）、[执行规划](RAVD实验执行规划.md) 和 [基线规格](../../../outputs/ravd/notes/baseline_reference_specs.md)。下列取值已确认。FerKD 的 `score_T` 数值在 CUB 教师阶段回传后填入，之后由 `experiments/ravd/freeze.py` 写成 `ravd_frozen_config_v1` 文件（label = v0），其 SHA256 记入执行规划。
 
 ## 1. 范围
 
