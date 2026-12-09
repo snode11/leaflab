@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -14,8 +15,11 @@ from torch.utils.data import DataLoader, Dataset
 from . import teacher, views, weights
 from .data.dataset import file_sha256
 from .evaluate import atomic_output
-from .losses import TEMPERATURE
+from .losses import N_LOCAL, TEMPERATURE
 from .single_comparisons import edge_geometry
+
+
+CROP_LOGIT_SOURCES = ("formal", "oof")
 
 
 def lofo_local_temperatures(logits, labels, folds):
@@ -68,7 +72,12 @@ def _checked_file(directory, name, report):
     return path
 
 
-def crop_targets(manifest, directory, out):
+def _crop_inputs(manifest, directory, fixed_tau, *, logit_source="formal", ensemble=False):
+    if logit_source not in CROP_LOGIT_SOURCES:
+        raise ValueError(f"unknown crop logit_source {logit_source!r}")
+    if fixed_tau is not None and (type(fixed_tau) not in (int, float)
+                                  or not math.isfinite(fixed_tau) or fixed_tau <= 0):
+        raise ValueError("fixed_tau must be a positive finite number")
     rows, report = _training_rows(manifest, directory)
     ids = np.asarray([row["image_id"] for row in rows])
     labels = np.asarray([row["label"] for row in rows])
@@ -79,18 +88,42 @@ def crop_targets(manifest, directory, out):
     with np.load(_checked_file(directory, "oof_view_logits.npz", report)) as oof:
         if not np.array_equal(ids, oof["image_ids"]) or not np.array_equal(folds, oof["folds"]):
             raise ValueError("OOF rows differ from the manifest")
-        global_tau = oof["tau_per_image"]
-        tau, comparison = local_temperatures(oof["logits"][:, 1:], labels, folds, global_tau)
-    with np.load(_checked_file(directory, "formal_view_logits.npz", report)) as formal:
-        if not np.array_equal(formal["image_ids"], ids):
-            raise ValueError("formal targets differ from the manifest")
-        logits = formal["logits"]
-    probs = softmax(logits[:, 1:] / (TEMPERATURE * tau[:, None, None]), axis=-1)
+        logits = oof["logits"] if logit_source == "oof" or fixed_tau is None else None
+        if logit_source == "oof":
+            shape = (len(rows), 10, len(json.loads(manifest.read_bytes())["class_names"]))
+            if logits.shape != shape or logits.dtype.kind != "f" or not np.isfinite(logits).all():
+                raise ValueError(f"expected finite floating-point OOF logits with shape {shape}")
+        global_tau = oof["tau_per_image"] if ensemble or fixed_tau is None else None
+        if fixed_tau is None:
+            tau, comparison = local_temperatures(logits[:, 1:], labels, folds, global_tau)
+        else:
+            tau = np.full(len(rows), float(fixed_tau), dtype=np.float64)
+            comparison = {"selected": "fixed_override", "fixed_tau": float(fixed_tau)}
+    if logit_source == "formal":
+        with np.load(_checked_file(directory, "formal_view_logits.npz", report)) as formal:
+            if not np.array_equal(formal["image_ids"], ids):
+                raise ValueError("formal targets differ from the manifest")
+            logits = formal["logits"]
+    return ids, labels, folds, logits, global_tau, tau, comparison
+
+
+def _crop_probs(logits, tau):
+    return softmax(logits[:, 1:] / (TEMPERATURE * tau[:, None, None]), axis=-1)
+
+
+def crop_targets(manifest, directory, out, *, fixed_tau: float | None = None, logit_source: str = "formal"):
+    ids, labels, _, logits, global_tau, tau, comparison = _crop_inputs(
+        manifest, directory, fixed_tau, logit_source=logit_source, ensemble=True)
+    probs = _crop_probs(logits, tau)
     overview = softmax(logits[:, 0] / (TEMPERATURE * global_tau[:, None]), axis=-1)
     metadata = {"kind": "crop", "temperature_selection": comparison, "T": TEMPERATURE,
                 "ensemble": "0.5 calibrated overview + 0.5 mean calibrated local",
                 "teacher_report_sha256": file_sha256(directory / "teacher_report.json"),
                 "manifest_sha256": file_sha256(manifest)}
+    if fixed_tau is not None:
+        metadata["fixed_tau"] = float(fixed_tau)
+    if logit_source == "oof":
+        metadata["logit_source"] = logit_source
     with atomic_output(out) as stream:
         np.savez(stream, image_ids=ids, labels=labels, tau=tau, region_targets=probs.astype("f4"),
                  ensemble_targets=((overview + probs.mean(axis=1)) * 0.5).astype("f4"),
@@ -216,6 +249,7 @@ def edge_targets(manifest, directory, out, confusers="oof"):
 
 SALT_DONOR = "ravd-single-cross-image-donor-v1"
 DONOR_LABEL_SOURCE = "cross_image_donor"
+CLASS_MEAN_LABEL_SOURCE = "class_mean_cross_fold"
 
 
 def select_donors(image_ids, labels, folds):
@@ -270,31 +304,17 @@ def donor_targets(manifest, directory, out):
     _write_edges(out, inputs, confusers, targets, valid, metadata, donor_ids=ids[donors])
 
 
-def crop_donor_targets(manifest, directory, out):
+def crop_donor_targets(manifest, directory, out, *, fixed_tau: float | None = None, logit_source: str = "formal"):
     """Write cross-image donor crop region targets with the same format and temperature rule as crop_targets.
 
     Each training image keeps its own row identity and true label, and receives the nine calibrated
     regional probability distributions q_{d,j} of its same-class, cross-fold donor image d chosen by
-    select_donors (the exact Step-3 donor mapping).
+    select_donors.
     """
-    rows, report = _training_rows(manifest, directory)
-    ids = np.asarray([row["image_id"] for row in rows])
-    labels = np.asarray([row["label"] for row in rows])
-    folds = np.asarray([row["fold"] for row in rows])
-    cache_meta = json.loads(_checked_file(directory, "train_views.json", report).read_text())["meta"]
-    if cache_meta["image_ids"] != ids.tolist() or cache_meta["labels"] != labels.tolist():
-        raise ValueError("teacher cache and training rows differ")
-    with np.load(_checked_file(directory, "oof_view_logits.npz", report)) as oof:
-        if not np.array_equal(ids, oof["image_ids"]) or not np.array_equal(folds, oof["folds"]):
-            raise ValueError("OOF rows differ from the manifest")
-        global_tau = oof["tau_per_image"]
-        tau, comparison = local_temperatures(oof["logits"][:, 1:], labels, folds, global_tau)
-    with np.load(_checked_file(directory, "formal_view_logits.npz", report)) as formal:
-        if not np.array_equal(formal["image_ids"], ids):
-            raise ValueError("formal targets differ from the manifest")
-        logits = formal["logits"]
+    ids, labels, folds, logits, _, tau, comparison = _crop_inputs(
+        manifest, directory, fixed_tau, logit_source=logit_source)
     donors = select_donors(ids.tolist(), labels, folds)
-    probs = softmax(logits[:, 1:] / (TEMPERATURE * tau[:, None, None]), axis=-1).astype("f4")
+    probs = _crop_probs(logits, tau).astype("f4")
     metadata = {
         "kind": "crop_donor",
         "temperature_selection": comparison,
@@ -302,11 +322,15 @@ def crop_donor_targets(manifest, directory, out):
         "label_source": DONOR_LABEL_SOURCE,
         "donor_salt": SALT_DONOR,
         "donor_rule": "same label, other training fold, smallest SHA-256 of salt|receiver|candidate",
-        "n_train": int(len(rows)),
+        "n_train": len(ids),
         "donor_match_failures": 0,
         "teacher_report_sha256": file_sha256(directory / "teacher_report.json"),
         "manifest_sha256": file_sha256(manifest),
     }
+    if fixed_tau is not None:
+        metadata["fixed_tau"] = float(fixed_tau)
+    if logit_source == "oof":
+        metadata["logit_source"] = logit_source
     with atomic_output(out) as stream:
         np.savez(
             stream,
@@ -318,6 +342,55 @@ def crop_donor_targets(manifest, directory, out):
             donor_rows=donors,
             metadata=json.dumps(metadata),
         )
+    print(json.dumps(metadata), flush=True)
+    return metadata
+
+
+def compute_crop_class_mean(probs, labels, folds):
+    """Pool all nine regions of same-class images outside each receiver's fold."""
+    probs, labels, folds = np.asarray(probs), np.asarray(labels), np.asarray(folds)
+    if probs.ndim != 3 or probs.shape[1] != N_LOCAL or min(probs.shape) == 0:
+        raise ValueError("expected nonempty crop probabilities of shape (N, 9, C)")
+    if labels.shape != (len(probs),) or folds.shape != labels.shape:
+        raise ValueError("expected one label and one fold per crop probability row")
+    if not np.isfinite(probs).all() or np.any(probs < 0):
+        raise ValueError("crop probabilities must be finite and nonnegative")
+
+    per_image = probs.mean(axis=1, dtype=np.float64)
+    means = np.empty(per_image.shape, dtype=np.float32)
+    counts = np.zeros(len(probs), dtype=np.int64)
+    for label in np.unique(labels):
+        rows = np.flatnonzero(labels == label)
+        class_folds = folds[rows]
+        for fold in np.unique(class_folds):
+            own_fold = class_folds == fold
+            donors = rows[~own_fold]
+            if not len(donors):
+                raise ValueError(f"no same-class training image in another fold for class {label}, fold {fold}")
+            mean = per_image[donors].mean(axis=0)
+            mass = mean.sum()
+            if not np.isfinite(mass) or mass <= 0:
+                raise ValueError("class-mean crop probabilities must have positive finite mass")
+            means[rows[own_fold]] = mean / mass
+            counts[rows[own_fold]] = len(donors)
+    if np.any(counts == 0):
+        raise ValueError("every row needs a class and fold with a cross-fold donor")
+    return np.repeat(means[:, None, :], N_LOCAL, axis=1), counts
+
+
+def crop_class_mean_targets(manifest, directory, out):
+    """Write cross-fold class means and each source image's temperature in training-row order."""
+    ids, labels, folds, logits, _, tau, comparison = _crop_inputs(manifest, directory, None, logit_source="formal")
+    targets, counts = compute_crop_class_mean(_crop_probs(logits, tau), labels, folds)
+    metadata = {
+        "kind": "crop_class_mean", "T": TEMPERATURE, "label_source": CLASS_MEAN_LABEL_SOURCE,
+        "temperature_selection": comparison, "n_train": len(ids), "min_donor_count": int(counts.min()),
+        "teacher_report_sha256": file_sha256(directory / "teacher_report.json"),
+        "manifest_sha256": file_sha256(manifest),
+    }
+    with atomic_output(out) as stream:
+        np.savez(stream, image_ids=ids, labels=labels, tau=tau, region_targets=targets,
+                 donor_counts=counts, metadata=json.dumps(metadata))
     print(json.dumps(metadata), flush=True)
     return metadata
 
@@ -513,10 +586,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="kind", required=True)
     parsers = {name: commands.add_parser(name) for name in
-               ("crop", "crop_donor", "patch", "edges", "donor", "gate", "gradcam", "ret_donor")}
+               ("crop", "crop_donor", "crop_class_mean", "patch", "edges", "donor", "gate", "gradcam", "ret_donor")}
     for cmd in parsers.values():
         for key in ("manifest", "teacher-dir", "out"):
             cmd.add_argument("--" + key, type=Path, required=True)
+    for cmd in (parsers["crop"], parsers["crop_donor"]):
+        cmd.add_argument("--fixed-tau", type=float, default=None)
+        cmd.add_argument("--logit-source", choices=CROP_LOGIT_SOURCES, default="formal")
     parsers["edges"].add_argument("--confusers", choices=CONFUSER_SOURCES, default="oof")
     patch, gradcam = parsers["patch"], parsers["gradcam"]
     for key in ("image-root", "hub-dir", "weights", "crop-targets"):
@@ -531,9 +607,13 @@ def main():
     if args.out.exists():
         parser.error(f"output exists: {args.out}")
     if args.kind == "crop":
-        crop_targets(args.manifest, args.teacher_dir, args.out)
+        crop_targets(args.manifest, args.teacher_dir, args.out, fixed_tau=args.fixed_tau,
+                     logit_source=args.logit_source)
     elif args.kind == "crop_donor":
-        crop_donor_targets(args.manifest, args.teacher_dir, args.out)
+        crop_donor_targets(args.manifest, args.teacher_dir, args.out, fixed_tau=args.fixed_tau,
+                           logit_source=args.logit_source)
+    elif args.kind == "crop_class_mean":
+        crop_class_mean_targets(args.manifest, args.teacher_dir, args.out)
     elif args.kind == "edges":
         edge_targets(args.manifest, args.teacher_dir, args.out, args.confusers)
     elif args.kind == "donor":

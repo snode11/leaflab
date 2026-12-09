@@ -27,6 +27,7 @@ MODERN_METHODS = frozenset((
     "crop_replay",
     "region_uniform_vfixed",
     "region_uniform_donor",
+    "region_uniform_class_mean",
     "region_sdd",
 ))
 STRONG = "strong"

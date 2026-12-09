@@ -18,7 +18,8 @@ _PARAMS = {
               "epsilon", "denominator"),
     "C": (), "D": ("salt",), "M": (), "C_w": (),
 }
-_OPTIONAL_PARAMS = {"A": ("kd_weight", "global_target", "online_rrc"), "ferkd": ("calib_T",), "ls": ("T",)}
+_OPTIONAL_PARAMS = {"A": ("kd_weight", "global_target", "online_rrc", "label_smoothing"),
+                    "ferkd": ("calib_T",), "ls": ("T",)}
 FERKD_COUNTS = ("dropped", "calibrated", "kept")
 
 
@@ -40,6 +41,10 @@ def validate_method(method: str, method_params: dict) -> None:
         weight = method_params["kd_weight"]
         if type(weight) not in (int, float) or not 0 <= weight <= 1:
             raise ValueError("A kd_weight must be a number in [0, 1]")
+    if method == "A" and "label_smoothing" in method_params:
+        smoothing = method_params["label_smoothing"]
+        if type(smoothing) not in (int, float) or not 0 <= smoothing < 1 or not math.isfinite(smoothing):
+            raise ValueError("A label_smoothing must be a finite number in [0, 1)")
     if method == "dkd" and not method_params["warmup_epochs"] > 0:
         raise ValueError("warmup_epochs must be positive")
     if method == "ferkd" and "calib_T" in method_params:
@@ -109,7 +114,7 @@ def build_objective(method: str, method_params: dict, coef_a: float, coef_b: flo
 
         if method == "A":
             weight = params.get("kd_weight", losses.GLOBAL_COEF)
-            hard = losses.hard_loss(over, pooled, y)
+            hard = losses.hard_loss(over, pooled, y, label_smoothing=params.get("label_smoothing", 0.0))
             kd = losses.global_kd(batch["t_glob"], over, pooled)
             return (1 - weight) * hard + weight * kd, {"H": hard.item(), "K": kd.item()}
 
