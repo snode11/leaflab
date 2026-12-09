@@ -18,7 +18,7 @@
    - **NaN 处理**：出现 `nan` 的作业不重试；同一方法累计 2 次 `nan` 后，仅暂停该方法尚未启动的等待作业（记为 `paused_nan`），已在运行的作业自然完成以保留诊断日志。
    - **GPU 小时预算（`--gpu-hour-budget`）**：软准入上限；达到预算后等待中的作业记为 `budget_stopped` 且不再启动新作业，已在运行的作业自然完成。
    - **异常退出续跑**：池摘要按 `run_name` 排序计算（与 `--queue` 传入顺序无关）；若调度器被强杀导致 `pool_state.json` 残留 `running` 记录，续跑时会检查 PID 存活与 `run_record.json`，对已退出进程自动对账为 `completed` / `nan` / `interrupted`，并在创建日志文件时自动跳过遗留日志编号。
-   - **逐卡 `flock` 协同（可选）**：通过 `--gpu-lock-dir` 与同账号其他项目共用 `gpu<id>.lock`，某卡被占用时自动跳过并在释放后接入。
+   - **逐卡 `flock` 协同（可选）**：通过 `--gpu-lock-dir` 指向本项目专用锁目录 `/home/ET/chenhan/fyp-ravd/locks`（内含预先创建的 `gpu0.lock`–`gpu3.lock`），某卡被本项目其他调度器占用时自动跳过并在释放后接入；该目录不与其他项目共用。
 
 ## 常用命令（4× L40 服务器）
 
@@ -44,7 +44,7 @@ python -m tools.gpu_pool run \
   --queue diag_R4_rrc.queue.json \
   --state-dir /path/to/pool_state \
   --gpus 0,1,2,3 \
-  --gpu-lock-dir /home/ET/chenhan/orderdp-tpami/results/cifar100-r50-e200-seed17/allocation
+  --gpu-lock-dir /home/ET/chenhan/fyp-ravd/locks
 ```
 
 ### 3. 查看运行状态
