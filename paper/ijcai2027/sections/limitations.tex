@@ -1,56 +1,49 @@
-% Limitations for the single-image regional distillation paper (docs/current/新研究方案.md).
-% Sources: recipe from experiments/ravd/students.py (_Student.train keeps batch-norm statistics frozen),
-% experiments/ravd/configs.py (first trainable feature block 12 for MobileNetV3-Large, 6 for
-% EfficientNet-B0; student weights load from pretrained_state_path, ImageNet per
-% docs/current/新研究方案.md "数据与教师") and experiments/ravd/train.py (one AdamW
-% optimizer, no learning-rate schedule); epochs, strong-recipe
-% methods and settings from experiments/ravd/single_step3_jobs.py (STANDARD_EPOCHS, STRONG_EPOCHS,
-% STRONG_METHODS, SETTINGS, CEILING); timing from
-% outputs/ravd/returns/20261204_单图区域开发/analysis/step1_timing.json; MixUp result from
-% outputs/ravd/returns/20261204_单图区域开发/analysis/step1_table.json; remaining items from
-% 新研究方案.md "待核问题", "教师信号与学生读出" and "假设与推翻条件".
+% Limitations for the locked Controlled Empirical / Mechanism Analysis Paper (2026-12-09).
+% Sources: docs/current/新研究方案.md ("论文主张与最终定位", "待核问题"),
+% outputs/ravd/returns/20261204_单图区域开发/analysis/step1_timing.json,
+% outputs/ravd/returns/20261209_EffB0_E4/REPORT.md,
+% outputs/ravd/returns/20261209_E4机制对照结果/REPORT.md,
+% outputs/ravd/returns/20261209_E4区域目标表/decomposition.json.
 \section{Limitations}
 \label{sec:limitations}
 
-\paragraph{Training recipe.}
-All students are partially fine-tuned from ImageNet-pretrained weights with frozen batch-norm
-statistics, a constant learning rate and no data augmentation, for 20 epochs. Under this recipe MixUp lowered CUB
-development macro recall by $4.75$\,pp relative to whole-image distillation, so the recipe is not
-tuned for augmentation, and regional gains may shrink under a modern recipe with long schedules and
-strong augmentation. The strong-recipe check (60 epochs with mirrored flips) keeps the frozen
-statistics and covers only whole-image distillation, crop replay, and crop replay with direct regional
-ranking; the other baselines and all mechanism controls are trained with the standard recipe only.
-% Depends on the step-2 selection: true if the main method is not crop replay with direct regional ranking.
-\pending{If the selected main method is not among these three, state that its gain under the strong
-recipe is untested.}
+\paragraph{Validation scope and sealed test sets.}
+Our primary findings on CUB-200-2011 and FGVC-Aircraft are currently established on held-out
+validation splits while the official test sets remain sealed to preserve a clean one-shot
+confirmatory evaluation. Because the CUB validation split holds five images per class ($1{,}000$ in
+total), paired intervals on CUB are relatively wide and several contrasts around $\pm 0.5$\,pp
+remain inconclusive. Flowers-102 is used only as a saturated ceiling check outside confirmatory
+claims, and no additional fine-grained benchmark (such as Stanford Cars, whose official distribution
+is unavailable and overlaps ImageNet-1k) is included.
 
-\paragraph{Teachers.}
-Regional targets come from linear heads fitted on two frozen encoders, DINOv2-B/14 and a supervised
-ViT-B/16, each evaluated once on a fixed set of cached crops. The weak-teacher comparison covers only
-these two teachers and does not define a teacher-quality threshold. The order of adjacent crops depends
-on the teacher: it is stable between heads of the same backbone but agrees much less across the two
-backbones.
-% Source: pixel precheck step1_raw/runs/single_image_pixel_precheck/{cub,aircraft}/summary.json and the
-% teacher-cache recomputation in outputs/ravd/returns/20261203_教师缓存_GPU/; neither is in the repository.
-\pending{Pixel intervention result on 200 validation images per dataset and cross-backbone agreement of
-edge orders, once the return files are in the repository.}
-Whether the order marks parts that are discriminative for humans is not tested.
+\paragraph{Descriptive versus causal mechanism attribution.}
+The divergence between CUB and Aircraft under \texttt{modern\_ft} is established causally by
+paired \texttt{vfixed} and \texttt{donor} interventions, and target-gap measurements rule out an
+underpowered perturbation on Aircraft. However, our attribution of Aircraft's position-agnostic
+gain to high local calibration temperature ($\tau=2.85$), flat regional distributions ($4.5\%$
+true-class share of positional KL), and NLL reduction is a descriptive decomposition rather than a
+direct causal intervention on $\tau$. Moreover, because P1 ($+0.80$\,pp, $[-0.03, +1.62]$) and P2
+($+0.52$\,pp, $[-0.23, +1.32]$) on Aircraft are positive across all five seeds with intervals
+spanning zero, we conclude that position-agnostic regularization accounts for a substantial portion
+of the gain rather than claiming that position correspondence has zero effect on Aircraft.
 
-\paragraph{Datasets and task.}
-Confirmatory claims cover CUB-200-2011 and FGVC-Aircraft; Flowers-102 is a saturated ceiling check with
-one student and three seeds, and no other fine-grained benchmark (for example Stanford Cars) is
-included. Method and coefficient selection use CUB development data only and are transferred unchanged
-to Aircraft. We study closed-set single-image classification only; geographic priors and open-set
-recognition are out of scope.
+\paragraph{Training recipes and selection parity.}
+We evaluate two distinct fine-tuning regimes: a 20-epoch partial fine-tuning recipe with frozen BN
+statistics (under which MixUp degraded CUB macro recall by $4.75$\,pp) and a 60-epoch full-backbone
+\texttt{modern\_ft} recipe with unfrozen BN, cosine annealing, and mirrored flips. Stronger modern
+augmentation pipelines or substantially longer schedules are not exhaustively explored. In the
+EfficientNet-B0 \texttt{modern\_ft} replication, the primary \texttt{region\_uniform} versus
+\texttt{G\_modern} comparison paired recalibrated-BN epoch selection against raw-BN selection
+($+0.42$ and $+2.17$\,pp); raw-best-epoch point estimates agree closely ($+0.46$ and $+2.13$\,pp),
+and strict same-rule selection should be unified prior to final test evaluation.
 
-\paragraph{Regions and readouts.}
-The nine regions are a fixed $3\times3$ grid of half-size crops, not object- or part-adaptive. The two
-student readouts convey the same order when the head is affine and the regions have equal area; our
-students use a two-layer head, so a difference between the readouts may not carry over to a linear
-head.
-
-\paragraph{Cost and scope of the evidence.}
-Inference cost is unchanged, but training is not: crop replay took about $3.9$ times the wall-clock
-time per epoch of uniform regional KL ($74.8$ versus $19.4$\,s on shared GPUs). Each confirmatory
-comparison rests on five training seeds, and the image bootstrap accounts for test-set sampling but not
-for other teachers, students or recipes.
+\paragraph{Teachers, grid geometry, and cost.}
+All regional targets come from linear heads on two frozen encoders (DINOv2-B/14 and supervised
+ViT-B/16) over a fixed $3\times3$ grid of half-size crops rather than object- or part-adaptive
+boxes. The strong-versus-weak teacher reversal therefore characterizes only these two teachers and
+does not establish a general teacher-accuracy threshold. Reliability-weighting intervals
+($B_w - B$) are wider than $\pm 0.5$\,pp, so we report lack of reproducible gain rather than
+statistical equivalence. Finally, while single-image deployment adds zero inference overhead,
+training cost differs sharply: crop replay takes roughly $3.9\times$ the wall-clock time per epoch
+of uniform regional KL ($74.8$ vs.\ $19.4$\,s on shared GPUs), and each paired comparison rests on
+five training seeds.

@@ -1,113 +1,50 @@
-% Abstract: four versions, one per row of the "论文主张与退路" table in
-% docs/current/新研究方案.md. Exactly one version is enabled; the others are wrapped in
-% \iffalse ... \fi. The analysis-paper version (D) is enabled.
-%
-% Numbers are \pending{} placeholders; each must be filled from a returned result file whose
-% path is cited next to the number in a source comment.
-%
-% Title candidates
-%
-% A. Method paper: H1 and H2 pass, main method is edge ranking.
-%   A1. Distilling Regional Teacher Order into Single-Image Fine-Grained Students
-%   A2. Which Side Looks More Like the Class? Edge Ranking Distillation from Zoomed Crops
-%   A3. Zero-Overhead Fine-Grained Students from Adjacent-Region Teacher Comparisons
-%
-% B. Method paper: H1 passes, main method is uniform region KL or direct region ranking.
-%   B1. Amortizing Zoomed-Crop Teachers into Single-Image Fine-Grained Students
-%   B2. Position-Corresponding Region Distillation for Single-Pass Fine-Grained Recognition
-%   B3. Seeing the Crops Without Cropping: Region Teacher Signals for Single-Image Students
-%
-% C. Crop replay leads clearly, region readouts fall short.
-%   C1. When Zoomed Detail Cannot Be Distilled: Resolution Limits of Single-Image Students
-%   C2. Region Teachers Need Pixels: Crop Replay versus Feature-Map Readouts in Fine-Grained Distillation
-%   C3. What a Single-Image Student Cannot Recover from Zoomed-Crop Teachers
-%
-% D. Analysis paper: step 1 fails or step 3 stops (enabled).
-%   D1. Where Per-View Supervision Helps: Cost, Position and Teacher Limits in Fine-Grained Distillation
-%   D2. Multi-View or Single-View? A Controlled Study of Crop-Level Teacher Supervision for Fine-Grained Recognition
-%   D3. Position, Not Reliability: What Crop-Level Distillation Transfers to Fine-Grained Students
-
-% ---------------------------------------------------------------------------------------------
-% Version A: method paper, edge ranking.
-\iffalse
+% Abstract for the locked Controlled Empirical / Mechanism Analysis Paper (2026-12-09).
+% Positioning: docs/current/新研究方案.md ("论文主张与最终定位").
+% All numbers below are verified from returned validation/benchmark files in the repository:
+% - Efficiency: outputs/ravd/returns/20261204_效率与部位/benchmark/benchmark.md,
+%   outputs/ravd/analysis/确认与复现验收.md (CUB accuracy table: 78.32/78.58 vs 73.70)
+% - BN mismatch & fix (modern_ft): outputs/ravd/analysis/replay_version_c_e3_e4.md,
+%   outputs/ravd/returns/20261207_E4_BN诊断/REPORT.md,
+%   outputs/ravd/returns/20261208_E4_BN修正重跑/REPORT.md (21.9 = mean over five seeds of same-epoch
+%   recalibrated minus raw macro recall for the Aircraft val_recal crop_replay jobs),
+%   outputs/ravd/returns/20261209_EffB0_E4/REPORT.md
+% - Dataset mechanism divergence & target decomposition:
+%   outputs/ravd/returns/20261209_E4机制对照结果/REPORT.md,
+%   outputs/ravd/returns/20261209_E4目标差异/REPORT.md,
+%   outputs/ravd/returns/20261209_E4区域目标表/decomposition.json
+% - Teacher boundary & reliability down-weighting:
+%   outputs/ravd/analysis/确认与复现验收.md, outputs/ravd/analysis/训练前诊断E1-E3.md,
+%   outputs/ravd/analysis/D1-D3验证集诊断报告.md, outputs/ravd/analysis/replay_version_a_e1_e2.md,
+%   outputs/ravd/returns/20261204_效率与部位/REPORT.md (part diagnostics: 66.97% / 73.31%)
 \begin{abstract}
-A fine-grained classifier deployed on a device sees one image in one forward pass, while a
-frozen foundation-model teacher can inspect zoomed crops of the same image during training.
-We ask whether this regional teacher signal can be distilled into a standard single-image
-student at no inference cost, and which form of the signal should be transferred. We propose
-edge ranking distillation: for every pair of adjacent overlapping regions, the teacher states
-which side separates the true class from its most confusable class more strongly, and the
-student reproduces this order through a deletion readout on its own feature map that exists
-only during training. The deployed network keeps its parameters, MACs and latency. Under a
-preregistered protocol with frozen comparisons and sealed test sets, edge ranking improves
-macro-averaged recall over the strongest single-image competitor by \pending{CUB gain} and
-\pending{Aircraft gain}\,pp on CUB and FGVC-Aircraft with a MobileNetV3-Large student, and
-\pending{EfficientNet-B0 direction} with EfficientNet-B0. Fixed position mismatch and
-cross-image donor labels \pending{mechanism result}, showing that the gain depends on
-position-corresponding, image-specific regional order. With a weaker supervised ViT teacher,
-the regional gain \pending{teacher-boundary result}.
-\end{abstract}
-\fi
-
-% ---------------------------------------------------------------------------------------------
-% Version B: method paper, uniform region KL or direct region ranking.
-\iffalse
-\begin{abstract}
-A fine-grained classifier deployed on a device sees one image in one forward pass, while a
-frozen foundation-model teacher can inspect zoomed crops of the same image during training.
-We show that these zoomed-crop predictions can be amortized into a standard single-image
-student. During training only, the student pools its own feature map over the coordinates
-of each teacher crop and matches the teacher's regional \pending{region KL or region ranking}
-target; at inference it is an unchanged classifier with the same parameters, MACs and latency.
-Under a preregistered protocol with frozen comparisons and sealed test sets, the method
-improves macro-averaged recall over the strongest single-image competitor by
-\pending{CUB gain} and \pending{Aircraft gain}\,pp on CUB and FGVC-Aircraft with a
-MobileNetV3-Large student, and \pending{EfficientNet-B0 direction} with EfficientNet-B0.
-Position-mismatched targets \pending{mismatch result}, so the gain requires regional signals
-that stay aligned with image coordinates. Replaying the real zoomed crops through the student
-and supervising regions with teacher patch tokens from a single unzoomed pass delimit the
-role of zoom: \pending{replay and patch-token result}. With a weaker supervised ViT teacher,
-the regional gain \pending{teacher-boundary result}.
-\end{abstract}
-\fi
-
-% ---------------------------------------------------------------------------------------------
-% Version C: crop replay leads, region readouts fall short.
-\iffalse
-\begin{abstract}
-A fine-grained classifier deployed on a device sees one image in one forward pass, while a
-frozen foundation-model teacher can inspect zoomed crops of the same image during training.
-We study whether the information in these zoomed crops can be transferred to a standard
-single-image student through readouts of the student's own feature map, which add no
-inference cost. Across region distribution matching, direct region ranking and edge ranking
-by deletion, none matches replaying the real zoomed crops through the student during
-training, which improves macro-averaged recall over the whole-image baseline by
-\pending{replay gain}\,pp while the best feature-map readout reaches \pending{readout gain}\,pp
-on CUB and FGVC-Aircraft. Position-mismatched controls show that the readouts still carry
-position-specific signal. Resolution controls and pixel interventions on the teacher locate
-the gap: \pending{resolution and pixel-intervention result}. We conclude that, at the
-deployment resolutions studied, the zoomed detail that the teacher uses cannot be recovered
-from the student's single-image feature map, and that crop replay, whose training cost is
-\pending{replay cost ratio} that of a region readout, is the effective way to use it.
-\end{abstract}
-\fi
-
-% ---------------------------------------------------------------------------------------------
-% Version D: analysis paper (enabled).
-\begin{abstract}
-Crop-level supervision from a frozen foundation-model teacher is a common way to inject
-fine-grained detail into a compact student, yet it is rarely separated from inference cost,
-position correspondence and teacher quality. We study these factors on CUB and FGVC-Aircraft
-with controlled students and preregistered comparisons. First, at matched MACs, single-view
-students outperform a multi-view student by \pending{single- vs multi-view gap}\,pp in
-macro-averaged recall, and the multi-view student is \pending{end-to-end latency ratio}
-times slower end to end while its network forward time differs by a factor of
-\pending{forward latency ratio}; cost comparisons must therefore name the measured span. Second, per-view supervision
-helps only when targets stay at their crop positions: position-mismatched targets lose
-\pending{mismatch loss}\,pp. Third, the benefit depends on the teacher: it is positive with
-a strong self-supervised teacher and \pending{weak-teacher result} with a weaker supervised
-ViT. Fourth, down-weighting crops by teacher reliability does not help
-(\pending{reliability-weighting result}); most low-scoring crops still contain visible parts.
-Finally, teacher temperatures fitted on whole images are miscalibrated on crops, most
-strongly on \pending{datasets with largest temperature mismatch}.
+Crop-level supervision from a frozen foundation-model teacher is widely used to inject fine-grained
+local detail into compact students, yet its gains are rarely separated from deployment latency,
+training-time normalization dynamics, position-agnostic regularization and teacher quality. We
+conduct a controlled empirical study across CUB-200-2011 and FGVC-Aircraft (validation splits, five
+paired seeds, with position-breaking and cross-image donor controls) that isolates four findings.
+First, at matched MACs ($502\text{--}550$\,M per image), single-image students
+(MobileNetV3-Large $352^2$, EfficientNet-B0 $256^2$) exceed a ten-view MobileNetV3-Small student on
+CUB by $4.62$ and $4.88$\,pp in macro-averaged recall and run $3.8\times$ and $3.3\times$ faster end
+to end on GPU, although their forward passes alone are not faster ($2.15$ and $3.15$ vs.\ $1.97$\,ms).
+Second, under full-backbone fine-tuning with unfrozen batch normalization (BN), FKD-style crop replay
+leaves BN running statistics mismatched to the weights on Aircraft: at the same epoch, recalibrating
+BN raises its macro-averaged recall by $14.3$ and $21.9$\,pp on MobileNetV3-Large (epoch selected
+with raw and with recalibrated BN, respectively) and by $12.8$\,pp on EfficientNet-B0. Running crop
+forwards on batch statistics without updating the running buffers removes the mismatch without
+post-hoc recalibration, yet crop replay still trails single-pass regional pooling on Aircraft by
+$1.33$ and $1.40$\,pp; on CUB the difference is inconclusive.
+Third, the same uniform regional KL behaves differently across datasets. On CUB its gain requires
+position correspondence ($+2.40$\,pp over a fixed spatial mismatch) and image-specific targets
+($+2.30$\,pp over same-class donors), and mismatched targets hurt whole-image distillation
+($-1.98$\,pp). On Aircraft the position and donor contrasts are inconclusive, while even mismatched
+and donor targets beat whole-image distillation ($+1.48$ and $+1.75$\,pp) and lower validation NLL,
+consistent with position-agnostic soft-target regularization; the mismatch-minus-whole-image
+contrast differs between the datasets by $3.46$\,pp. A descriptive target decomposition associates
+this with flatter Aircraft regional targets (local temperature $\tau=2.85$; the true class carries
+$4.5\%$ of positional KL vs.\ $26.0\%$ on CUB); we do not intervene on $\tau$.
+Fourth, per-view supervision in ten-view students helps under DINOv2-B/14 ($+3.10$ to $+6.26$\,pp)
+and under a supervised ViT-B/16 on CUB ($+4.14$\,pp), but hurts under ViT-B/16 on Aircraft
+($-1.30$\,pp). Down-weighting crops by teacher reliability does not beat uniform weighting,
+consistent with part annotations showing that $67.0\%$ (DINOv2) and $73.3\%$ (ViT) of the
+lowest-scoring $20\%$ of CUB crops still contain visible parts.
 \end{abstract}
