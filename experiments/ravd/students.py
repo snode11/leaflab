@@ -39,9 +39,13 @@ class _Student(nn.Module):
     fused_probs = staticmethod(fused_probs)
     predict = staticmethod(predict)
 
+    def __init__(self, *, freeze_bn: bool = True):
+        super().__init__()
+        self.freeze_bn = freeze_bn
+
     def train(self, mode: bool = True) -> _Student:
         super().train(mode)
-        if mode:
+        if mode and self.freeze_bn:
             for module in self.modules():
                 if isinstance(module, nn.modules.batchnorm._BatchNorm):
                     module.eval()
@@ -63,8 +67,9 @@ class ViewStudent(_Student):
         pretrained_state: Mapping[str, torch.Tensor] | str | PathLike[str] | None = None,
         *,
         trainable_stages: Sequence[str] | None = None,
+        freeze_bn: bool = True,
     ) -> None:
-        super().__init__()
+        super().__init__(freeze_bn=freeze_bn)
         from torchvision import models
 
         if num_classes < 1:
@@ -132,8 +137,9 @@ class SingleViewStudent(_Student):
         pretrained_state: Mapping[str, torch.Tensor] | str | PathLike[str] | None = None,
         *,
         trainable_stages: int,
+        freeze_bn: bool = True,
     ) -> None:
-        super().__init__()
+        super().__init__(freeze_bn=freeze_bn)
         from torchvision import models
 
         if num_classes < 1:
@@ -170,8 +176,7 @@ class SingleViewStudent(_Student):
 
 def build_student(num_classes: int, backbone: str,
                   pretrained_state: Mapping[str, torch.Tensor] | str | PathLike[str] | None = None,
-                  *, trainable_stages: int | Sequence[str] | None = None) -> _Student:
+                  *, trainable_stages: int | Sequence[str] | None = None, freeze_bn: bool = True) -> _Student:
     """Build the configured student with its backbone-specific trainable range."""
-    if backbone in SINGLE_VIEW_BLOCKS:
-        return SingleViewStudent(num_classes, backbone, pretrained_state, trainable_stages=trainable_stages)
-    return ViewStudent(num_classes, backbone, pretrained_state, trainable_stages=trainable_stages)
+    student = SingleViewStudent if backbone in SINGLE_VIEW_BLOCKS else ViewStudent
+    return student(num_classes, backbone, pretrained_state, trainable_stages=trainable_stages, freeze_bn=freeze_bn)

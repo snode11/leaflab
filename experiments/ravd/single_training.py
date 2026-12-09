@@ -23,7 +23,7 @@ from .single_comparisons import COMPARISON_METHODS, comparison_loss
 from .single_ranking import EDGE_METHODS, RANK_METHODS, REPLAY_RANK, ranking_loss
 from .baselines import ferkd_plan, ferkd_scores, ferkd_stats
 from .single_region import MATCHED_METHOD, REPLAY_METHODS
-from . import single_targets
+from . import single_flip, single_targets
 from .single_targets import _checked_file
 
 AUGMENTATIONS = frozenset(("mixup", "cutmix"))
@@ -92,7 +92,7 @@ def _validate_control(config):
 
 def validate_settings(config):
     method, params = config["method"], config["method_params"]
-    options = {"global_target", "replay_target", "replay_source"}
+    options = {"global_target", "replay_target", "replay_source", "deploy_crop_size"}
     if isinstance(params, dict) and options.intersection(params):
         single_diag.validate_options(method, params)
         params = {k: v for k, v in params.items() if k not in options}
@@ -170,7 +170,8 @@ class SingleImageTrainingData(_ImageRows):
         self.method = config["method_params"]["main"] if self.control else method
         self.seed = config["seed"]
         self.epoch = 1
-        self.replay_source = config.get("method_params", {}).get("replay_source", "native")
+        self.replay_source = config["method_params"].get("replay_source", "native")
+        self.deploy_crop_size = config["method_params"].get("deploy_crop_size")
         if self.method in AUGMENTATIONS:
             return
         labels = [row["label"] for _, row in rows]
@@ -334,7 +335,8 @@ class SingleImageTrainingData(_ImageRows):
             if self.view_sizes is not None and image.size != tuple(self.view_sizes[index]):
                 raise ValueError("oriented image size differs from the teacher crop geometry")
             if self.replay_source == "deploy_grid":
-                sample["crop_views"] = single_diag.deploy_grid(overview, boxes[1:], *image.size)
+                sample["crop_views"] = single_diag.deploy_grid(overview, boxes[1:], *image.size,
+                                                             crop_size=self.deploy_crop_size)
             elif self.method in REPLAY_METHODS or self.method in REPLAY_RANK or self.method == step3.FERKD_REPLAY:
                 sample["crop_views"] = views.normalize(torch.stack([
                     views.direct_view(pixels, box, size) for box in boxes[1:]
@@ -435,7 +437,9 @@ def check_calibrations(config):
                           config["coef_a"], params["scale_multiplier"], factor)
     if source == "crop_replay":
         variant = single_diag.replay_variant(params)
-        if single_diag.replay_variant(primary) != variant:
+        if (single_diag.replay_variant(primary) != variant
+                or primary.get("deploy_crop_size", config["input_resolution"])
+                != params.get("deploy_crop_size", config["input_resolution"])):
             raise ValueError("replay target or source differs from its calibration")
         if variant != "crop_replay":
             single_diag.validate_options(method, params)
@@ -506,6 +510,8 @@ def _regional_objective(method, kd_weight, coef_a, coef_b, *, hard_replay=False)
 def _scale_inputs(config):
     keys = ("dataset", "student_backbone", "trainable_stages", "input_resolution", "batch_size")
     files = ("pretrained_state_path", "manifest_path", "formal_head_path", "teacher_global_cache")
+    if config.get("recipe") == single_flip.MODERN:
+        keys += ("recipe",)
     return {**{key: config[key] for key in keys}, **{key: file_sha256(config[key]) for key in files}}
 
 
@@ -515,7 +521,7 @@ def _norm(loss, parameters, retain_graph=False):
 
 
 def calibrate(base_path, method, targets_path, out, device, workers, *, score_type=None,
-              replay_target=None, replay_source=None):
+              replay_target=None, replay_source=None, deploy_crop_size=None):
     from . import train
     if method in REPLAY_RANK:
         raise ValueError("replay combinations reuse the replay and standalone ranking calibrations")
@@ -534,24 +540,31 @@ def calibrate(base_path, method, targets_path, out, device, workers, *, score_ty
     seed = base_config["seed"]
     train.apply_determinism(device)
     rule = {"score_type": score_type} if score_type is not None else {}
-    rule.update({k: v for k, v in (("replay_target", replay_target), ("replay_source", replay_source))
+    rule.update({k: v for k, v in (("replay_target", replay_target), ("replay_source", replay_source),
+                                    ("deploy_crop_size", deploy_crop_size))
                  if v is not None})
     single_diag.validate_options(method, rule)
     if base_config["method_params"].get("global_target", "formal_raw") != "formal_raw":
         raise ValueError("calibration requires the raw development G target")
-    data = SingleImageTrainingData({**base_config, "method": method, "region_targets_path": str(targets_path),
-                                    "method_params": {**base_config["method_params"], **rule}})
+    modern = base_config.get("recipe") == single_flip.MODERN
+    if modern and (method not in ("crop_replay", "region_uniform") or "online_rrc" in base_config["method_params"]):
+        raise ValueError("modern_ft calibration requires the ordinary G base and a regional method")
+    data_config = {**base_config, "method": method, "region_targets_path": str(targets_path),
+                   "method_params": {**base_config["method_params"], **rule}}
+    data = SingleImageTrainingData(data_config)
+    if modern:
+        data = single_flip.training_data(data_config, data)
     order = epoch_order(len(data), seed, 1)
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     model = students.build_student(data.num_classes, base_config["student_backbone"],
                                    base_config["pretrained_state_path"],
-                                   trainable_stages=base_config["trainable_stages"]).float()
+                                   **single_flip.student_options(base_config)).float()
     initial = train._state_sha256(model)
     model.to(device).train()
     parameters = [p for p in model.encoder.parameters() if p.requires_grad]
-    loader = make_loader(data, base_config["batch_size"], order=order, num_workers=workers)
+    loader = make_loader(data, base_config["batch_size"], order=order, drop_last=modern, num_workers=workers)
     glob_norms, aux_norms, image_ids = [], [], []
     state = step3.RoiProjection(seed) if method == step3.ROI_ALIGN else None
     for batch in islice(loader, 8):
@@ -578,6 +591,7 @@ def main():
     parser.add_argument("--method", required=True, choices=sorted((set(AUXILIARY_METHODS) - MATCHED_METHOD.keys()) | step3.CALIBRATED))
     parser.add_argument("--score-type", choices=step3.FERKD_SCORE_TYPES, help="required for ferkd_replay")
     parser.add_argument("--replay-target", choices=("region", "overview", "hard"))
+    parser.add_argument("--deploy-crop-size", type=int)
     parser.add_argument("--replay-source", choices=("native", "deploy_grid"))
     parser.add_argument("--targets", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
@@ -587,7 +601,7 @@ def main():
     if args.out.exists():
         parser.error(f"output exists: {args.out}")
     calibrate(args.base, args.method, args.targets, args.out, args.device, args.num_workers, score_type=args.score_type,
-              replay_target=args.replay_target, replay_source=args.replay_source)
+              replay_target=args.replay_target, replay_source=args.replay_source, deploy_crop_size=args.deploy_crop_size)
 
 
 if __name__ == "__main__":
