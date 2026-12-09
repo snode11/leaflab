@@ -137,6 +137,49 @@ def _v4_test_images(config, checkpoint, frozen, unlock, digest, work, preregistr
     return config, data, source, {"frozen_config_sha256": digest, "checkpoint_sha256": checkpoint_digest}
 
 
+def _analysis_test_images(config, checkpoint, frozen_config_path, frozen, digest,
+                          preregistration, test_manifest, test_image_root):
+    from . import freeze, freeze_analysis
+    from .train import validate_config
+
+    path = Path(checkpoint)
+    if path.name != freeze_analysis.CHECKPOINT:
+        raise ValueError(f"analysis_v1 test evaluation accepts only {freeze_analysis.CHECKPOINT}")
+    if path.is_symlink():
+        raise ValueError("analysis_v1 test checkpoint must not be a symlink")
+    if preregistration is not None:
+        reg, reg_digest = freeze_analysis.load_preregistration(preregistration)
+        if (reg_digest != frozen["preregistration"]["sha256"]
+                or reg != frozen["preregistration"]["record"]):
+            raise ValueError("analysis_v1 preregistration does not match the frozen config")
+    report = freeze_analysis.verify_frozen(frozen_config_path, expected_sha256=digest)
+    if not report["ok"]:
+        raise ValueError(f"frozen code SHA256 mismatch: {report['code_mismatch']}")
+    config = validate_config(config)
+    source, checkpoint_digest = _read_frozen_checkpoint(config, path, frozen["test_checkpoints"])
+    reg = frozen["preregistration"]["record"]
+    dataset = reg["datasets"].get(config["dataset"])
+    if dataset is None:
+        raise ValueError(f"dataset {config['dataset']!r} is missing from analysis_v1 preregistration")
+    manifest_path = Path(test_manifest) if test_manifest is not None else Path(config["manifest_path"])
+    raw = manifest_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != dataset["manifest_sha256"]:
+        raise ValueError("manifest SHA256 does not match the frozen analysis_v1 dataset")
+    manifest = json.loads(raw.decode("utf-8"))
+    if manifest["schema"] != "ravd_split_manifest_v1" or manifest["dataset"] != config["dataset"]:
+        raise ValueError("manifest schema or dataset does not match the job")
+    rows = [(i, row) for i, row in enumerate(manifest["records"]) if row["split"] == "test"]
+    if freeze.test_ids_sha256(row["image_id"] for _, row in rows) != dataset["test_ids_sha256"]:
+        raise ValueError("test_ids_sha256 does not match the frozen analysis_v1 dataset")
+    image_root = test_image_root if test_image_root is not None else config["image_root"]
+    data = _ImageRows(manifest, image_root, rows, input_resolution=config.get("input_resolution"))
+    return config, data, source, {
+        "frozen_config_sha256": digest,
+        "preregistration_sha256": frozen["preregistration"]["sha256"],
+        "checkpoint_sha256": checkpoint_digest,
+    }
+
+
 def _load_test_images(config, checkpoint, frozen_config_path, unlock_path, work=None, preregistration=None,
                       test_manifest=None, test_image_root=None):
     from . import freeze
@@ -152,6 +195,9 @@ def _load_test_images(config, checkpoint, frozen_config_path, unlock_path, work=
         frozen, loaded_digest = freeze.load_frozen(frozen_config_path)
         if loaded_digest != digest:
             raise ValueError("frozen config SHA256 changed during test authorization")
+        if frozen["label"] == "analysis_v1":
+            return _analysis_test_images(config, checkpoint, frozen_config_path, frozen, digest,
+                                         preregistration, test_manifest, test_image_root)
         if frozen["label"] == "v4":
             return _v4_test_images(config, checkpoint, frozen_config_path, unlock_path, digest, work,
                                    preregistration, test_manifest, test_image_root)
@@ -223,7 +269,7 @@ def evaluate_checkpoint(config, checkpoint, split, frozen_config_path=None, unlo
 
 
 def main(argv=None):
-    """Evaluate one checkpoint. Test requires a frozen v2, v3 or v4 config and its unlock file."""
+    """Evaluate one checkpoint. Test requires a frozen v2, v3, v4 or analysis_v1 config and its unlock file."""
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--checkpoint", type=Path, required=True)

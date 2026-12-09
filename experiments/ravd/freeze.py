@@ -292,6 +292,10 @@ def _validate_checkpoint_entries(checkpoints, jobs):
 
 def validate_frozen(obj) -> dict:
     """Validate a frozen record independently of the code currently on disk."""
+    if isinstance(obj, dict) and obj.get("label") == "analysis_v1":
+        from . import freeze_analysis
+
+        return freeze_analysis.validate_frozen(obj)
     if isinstance(obj, dict) and obj.get("label") == "v4":
         from . import freeze_v4
 
@@ -931,6 +935,10 @@ def verify_frozen(frozen_path, *, expected_sha256=None) -> dict:
     frozen, digest = load_frozen(frozen_path)
     if expected_sha256 is not None and digest != expected_sha256:
         raise ValueError("frozen config SHA256 changed during test authorization")
+    if frozen["label"] == "analysis_v1":
+        from . import freeze_analysis
+
+        return freeze_analysis.verify_code(frozen["preregistration"]["record"])
     if frozen["label"] == "v4":
         from . import freeze_v4
 
