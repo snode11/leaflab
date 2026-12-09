@@ -36,9 +36,12 @@ and pair regional objectives with deterministic fixed-permutation mismatch (\tex
 same-class cross-image donor (\texttt{donor}) controls under matched gradient-calibrated budgets and
 paired five-seed stratified bootstrap intervals.
 
-Rather than proposing a new distillation loss, our study turns seemingly negative or counterintuitive
-observations into four reproducible empirical and mechanistic findings (currently established on
-held-out validation splits; official test sets remain sealed):
+Rather than proposing a new distillation loss---indeed, in our preregistered comparisons across
+twelve single-image regional objectives, adding adjacent-region ranking or relative-logit (RET)
+terms does not consistently outperform simple uniform regional KL or repaired crop replay---our
+study turns seemingly negative or counterintuitive observations into four reproducible empirical
+and mechanistic findings (currently established on held-out validation splits; official test sets
+remain sealed for a single preregistered confirmation):
 \begin{itemize}
 \item \textbf{Deployment efficiency benchmark:} At matched MACs ($526.6$\,M and $502.2$\,M vs.\
   $550.2$\,M per image), single-image MobileNetV3-Large $352^2$ ($78.32\%$) and EfficientNet-B0
