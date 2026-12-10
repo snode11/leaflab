@@ -65,6 +65,8 @@ def validate_recipe(config: dict, resolution: int | None) -> None:
     if config.get("recipe") == MODERN:
         if resolution is None or config["method"] not in MODERN_METHODS:
             raise ValueError(f"modern_ft requires a single-view job from {sorted(MODERN_METHODS)}")
+        if config["student_backbone"] == "swin_t" and resolution != 224:
+            raise ValueError("modern_ft with swin_t requires input_resolution=224")
         if config["trainable_stages"] != 0 or not config["drop_last"] or config["batch_size"] != 12:
             raise ValueError("modern_ft requires trainable_stages=0, drop_last=True and batch_size=12")
         if config["epochs"] != 60 and not (config["epochs"] == 1 and online and config["method"] == "A"):

@@ -22,15 +22,16 @@ _TRAIN_DEFAULTS = {
 }
 # RAVD冻结配置v0.md §§2, 8. MobileNetV3-Small has fixed trainable blocks in students.py.
 _RESNET_STAGES = ("layer4",)
-# RAVD冻结配置v0.md §8. trainable_stages indexes the first trainable feature block.
+# Single-view geometry and the index of the first trainable feature block.
 _SINGLE_VIEW_DEFAULTS = {
     "mobilenet_v3_large": {"input_resolution": 352, "trainable_stages": 12},
     "efficientnet_b0": {"input_resolution": 256, "trainable_stages": 6},
+    "swin_t": {"input_resolution": 224, "trainable_stages": 0},
 }
 # RAVD冻结配置v0.md §8. The single-view L and A baselines have no per-view loss term.
 _SINGLE_VIEW_COEF_A = 0
 _BACKBONES = {"mobilenet_v3_small": "mnv3s", "resnet18": "rn18",
-              "mobilenet_v3_large": "mnv3l", "efficientnet_b0": "effb0"}
+              "mobilenet_v3_large": "mnv3l", "efficientnet_b0": "effb0", "swin_t": "swint"}
 _NAME = re.compile(r"[A-Za-z0-9_.-]+")
 _TRAIN_PATHS = ("manifest_path", "teacher_global_cache", "teacher_view_cache", "formal_head_path",
                 "image_root")
