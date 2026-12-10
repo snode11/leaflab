@@ -12,6 +12,7 @@ from torch.utils.data import DataLoader, Dataset, default_collate
 from .. import teacher, views
 from ..losses import N_LOCAL, N_VIEWS
 from ..students import SINGLE_VIEW_BLOCKS
+from . import stanford_cars
 
 
 def _file_digest(stream, digest):
@@ -31,15 +32,23 @@ def file_sha256(path: str | Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def require_development_manifest(manifest, image_root=None):
+    if manifest.get("scope") != "development" or manifest.get("test_sealed") is not True:
+        raise ValueError("expected a sealed development manifest")
+    if {row["split"] for row in manifest["records"]} != {"train", "val"}:
+        raise ValueError("expected only training and validation records")
+    if manifest.get("dataset") == "cars":
+        root = Path(image_root) if image_root is not None else None
+        for row in manifest["records"]:
+            stanford_cars.check_image_path(row["path"], "train", root)
+
+
 def _read_manifest(config):
     manifest = json.loads(Path(config["manifest_path"]).read_text(encoding="utf-8"))
     if manifest["schema"] != "ravd_split_manifest_v1" or manifest["dataset"] != config["dataset"]:
         raise ValueError("manifest schema or dataset does not match the job")
-    if config.get("development_only"):
-        if manifest.get("scope") != "development" or manifest.get("test_sealed") is not True:
-            raise ValueError("expected a sealed development manifest")
-        if {row["split"] for row in manifest["records"]} != {"train", "val"}:
-            raise ValueError("expected only training and validation records")
+    if config.get("development_only") or config["dataset"] == "cars":
+        require_development_manifest(manifest, config.get("image_root"))
     return manifest
 
 

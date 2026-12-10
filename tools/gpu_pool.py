@@ -83,6 +83,7 @@ _REPLAY_METHODS = frozenset((
 
 _DATASET_COST_FACTOR = {
     "cub": 1.00,
+    "cars": 1.43,
     "aircraft": 0.74,
     "flowers": 0.25,
 }

@@ -22,6 +22,8 @@ import PIL
 from PIL import Image, ImageOps
 from scipy.io import loadmat
 
+from . import stanford_cars
+
 
 SALT = "ravd-split-v1"
 EXPECTED = {
@@ -29,9 +31,14 @@ EXPECTED = {
         "num_classes": 200, "official_train": 5994, "official_test": 5794,
         "train": 4994, "val": 1000, "test": 5794, "val_per_class": 5,
     },
+    "cars": {
+        "num_classes": 196, "official_train": 8144, "official_test": 8041,
+        "train": 7164, "val": 980, "test": 8041, "val_per_class": 5,
+    },
     "aircraft": {"num_classes": 100, "train": 3334, "val": 3333, "test": 3333},
     "flowers": {"num_classes": 102, "train": 1020, "val": 1020, "test": 6149},
 }
+_HASH_VALIDATION = {"cub", "cars"}
 _SPLITS = ("train", "val", "test")
 _CUB = PurePosixPath("CUB_200_2011")
 _AIRCRAFT = PurePosixPath("fgvc-aircraft-2013b/data")
@@ -143,6 +150,8 @@ def _flowers_records(files):
 
 
 def _load_metadata(dataset, root):
+    if dataset == "cars":
+        return stanford_cars.load_metadata(root, include_test=True)
     parsers = {"cub": _cub_records, "aircraft": _aircraft_records, "flowers": _flowers_records}
     if dataset not in parsers:
         raise ValueError(f"Unknown dataset {dataset!r}")
@@ -167,6 +176,11 @@ def _load_metadata(dataset, root):
 def parse_cub(root: str | Path) -> tuple[list[Record], list[str]]:
     """Return CUB image records and class names in numeric class-ID order."""
     return _load_metadata("cub", Path(root))[:2]
+
+
+def parse_cars(root: str | Path, *, include_test=False) -> tuple[list[Record], list[str]]:
+    """Return Cars annotations in zero-based official class order."""
+    return stanford_cars.load_metadata(root, include_test=include_test)[:2]
 
 
 def parse_aircraft(root: str | Path) -> tuple[list[Record], list[str]]:
@@ -205,7 +219,7 @@ def _load_development_inventory(dataset, path):
     records = inventory.get("records")
     if not isinstance(records, list):
         raise ValueError("development inventory records must be a list")
-    allowed = ("train",) if dataset == "cub" else ("train", "val")
+    allowed = ("train",) if dataset in _HASH_VALIDATION else ("train", "val")
     seen = set()
     for row in records:
         if not isinstance(row, dict) or row.keys() != {"image_id", "path", "label", "official_split"}:
@@ -396,7 +410,7 @@ def _quota_subset(profiles, labels, target):
     return None
 
 
-def _cub_validation(train_units, records, class_names, per_class):
+def _hash_validation(train_units, records, class_names, per_class):
     """Meet image quotas jointly for labels connected by an eligible duplicate group."""
     linked = _UnionFind(len(class_names))
     candidates = []
@@ -445,7 +459,7 @@ def _check_inventory(dataset, records, names, expected, per_class, *, developmen
         totals["test"] = official["test"]
     errors = []
     val_counts = ()
-    if dataset == "cub":
+    if dataset in _HASH_VALIDATION:
         totals["official_train"] = official["train"]
         if not development:
             totals["official_test"] = official["test"]
@@ -468,11 +482,13 @@ def _check_inventory(dataset, records, names, expected, per_class, *, developmen
 
 def build_manifest(dataset: str, root: str | Path, *, k: int = 5, per_class: int = 5,
                    near_threshold: int = 4, skip_images: bool = False,
-                   expected: dict | None = None, development_inventory: str | Path | None = None) -> dict:
+                   expected: dict | None = None, development_inventory: str | Path | None = None,
+                   include_test: bool = False) -> dict:
     """Build a full-catalog manifest or a sealed-test manifest from a development inventory.
 
     An expected override for full catalogs has the fields of EXPECTED[dataset].
-    Development inventories use official counts and compare images within each official split.
+    Cars uses its train annotations as the development inventory by default. A full Cars
+    manifest requires include_test. Development inventories compare within each official split.
     Per-class and fold counts are indexed by zero-based label and fold.
     dup_group identifies a within-official-split component by its first image ID
     in string order. Singletons have a null dup_group.
@@ -484,16 +500,30 @@ def build_manifest(dataset: str, root: str | Path, *, k: int = 5, per_class: int
     if type(near_threshold) is not int or not 0 <= near_threshold <= 64:
         raise ValueError("near_threshold must be an integer in [0, 64]")
     root = Path(root)
-    development = development_inventory is not None
+    if include_test and (dataset != "cars" or development_inventory is not None):
+        raise ValueError("include_test is only for a full Cars catalog")
+    development = development_inventory is not None or (dataset == "cars" and not include_test)
     scope = {}
     if development:
         if dataset not in EXPECTED:
             raise ValueError(f"Unknown dataset {dataset!r}")
-        if k != 5 or (dataset == "cub" and per_class != 5) or skip_images:
-            raise ValueError("development requires image hashes, five folds and a CUB quota of five per class")
+        if k != 5 or (dataset in _HASH_VALIDATION and per_class != 5) or skip_images:
+            raise ValueError("development requires image hashes, five folds and the registered validation quota")
         if expected is not None and expected != EXPECTED[dataset]:
             raise ValueError("development counts must match the official dataset counts")
-        records, names, source_files, digest = _load_development_inventory(dataset, development_inventory)
+        if development_inventory is None:
+            records, names, source_files = stanford_cars.load_metadata(root)
+            inventory = {"schema": "ravd_development_inventory_v1", "dataset": dataset, "class_names": names,
+                         "source_files": source_files, "records": sorted(records, key=itemgetter("image_id"))}
+            digest = hashlib.sha256(json.dumps(inventory, ensure_ascii=False, sort_keys=True,
+                                               separators=(",", ":")).encode()).hexdigest()
+        else:
+            records, names, source_files, digest = _load_development_inventory(dataset, development_inventory)
+        if dataset == "cars":
+            for record in records:
+                stanford_cars.check_image_path(record["path"], "train", root)
+            if len({r["path"] for r in records}) != len(records):
+                raise ValueError("repeated Cars development image path")
         scope = {"scope": "development", "test_sealed": True, "development_inventory_sha256": digest}
     else:
         records, names, source_files = _load_metadata(dataset, root)
@@ -513,7 +543,7 @@ def build_manifest(dataset: str, root: str | Path, *, k: int = 5, per_class: int
     train_units = [group for group in groups if records[group[0]]["official_split"] == "train"]
     train_units.sort(key=lambda unit: (min(records[i]["label"] for i in unit),
                                       min(keys[i] for i in unit), unit[0]))
-    val = _cub_validation(train_units, records, names, per_class) if dataset == "cub" else set()
+    val = _hash_validation(train_units, records, names, per_class) if dataset in _HASH_VALIDATION else set()
 
     folds = [None] * len(records)
     fold_counts = [0] * k
@@ -548,7 +578,7 @@ def build_manifest(dataset: str, root: str | Path, *, k: int = 5, per_class: int
             "split": split, "fold": folds[i], "dup_group": group_ids[i], "file_sha256": file_hashes[i],
         })
     counts = {split: sum(values) for split, values in per_class_counts.items()}
-    val_counts = per_class_counts["val"] if dataset == "cub" else ()
+    val_counts = per_class_counts["val"] if dataset in _HASH_VALIDATION else ()
     errors = _count_errors(expected, counts, names, val_counts)
     if errors:
         raise ValueError("\n".join(errors))
@@ -577,10 +607,11 @@ def main(argv=None):
     parser.add_argument("--per-class", type=int, default=5)
     parser.add_argument("--near-threshold", type=int, default=4)
     parser.add_argument("--skip-images", action="store_true")
+    parser.add_argument("--include-test", action="store_true", help="build a full Cars manifest after test unlock")
     args = parser.parse_args(argv)
     manifest = build_manifest(args.dataset, args.root, k=args.k, per_class=args.per_class,
                               near_threshold=args.near_threshold, skip_images=args.skip_images,
-                              development_inventory=args.development_inventory)
+                              development_inventory=args.development_inventory, include_test=args.include_test)
     raw = json.dumps(manifest, sort_keys=True, ensure_ascii=False, indent=1).encode("utf-8")
     output = NamedTemporaryFile(dir=args.out.parent, delete=False)
     temp_path = Path(output.name)

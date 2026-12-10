@@ -88,6 +88,8 @@ def validate_config(config: dict | str | Path) -> dict:
         raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
     if "development_only" in config and type(config["development_only"]) is not bool:
         raise ValueError("development_only must be Boolean")
+    if config["dataset"] == "cars" and config.get("development_only") is not True:
+        raise ValueError("Stanford Cars training requires development_only=True")
     resolution = student_input_resolution(config)
     method = config["method"]
     if method in single_training.METHODS:
