@@ -141,6 +141,21 @@ def _check_probs(array, shape):
     return torch.from_numpy(array.astype(np.float32, copy=False))
 
 
+def checked_crop_donor(table, meta, reference, ids, labels, folds, shape):
+    """Validate the donor identities and nine distributions against the receiver-indexed crop table."""
+    if meta.get("label_source") != single_targets.DONOR_LABEL_SOURCE:
+        raise ValueError("donor crop table label_source differs from cross_image_donor")
+    donors = single_targets.select_donors(ids, labels, folds)
+    indices = table["donor_rows"]
+    if (indices.dtype.kind not in "iu" or not np.array_equal(indices, donors)
+            or table["donor_ids"].tolist() != [ids[i] for i in donors]):
+        raise ValueError("donor crop table donors differ from the same-class cross-fold selection")
+    targets = _check_probs(table["region_targets"], shape)
+    if not torch.allclose(targets, reference[torch.from_numpy(donors)], rtol=1e-6, atol=1e-6):
+        raise ValueError("donor crop targets differ from the reference crop targets at donor rows")
+    return targets
+
+
 def checked_crop_class_mean(table, meta, reference, labels, folds, shape):
     """Verify each control distribution and donor count against the receiver's reference crop table."""
     if meta.get("label_source") != single_targets.CLASS_MEAN_LABEL_SOURCE:
@@ -327,18 +342,8 @@ class SingleImageTrainingData(_ImageRows):
     def _load_crop_donor(self, path, check_table, labels, folds, shape):
         """Replace region_targets with validated same-class, cross-fold donor distributions."""
         with np.load(path, allow_pickle=False) as table:
-            check_table(table, "crop_donor")
-            meta = json.loads(str(table["metadata"]))
-            if meta.get("label_source") != single_targets.DONOR_LABEL_SOURCE:
-                raise ValueError("donor crop table label_source differs from cross_image_donor")
-            donors = single_targets.select_donors(self.image_ids, labels, folds)
-            if (table["donor_ids"].tolist() != [self.image_ids[i] for i in donors]
-                    or not np.array_equal(table["donor_rows"], donors)):
-                raise ValueError("donor crop table donors differ from the same-class cross-fold selection")
-            donor_targets = _check_probs(table["region_targets"], shape)
-        if not torch.allclose(donor_targets, self.targets[torch.from_numpy(donors)], rtol=1e-6, atol=1e-6):
-            raise ValueError("donor crop targets differ from the reference crop targets at donor rows")
-        self.targets = donor_targets
+            meta = check_table(table, "crop_donor")
+            self.targets = checked_crop_donor(table, meta, self.targets, self.image_ids, labels, folds, shape)
 
     def _load_crop_class_mean(self, path, check_table, labels, folds, shape):
         with np.load(path, allow_pickle=False) as table:

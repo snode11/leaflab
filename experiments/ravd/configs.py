@@ -92,6 +92,7 @@ def base_config(paths: dict, dataset: str, backbone: str, seed: int, run_name: s
         "pretrained_state_path": entry["pretrained_state_path"][backbone],
         "trainable_stages": list(_RESNET_STAGES) if backbone == "resnet18" else None,
         **_SINGLE_VIEW_DEFAULTS.get(backbone, {}),
+        **({"development_only": True} if dataset == "cars" else {}),
     }
     unknown = overrides.keys() - common.keys() - {"view_target_logits_path"}
     if unknown:
