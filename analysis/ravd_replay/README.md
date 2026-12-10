@@ -79,3 +79,21 @@ python -m analysis.ravd_replay jobs-c queues spec_c.json
 # E3 / E4 统计分析
 python -m analysis.ravd_replay eval-c "$VERSION_C_RUNS" --json e3_e4.json --markdown e3_e4.md
 ```
+
+## Swin-T 机制对照
+
+W8 在 CUB 和 Aircraft 的封存开发清单上使用 DINOv2-B/14 教师和 224×224 的 Swin-T 学生。五个训练种子均按原始验证集宏召回率选轮。每个数据集用种子 17 的八个完整批次分别标定 RegKL 和 crop replay，VFixed 和 Donor 复用该数据集的 RegKL 系数。
+
+在训练主机的项目 Python 环境中运行以下命令。`--chern-defaults` 读取 E4 的教师缓存、crop 和 donor 表，以及 `weights/swin_t-704ceda3.pth` 下的 torchvision 官方 ImageNet-1K V1 权重。其他目录布局可通过 `--spec paths.json` 指定，路径相对于该 JSON 解析，所需字段见 `generate --help`。
+
+```bash
+w8=analysis.ravd_replay.w8_swint_jobs
+work=outputs/ravd/w8_swint
+python -m "$w8" calibration-commands --chern-defaults --cal-dir "$work/cal"
+python -m "$w8" smoke --chern-defaults --cal-dir "$work/cal" --out "$work/smoke"
+python -m "$w8" calibrate --chern-defaults --cal-dir "$work/cal"
+python -m "$w8" generate --chern-defaults --cal-dir "$work/cal" --out "$work/configs" --runs-dir "$work/runs"
+python tools/gpu_pool.py plan --queue "$work/configs/single.queue.json" --queue "$work/configs/replay.queue.json"
+```
+
+`smoke` 默认在 Aircraft 上用种子 101 执行 G_modern 和 crop replay 的第一个完整 epoch，沿用 60 轮余弦调度。它会计算缺少的 replay 标定。`smoke_aircraft_s101.json` 记录实际前向形状、损失、验证指标、单轮耗时及 CUDA 张量峰值分配字节数。使用 `--dataset cub` 可在 CUB 上执行同一检查。`tools/gpu_pool.py` 已为 `swin_t` 预置保守显存默认值（`replay_full`: 22,000 MiB，`single_full`: 8,000 MiB）；若 `smoke` 实测峰值高于默认值，启动调度池时用 `--memory-override` 覆盖即可。

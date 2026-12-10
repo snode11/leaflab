@@ -35,6 +35,11 @@ def _read_manifest(config):
     manifest = json.loads(Path(config["manifest_path"]).read_text(encoding="utf-8"))
     if manifest["schema"] != "ravd_split_manifest_v1" or manifest["dataset"] != config["dataset"]:
         raise ValueError("manifest schema or dataset does not match the job")
+    if config.get("development_only"):
+        if manifest.get("scope") != "development" or manifest.get("test_sealed") is not True:
+            raise ValueError("expected a sealed development manifest")
+        if {row["split"] for row in manifest["records"]} != {"train", "val"}:
+            raise ValueError("expected only training and validation records")
     return manifest
 
 

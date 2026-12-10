@@ -593,3 +593,23 @@ def test_oom_retries_exhausted_marks_failed(tmp_path):
     assert state["jobs"][0]["status"] == "failed"
     assert len(state["jobs"][0]["attempts"]) == 2
     assert all(a["failure_kind"] == "cuda_oom" for a in state["jobs"][0]["attempts"])
+
+
+def test_swint_backbone_defaults_and_memory_override(tmp_path):
+    c_single = _make_config(
+        tmp_path, "swint_single", method="A", epochs=60, trainable_stages=0,
+        recipe="modern_ft", student_backbone="swin_t", input_resolution=224,
+    )
+    c_replay = _make_config(
+        tmp_path, "swint_replay", method="crop_replay", epochs=60, trainable_stages=0,
+        recipe="modern_ft", student_backbone="swin_t", input_resolution=224,
+    )
+    p_single = gpu_pool.classify_job(json.loads(c_single.read_text()))
+    p_replay = gpu_pool.classify_job(json.loads(c_replay.read_text()))
+    assert (p_single.kind, p_single.load_weight, p_single.default_peak_mib) == ("single_full", 1.0, 8000)
+    assert (p_replay.kind, p_replay.load_weight, p_replay.default_peak_mib) == ("replay_full", 2.0, 22000)
+    p_override = gpu_pool.classify_job(
+        json.loads(c_replay.read_text()),
+        memory_overrides={"replay_full:cub:swin_t": 18500},
+    )
+    assert p_override.default_peak_mib == 18500
