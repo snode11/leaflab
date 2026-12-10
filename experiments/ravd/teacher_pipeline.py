@@ -15,7 +15,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from . import teacher, train, views
-from .data.dataset import file_sha256
+from .data.dataset import file_sha256, require_development_manifest
 from .evaluate import write_json
 
 
@@ -46,11 +46,15 @@ def _publish(staged, directory, names):
             raise
 
 
-def _read_manifest(path, encoder_sha256, teacher_size: int = 448):
+def _read_manifest(path, encoder_sha256, teacher_size: int = 448, *, image_root=None):
     raw = Path(path).read_bytes()
     manifest = json.loads(raw)
     if manifest["schema"] != "ravd_split_manifest_v1":
         raise ValueError("expected ravd_split_manifest_v1")
+    if manifest["dataset"] == "cars":
+        require_development_manifest(manifest, image_root)
+        if teacher_size != teacher.TEACHERS["dinov2_vitb14"].size:
+            raise ValueError("Stanford Cars requires the DINOv2-B/14 teacher")
     names = manifest["class_names"]
     class_order = json.dumps(names, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     common = {"dataset": manifest["dataset"], "encoder_sha256": encoder_sha256, "head_sha256": "none",
@@ -232,7 +236,8 @@ def run_pipeline(manifest_path, image_root, out_dir, *, encoder, encoder_sha256,
     directory.mkdir(parents=True, exist_ok=True)
     outputs = (*_ARCHIVES, _REPORT)
     _require_absent(directory, outputs)
-    rows, metadata, folds, num_classes = _read_manifest(manifest_path, encoder_sha256, teacher_size)
+    rows, metadata, folds, num_classes = _read_manifest(manifest_path, encoder_sha256, teacher_size,
+                                                       image_root=image_root)
     features = _feature_caches(directory, Path(image_root), rows, metadata, encoder, device,
                                batch_size, num_workers, teacher_size)
     with TemporaryDirectory(dir=directory) as tmp:

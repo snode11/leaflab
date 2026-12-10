@@ -13,7 +13,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 
 from . import teacher, views, weights
-from .data.dataset import file_sha256
+from .data.dataset import file_sha256, require_development_manifest
 from .evaluate import atomic_output
 from .losses import N_LOCAL, TEMPERATURE
 from .single_comparisons import edge_geometry
@@ -57,6 +57,8 @@ def local_temperatures(logits, labels, folds, global_tau):
 
 def _training_rows(manifest, teacher_dir):
     data = json.loads(manifest.read_text())
+    if data.get("dataset") == "cars":
+        require_development_manifest(data)
     report = json.loads((teacher_dir / "teacher_report.json").read_text())
     if (data.get("scope") != "development" or data.get("test_sealed") is not True
             or file_sha256(manifest) != report["split_manifest_sha256"]):

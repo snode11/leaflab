@@ -117,13 +117,13 @@ def _check_inputs(base, paths, *, donor=False):
     return inputs
 
 
-def _calibrations(base, paths, cal_dir, methods, inputs, *, device=None, workers=4):
+def _calibrations(base, paths, cal_dir, methods, inputs, *, device=None, workers=4, scale_file=calibration_file):
     """Read verified scales, measuring missing scales on the requested device when supplied."""
     crop = Path(paths["region_targets_path"])
     crop_hash = file_sha256(crop)
     reports, ratios = {}, {}
     for method in methods:
-        path = calibration_file(cal_dir, base["dataset"], method)
+        path = scale_file(cal_dir, base["dataset"], method)
         if device is not None and not path.exists():
             _assert_safe_output_dir(cal_dir.resolve())
             cal_dir.mkdir(parents=True, exist_ok=True)
@@ -138,7 +138,7 @@ def _calibrations(base, paths, cal_dir, methods, inputs, *, device=None, workers
         if (saved != inputs or any(type(saved[k]) is not type(v) for k, v in inputs.items())
                 or report.get("kd_weight") != MECH_KD_WEIGHT or report.get("target_sha256") != crop_hash
                 or not report.get("initial_state_sha256")):
-            raise ValueError(f"{path}: calibration does not match the Swin-T development inputs")
+            raise ValueError(f"{path}: calibration does not match the {base['student_backbone']} development inputs")
         for key in ("global_norms", "auxiliary_norms"):
             norms = report[key]
             if len(norms) != 8 or not all(math.isfinite(n) and n > 0 for n in norms):
