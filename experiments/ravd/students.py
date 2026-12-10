@@ -11,7 +11,7 @@ from .losses import N_VIEWS
 
 
 # Number of indexed feature blocks in the supported torchvision architectures.
-SINGLE_VIEW_BLOCKS = {"mobilenet_v3_large": 17, "efficientnet_b0": 9}
+SINGLE_VIEW_BLOCKS = {"mobilenet_v3_large": 17, "efficientnet_b0": 9, "swin_t": 8}
 
 
 def fused_probs(out: Mapping[str, torch.Tensor]) -> torch.Tensor:
@@ -149,8 +149,13 @@ class SingleViewStudent(_Student):
         validate_single_view_stages(backbone, trainable_stages)
         encoder = getattr(models, backbone)(weights=None)
         _load_pretrained(encoder, pretrained_state)
-        feature_dim = encoder.features[-1].out_channels
-        encoder.classifier = nn.Identity()
+        self.backbone = backbone
+        if backbone == "swin_t":
+            feature_dim = encoder.head.in_features
+            encoder.head = nn.Identity()
+        else:
+            feature_dim = encoder.features[-1].out_channels
+            encoder.classifier = nn.Identity()
         encoder.features[:trainable_stages].requires_grad_(False)
         self.encoder = encoder
         self.overview_head = _overview_head(feature_dim, num_classes)
@@ -164,8 +169,10 @@ class SingleViewStudent(_Student):
         return views[:, 0]
 
     def forward_with_features(self, views: torch.Tensor) -> tuple[dict[str, torch.Tensor], torch.Tensor]:
-        """Return ordinary overview logits and their final convolutional feature map in one encoding."""
+        """Return overview logits and their final BCHW feature map in one encoding."""
         features = self.encoder.features(self._overview_pixels(views))
+        if self.backbone == "swin_t":
+            features = self.encoder.permute(self.encoder.norm(features))
         logits = self.overview_head(self.encoder.avgpool(features).flatten(1))
         return {"s_over": logits, "pooled": logits}, features
 

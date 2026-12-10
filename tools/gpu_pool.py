@@ -98,6 +98,13 @@ _WORKLOAD_DEFAULTS = {
     "single_std": ("light", 0.5, 1.00, 3200),
 }
 
+# Conservative (load_weight, default_peak_mib) overrides for heavier backbones on 46 GiB L40
+# so the first wave avoids OOM before runtime telemetry or --memory-override refines peak VRAM.
+_BACKBONE_WORKLOAD_DEFAULTS = {
+    ("replay_full", "swin_t"): (2.0, 22000),
+    ("single_full", "swin_t"): (1.0, 8000),
+}
+
 _OOM_PATTERN = re.compile(
     r"cuda\s+out\s+of\s+memory|outofmemoryerror|cublas_status_alloc_failed|"
     r"cudnn_status_alloc_failed|cuda\s+error:\s*out\s+of\s+memory",
@@ -320,6 +327,8 @@ def classify_job(
         kind = "single_std"
 
     tier, load_weight, cost_mult, default_peak = _WORKLOAD_DEFAULTS[kind]
+    if (kind, backbone) in _BACKBONE_WORKLOAD_DEFAULTS:
+        load_weight, default_peak = _BACKBONE_WORKLOAD_DEFAULTS[(kind, backbone)]
     workload_class = f"{kind}:{dataset}:{backbone}"
     ds_factor = _DATASET_COST_FACTOR.get(dataset, 1.0)
     cost_score = round(cost_mult * ds_factor * (epochs / 20.0), 4)
