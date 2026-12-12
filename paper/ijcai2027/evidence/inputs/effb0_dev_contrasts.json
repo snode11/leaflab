@@ -1,0 +1,226 @@
+{
+ "arm_means_pct": {
+  "aircraft": {
+   "G_modern/raw": 76.13083778966131,
+   "G_modern/raw/recal": 75.79679144385027,
+   "region_uniform/val_recal": 78.29875222816399,
+   "region_uniform/val_recal/raw": 78.02941176470588,
+   "crop_replay/val_recal": 73.14117647058823,
+   "crop_replay/val_recal/raw": 60.36434937611408,
+   "crop_replay/crop_bn_batch": 76.90160427807487,
+   "crop_replay/crop_bn_batch/recal": 76.7554367201426
+  }
+ },
+ "bn_trajectory": {
+  "aircraft": {
+   "G_modern/raw": [
+    {
+     "seed": 101,
+     "selected_epoch": 44,
+     "raw_best_epoch": 44,
+     "raw_best_recall": 0.7634670231729055,
+     "epoch60_raw_recall": 0.7578698752228163,
+     "epoch60_recal_recall": 0.7581016042780748,
+     "epoch60_raw_nll": 0.9855620454261386,
+     "epoch60_recal_nll": 0.9725765116768778
+    },
+    {
+     "seed": 211,
+     "selected_epoch": 36,
+     "raw_best_epoch": 36,
+     "raw_best_recall": 0.7569786096256684,
+     "epoch60_raw_recall": 0.7537076648841354,
+     "epoch60_recal_recall": 0.750686274509804,
+     "epoch60_raw_nll": 0.9967426816996393,
+     "epoch60_recal_nll": 0.9822509000489725
+    },
+    {
+     "seed": 307,
+     "selected_epoch": 42,
+     "raw_best_epoch": 42,
+     "raw_best_recall": 0.7669251336898396,
+     "epoch60_raw_recall": 0.7614705882352941,
+     "epoch60_recal_recall": 0.7609269162210339,
+     "epoch60_raw_nll": 0.9975835542543423,
+     "epoch60_recal_nll": 0.9906573210325529
+    },
+    {
+     "seed": 401,
+     "selected_epoch": 38,
+     "raw_best_epoch": 38,
+     "raw_best_recall": 0.7624866310160427,
+     "epoch60_raw_recall": 0.7579233511586453,
+     "epoch60_recal_recall": 0.7591176470588236,
+     "epoch60_raw_nll": 0.9932850820530001,
+     "epoch60_recal_nll": 0.9797724848001227
+    },
+    {
+     "seed": 503,
+     "selected_epoch": 50,
+     "raw_best_epoch": 50,
+     "raw_best_recall": 0.7566844919786097,
+     "epoch60_raw_recall": 0.7510427807486632,
+     "epoch60_recal_recall": 0.750686274509804,
+     "epoch60_raw_nll": 0.9995562692880403,
+     "epoch60_recal_nll": 0.9868891156162143
+    }
+   ],
+   "region_uniform/val_recal": [
+    {
+     "seed": 101,
+     "selected_epoch": 40,
+     "raw_best_epoch": 40,
+     "raw_best_recall": 0.7848930481283423,
+     "epoch60_raw_recall": 0.7780213903743316,
+     "epoch60_recal_recall": 0.7791711229946524,
+     "epoch60_raw_nll": 0.8819154149244128,
+     "epoch60_recal_nll": 0.8699509929907163
+    },
+    {
+     "seed": 211,
+     "selected_epoch": 38,
+     "raw_best_epoch": 34,
+     "raw_best_recall": 0.7813458110516934,
+     "epoch60_raw_recall": 0.778235294117647,
+     "epoch60_recal_recall": 0.7809447415329768,
+     "epoch60_raw_nll": 0.8885751380831324,
+     "epoch60_recal_nll": 0.8819165833260706
+    },
+    {
+     "seed": 307,
+     "selected_epoch": 47,
+     "raw_best_epoch": 37,
+     "raw_best_recall": 0.7789393939393939,
+     "epoch60_raw_recall": 0.7710873440285205,
+     "epoch60_recal_recall": 0.7729055258467024,
+     "epoch60_raw_nll": 0.8995434191060896,
+     "epoch60_recal_nll": 0.8940335584857024
+    },
+    {
+     "seed": 401,
+     "selected_epoch": 50,
+     "raw_best_epoch": 43,
+     "raw_best_recall": 0.7842335115864527,
+     "epoch60_raw_recall": 0.7809269162210338,
+     "epoch60_recal_recall": 0.7842780748663102,
+     "epoch60_raw_nll": 0.8711035983105699,
+     "epoch60_recal_nll": 0.862701583105057
+    },
+    {
+     "seed": 503,
+     "selected_epoch": 43,
+     "raw_best_epoch": 48,
+     "raw_best_recall": 0.7837611408199644,
+     "epoch60_raw_recall": 0.778921568627451,
+     "epoch60_recal_recall": 0.7790106951871658,
+     "epoch60_raw_nll": 0.8773848716081862,
+     "epoch60_recal_nll": 0.8713048291869401
+    }
+   ],
+   "crop_replay/val_recal": [
+    {
+     "seed": 101,
+     "selected_epoch": 21,
+     "raw_best_epoch": 34,
+     "raw_best_recall": 0.6731996434937612,
+     "epoch60_raw_recall": 0.6222994652406417,
+     "epoch60_recal_recall": 0.6447593582887701,
+     "epoch60_raw_nll": 1.3179358804334644,
+     "epoch60_recal_nll": 1.3230585502432866
+    },
+    {
+     "seed": 211,
+     "selected_epoch": 13,
+     "raw_best_epoch": 44,
+     "raw_best_recall": 0.663458110516934,
+     "epoch60_raw_recall": 0.6248039215686274,
+     "epoch60_recal_recall": 0.638511586452763,
+     "epoch60_raw_nll": 1.3277907231230888,
+     "epoch60_recal_nll": 1.3440864544799778
+    },
+    {
+     "seed": 307,
+     "selected_epoch": 19,
+     "raw_best_epoch": 9,
+     "raw_best_recall": 0.6493493761140819,
+     "epoch60_raw_recall": 0.6148306595365419,
+     "epoch60_recal_recall": 0.6357575757575757,
+     "epoch60_raw_nll": 1.3157869179180717,
+     "epoch60_recal_nll": 1.3300499656025686
+    },
+    {
+     "seed": 401,
+     "selected_epoch": 15,
+     "raw_best_epoch": 6,
+     "raw_best_recall": 0.6435472370766488,
+     "epoch60_raw_recall": 0.6193939393939394,
+     "epoch60_recal_recall": 0.6425490196078432,
+     "epoch60_raw_nll": 1.3032270741554681,
+     "epoch60_recal_nll": 1.321615844682964
+    },
+    {
+     "seed": 503,
+     "selected_epoch": 26,
+     "raw_best_epoch": 15,
+     "raw_best_recall": 0.6614081996434937,
+     "epoch60_raw_recall": 0.6120855614973262,
+     "epoch60_recal_recall": 0.6360160427807486,
+     "epoch60_raw_nll": 1.3233617775635855,
+     "epoch60_recal_nll": 1.314826580407579
+    }
+   ],
+   "crop_replay/crop_bn_batch": [
+    {
+     "seed": 101,
+     "selected_epoch": 32,
+     "raw_best_epoch": 32,
+     "raw_best_recall": 0.7651960784313725,
+     "epoch60_raw_recall": 0.7624777183600713,
+     "epoch60_recal_recall": 0.7620944741532977,
+     "epoch60_raw_nll": 0.9539909370032081,
+     "epoch60_recal_nll": 0.9443730076720473
+    },
+    {
+     "seed": 211,
+     "selected_epoch": 30,
+     "raw_best_epoch": 30,
+     "raw_best_recall": 0.7671836007130125,
+     "epoch60_raw_recall": 0.7631461675579323,
+     "epoch60_recal_recall": 0.7652317290552585,
+     "epoch60_raw_nll": 0.9471302433790807,
+     "epoch60_recal_nll": 0.940630436112766
+    },
+    {
+     "seed": 307,
+     "selected_epoch": 33,
+     "raw_best_epoch": 33,
+     "raw_best_recall": 0.7666488413547237,
+     "epoch60_raw_recall": 0.759349376114082,
+     "epoch60_recal_recall": 0.7590106951871658,
+     "epoch60_raw_nll": 0.9540509315224546,
+     "epoch60_recal_nll": 0.9472149754094022
+    },
+    {
+     "seed": 401,
+     "selected_epoch": 57,
+     "raw_best_epoch": 57,
+     "raw_best_recall": 0.7712032085561498,
+     "epoch60_raw_recall": 0.7654545454545455,
+     "epoch60_recal_recall": 0.7690552584670232,
+     "epoch60_raw_nll": 0.9568465308993767,
+     "epoch60_recal_nll": 0.9404559595721552
+    },
+    {
+     "seed": 503,
+     "selected_epoch": 54,
+     "raw_best_epoch": 54,
+     "raw_best_recall": 0.7748484848484849,
+     "epoch60_raw_recall": 0.7670677361853833,
+     "epoch60_recal_recall": 0.7731283422459893,
+     "epoch60_raw_nll": 0.9461285913401438,
+     "epoch60_recal_nll": 0.926760479898005
+    }
+   ]
+  }
+ }
+}

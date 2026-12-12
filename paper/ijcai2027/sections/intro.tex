@@ -1,22 +1,19 @@
 \section{Introduction}
 \label{sec:intro}
-Consider a photograph of a bird with a distinctive stripe above its eye. A teacher may assign a high probability to the species when shown the bird's head and a low one when shown the background. A student trained on these predictions might learn where to look. But the teacher may also assign similar probabilities to a few related species across many photographs. A student can learn from that pattern even if it never receives the prediction for this particular head.
+Suppose a teacher recognizes a bird from a crop around its head. Assigning that prediction to the background could hurt a student. If the correct assignment then beats the mismatch, should we add crop supervision? And if it helps, would predictions from another bird of the same species work just as well?
 
-Fixed-grid crop distillation makes these explanations easy to confuse. It adds teacher predictions for a grid of crops to a student already learning from the whole image. A natural check is to shuffle the crop predictions within each image. If recall falls, pairing matters. Yet assigning the head prediction to the background can itself be harmful. A comparison against that assignment cannot tell a practitioner whether to add crops in the first place.
+\paragraph{Controlled target substitutions.}
+We address both questions by changing what supervises each location in a single student forward pass. The student encodes the whole image. The global baseline $G$ combines its label with a teacher prediction from a center crop after short-side resizing. We retain this term throughout. Among regional procedures we also fix the grid, readout, loss coefficient and training recipe, varying only the regional targets (Figure~\ref{fig:framework}). A separate crop-replay comparison controls for changes in batch normalization (BN).
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/generated_test/fig_framework.pdf}
-\caption{Regional targets for the same student image. Each letter denotes a probability vector. The highlighted center receives its own target $e$, a different target $f$ from the same image, the corresponding target $E$ from a same-class donor, or a class average $m$. The cyclic shift illustrates one possible derangement. Cells show grid indices, not disjoint pixels. All arms retain the receiving image's whole-image supervision.}
+\caption{Controlled substitutions for a whole-image student. Each letter denotes a probability vector. The highlighted center receives its own target $e$, another site's $f$, a same-class donor's $E$, or a class average $m$. The cyclic shift illustrates a derangement. Every arm retains the receiver's global teacher target from a center crop after short-side resizing.}
 \label{fig:framework}
 \end{figure*}
-We ask two linked questions. \textbf{When} does adding aligned regional targets improve on whole-image distillation? \textbf{What} information does the student need to obtain that improvement? We use two reference points throughout. The whole-image student measures the net benefit. A student receiving crops from a different image of the same class measures how much is lost when the targets no longer describe the receiving image. We also ask whether a single class average, repeated at every location, can improve on the whole-image student.
 
-\paragraph{A controlled comparison.}
-The teacher is a frozen DINOv2 encoder with a linear head fitted on the training split, so producing regional targets requires no fine-tuning of the teacher. We change the targets delivered to an otherwise identical regional loss, keeping its coefficient fixed across substitutions. We distinguish that experiment from forwarding every crop through the student. In the latter comparison, batch normalization (BN) alone can change the measured result at fixed weights. We control the BN state before interpreting differences between training procedures.
+\paragraph{When does regional supervision help?}
+We separate the advantage of pairing over a fixed mismatch from the net gain over $G$. On CUB, MobileNetV3-Large (MNv3-L) gains $\CubPair$ percentage points (pp) over the mismatch. Its net gain is $\CubNet$\,pp, with a $\CoverageLevel\%$ interval of $\CubNetCI$. Swin-T gains $\SwinCubNet$\,pp over $G$ on the same dataset. A pairing advantage alone cannot establish a net benefit.
 
-\paragraph{Finding 1. Pairing advantage can overstate net gain.}
-On CUB, MobileNetV3-Large (MNv3-L) gains $\CubPair$ percentage points (pp) over a fixed mismatch. Its net gain over whole-image distillation is $\CubNet$\,pp, with a $\CoverageLevel\%$ interval of $\CubNetCI$. On the same dataset, Swin-T gains $\SwinCubNet$\,pp over the whole-image student. The evidence for using crops therefore depends on which student is evaluated.
-
-\paragraph{Finding 2. The need for the image varies by dataset.}
-On CUB, a same-class donor is worse than the aligned teacher and worse than using no regional loss. On Aircraft the donor improves on the whole-image baseline. Both students show this change of sign. On Aircraft and Cars even a class average helps MNv3-L. Keeping the original assignment of probabilities to non-target classes helped on Cars, retaining the distribution's shape after permutation outperformed a uniform split on Aircraft (where the identity comparison remained unresolved), and all tested class-level targets lowered recall relative to whole-image distillation on CUB. Figure~\ref{fig:mechanism} brings the two findings together.
+\paragraph{What can survive replacement?}
+For both students, borrowing a same-class grid hurts relative to $G$ on CUB and helps on Aircraft. Even a single class average repeated at every location helps MNv3-L on Aircraft and Cars. We probe which entries matter by permuting and flattening the non-target probabilities. These comparisons identify effects of replacing targets within each dataset and recipe. They neither reveal where a student looks nor predict which datasets will benefit.

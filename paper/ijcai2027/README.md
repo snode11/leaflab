@@ -17,9 +17,14 @@ most 2 pages of references.
 ## Evidence and layout
 
 The abstract, introduction and Figure 3 summarize the two questions. Figure 2 and the main
-table compare the same regional student against a mismatch and whole-image distillation.
+table compare the same regional student against a mismatch and the global baseline. The student
+sees the entire image and the global teacher receives a center crop after short-side resizing.
 The supplementary document contains the complete paired comparisons, the BN controls,
-teacher and target summaries, temperature swaps and deployment measurements.
+teacher and target summaries, joint temperature and weight changes, deployment measurements,
+arm means and the Cars split sensitivity analysis.
+
+The [anonymous evidence package](evidence/README.md) contains relative-path table inputs,
+paired data, anonymized correctness matrices and standalone table generation instructions.
 
 The table generator reads the formal test reports, frozen configurations and supporting
 artifacts listed in its source. It writes the numerical commands in

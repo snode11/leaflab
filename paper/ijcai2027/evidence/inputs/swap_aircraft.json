@@ -1,0 +1,34 @@
+{
+ "batch_size": 12,
+ "epochs": 60,
+ "lr_head": 0.001,
+ "lr_encoder": 0.0001,
+ "weight_decay": 0.0001,
+ "drop_last": true,
+ "selection_metric": "macro_recall",
+ "coef_b": 0,
+ "trainable_stages": 0,
+ "input_resolution": 352,
+ "dataset": "aircraft",
+ "student_backbone": "mobilenet_v3_large",
+ "seed": 101,
+ "run_name": "w2_tauswap_aircraft_t0p75_dinov2_mnv3l_region_uniform_s101",
+ "recipe": "modern_ft",
+ "lr_scheduler": {
+  "name": "cosine",
+  "T_max": 60,
+  "eta_min": 1e-06
+ },
+ "bn_mode": {
+  "overview": "train",
+  "crops": "eval"
+ },
+ "method": "region_uniform",
+ "method_params": {
+  "kd_weight": 0.25,
+  "scale_multiplier": 0.25
+ },
+ "coef_a": 0.1489644513310783,
+ "val_bn_recal": true,
+ "selection_source": "recal"
+}

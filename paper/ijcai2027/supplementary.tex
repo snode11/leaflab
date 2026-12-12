@@ -27,13 +27,13 @@
 \section{Paired Comparisons}
 Differences in test macro recall (MR) use percentage points (pp) and $n$ paired seeds.
 Unless marked otherwise, intervals use $\Draws$ paired-seed and class-stratified image bootstrap
-draws. The initial evaluation reports the prespecified interval decision. The second evaluation reports
+draws. Stage~1 reports the prespecified interval decision. Stage~2 reports
 BH-adjusted $q$ across the $\CoreSize$ core comparisons ($*$ for $q\le\FdrLevel$) or unadjusted
 two-sided $p$ for exploratory comparisons. Dashes denote unavailable estimates. We compute differences and decisions
 before rounding. A displayed $-0.00$ denotes a small negative value.
 
 \subsection{Reading the comparisons}
-The initial evaluation contains $\FirstJobs$ selected models and $\FirstTests$ contrasts. Its decisions depend on the prespecified direction, interval level and, where applicable, minimum effect. The second evaluation contains $\SecondJobs$ selected models and $\SecondTests$ contrasts, with selected initial models serving as references. Neither evaluation pools its multiplicity correction with the class-prior follow-up. A positive signed difference means higher macro recall for the left-hand procedure. Reversing a row negates the point estimate and exchanges and negates the two interval limits. It leaves a two-sided test unchanged.
+Stage~1 contains $\FirstJobs$ selected models and $\FirstTests$ contrasts. Its decisions depend on the prespecified direction, interval level and, where applicable, minimum effect. Stage~2 contains $\SecondJobs$ selected models and $\SecondTests$ contrasts, with selected initial models serving as references. The permutation study uses a separate BH family of $\PriorTests$ primary tests. A positive signed difference means higher macro recall for the left-hand procedure. Reversing a row negates the point estimate and exchanges and negates the two interval limits. It leaves a two-sided test unchanged.
 
 \paragraph{Guide to Table~\ref{tab:supp-contrasts}.}
 The opening panels cover the main comparisons and validation diagnostics. Five further panels group the remaining tests by crop replay and BN, crop resolution and context, teacher calibration and supervision, regional targets and Swin-T, and Stanford Cars. In these panels, each contrast lists the training schedule, student and teacher beneath the two arms. The 20-epoch schedule freezes BN. The 60-epoch schedule updates whole-image BN in convolutional students. Swin-T uses LayerNorm. An Aircraft $-$ CUB row subtracts the CUB contrast from the same contrast on Aircraft.
@@ -43,7 +43,7 @@ For each dataset and bootstrap draw we sample the original number of images with
 \[
 p=\frac{1+\sum_{i=1}^{B}\mathbf{1}\{|b_i-d|\geq |d|\}}{B+1},\qquad B=\Draws .
 \]
-The initial and second evaluations use random seeds $\FirstRandom$ and $\SecondRandom$, respectively. The follow-up uses $\PriorRandom$. The intervals reported for individual contrasts are marginal, so they need not agree with the joint BH decision.
+Stages~1 and 2 use random seeds $\FirstRandom$ and $\SecondRandom$, respectively. The follow-up uses $\PriorRandom$. The intervals reported for individual contrasts are marginal, so they need not agree with the joint BH decision.
 
 \paragraph{Regional control settings.}
 The training seeds for the main target substitutions are \TrainingSeeds. Within each dataset the class-average, permutation and flattening arms share the full-precision weight. Rounded to six decimals, the coefficients are $\CubWeight$ for CUB, $\AirWeight$ for Aircraft and $\CarsWeight$ for Cars. Each seed has its own set of class permutations. True-class probability and the sorted probability vector are checked against the class average, together with entropy and the absence of fixed indices. Flattened targets are checked for the same true-class probability and uniform remaining mass.
@@ -57,7 +57,7 @@ A zero true-class probability can occur when finite logits are converted to prob
 \begin{figure}[!ht]
 \centering
 \includegraphics[width=\textwidth]{figures/generated_test/fig_bn_dynamics.pdf}
-\caption{Same-epoch comparison for MNv3-L. Only BN buffers change. Bars show $\CoverageLevel\%$ bootstrap intervals. A filled point denotes a BH rejection.}
+\caption{Same-epoch comparison for MNv3-L. Only BN buffers change. Bars show $\CoverageLevel\%$ bootstrap intervals. A filled point denotes a Stage~2 BH rejection across $\CoreSize$ tests.}
 \end{figure}
 \input{tables/generated_test/tab_bn_dynamics}
 The whole-image branch uses training-mode BN. We distinguish three ways of processing the additional crop forwards. In train-BN, crops use minibatch statistics and update the running buffers. In eval-BN, crops use the stored statistics without updating them. Replay$_{\rm bn}$ normalizes crops by their own minibatch statistics while suppressing their running-buffer updates. PreciseBN here refers to whole-image recalibration of the eval-BN procedure. For the train-BN diagnostic, we hold the selected checkpoint fixed and compare its raw and recomputed buffers. Separately selected raw and recalibrated runs need not select the same epoch. The latter comparison cannot by itself isolate the effect of changing buffers.
@@ -66,6 +66,7 @@ Cars uses the designated selection state for each arm. The saved test checkpoint
 \clearpage
 
 \section{Teacher Predictions and Temperature}
+The single-pass student encodes the whole image. For $G$ and the common global term, the teacher resizes the short side and takes a center crop. The full-frame overview in Table~\ref{tab:teacher-summary} is a separate view used in diagnostics and multi-view controls. The conclusions are conditional on these views.
 \input{tables/generated_test/tab_teacher_summary}
 \input{tables/generated_test/tab_target_decomp}
 \begin{figure}[!ht]
@@ -83,7 +84,30 @@ All CUB swap and OOF comparisons use the full set of $\NumSeeds$ paired seeds. T
 \paragraph{Inference cost.}
 These experiments use a shorter training schedule with frozen BN. The latency benchmark times the same architectures with randomly initialized weights and includes the view pipeline. Its results depend on the hardware and batch size. The single-image and ten-view mobile students have similar but distinct operation counts. The ten-view ResNet has a larger operation count. Differences in this table cannot isolate the effect of regional targets.
 \paragraph{Teacher and reliability.}
-PerView gives each view its own teacher distribution. Whole KD supplies the whole-image target. Reliability weighting uses OOF information to change the contribution of views. The sign of the PerView comparison depends on the teacher and dataset. In particular, on Aircraft with the supervised ViT teacher the ten-view comparison favors Whole KD, whereas the single-image RegKL comparison against the uncalibrated global baseline favors RegKL. Calibrating the whole-image teacher changes that baseline. These are distinct interventions on different students. They do not test whether calibration repairs ten-view supervision.
+PerView gives each view its own teacher distribution. Global KD uses the center-crop teacher prediction. Reliability weighting uses OOF information to change the contribution of views. The sign of the PerView comparison varies with the dataset and teacher recipe. In particular, on Aircraft with the supervised ViT teacher the ten-view comparison favors Global KD, whereas the single-image RegKL comparison against the uncalibrated global baseline favors RegKL. Calibrating the center-crop target changes that baseline. These are distinct interventions on different students. They do not test whether calibration repairs ten-view supervision.
+\clearpage
+\section{Regional Target Scores and Cars Sensitivity}
+\input{tables/generated_test/tab_target_scores}
+\paragraph{Reading the arm means.}
+Table~\ref{tab:target-scores} gives descriptive scores under native calibration. The paired contrasts in Table~S1 determine the conclusions. For example, the Cars ClassMean minus RegKL estimate is $\CarsGap$\,pp with marginal interval $\CarsGapCI$ and Stage~2 $\CarsGapQ$. The sample ordering does not establish superiority.
+
 \paragraph{Cars split audit.}
-We keep all official test images. A cross-split image-similarity screen flagged both same-label and different-label matches. A perceptual match is insufficient to establish that the underlying examples are identical. Exclusions based on that screen would change the evaluation population. The reported Cars contrasts use the full split and the joint BH family, with no deletion based on the model predictions.
+The primary analysis retains all $\CarsTest$ official test images. A cross-split dHash screen flags potential matches, including visually similar images with different labels. It cannot establish duplication. Set $S$ contains test images flagged by a same-label match. Set $A$ contains every flagged test image. Each exclusion removes a test image at most once.
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrl@{}}
+\toprule
+Test set & Images & BH family & Sign changes & Decision changes & Comparators losing rejection \\
+\midrule
+Official & $\CarsTest$ & $\CoreSize$ & -- & -- & Reference \\
+Exclude $S$ & $\CarsWithoutSCount$ & $\CarsFamily$ & $\CarsWithoutSDirection$ & $\CarsWithoutSDecision$ & \CarsWithoutSAffected \\
+Exclude $A$ & $\CarsWithoutACount$ & $\CarsFamily$ & $\CarsWithoutADirection$ & $\CarsWithoutADecision$ & \CarsWithoutAAffected \\
+\bottomrule
+\end{tabular*}
+\caption{Sensitivity of the $\CarsFamily$ Cars primary comparisons relative to the official split. Each affected contrast is recalibrated crop replay (PreciseBN) minus the listed comparator. Signs refer to paired MR differences. Decisions use $q\le\FdrLevel$.}
+\label{tab:cars-sensitivity}
+\end{table}
+
+The sensitivity analysis uses archived predictions and resamples images within retained classes and seeds in pairs. Each filtered cohort has its own BH correction over $\CarsFamily$ Cars primary comparisons. Changes in decisions therefore reflect both the cohort and the correction family. Formal decisions use the full split and the $\CoreSize$-test Stage~2 family. This audit excludes the separate permutation and flattening study.
 \end{document}

@@ -1,0 +1,5415 @@
+[
+ {
+  "id": "I001",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_mnv3l_sv_lr1e-04_s17",
+   "cub_mnv3l_sv_lr1e-04_s29",
+   "cub_mnv3l_sv_lr1e-04_s43",
+   "cub_mnv3l_sv_selected_s61",
+   "cub_mnv3l_sv_selected_s83"
+  ],
+  "b_runs": [
+   "cub_mnv3s_B_a1_s17",
+   "cub_mnv3s_B_a1_s29",
+   "cub_mnv3s_B_a1_s43",
+   "cub_mnv3s_B_a1_s61",
+   "cub_mnv3s_B_a1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p1_cub_sv_mnv3l_vs_tenview_mnv3s_B",
+  "pillar": "P1_efficiency",
+  "tier": "primary"
+ },
+ {
+  "id": "I002",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_effb0_sv_lr1e-04_s17",
+   "cub_effb0_sv_lr1e-04_s29",
+   "cub_effb0_sv_lr1e-04_s43",
+   "cub_effb0_sv_selected_s61",
+   "cub_effb0_sv_selected_s83"
+  ],
+  "b_runs": [
+   "cub_mnv3s_B_a1_s17",
+   "cub_mnv3s_B_a1_s29",
+   "cub_mnv3s_B_a1_s43",
+   "cub_mnv3s_B_a1_s61",
+   "cub_mnv3s_B_a1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p1_cub_sv_effb0_vs_tenview_mnv3s_B",
+  "pillar": "P1_efficiency",
+  "tier": "primary"
+ },
+ {
+  "id": "I003",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_aircraft_raw_crop_replay_vs_region_uniform",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I004",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s101",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s211",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s307",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s401",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_cub_raw_crop_replay_vs_region_uniform",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I005",
+  "family_id": "stage1_interval",
+  "aircraft_a_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "aircraft_b_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "cub_a_runs": [
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "cub_b_runs": [
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s101",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s211",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s307",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s401",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "dataset": "aircraft_minus_cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_interaction_raw_crop_replay_vs_region_uniform",
+  "pillar": "P2_bn_mismatch",
+  "tier": "interaction"
+ },
+ {
+  "id": "I006",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_aircraft_val_recal_crop_replay_vs_region_uniform",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I007",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_cub_val_recal_crop_replay_vs_region_uniform",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I008",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_aircraft_crop_bn_batch_vs_region_uniform_e4",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I009",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s101",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s211",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s307",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s401",
+   "diag_R4_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_cub_crop_bn_batch_vs_region_uniform_e4",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I010",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_aircraft_crop_bn_batch_vs_val_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "secondary"
+ },
+ {
+  "id": "I011",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_cub_crop_bn_batch_vs_val_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "secondary"
+ },
+ {
+  "id": "I012",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_aircraft_crop_bn_batch_vs_raw_crop_replay",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I013",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_aircraft_val_recal_vs_raw_crop_replay",
+  "pillar": "P2_bn_mismatch",
+  "tier": "secondary"
+ },
+ {
+  "id": "I014",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_aircraft_raw_crop_replay_vs_G_modern",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I015",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_R4_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s101",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s211",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s307",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s401",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_cub_raw_crop_replay_vs_G_modern",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I016",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_rrc_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_rrc_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_rrc_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_rrc_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_rrc_s503"
+  ],
+  "b_runs": [
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s101",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s211",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s307",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s401",
+   "diag_R4_aircraft_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_aircraft_G_modern_rrc_vs_G_modern",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I017",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R4_cub_dinov2_mnv3l_G_modern_rrc_s101",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_rrc_s211",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_rrc_s307",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_rrc_s401",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_rrc_s503"
+  ],
+  "b_runs": [
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s101",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s211",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s307",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s401",
+   "diag_R4_cub_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_mnv3l_cub_G_modern_rrc_vs_G_modern",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I018",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p2_effb0_aircraft_crop_bn_batch_vs_val_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I019",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p2_effb0_cub_crop_bn_batch_vs_val_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I020",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_effb0_aircraft_crop_bn_batch_vs_region_uniform",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I021",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_effb0_cub_crop_bn_batch_vs_region_uniform",
+  "pillar": "P2_bn_mismatch",
+  "tier": "primary"
+ },
+ {
+  "id": "I022",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_effb0_aircraft_val_recal_crop_replay_vs_region_uniform",
+  "pillar": "P2_bn_mismatch",
+  "tier": "secondary"
+ },
+ {
+  "id": "I023",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_effb0_cub_val_recal_crop_replay_vs_region_uniform",
+  "pillar": "P2_bn_mismatch",
+  "tier": "secondary"
+ },
+ {
+  "id": "I024",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p2_effb0_aircraft_region_uniform_vs_G_modern_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "secondary"
+ },
+ {
+  "id": "I025",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_effb0_cub_region_uniform_vs_G_modern_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "secondary"
+ },
+ {
+  "id": "I026",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_crop_bn_batch_aircraft_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p2_effb0_aircraft_crop_bn_batch_vs_G_modern_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "secondary"
+ },
+ {
+  "id": "I027",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_crop_bn_batch_cub_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p2_effb0_cub_crop_bn_batch_vs_G_modern_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "secondary"
+ },
+ {
+  "id": "I028",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_effb0_aircraft_val_recal_crop_replay_vs_G_modern_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I029",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_crop_replay_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p2_effb0_cub_val_recal_crop_replay_vs_G_modern_recal",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I030",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_G_modern_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s101",
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s211",
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s307",
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s401",
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_effb0_aircraft_G_modern_recal_vs_raw",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I031",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_G_modern_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s101",
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s211",
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s307",
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s401",
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_effb0_cub_G_modern_recal_vs_raw",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I032",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s101",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s211",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s307",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s401",
+   "e4_effb0_val_recal_aircraft_dinov2_effb0_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s101",
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s211",
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s307",
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s401",
+   "e4_effb0_raw_aircraft_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p2_effb0_aircraft_region_uniform_vs_G_modern_raw",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I033",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s101",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s211",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s307",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s401",
+   "e4_effb0_val_recal_cub_dinov2_effb0_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s101",
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s211",
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s307",
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s401",
+   "e4_effb0_raw_cub_dinov2_effb0_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p2_effb0_cub_region_uniform_vs_G_modern_raw",
+  "pillar": "P2_bn_mismatch",
+  "tier": "reported"
+ },
+ {
+  "id": "I034",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_cub_P1_region_uniform_vs_vfixed",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "primary"
+ },
+ {
+  "id": "I035",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_cub_P2_region_uniform_vs_donor",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "primary"
+ },
+ {
+  "id": "I036",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p3_cub_vfixed_vs_G_modern",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "primary"
+ },
+ {
+  "id": "I037",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p3_cub_donor_vs_G_modern",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "primary"
+ },
+ {
+  "id": "I038",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_cub_region_uniform_vs_G_modern",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I039",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s503"
+  ],
+  "b_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_cub_P3_region_sdd_vs_region_uniform",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "reported"
+ },
+ {
+  "id": "I040",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_aircraft_P1_region_uniform_vs_vfixed",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "primary"
+ },
+ {
+  "id": "I041",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_aircraft_P2_region_uniform_vs_donor",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "primary"
+ },
+ {
+  "id": "I042",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_aircraft_vfixed_vs_G_modern",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "primary"
+ },
+ {
+  "id": "I043",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_aircraft_donor_vs_G_modern",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "primary"
+ },
+ {
+  "id": "I044",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_aircraft_region_uniform_vs_G_modern",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I045",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s503"
+  ],
+  "b_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_aircraft_P3_region_sdd_vs_region_uniform",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "reported"
+ },
+ {
+  "id": "I046",
+  "family_id": "stage1_interval",
+  "aircraft_a_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "aircraft_b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s503"
+  ],
+  "confidence": 0.95,
+  "cub_a_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "cub_b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s503"
+  ],
+  "dataset": "aircraft_minus_cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p3_interaction_P1_region_uniform_vs_vfixed",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "interaction"
+ },
+ {
+  "id": "I047",
+  "family_id": "stage1_interval",
+  "aircraft_a_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "aircraft_b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s503"
+  ],
+  "confidence": 0.95,
+  "cub_a_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "cub_b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s503"
+  ],
+  "dataset": "aircraft_minus_cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p3_interaction_P2_region_uniform_vs_donor",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "interaction"
+ },
+ {
+  "id": "I048",
+  "family_id": "stage1_interval",
+  "aircraft_a_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s503"
+  ],
+  "aircraft_b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "cub_a_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s503"
+  ],
+  "cub_b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503"
+  ],
+  "dataset": "aircraft_minus_cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_interaction_vfixed_vs_G_modern",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "interaction"
+ },
+ {
+  "id": "I049",
+  "family_id": "stage1_interval",
+  "aircraft_a_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s503"
+  ],
+  "aircraft_b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "cub_a_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s503"
+  ],
+  "cub_b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503"
+  ],
+  "dataset": "aircraft_minus_cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_interaction_donor_vs_G_modern",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "interaction"
+ },
+ {
+  "id": "I050",
+  "family_id": "stage1_interval",
+  "aircraft_a_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "aircraft_b_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503"
+  ],
+  "confidence": 0.95,
+  "cub_a_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "cub_b_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503"
+  ],
+  "dataset": "aircraft_minus_cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_interaction_region_uniform_vs_G_modern",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "interaction"
+ },
+ {
+  "id": "I051",
+  "family_id": "stage1_interval",
+  "aircraft_a_runs": [
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s101",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s211",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s307",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s401",
+   "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_sdd_s503"
+  ],
+  "aircraft_b_runs": [
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "cub_a_runs": [
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s101",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s211",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s307",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s401",
+   "e4_mech_val_recal_cub_dinov2_mnv3l_region_sdd_s503"
+  ],
+  "cub_b_runs": [
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+   "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "dataset": "aircraft_minus_cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_interaction_P3_region_sdd_vs_region_uniform",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "interaction"
+ },
+ {
+  "id": "I052",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s101",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s211",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s307",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s401",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_d2_cub_crop_replay_vs_region_uniform",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I053",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_d2_aircraft_crop_replay_vs_region_uniform",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I054",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_deploy_grid_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_d2_cub_crop_replay_vs_deploy_grid",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I055",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_d2_aircraft_crop_replay_vs_deploy_grid",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I056",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_overview_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_d2_cub_crop_replay_vs_overview",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I057",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_overview_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_d2_aircraft_crop_replay_vs_overview",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I058",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_d2_cub_crop_replay_hard_vs_G",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "reported"
+ },
+ {
+  "id": "I059",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_d2_aircraft_crop_replay_hard_vs_G",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "reported"
+ },
+ {
+  "id": "I060",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_d2_cub_crop_replay_vs_G",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "reported"
+ },
+ {
+  "id": "I061",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_d2_aircraft_crop_replay_vs_G",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "reported"
+ },
+ {
+  "id": "I062",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s101",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s211",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s307",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s401",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_e1_cub_crop_replay_vs_vfixed",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I063",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s101",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s211",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s307",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s401",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_e1_aircraft_crop_replay_vs_vfixed",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I064",
+  "family_id": "stage1_interval",
+  "aircraft_a_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "aircraft_b_runs": [
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s101",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s211",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s307",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s401",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s503"
+  ],
+  "confidence": 0.95,
+  "cub_a_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "cub_b_runs": [
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s101",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s211",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s307",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s401",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s503"
+  ],
+  "dataset": "aircraft_minus_cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p3_e1_interaction_crop_replay_vs_vfixed",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "interaction"
+ },
+ {
+  "id": "I065",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s101",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s211",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s307",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s401",
+   "diag_R1_cub_dinov2_mnv3l_crop_replay_vfixed_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_e1_cub_crop_replay_vfixed_vs_G",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "reported"
+ },
+ {
+  "id": "I066",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s101",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s211",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s307",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s401",
+   "diag_R1_aircraft_dinov2_mnv3l_crop_replay_vfixed_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_e1_aircraft_crop_replay_vfixed_vs_G",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "reported"
+ },
+ {
+  "id": "I067",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_grid_s101",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_grid_s211",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_grid_s307",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_grid_s401",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_grid_s503"
+  ],
+  "b_runs": [
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s101",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s211",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s307",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s401",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_e3_cub_deploy_grid_vs_deploy_176",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I068",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s101",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s211",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s307",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s401",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_grid_s503"
+  ],
+  "b_runs": [
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s101",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s211",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s307",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s401",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_e3_aircraft_deploy_grid_vs_deploy_176",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I069",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s101",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s211",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s307",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s401",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s503"
+  ],
+  "b_runs": [
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s101",
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s211",
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s307",
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s401",
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p3_e3_cub_deploy_176_vs_region_uniform",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I070",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s101",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s211",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s307",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s401",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s503"
+  ],
+  "b_runs": [
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p3_e3_aircraft_deploy_176_vs_region_uniform",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "secondary"
+ },
+ {
+  "id": "I071",
+  "family_id": "stage1_interval",
+  "aircraft_a_runs": [
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s101",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s211",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s307",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s401",
+   "diag_R3_aircraft_dinov2_mnv3l_crop_replay_deploy_176_s503"
+  ],
+  "aircraft_b_runs": [
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "diag_R3_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "cub_a_runs": [
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s101",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s211",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s307",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s401",
+   "diag_R3_cub_dinov2_mnv3l_crop_replay_deploy_176_s503"
+  ],
+  "cub_b_runs": [
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s101",
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s211",
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s307",
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s401",
+   "diag_R3_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "dataset": "aircraft_minus_cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p3_e3_interaction_deploy_176_vs_region_uniform",
+  "pillar": "P3_mechanism_divergence",
+  "tier": "interaction"
+ },
+ {
+  "id": "I072",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_mnv3s_B_a1_s17",
+   "cub_mnv3s_B_a1_s29",
+   "cub_mnv3s_B_a1_s43",
+   "cub_mnv3s_B_a1_s61",
+   "cub_mnv3s_B_a1_s83"
+  ],
+  "b_runs": [
+   "cub_mnv3s_A_s17",
+   "cub_mnv3s_A_s29",
+   "cub_mnv3s_A_s43",
+   "cub_mnv3s_A_s61",
+   "cub_mnv3s_A_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_mnv3s_dinov2_B_vs_A",
+  "pillar": "P4_teacher_boundary",
+  "tier": "primary"
+ },
+ {
+  "id": "I073",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_mnv3s_B_a1_s17",
+   "aircraft_mnv3s_B_a1_s29",
+   "aircraft_mnv3s_B_a1_s43",
+   "aircraft_mnv3s_B_a1_s61",
+   "aircraft_mnv3s_B_a1_s83"
+  ],
+  "b_runs": [
+   "aircraft_mnv3s_A_s17",
+   "aircraft_mnv3s_A_s29",
+   "aircraft_mnv3s_A_s43",
+   "aircraft_mnv3s_A_s61",
+   "aircraft_mnv3s_A_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_tv_aircraft_mnv3s_dinov2_B_vs_A",
+  "pillar": "P4_teacher_boundary",
+  "tier": "primary"
+ },
+ {
+  "id": "I074",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_rn18_B_a1_s17",
+   "cub_rn18_B_a1_s29",
+   "cub_rn18_B_a1_s43",
+   "cub_rn18_B_a1_s61",
+   "cub_rn18_B_a1_s83"
+  ],
+  "b_runs": [
+   "cub_rn18_A_s17",
+   "cub_rn18_A_s29",
+   "cub_rn18_A_s43",
+   "cub_rn18_A_s61",
+   "cub_rn18_A_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_rn18_dinov2_B_vs_A",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I075",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_mnv3s_t2_B_a1_s17",
+   "cub_mnv3s_t2_B_a1_s29",
+   "cub_mnv3s_t2_B_a1_s43",
+   "cub_mnv3s_t2_B_a1_s61",
+   "cub_mnv3s_t2_B_a1_s83"
+  ],
+  "b_runs": [
+   "cub_mnv3s_t2_A_s17",
+   "cub_mnv3s_t2_A_s29",
+   "cub_mnv3s_t2_A_s43",
+   "cub_mnv3s_t2_A_s61",
+   "cub_mnv3s_t2_A_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_mnv3s_vitb16_B_vs_A",
+  "pillar": "P4_teacher_boundary",
+  "tier": "primary"
+ },
+ {
+  "id": "I076",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_mnv3s_t2_B_a1_s17",
+   "aircraft_mnv3s_t2_B_a1_s29",
+   "aircraft_mnv3s_t2_B_a1_s43",
+   "aircraft_mnv3s_t2_B_a1_s61",
+   "aircraft_mnv3s_t2_B_a1_s83"
+  ],
+  "b_runs": [
+   "aircraft_mnv3s_t2_A_s17",
+   "aircraft_mnv3s_t2_A_s29",
+   "aircraft_mnv3s_t2_A_s43",
+   "aircraft_mnv3s_t2_A_s61",
+   "aircraft_mnv3s_t2_A_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p4_tv_aircraft_mnv3s_vitb16_B_vs_A",
+  "pillar": "P4_teacher_boundary",
+  "tier": "primary"
+ },
+ {
+  "id": "I077",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_mnv3s_B_a1_s17",
+   "cub_mnv3s_B_a1_s29",
+   "cub_mnv3s_B_a1_s43",
+   "cub_mnv3s_B_a1_s61",
+   "cub_mnv3s_B_a1_s83"
+  ],
+  "b_runs": [
+   "cub_mnv3s_Vfixed_s17",
+   "cub_mnv3s_Vfixed_s29",
+   "cub_mnv3s_Vfixed_s43",
+   "cub_mnv3s_Vfixed_s61",
+   "cub_mnv3s_Vfixed_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_mnv3s_dinov2_B_vs_Vfixed",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I078",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_mnv3s_B_a1_s17",
+   "aircraft_mnv3s_B_a1_s29",
+   "aircraft_mnv3s_B_a1_s43",
+   "aircraft_mnv3s_B_a1_s61",
+   "aircraft_mnv3s_B_a1_s83"
+  ],
+  "b_runs": [
+   "aircraft_mnv3s_Vfixed_s17",
+   "aircraft_mnv3s_Vfixed_s29",
+   "aircraft_mnv3s_Vfixed_s43",
+   "aircraft_mnv3s_Vfixed_s61",
+   "aircraft_mnv3s_Vfixed_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_tv_aircraft_mnv3s_dinov2_B_vs_Vfixed",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I079",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_rn18_B_a1_s17",
+   "cub_rn18_B_a1_s29",
+   "cub_rn18_B_a1_s43",
+   "cub_rn18_B_a1_s61",
+   "cub_rn18_B_a1_s83"
+  ],
+  "b_runs": [
+   "cub_rn18_Vfixed_s17",
+   "cub_rn18_Vfixed_s29",
+   "cub_rn18_Vfixed_s43",
+   "cub_rn18_Vfixed_s61",
+   "cub_rn18_Vfixed_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_rn18_dinov2_B_vs_Vfixed",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I080",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_mnv3s_bw_tc_g1_s17",
+   "cub_mnv3s_bw_tc_g1_s29",
+   "cub_mnv3s_bw_tc_g1_s43",
+   "cub_mnv3s_bw_tc_g1_s61",
+   "cub_mnv3s_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "cub_mnv3s_B_a1_s17",
+   "cub_mnv3s_B_a1_s29",
+   "cub_mnv3s_B_a1_s43",
+   "cub_mnv3s_B_a1_s61",
+   "cub_mnv3s_B_a1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_mnv3s_dinov2_Bw_vs_B",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I081",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_mnv3s_bw_tc_g1_s17",
+   "aircraft_mnv3s_bw_tc_g1_s29",
+   "aircraft_mnv3s_bw_tc_g1_s43",
+   "aircraft_mnv3s_bw_tc_g1_s61",
+   "aircraft_mnv3s_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "aircraft_mnv3s_B_a1_s17",
+   "aircraft_mnv3s_B_a1_s29",
+   "aircraft_mnv3s_B_a1_s43",
+   "aircraft_mnv3s_B_a1_s61",
+   "aircraft_mnv3s_B_a1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_tv_aircraft_mnv3s_dinov2_Bw_vs_B",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I082",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_rn18_bw_tc_g1_s17",
+   "cub_rn18_bw_tc_g1_s29",
+   "cub_rn18_bw_tc_g1_s43",
+   "cub_rn18_bw_tc_g1_s61",
+   "cub_rn18_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "cub_rn18_B_a1_s17",
+   "cub_rn18_B_a1_s29",
+   "cub_rn18_B_a1_s43",
+   "cub_rn18_B_a1_s61",
+   "cub_rn18_B_a1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_rn18_dinov2_Bw_vs_B",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I083",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_mnv3s_t2_bw_tc_g1_s17",
+   "cub_mnv3s_t2_bw_tc_g1_s29",
+   "cub_mnv3s_t2_bw_tc_g1_s43",
+   "cub_mnv3s_t2_bw_tc_g1_s61",
+   "cub_mnv3s_t2_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "cub_mnv3s_t2_B_a1_s17",
+   "cub_mnv3s_t2_B_a1_s29",
+   "cub_mnv3s_t2_B_a1_s43",
+   "cub_mnv3s_t2_B_a1_s61",
+   "cub_mnv3s_t2_B_a1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_mnv3s_vitb16_Bw_vs_B",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I084",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_mnv3s_t2_bw_tc_g1_s17",
+   "aircraft_mnv3s_t2_bw_tc_g1_s29",
+   "aircraft_mnv3s_t2_bw_tc_g1_s43",
+   "aircraft_mnv3s_t2_bw_tc_g1_s61",
+   "aircraft_mnv3s_t2_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "aircraft_mnv3s_t2_B_a1_s17",
+   "aircraft_mnv3s_t2_B_a1_s29",
+   "aircraft_mnv3s_t2_B_a1_s43",
+   "aircraft_mnv3s_t2_B_a1_s61",
+   "aircraft_mnv3s_t2_B_a1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p4_tv_aircraft_mnv3s_vitb16_Bw_vs_B",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I085",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_mnv3s_bw_tc_g1_s17",
+   "cub_mnv3s_bw_tc_g1_s29",
+   "cub_mnv3s_bw_tc_g1_s43",
+   "cub_mnv3s_bw_tc_g1_s61",
+   "cub_mnv3s_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "cub_mnv3s_ferkd_true_e0.2_c1_s17",
+   "cub_mnv3s_ferkd_true_e0.2_c1_s29",
+   "cub_mnv3s_ferkd_true_e0.2_c1_s43",
+   "cub_mnv3s_ferkd_true_e0.2_c1_s61",
+   "cub_mnv3s_ferkd_true_e0.2_c1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_mnv3s_dinov2_Bw_vs_FerKD",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I086",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_mnv3s_bw_tc_g1_s17",
+   "aircraft_mnv3s_bw_tc_g1_s29",
+   "aircraft_mnv3s_bw_tc_g1_s43",
+   "aircraft_mnv3s_bw_tc_g1_s61",
+   "aircraft_mnv3s_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "aircraft_mnv3s_ferkd_true_e0.2_c1_s17",
+   "aircraft_mnv3s_ferkd_true_e0.2_c1_s29",
+   "aircraft_mnv3s_ferkd_true_e0.2_c1_s43",
+   "aircraft_mnv3s_ferkd_true_e0.2_c1_s61",
+   "aircraft_mnv3s_ferkd_true_e0.2_c1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_tv_aircraft_mnv3s_dinov2_Bw_vs_FerKD",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I087",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_rn18_bw_tc_g1_s17",
+   "cub_rn18_bw_tc_g1_s29",
+   "cub_rn18_bw_tc_g1_s43",
+   "cub_rn18_bw_tc_g1_s61",
+   "cub_rn18_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "cub_rn18_ferkd_true_e0.2_c1_s17",
+   "cub_rn18_ferkd_true_e0.2_c1_s29",
+   "cub_rn18_ferkd_true_e0.2_c1_s43",
+   "cub_rn18_ferkd_true_e0.2_c1_s61",
+   "cub_rn18_ferkd_true_e0.2_c1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_rn18_dinov2_Bw_vs_FerKD",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I088",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_mnv3s_t2_bw_tc_g1_s17",
+   "cub_mnv3s_t2_bw_tc_g1_s29",
+   "cub_mnv3s_t2_bw_tc_g1_s43",
+   "cub_mnv3s_t2_bw_tc_g1_s61",
+   "cub_mnv3s_t2_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "cub_mnv3s_t2_ferkd_true_e0.2_c1_s17",
+   "cub_mnv3s_t2_ferkd_true_e0.2_c1_s29",
+   "cub_mnv3s_t2_ferkd_true_e0.2_c1_s43",
+   "cub_mnv3s_t2_ferkd_true_e0.2_c1_s61",
+   "cub_mnv3s_t2_ferkd_true_e0.2_c1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_tv_cub_mnv3s_vitb16_Bw_vs_FerKD",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I089",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_mnv3s_t2_bw_tc_g1_s17",
+   "aircraft_mnv3s_t2_bw_tc_g1_s29",
+   "aircraft_mnv3s_t2_bw_tc_g1_s43",
+   "aircraft_mnv3s_t2_bw_tc_g1_s61",
+   "aircraft_mnv3s_t2_bw_tc_g1_s83"
+  ],
+  "b_runs": [
+   "aircraft_mnv3s_t2_ferkd_true_e0.2_c1_s17",
+   "aircraft_mnv3s_t2_ferkd_true_e0.2_c1_s29",
+   "aircraft_mnv3s_t2_ferkd_true_e0.2_c1_s43",
+   "aircraft_mnv3s_t2_ferkd_true_e0.2_c1_s61",
+   "aircraft_mnv3s_t2_ferkd_true_e0.2_c1_s83"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p4_tv_aircraft_mnv3s_vitb16_Bw_vs_FerKD",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I090",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_G_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_vitb16_G_cal_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "primary"
+ },
+ {
+  "id": "I091",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_dinov2_G_cal_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I092",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s101",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s211",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s307",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s401",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_vitb16_mnv3l_G_s101",
+   "diag_D1_cub_vitb16_mnv3l_G_s211",
+   "diag_D1_cub_vitb16_mnv3l_G_s307",
+   "diag_D1_cub_vitb16_mnv3l_G_s401",
+   "diag_D1_cub_vitb16_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_vitb16_G_cal_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "primary"
+ },
+ {
+  "id": "I093",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_dinov2_G_cal_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I094",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_vitb16_G_cal_vs_region_uniform",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I095",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_dinov2_G_cal_vs_region_uniform",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I096",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s101",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s211",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s307",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s401",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s101",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s211",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s307",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s401",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_vitb16_G_cal_vs_region_uniform",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I097",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s101",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s211",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s307",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s401",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_dinov2_G_cal_vs_region_uniform",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I098",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_G_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_vitb16_region_uniform_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I099",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_dinov2_region_uniform_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I100",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s101",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s211",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s307",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s401",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_vitb16_mnv3l_G_s101",
+   "diag_D1_cub_vitb16_mnv3l_G_s211",
+   "diag_D1_cub_vitb16_mnv3l_G_s307",
+   "diag_D1_cub_vitb16_mnv3l_G_s401",
+   "diag_D1_cub_vitb16_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_vitb16_region_uniform_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I101",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s101",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s211",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s307",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s401",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_dinov2_region_uniform_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I102",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_region_uniform_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_vitb16_region_uniform_cal_vs_G_cal",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I103",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_region_uniform_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_dinov2_region_uniform_cal_vs_G_cal",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I104",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s101",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s211",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s307",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s401",
+   "diag_D1_cub_vitb16_mnv3l_region_uniform_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s101",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s211",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s307",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s401",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_vitb16_region_uniform_cal_vs_G_cal",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I105",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s101",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s211",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s307",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s401",
+   "diag_D1_cub_dinov2_mnv3l_region_uniform_cal_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_dinov2_region_uniform_cal_vs_G_cal",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I106",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_G_oof_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_G_oof_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_G_oof_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_G_oof_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_G_oof_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_G_cal_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_vitb16_G_oof_vs_G_cal",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I107",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_oof_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_oof_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_oof_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_oof_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_oof_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s101",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s211",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s307",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s401",
+   "diag_D1_aircraft_dinov2_mnv3l_G_cal_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_aircraft_dinov2_G_oof_vs_G_cal",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I108",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_vitb16_mnv3l_G_oof_s101",
+   "diag_D1_cub_vitb16_mnv3l_G_oof_s211",
+   "diag_D1_cub_vitb16_mnv3l_G_oof_s307",
+   "diag_D1_cub_vitb16_mnv3l_G_oof_s401",
+   "diag_D1_cub_vitb16_mnv3l_G_oof_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s101",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s211",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s307",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s401",
+   "diag_D1_cub_vitb16_mnv3l_G_cal_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_vitb16_G_oof_vs_G_cal",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I109",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_oof_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_oof_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_oof_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_oof_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_oof_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s101",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s211",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s307",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s401",
+   "diag_D1_cub_dinov2_mnv3l_G_cal_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_d1_cub_dinov2_G_oof_vs_G_cal",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I110",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_hard_s503"
+  ],
+  "b_runs": [
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_cub_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "negative",
+  "min_effect_pp": null,
+  "name": "p4_e2_cub_dinov2_hard_vs_soft",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I111",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s101",
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s211",
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s307",
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s401",
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s503"
+  ],
+  "b_runs": [
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s101",
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s211",
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s307",
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s401",
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_e2_cub_vitb16_hard_vs_soft",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I112",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_hard_s503"
+  ],
+  "b_runs": [
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s101",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s211",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s307",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s401",
+   "diag_D2_aircraft_dinov2_mnv3l_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_e2_aircraft_dinov2_hard_vs_soft",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I113",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s101",
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s211",
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s307",
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s401",
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s503"
+  ],
+  "b_runs": [
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s101",
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s211",
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s307",
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s401",
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_e2_aircraft_vitb16_hard_vs_soft",
+  "pillar": "P4_teacher_boundary",
+  "tier": "secondary"
+ },
+ {
+  "id": "I114",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s101",
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s211",
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s307",
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s401",
+   "diag_R2_cub_vitb16_mnv3l_crop_replay_hard_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_vitb16_mnv3l_G_s101",
+   "diag_D1_cub_vitb16_mnv3l_G_s211",
+   "diag_D1_cub_vitb16_mnv3l_G_s307",
+   "diag_D1_cub_vitb16_mnv3l_G_s401",
+   "diag_D1_cub_vitb16_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_e2_cub_vitb16_hard_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I115",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s101",
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s211",
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s307",
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s401",
+   "diag_R2_aircraft_vitb16_mnv3l_crop_replay_hard_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_G_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "p4_e2_aircraft_vitb16_hard_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I116",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s101",
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s211",
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s307",
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s401",
+   "diag_D3_cub_vitb16_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D1_cub_vitb16_mnv3l_G_s101",
+   "diag_D1_cub_vitb16_mnv3l_G_s211",
+   "diag_D1_cub_vitb16_mnv3l_G_s307",
+   "diag_D1_cub_vitb16_mnv3l_G_s401",
+   "diag_D1_cub_vitb16_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_e2_cub_vitb16_soft_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I117",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s101",
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s211",
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s307",
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s401",
+   "diag_D3_aircraft_vitb16_mnv3l_crop_replay_s503"
+  ],
+  "b_runs": [
+   "diag_D1_aircraft_vitb16_mnv3l_G_s101",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s211",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s307",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s401",
+   "diag_D1_aircraft_vitb16_mnv3l_G_s503"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "p4_e2_aircraft_vitb16_soft_vs_G",
+  "pillar": "P4_teacher_boundary",
+  "tier": "reported"
+ },
+ {
+  "id": "I118",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s613",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s727",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s839",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s947",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s1051"
+  ],
+  "b_runs": [
+   "cub_dinov2_mnv3l_crop_replay_x25_s613",
+   "cub_dinov2_mnv3l_crop_replay_x25_s727",
+   "cub_dinov2_mnv3l_crop_replay_x25_s839",
+   "cub_dinov2_mnv3l_crop_replay_x25_s947",
+   "cub_dinov2_mnv3l_crop_replay_x25_s1051"
+  ],
+  "confidence": 0.975,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": 0.5,
+  "name": "v4_h1_cub_mnv3l_comparator",
+  "pillar": "V4_confirmation",
+  "tier": "reported"
+ },
+ {
+  "id": "I119",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s613",
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s727",
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s839",
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s947",
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s1051"
+  ],
+  "b_runs": [
+   "aircraft_dinov2_mnv3l_crop_replay_x25_s613",
+   "aircraft_dinov2_mnv3l_crop_replay_x25_s727",
+   "aircraft_dinov2_mnv3l_crop_replay_x25_s839",
+   "aircraft_dinov2_mnv3l_crop_replay_x25_s947",
+   "aircraft_dinov2_mnv3l_crop_replay_x25_s1051"
+  ],
+  "confidence": 0.975,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": 0.5,
+  "name": "v4_h1_aircraft_mnv3l_comparator",
+  "pillar": "V4_confirmation",
+  "tier": "reported"
+ },
+ {
+  "id": "I120",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s613",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s727",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s839",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s947",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s1051"
+  ],
+  "b_runs": [
+   "cub_dinov2_mnv3l_replay_region_ret_vfixed_x25_s613",
+   "cub_dinov2_mnv3l_replay_region_ret_vfixed_x25_s727",
+   "cub_dinov2_mnv3l_replay_region_ret_vfixed_x25_s839",
+   "cub_dinov2_mnv3l_replay_region_ret_vfixed_x25_s947",
+   "cub_dinov2_mnv3l_replay_region_ret_vfixed_x25_s1051"
+  ],
+  "confidence": 0.975,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "v4_h2_cub_mnv3l_fixed_mismatch",
+  "pillar": "V4_confirmation",
+  "tier": "reported"
+ },
+ {
+  "id": "I121",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s613",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s727",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s839",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s947",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s1051"
+  ],
+  "b_runs": [
+   "cub_dinov2_mnv3l_replay_region_ret_donor_x25_s613",
+   "cub_dinov2_mnv3l_replay_region_ret_donor_x25_s727",
+   "cub_dinov2_mnv3l_replay_region_ret_donor_x25_s839",
+   "cub_dinov2_mnv3l_replay_region_ret_donor_x25_s947",
+   "cub_dinov2_mnv3l_replay_region_ret_donor_x25_s1051"
+  ],
+  "confidence": 0.975,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "v4_h2_cub_mnv3l_cross_image_donor",
+  "pillar": "V4_confirmation",
+  "tier": "reported"
+ },
+ {
+  "id": "I122",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s613",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s727",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s839",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s947",
+   "cub_dinov2_mnv3l_replay_region_ret_x25_s1051"
+  ],
+  "b_runs": [
+   "cub_dinov2_mnv3l_region_sdd_x25_s613",
+   "cub_dinov2_mnv3l_region_sdd_x25_s727",
+   "cub_dinov2_mnv3l_region_sdd_x25_s839",
+   "cub_dinov2_mnv3l_region_sdd_x25_s947",
+   "cub_dinov2_mnv3l_region_sdd_x25_s1051"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "v4_reported_cub_mnv3l_strongest_aircraft",
+  "pillar": "V4_confirmation",
+  "tier": "reported"
+ },
+ {
+  "id": "I123",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s613",
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s727",
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s839",
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s947",
+   "aircraft_dinov2_mnv3l_replay_region_ret_x25_s1051"
+  ],
+  "b_runs": [
+   "aircraft_dinov2_mnv3l_region_sdd_x25_s613",
+   "aircraft_dinov2_mnv3l_region_sdd_x25_s727",
+   "aircraft_dinov2_mnv3l_region_sdd_x25_s839",
+   "aircraft_dinov2_mnv3l_region_sdd_x25_s947",
+   "aircraft_dinov2_mnv3l_region_sdd_x25_s1051"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "two_sided",
+  "min_effect_pp": null,
+  "name": "v4_reported_aircraft_mnv3l_strongest_aircraft",
+  "pillar": "V4_confirmation",
+  "tier": "reported"
+ },
+ {
+  "id": "I124",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "cub_dinov2_effb0_replay_region_ret_x25_s613",
+   "cub_dinov2_effb0_replay_region_ret_x25_s727",
+   "cub_dinov2_effb0_replay_region_ret_x25_s839",
+   "cub_dinov2_effb0_replay_region_ret_x25_s947",
+   "cub_dinov2_effb0_replay_region_ret_x25_s1051"
+  ],
+  "b_runs": [
+   "cub_dinov2_effb0_crop_replay_x25_s613",
+   "cub_dinov2_effb0_crop_replay_x25_s727",
+   "cub_dinov2_effb0_crop_replay_x25_s839",
+   "cub_dinov2_effb0_crop_replay_x25_s947",
+   "cub_dinov2_effb0_crop_replay_x25_s1051"
+  ],
+  "confidence": 0.95,
+  "dataset": "cub",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "v4_reported_cub_effb0_comparator",
+  "pillar": "V4_confirmation",
+  "tier": "reported"
+ },
+ {
+  "id": "I125",
+  "family_id": "stage1_interval",
+  "a_runs": [
+   "aircraft_dinov2_effb0_replay_region_ret_x25_s613",
+   "aircraft_dinov2_effb0_replay_region_ret_x25_s727",
+   "aircraft_dinov2_effb0_replay_region_ret_x25_s839",
+   "aircraft_dinov2_effb0_replay_region_ret_x25_s947",
+   "aircraft_dinov2_effb0_replay_region_ret_x25_s1051"
+  ],
+  "b_runs": [
+   "aircraft_dinov2_effb0_crop_replay_x25_s613",
+   "aircraft_dinov2_effb0_crop_replay_x25_s727",
+   "aircraft_dinov2_effb0_crop_replay_x25_s839",
+   "aircraft_dinov2_effb0_crop_replay_x25_s947",
+   "aircraft_dinov2_effb0_crop_replay_x25_s1051"
+  ],
+  "confidence": 0.95,
+  "dataset": "aircraft",
+  "expected_direction": "positive",
+  "min_effect_pp": null,
+  "name": "v4_reported_aircraft_effb0_comparator",
+  "pillar": "V4_confirmation",
+  "tier": "reported"
+ },
+ {
+  "id": "B001",
+  "family_id": "stage2_core",
+  "group": "W2",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B002",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "difference_of_differences",
+  "subtract": [
+   "Stage1/RegKL",
+   "Stage1/Donor"
+  ],
+  "bh_family": null
+ },
+ {
+  "id": "B003",
+  "family_id": "stage2_core",
+  "group": "W2",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B004",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "difference_of_differences",
+  "subtract": [
+   "Stage1/RegKL",
+   "Stage1/VFixed"
+  ],
+  "bh_family": null
+ },
+ {
+  "id": "B005",
+  "family_id": "stage2_core",
+  "group": "W2",
+  "dataset": "cub",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B006",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "cub",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "difference_of_differences",
+  "subtract": [
+   "Stage1/Donor",
+   "Stage1/VFixed"
+  ],
+  "bh_family": null
+ },
+ {
+  "id": "B007",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "Stage1/RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B008",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "cub",
+  "left": "Donor",
+  "right": "Stage1/Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B009",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "cub",
+  "left": "VFixed",
+  "right": "Stage1/VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B010",
+  "family_id": "stage2_core",
+  "group": "W2",
+  "dataset": "aircraft",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B011",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "aircraft",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "difference_of_differences",
+  "subtract": [
+   "Stage1/RegKL",
+   "Stage1/Donor"
+  ],
+  "bh_family": null
+ },
+ {
+  "id": "B012",
+  "family_id": "stage2_core",
+  "group": "W2",
+  "dataset": "aircraft",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B013",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "aircraft",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "difference_of_differences",
+  "subtract": [
+   "Stage1/RegKL",
+   "Stage1/VFixed"
+  ],
+  "bh_family": null
+ },
+ {
+  "id": "B014",
+  "family_id": "stage2_core",
+  "group": "W2",
+  "dataset": "aircraft",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B015",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "aircraft",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "difference_of_differences",
+  "subtract": [
+   "Stage1/Donor",
+   "Stage1/VFixed"
+  ],
+  "bh_family": null
+ },
+ {
+  "id": "B016",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "aircraft",
+  "left": "RegKL",
+  "right": "Stage1/RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B017",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "aircraft",
+  "left": "Donor",
+  "right": "Stage1/Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B018",
+  "family_id": "stage2_exploratory",
+  "group": "W2",
+  "dataset": "aircraft",
+  "left": "VFixed",
+  "right": "Stage1/VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B019",
+  "family_id": "stage2_core",
+  "group": "Tail A",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B020",
+  "family_id": "stage2_exploratory",
+  "group": "Tail A",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "difference_of_differences",
+  "subtract": [
+   "Stage1/RegKL",
+   "Stage1/Donor"
+  ],
+  "bh_family": null
+ },
+ {
+  "id": "B021",
+  "family_id": "stage2_core",
+  "group": "Tail A",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B022",
+  "family_id": "stage2_exploratory",
+  "group": "Tail A",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "difference_of_differences",
+  "subtract": [
+   "Stage1/RegKL",
+   "Stage1/VFixed"
+  ],
+  "bh_family": null
+ },
+ {
+  "id": "B023",
+  "family_id": "stage2_core",
+  "group": "Tail A",
+  "dataset": "cub",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B024",
+  "family_id": "stage2_exploratory",
+  "group": "Tail A",
+  "dataset": "cub",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "difference_of_differences",
+  "subtract": [
+   "Stage1/Donor",
+   "Stage1/VFixed"
+  ],
+  "bh_family": null
+ },
+ {
+  "id": "B025",
+  "family_id": "stage2_exploratory",
+  "group": "Tail A",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "Stage1/RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B026",
+  "family_id": "stage2_exploratory",
+  "group": "Tail A",
+  "dataset": "cub",
+  "left": "Donor",
+  "right": "Stage1/Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B027",
+  "family_id": "stage2_exploratory",
+  "group": "Tail A",
+  "dataset": "cub",
+  "left": "VFixed",
+  "right": "Stage1/VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B028",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "cub",
+  "left": "G_modern_ls",
+  "right": "Stage1/G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B029",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "cub",
+  "left": "G_modern_ls",
+  "right": "Stage1/RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B030",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "cub",
+  "left": "G_modern_ls",
+  "right": "Stage1/Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B031",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "cub",
+  "left": "ClassMean",
+  "right": "Stage1/G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B032",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "cub",
+  "left": "ClassMean",
+  "right": "Stage1/RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B033",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "cub",
+  "left": "ClassMean",
+  "right": "Stage1/Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B034",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "cub",
+  "left": "G_modern_ls",
+  "right": "ClassMean",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B035",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "cub",
+  "left": "train_update/raw",
+  "right": "Stage1/G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B036",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "cub",
+  "left": "train_update/raw",
+  "right": "Stage1/Replay_bn",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B037",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "cub",
+  "left": "train_update/raw",
+  "right": "Stage1/Replay_recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B038",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "cub",
+  "left": "train_update/recal",
+  "right": "Stage1/G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B039",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "cub",
+  "left": "train_update/recal",
+  "right": "Stage1/Replay_bn",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B040",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "cub",
+  "left": "train_update/recal",
+  "right": "Stage1/Replay_recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B041",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "cub",
+  "left": "train_update/recal",
+  "right": "train_update/raw",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B042",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "crop_replay",
+  "right": "RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B043",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "crop_replay",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B044",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "crop_replay",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B045",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "crop_replay",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B046",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B047",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B048",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "RegKL",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B049",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B050",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "Donor",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B051",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "cub",
+  "left": "VFixed",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B052",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "aircraft",
+  "left": "G_modern_ls",
+  "right": "Stage1/G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B053",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "aircraft",
+  "left": "G_modern_ls",
+  "right": "Stage1/RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B054",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "aircraft",
+  "left": "G_modern_ls",
+  "right": "Stage1/Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B055",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "aircraft",
+  "left": "ClassMean",
+  "right": "Stage1/G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B056",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "aircraft",
+  "left": "ClassMean",
+  "right": "Stage1/RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B057",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "aircraft",
+  "left": "ClassMean",
+  "right": "Stage1/Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B058",
+  "family_id": "stage2_core",
+  "group": "W3",
+  "dataset": "aircraft",
+  "left": "G_modern_ls",
+  "right": "ClassMean",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B059",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "aircraft",
+  "left": "train_update/raw",
+  "right": "Stage1/G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B060",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "aircraft",
+  "left": "train_update/raw",
+  "right": "Stage1/Replay_bn",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B061",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "aircraft",
+  "left": "train_update/raw",
+  "right": "Stage1/Replay_recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B062",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "aircraft",
+  "left": "train_update/recal",
+  "right": "Stage1/G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B063",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "aircraft",
+  "left": "train_update/recal",
+  "right": "Stage1/Replay_bn",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B064",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "aircraft",
+  "left": "train_update/recal",
+  "right": "Stage1/Replay_recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B065",
+  "family_id": "stage2_core",
+  "group": "W4",
+  "dataset": "aircraft",
+  "left": "train_update/recal",
+  "right": "train_update/raw",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B066",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "crop_replay",
+  "right": "RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B067",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "crop_replay",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B068",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "crop_replay",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B069",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "crop_replay",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B070",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B071",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B072",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "RegKL",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B073",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B074",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "Donor",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B075",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft",
+  "left": "VFixed",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B076",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "crop_replay",
+  "right": "RegKL",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B077",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "crop_replay",
+  "right": "Donor",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B078",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "crop_replay",
+  "right": "VFixed",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B079",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "crop_replay",
+  "right": "G_modern",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B080",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B081",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B082",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "RegKL",
+  "right": "G_modern",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B083",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B084",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "Donor",
+  "right": "G_modern",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B085",
+  "family_id": "stage2_core",
+  "group": "5a",
+  "dataset": "aircraft-cub",
+  "left": "VFixed",
+  "right": "G_modern",
+  "kind": "interaction",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B086",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn",
+  "right": "crop_replay_recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B087",
+  "family_id": "stage2_exploratory",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn/recal",
+  "right": "crop_replay_recal/recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B088",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn",
+  "right": "RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B089",
+  "family_id": "stage2_exploratory",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn/recal",
+  "right": "RegKL/recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B090",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn",
+  "right": "ClassMean",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B091",
+  "family_id": "stage2_exploratory",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn/recal",
+  "right": "ClassMean/recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B092",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B093",
+  "family_id": "stage2_exploratory",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn/recal",
+  "right": "Donor/recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B094",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B095",
+  "family_id": "stage2_exploratory",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn/recal",
+  "right": "VFixed/recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B096",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn",
+  "right": "G_modern_ls",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B097",
+  "family_id": "stage2_exploratory",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn/recal",
+  "right": "G_modern_ls/recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B098",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B099",
+  "family_id": "stage2_exploratory",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn/recal",
+  "right": "G_modern/recal",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "B100",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_recal",
+  "right": "RegKL",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B101",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_recal",
+  "right": "ClassMean",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B102",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_recal",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B103",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_recal",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B104",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_recal",
+  "right": "G_modern_ls",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B105",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_recal",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B106",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "RegKL",
+  "right": "ClassMean",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B107",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "RegKL",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B108",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "RegKL",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B109",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "RegKL",
+  "right": "G_modern_ls",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B110",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "RegKL",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B111",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "ClassMean",
+  "right": "Donor",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B112",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "ClassMean",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B113",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "ClassMean",
+  "right": "G_modern_ls",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B114",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "ClassMean",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B115",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "Donor",
+  "right": "VFixed",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B116",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "Donor",
+  "right": "G_modern_ls",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B117",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "Donor",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B118",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "VFixed",
+  "right": "G_modern_ls",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B119",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "VFixed",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B120",
+  "family_id": "stage2_core",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "G_modern_ls",
+  "right": "G_modern",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": "stage2_core"
+ },
+ {
+  "id": "B121",
+  "family_id": "stage2_exploratory",
+  "group": "5b",
+  "dataset": "cars",
+  "left": "crop_replay_bn/recal",
+  "right": "crop_replay_bn/raw",
+  "kind": "paired",
+  "subtract": null,
+  "bh_family": null
+ },
+ {
+  "id": "P01",
+  "family_id": "prior_bh",
+  "dataset": "cub",
+  "left": "ClassMean",
+  "right": "ClassMeanPerm"
+ },
+ {
+  "id": "P02",
+  "family_id": "prior_bh",
+  "dataset": "cub",
+  "left": "ClassMeanPerm",
+  "right": "ClassMeanFlat"
+ },
+ {
+  "id": "P03",
+  "family_id": "prior_bh",
+  "dataset": "aircraft",
+  "left": "ClassMean",
+  "right": "ClassMeanPerm"
+ },
+ {
+  "id": "P04",
+  "family_id": "prior_bh",
+  "dataset": "aircraft",
+  "left": "ClassMeanPerm",
+  "right": "ClassMeanFlat"
+ },
+ {
+  "id": "P05",
+  "family_id": "prior_bh",
+  "dataset": "cars",
+  "left": "ClassMean",
+  "right": "ClassMeanPerm"
+ },
+ {
+  "id": "P06",
+  "family_id": "prior_bh",
+  "dataset": "cars",
+  "left": "ClassMeanPerm",
+  "right": "ClassMeanFlat"
+ },
+ {
+  "id": "D01",
+  "family_id": "prior_descriptive",
+  "dataset": "cub",
+  "left": "ClassMeanFlat",
+  "right": "G_mod+LS"
+ },
+ {
+  "id": "D02",
+  "family_id": "prior_descriptive",
+  "dataset": "cub",
+  "left": "ClassMeanFlat",
+  "right": "G_mod"
+ },
+ {
+  "id": "D03",
+  "family_id": "prior_descriptive",
+  "dataset": "cub",
+  "left": "ClassMeanPerm",
+  "right": "G_mod"
+ },
+ {
+  "id": "D04",
+  "family_id": "prior_descriptive",
+  "dataset": "cub",
+  "left": "ClassMean",
+  "right": "ClassMeanFlat"
+ },
+ {
+  "id": "D05",
+  "family_id": "prior_descriptive",
+  "dataset": "aircraft",
+  "left": "ClassMeanFlat",
+  "right": "G_mod+LS"
+ },
+ {
+  "id": "D06",
+  "family_id": "prior_descriptive",
+  "dataset": "aircraft",
+  "left": "ClassMeanFlat",
+  "right": "G_mod"
+ },
+ {
+  "id": "D07",
+  "family_id": "prior_descriptive",
+  "dataset": "aircraft",
+  "left": "ClassMeanPerm",
+  "right": "G_mod"
+ },
+ {
+  "id": "D08",
+  "family_id": "prior_descriptive",
+  "dataset": "aircraft",
+  "left": "ClassMean",
+  "right": "ClassMeanFlat"
+ },
+ {
+  "id": "D09",
+  "family_id": "prior_descriptive",
+  "dataset": "cars",
+  "left": "ClassMeanFlat",
+  "right": "G_mod+LS"
+ },
+ {
+  "id": "D10",
+  "family_id": "prior_descriptive",
+  "dataset": "cars",
+  "left": "ClassMeanFlat",
+  "right": "G_mod"
+ },
+ {
+  "id": "D11",
+  "family_id": "prior_descriptive",
+  "dataset": "cars",
+  "left": "ClassMeanPerm",
+  "right": "G_mod"
+ },
+ {
+  "id": "D12",
+  "family_id": "prior_descriptive",
+  "dataset": "cars",
+  "left": "ClassMean",
+  "right": "ClassMeanFlat"
+ },
+ {
+  "id": "D13",
+  "family_id": "prior_descriptive",
+  "dataset": "aircraft",
+  "left": "prior_aircraft_class_mean_anchor_s101",
+  "right": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+  "seeds": [
+   101
+  ]
+ },
+ {
+  "id": "D14",
+  "family_id": "prior_descriptive",
+  "dataset": "cars",
+  "left": "prior_cars_class_mean_anchor_s101",
+  "right": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+  "seeds": [
+   101
+  ]
+ },
+ {
+  "id": "D15",
+  "family_id": "prior_descriptive",
+  "dataset": "cub",
+  "left": "prior_cub_class_mean_anchor_s101",
+  "right": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+  "seeds": [
+   101
+  ]
+ },
+ {
+  "id": "S01",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn",
+  "right": "crop_replay_recal",
+  "primary": true
+ },
+ {
+  "id": "S02",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn/recal",
+  "right": "crop_replay_recal/recal",
+  "primary": false
+ },
+ {
+  "id": "S03",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn",
+  "right": "RegKL",
+  "primary": true
+ },
+ {
+  "id": "S04",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn/recal",
+  "right": "RegKL/recal",
+  "primary": false
+ },
+ {
+  "id": "S05",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn",
+  "right": "ClassMean",
+  "primary": true
+ },
+ {
+  "id": "S06",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn/recal",
+  "right": "ClassMean/recal",
+  "primary": false
+ },
+ {
+  "id": "S07",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn",
+  "right": "Donor",
+  "primary": true
+ },
+ {
+  "id": "S08",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn/recal",
+  "right": "Donor/recal",
+  "primary": false
+ },
+ {
+  "id": "S09",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "S10",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn/recal",
+  "right": "VFixed/recal",
+  "primary": false
+ },
+ {
+  "id": "S11",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "S12",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn/recal",
+  "right": "G_modern_ls/recal",
+  "primary": false
+ },
+ {
+  "id": "S13",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "S14",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn/recal",
+  "right": "G_modern/recal",
+  "primary": false
+ },
+ {
+  "id": "S15",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_recal",
+  "right": "RegKL",
+  "primary": true
+ },
+ {
+  "id": "S16",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_recal",
+  "right": "ClassMean",
+  "primary": true
+ },
+ {
+  "id": "S17",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_recal",
+  "right": "Donor",
+  "primary": true
+ },
+ {
+  "id": "S18",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_recal",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "S19",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_recal",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "S20",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_recal",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "S21",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "RegKL",
+  "right": "ClassMean",
+  "primary": true
+ },
+ {
+  "id": "S22",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "RegKL",
+  "right": "Donor",
+  "primary": true
+ },
+ {
+  "id": "S23",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "RegKL",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "S24",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "RegKL",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "S25",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "RegKL",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "S26",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "ClassMean",
+  "right": "Donor",
+  "primary": true
+ },
+ {
+  "id": "S27",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "ClassMean",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "S28",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "ClassMean",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "S29",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "ClassMean",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "S30",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "Donor",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "S31",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "Donor",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "S32",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "Donor",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "S33",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "VFixed",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "S34",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "VFixed",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "S35",
+  "family_id": "cars_without_S_bh",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "G_modern_ls",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "S36",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_S",
+  "left": "crop_replay_bn/recal",
+  "right": "crop_replay_bn/raw",
+  "primary": false
+ },
+ {
+  "id": "A01",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn",
+  "right": "crop_replay_recal",
+  "primary": true
+ },
+ {
+  "id": "A02",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn/recal",
+  "right": "crop_replay_recal/recal",
+  "primary": false
+ },
+ {
+  "id": "A03",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn",
+  "right": "RegKL",
+  "primary": true
+ },
+ {
+  "id": "A04",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn/recal",
+  "right": "RegKL/recal",
+  "primary": false
+ },
+ {
+  "id": "A05",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn",
+  "right": "ClassMean",
+  "primary": true
+ },
+ {
+  "id": "A06",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn/recal",
+  "right": "ClassMean/recal",
+  "primary": false
+ },
+ {
+  "id": "A07",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn",
+  "right": "Donor",
+  "primary": true
+ },
+ {
+  "id": "A08",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn/recal",
+  "right": "Donor/recal",
+  "primary": false
+ },
+ {
+  "id": "A09",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "A10",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn/recal",
+  "right": "VFixed/recal",
+  "primary": false
+ },
+ {
+  "id": "A11",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "A12",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn/recal",
+  "right": "G_modern_ls/recal",
+  "primary": false
+ },
+ {
+  "id": "A13",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "A14",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn/recal",
+  "right": "G_modern/recal",
+  "primary": false
+ },
+ {
+  "id": "A15",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_recal",
+  "right": "RegKL",
+  "primary": true
+ },
+ {
+  "id": "A16",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_recal",
+  "right": "ClassMean",
+  "primary": true
+ },
+ {
+  "id": "A17",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_recal",
+  "right": "Donor",
+  "primary": true
+ },
+ {
+  "id": "A18",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_recal",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "A19",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_recal",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "A20",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_recal",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "A21",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "RegKL",
+  "right": "ClassMean",
+  "primary": true
+ },
+ {
+  "id": "A22",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "RegKL",
+  "right": "Donor",
+  "primary": true
+ },
+ {
+  "id": "A23",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "RegKL",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "A24",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "RegKL",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "A25",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "RegKL",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "A26",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "ClassMean",
+  "right": "Donor",
+  "primary": true
+ },
+ {
+  "id": "A27",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "ClassMean",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "A28",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "ClassMean",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "A29",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "ClassMean",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "A30",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "Donor",
+  "right": "VFixed",
+  "primary": true
+ },
+ {
+  "id": "A31",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "Donor",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "A32",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "Donor",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "A33",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "VFixed",
+  "right": "G_modern_ls",
+  "primary": true
+ },
+ {
+  "id": "A34",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "VFixed",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "A35",
+  "family_id": "cars_without_A_bh",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "G_modern_ls",
+  "right": "G_modern",
+  "primary": true
+ },
+ {
+  "id": "A36",
+  "family_id": "cars_supplementary",
+  "dataset": "cars",
+  "cohort": "without_A",
+  "left": "crop_replay_bn/recal",
+  "right": "crop_replay_bn/raw",
+  "primary": false
+ }
+]

@@ -1,0 +1,104 @@
+{
+ "models": [
+  {
+   "backbone": "mobilenet_v3_small",
+   "num_views": 10,
+   "input_resolution": 224,
+   "weights": {
+    "source": "random_initialization"
+   },
+   "macs_per_image": {
+    "total": 550189440
+   },
+   "cpu": {
+    "timings_ms": {
+     "end_to_end": {
+      "median": 32.820589
+     }
+    }
+   },
+   "gpu": {
+    "timings_ms": {
+     "end_to_end": {
+      "median": 9.970532500000001
+     }
+    }
+   }
+  },
+  {
+   "backbone": "resnet18",
+   "num_views": 10,
+   "input_resolution": 224,
+   "weights": {
+    "source": "random_initialization"
+   },
+   "macs_per_image": {
+    "total": 18136755200
+   },
+   "cpu": {
+    "timings_ms": {
+     "end_to_end": {
+      "median": 367.883558
+     }
+    }
+   },
+   "gpu": {
+    "timings_ms": {
+     "end_to_end": {
+      "median": 8.5754965
+     }
+    }
+   }
+  },
+  {
+   "backbone": "mobilenet_v3_large",
+   "num_views": 1,
+   "input_resolution": 352,
+   "weights": {
+    "source": "random_initialization"
+   },
+   "macs_per_image": {
+    "total": 526582720
+   },
+   "cpu": {
+    "timings_ms": {
+     "end_to_end": {
+      "median": 25.368043
+     }
+    }
+   },
+   "gpu": {
+    "timings_ms": {
+     "end_to_end": {
+      "median": 5.7658585
+     }
+    }
+   }
+  },
+  {
+   "backbone": "efficientnet_b0",
+   "num_views": 1,
+   "input_resolution": 256,
+   "weights": {
+    "source": "random_initialization"
+   },
+   "macs_per_image": {
+    "total": 502246912
+   },
+   "cpu": {
+    "timings_ms": {
+     "end_to_end": {
+      "median": 26.9717665
+     }
+    }
+   },
+   "gpu": {
+    "timings_ms": {
+     "end_to_end": {
+      "median": 6.3845545
+     }
+    }
+   }
+  }
+ ]
+}

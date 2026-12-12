@@ -1,6 +1,6 @@
 \section{Separating Pairing from Net Gain}
 \label{sec:method}
-Let $M(A)$ denote mean test macro recall under training procedure $A$, in percentage points. Write $G$ for the whole-image baseline $\base$, $R$ for aligned regional distillation (\reg), and $V$ for a fixed mismatch (\vf). If the procedures use the same seeds and test examples, their mean differences satisfy
+Let $M(A)$ denote mean test macro recall under training procedure $A$, in percentage points. Write $G$ for the global baseline $\base$, $R$ for aligned regional distillation (\reg), and $V$ for a fixed mismatch (\vf). If the procedures use the same seeds and test examples, their mean differences satisfy
 \begin{equation}
 \underbrace{M(R)-M(V)}_{\text{pairing advantage}}
 =\underbrace{M(R)-M(G)}_{\text{net gain}}
@@ -9,17 +9,17 @@ Let $M(A)$ denote mean test macro recall under training procedure $A$, in percen
 \end{equation}
 A negative mismatch effect inflates the pairing advantage relative to the net gain. A positive mismatch effect does the opposite. We compute uncertainty on each paired contrast directly. Subtracting two reported confidence limits would ignore the shared runs.
 
-The same reasoning applies when $D$ supplies crops from another image of the correct class (\don). The net gain is the sum of $M(R)-M(D)$ and $M(D)-M(G)$. The first term measures the cost of changing the source image. The second measures the value of the borrowed targets relative to omitting regional supervision. These are comparisons of trained students. The identity does not assign independent causal contributions to features inside a network.
+Let $D$ supply crops from another image of the correct class (\don). The net gain then equals the sum of $M(R)-M(D)$ and $M(D)-M(G)$. The first term measures the cost of changing the source image. The second measures the value of the borrowed targets relative to omitting regional supervision. These are comparisons of trained students. The identity does not assign independent causal contributions to features inside a network.
 
 \subsection{A Common Student and Loss}
-A frozen DINOv2-B/14 encoder~\cite{oquab2024dinov2} with a linear head fitted on the training split supplies the whole-image logits $t^{g}$ and crop logits $t_j$. Each crop spans half the image width and height. Its top-left coordinates range over $\{0,\tfrac14,\tfrac12\}$ of each dimension, yielding nine overlapping regions $R_j$. The teacher sees each crop separately. The student encodes the whole image once. For feature cells $F_p$ and the fraction $w_{jp}$ of cell $p$ covered by $R_j$, the shared classification head $h$ gives
+A frozen DINOv2-B/14 encoder~\cite{oquab2024dinov2} with a linear head fitted on the training split supplies $t^g$ from a center crop after resizing the short side, and $t_j$ from each grid crop. Each grid crop spans half the image width and height. Its top-left coordinates range over $\{0,\tfrac14,\tfrac12\}$ of each dimension, yielding nine overlapping regions $R_j$. The teacher sees each crop separately. The student encodes the whole image once. For feature cells $F_p$ and the fraction $w_{jp}$ of cell $p$ covered by $R_j$, the shared classification head $h$ gives
 \begin{equation}
 z=h\Big(\frac{1}{N}\sum_p F_p\Big),\qquad
 z_j=h\Big(\frac{\sum_p w_{jp}F_p}{\sum_p w_{jp}}\Big).
 \end{equation}
 Only the global prediction $z$ is used at inference. A local student feature can have a receptive field extending beyond its assigned crop. The intervention concerns the target supplied to that feature, not a restriction on what the student sees.
 
-Write $s_T(u)=\mathrm{softmax}(u/T)$ and let $y$ be the annotated class. The baseline combines hard labels and the teacher's whole-image distribution. For regional targets $r_j$ the training objective is
+Write $s_T(u)=\mathrm{softmax}(u/T)$ and let $y$ be the annotated class. The baseline combines hard labels and the teacher's center-crop distribution. For regional targets $r_j$ the training objective is
 \begin{align}
  L_G &= (1-\alpha)\,\mathrm{CE}(z,y)
  +\alpha T^2\,\mathrm{KL}\big(s_T(t^g)\Vert s_T(z)\big),\nonumber\\
@@ -27,24 +27,41 @@ Write $s_T(u)=\mathrm{softmax}(u/T)$ and let $y$ be the annotated class. The bas
  \mathrm{KL}\big(r_j\Vert s_T(z_j)\big).
  \label{eq:loss}
 \end{align}
-We use $T=4$ and $\alpha=\KdWeight$. The aligned targets are $q_j=s_T(t_j/\tau)$. To calibrate the teacher, we compare global and local temperature fits by out-of-fold crop negative log-likelihood (NLL). The local fit excludes the receiving fold. The main targets use the formal training-set head, so out-of-fold calibration does not make the main logits out of fold. The whole-image target $s_T(t^g)$ receives no fitted temperature in any arm, including $G$. Comparisons among regional targets therefore share an identical global term, whereas a difference from $G$ also reflects the addition of calibrated regional targets. Global label smoothing controls for flattening only at the global site.
+We use $T=4$ and $\alpha=\KdWeight$. The aligned targets are $q_j=s_T(t_j/\tau)$. To calibrate the teacher, we compare global and local temperature fits by out-of-fold crop negative log-likelihood (NLL). The local fit excludes the receiving fold. The main targets use the formal training-set head, so out-of-fold calibration does not make the main logits out of fold. The center-crop target $s_T(t^g)$ receives no fitted temperature in the main substitutions or $G$. Comparisons among regional targets therefore share an identical global term, whereas a difference from $G$ also reflects the addition of calibrated regional targets. Global label smoothing controls for flattening only at the global site.
 
 \paragraph{What the budget fixes.}
-We set $\lambda$ to $\ScaleFactor$ times the ratio of median backbone gradient norms of the global and uniform regional losses at initialization, using the same calibration minibatches. Within a student and dataset we reuse this coefficient when changing regional targets. In particular, a flatter target receives no compensating increase in weight. This keeps the specified loss weight fixed while allowing realized gradients to change. The baseline omits the regional term. Crop replay incurs extra forward passes and has its own calibration.
+We set $\lambda$ to $\ScaleFactor$ times the ratio of median backbone gradient norms of the global and uniform regional losses at initialization, using the same calibration minibatches. Within each student, dataset and calibration we reuse this coefficient when changing regional targets. In particular, a flatter target receives no compensating increase in weight. This keeps the specified loss weight fixed while allowing realized gradients to change. The baseline omits the regional term. Crop replay incurs extra forward passes and has its own calibration.
 
 \subsection{Which Information Reaches a Region?}
-Figure~\ref{fig:framework} shows the substitutions. The receiving image, its label and its global teacher target stay fixed.
+The receiving image, label and global term stay fixed. The columns describe the regional targets' source, spatial assignment, mean probability vector per image and student loss sites. \emph{Own} refers to the receiving image.
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lllll@{}}
+\toprule
+Arm & Image & Position & Site mean & Loss sites \\
+\midrule
+$G$ & -- & -- & -- & None \\
+RegKL & Own & Aligned & Own & All nine \\
+VFixed & Own & Shuffled & Own & All nine \\
+Donor & Other & Aligned & Donor & All nine \\
+ClassMean & Class & Shared & Class mean & All nine \\
+Perm & Class & Shared & Permuted & All nine \\
+Flat & Class & Shared & Flattened & All nine \\
+\bottomrule
+\end{tabular*}
+\end{center}
 
 \paragraph{Position.}
-\reg{} assigns $r_j=q_j$. For \vf{} we fix a permutation $\pi$ without fixed points for each training image and use $r_j=q_{\pi(j)}$ throughout training. This preserves the collection of target vectors within the image. Overlapping crops can share pixels even when their indices differ.
+\reg{} assigns $r_j=q_j$. For \vf{} we fix a permutation $\pi$ without fixed points for each training image and use $r_j=q_{\pi(j)}$ throughout training. This preserves the collection of target vectors within the image. This is an index mismatch. On the ideal half-size grid, $\GridOverlaps$ of $\GridPairs$ ordered pairs of distinct sites overlap in area. A mismatched crop can still contain pixels from the original site.
 
 \paragraph{Image identity.}
-\don{} replaces all regional targets by those at the corresponding grid locations in one other training image of class $y$ from another fold. The donor is fixed for that receiver. This preserves a real grid and any class-specific location tendencies. It breaks correspondence with this instance, including its pose, background and visibility. A performance drop need not imply recognition of any particular anatomical part.
+\don{} replaces all regional targets by those at the corresponding grid locations in one other training image of class $y$ from another fold. The donor is fixed for that receiver. This preserves a real grid and any class-specific location tendencies. The substitution breaks instance correspondence and can change pose, occlusion, background and teacher confidence. A performance drop need not imply recognition of any particular anatomical part.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/generated_test/fig_pairing_net.pdf}
-\caption{Changing the reference changes the answer. The left panel compares aligned crops to the same targets at mismatched sites. The right panel compares the same aligned student to whole-image distillation ($G$). Points give paired differences in test macro recall (pp), with $\CoverageLevel\%$ intervals. Filled markers indicate a confirmed initial contrast or a BH rejection in the second evaluation. Open markers indicate an unresolved comparison.}
+\caption{Pairing advantage (left) and net gain over $G$ (right), in test macro recall points. The whole-image student in $G$ receives a center-crop teacher target. Filled markers denote Stage~1 interval support for MNv3-L on CUB and Aircraft or Stage~2 BH rejection ($\CoreSize$ tests) elsewhere. Open markers are unresolved. Bars are marginal $\CoverageLevel\%$ intervals. The separate $\PriorTests$-test permutation family is outside this figure.}
 \label{fig:pairing}
 \end{figure*}
 \paragraph{Class information.}
@@ -56,12 +73,17 @@ For a receiver in fold $k$, let $I_{y,-k}$ consist of training images of class $
 to all locations. We use \emph{class prior} to mean this class-conditional predictive distribution, rather than the frequency of a class in the dataset. Averaging removes instance and position information together and also reduces variation across targets. Consequently, a direct comparison with \don{} cannot isolate the effect of spatial variation alone.
 
 \paragraph{Inside the class average.}
-Write $m=\bar q_{y,-k}$ and let $C$ be the class count. Both further controls keep $r[y]=m[y]$. For $c\ne y$ they set
+Write $m=\bar q_{y,-k}$ and let $C$ be the class count. The controls Perm and Flat both keep $r[y]=m[y]$. For $c\ne y$ they set
 \begin{align}
  \textsc{ClassMeanPerm}: &\quad r[\sigma_y(c)]=m[c],\nonumber\\
  \textsc{ClassMeanFlat}: &\quad r[c]=(1-m[y])/(C-1).
 \end{align}
-The permutation moves every non-target index. We draw it deterministically per dataset, training seed and true class and reuse it across images, folds and epochs. It preserves the sorted probabilities and entropy of each row while reassigning probability to different class names. Equal values can still coincide. Flattening also removes the nonuniform shape. The contrasts therefore test the assignment to classes first, then shape given randomized assignment.
+The permutation moves every non-target index. We draw it deterministically per dataset, training seed and true class and reuse it across images, folds and epochs. It preserves the sorted probabilities and entropy of each row while reassigning probability to different class names. Equal values can still coincide. Flattening also removes the nonuniform shape. The second contrast tests shape under reassignment. Flattening changes several properties, so it cannot identify an effect of entropy alone.
 
-\paragraph{Global smoothing.}
-$\base$+LS applies uniform label smoothing to the global cross-entropy term. It retains whole-image distillation and adds no regional loss. This practical baseline differs from \cmn{} in supervision site, target and loss. Only the regional substitutions in Eq.~\eqref{eq:loss} hold all but the target content fixed.
+\paragraph{Regularization from broadcasting.}
+For a fixed target $m$, let $u_j=z_j/T$, $\bar u$ be their mean, $A(u)=\log\sum_c e^{u_c}$ and $K(u)=\mathrm{KL}(m\Vert\mathrm{softmax}(u))$. Then
+\[
+  \frac{1}{9}\sum_j K(u_j)=K(\bar u)+
+  \underbrace{\frac{1}{9}\sum_j A(u_j)-A(\bar u)}_{\text{nonnegative Jensen gap}} .
+\]
+This gap penalizes dispersion in relative regional logits. Thus \cmn{} minus $G$ combines target information with local regularization. $G$+LS smooths only global cross-entropy and lacks this regional control.

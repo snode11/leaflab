@@ -1,0 +1,980 @@
+{
+ "anchors": [
+  {
+   "dataset": "aircraft",
+   "run_name": "prior_aircraft_class_mean_anchor_s101",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "epochs": 60,
+   "mismatch": [],
+   "reference_epoch": 54,
+   "selected_epoch": 54,
+   "passed": true
+  },
+  {
+   "dataset": "cars",
+   "run_name": "prior_cars_class_mean_anchor_s101",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "epochs": 60,
+   "mismatch": [],
+   "reference_epoch": 44,
+   "selected_epoch": 44,
+   "passed": true
+  },
+  {
+   "dataset": "cub",
+   "run_name": "prior_cub_class_mean_anchor_s101",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "epochs": 60,
+   "mismatch": [],
+   "reference_epoch": 45,
+   "selected_epoch": 45,
+   "passed": true
+  }
+ ],
+ "missing": [],
+ "statistics": {
+  "script": "experiments/ravd/single_stats.py",
+  "metric": "official_test_macro_recall_pp",
+  "n_boot": 20000,
+  "rng_seed": 20270112,
+  "image_resampling": "class_stratified",
+  "training_seed_resampling": "paired",
+  "shared_draws": "all arms within dataset",
+  "intervals": "percentile 95% and 90% from same draws",
+  "p": "two-sided zero-centered bootstrap",
+  "correction": "BH within six primary contrasts only",
+  "secondary_testing": false
+ },
+ "dataset_seeds": {
+  "cub": 514616851,
+  "aircraft": 4079217934,
+  "cars": 2639414904
+ },
+ "primary": [
+  {
+   "dataset": "cub",
+   "left": "ClassMean",
+   "right": "ClassMeanPerm",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.5337070794425012,
+   "ci95_pp": [
+    -0.13553262752667983,
+    1.2052517925044257
+   ],
+   "winning_seeds": 5,
+   "ci90_pp": [
+    -0.023750525840362417,
+    1.0863403142677976
+   ],
+   "p_two_sided": 0.11314434278286085,
+   "per_seed_pp": {
+    "101": 0.053968162438927055,
+    "211": 0.17056080545585792,
+    "307": 1.1535585851967134,
+    "401": 1.0587445550378558,
+    "503": 0.23170328908315177
+   },
+   "q_bh": 0.1697165141742913,
+   "decision": "unresolved"
+  },
+  {
+   "dataset": "cub",
+   "left": "ClassMeanPerm",
+   "right": "ClassMeanFlat",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": -0.862600241320355,
+   "ci95_pp": [
+    -1.4593783008380283,
+    -0.2607628987547023
+   ],
+   "winning_seeds": 0,
+   "ci90_pp": [
+    -1.3585466630427772,
+    -0.3673351209981647
+   ],
+   "p_two_sided": 0.006749662516874156,
+   "per_seed_pp": {
+    "101": -0.8961997411772524,
+    "211": -1.2003711557270305,
+    "307": -0.2653780166602703,
+    "401": -1.4200583966010463,
+    "503": -0.5309938964361753
+   },
+   "q_bh": 0.03314834258287086,
+   "decision": "difference"
+  },
+  {
+   "dataset": "aircraft",
+   "left": "ClassMean",
+   "right": "ClassMeanPerm",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": -0.26755793226381464,
+   "ci95_pp": [
+    -1.0019607843137255,
+    0.48967468805703973
+   ],
+   "winning_seeds": 1,
+   "ci90_pp": [
+    -0.8798663101604277,
+    0.36276292335115856
+   ],
+   "p_two_sided": 0.4687765611719414,
+   "per_seed_pp": {
+    "101": -0.6639928698752228,
+    "211": -0.6408199643493762,
+    "307": 0.3680926916221034,
+    "401": -0.35294117647058826,
+    "503": -0.0481283422459893
+   },
+   "q_bh": 0.5168741562921854,
+   "decision": "unresolved"
+  },
+  {
+   "dataset": "aircraft",
+   "left": "ClassMeanPerm",
+   "right": "ClassMeanFlat",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.9736185383244207,
+   "ci95_pp": [
+    0.23689393939393938,
+    1.695904634581105
+   ],
+   "winning_seeds": 5,
+   "ci90_pp": [
+    0.35880570409982165,
+    1.5723707664884135
+   ],
+   "p_two_sided": 0.011049447527623619,
+   "per_seed_pp": {
+    "101": 1.483065953654189,
+    "211": 0.8253119429590018,
+    "307": 0.11051693404634581,
+    "401": 1.3119429590017826,
+    "503": 1.1372549019607843
+   },
+   "q_bh": 0.03314834258287086,
+   "decision": "difference"
+  },
+  {
+   "dataset": "cars",
+   "left": "ClassMean",
+   "right": "ClassMeanPerm",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.5257559648382416,
+   "ci95_pp": [
+    0.09413367285427277,
+    0.9731014463032921
+   ],
+   "winning_seeds": 5,
+   "ci90_pp": [
+    0.1683630592877881,
+    0.8886257806197991
+   ],
+   "p_two_sided": 0.02069896505174741,
+   "per_seed_pp": {
+    "101": 0.3801631691065485,
+    "211": 0.9529861302198611,
+    "307": 0.588901723588249,
+    "401": 0.5344384588374627,
+    "503": 0.1722903424390869
+   },
+   "q_bh": 0.04139793010349482,
+   "decision": "difference"
+  },
+  {
+   "dataset": "cars",
+   "left": "ClassMeanPerm",
+   "right": "ClassMeanFlat",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": -0.15187181782522566,
+   "ci95_pp": [
+    -0.6235195621031325,
+    0.3235187915038595
+   ],
+   "winning_seeds": 1,
+   "ci90_pp": [
+    -0.546055158560105,
+    0.24068221385579774
+   ],
+   "p_two_sided": 0.5168741562921854,
+   "per_seed_pp": {
+    "101": 0.4959147345133108,
+    "211": -0.13917982846614796,
+    "307": -0.18556081133047658,
+    "401": -0.7319468752922371,
+    "503": -0.1985863085505775
+   },
+   "q_bh": 0.5168741562921854,
+   "decision": "unresolved"
+  }
+ ],
+ "secondary": [
+  {
+   "dataset": "cub",
+   "left": "ClassMeanFlat",
+   "right": "G_mod+LS",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": -1.9985328653536656,
+   "ci95_pp": [
+    -2.664918569335835,
+    -1.3689415734741925
+   ],
+   "winning_seeds": 0
+  },
+  {
+   "dataset": "cub",
+   "left": "ClassMeanFlat",
+   "right": "G_mod",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": -1.8996445606758872,
+   "ci95_pp": [
+    -2.619557956611032,
+    -1.1739276753692347
+   ],
+   "winning_seeds": 0
+  },
+  {
+   "dataset": "cub",
+   "left": "ClassMeanPerm",
+   "right": "G_mod",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": -2.7622448019962422,
+   "ci95_pp": [
+    -3.419739047209151,
+    -2.060797431603368
+   ],
+   "winning_seeds": 0
+  },
+  {
+   "dataset": "cub",
+   "left": "ClassMean",
+   "right": "ClassMeanFlat",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": -0.3288931618778537,
+   "ci95_pp": [
+    -1.0595595419055432,
+    0.4728302452604805
+   ],
+   "winning_seeds": 1
+  },
+  {
+   "dataset": "cub",
+   "left": "prior_cub_class_mean_anchor_s101",
+   "right": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "seeds": [
+    101
+   ],
+   "seed_ids": [
+    101
+   ],
+   "mean_pp": 0.0,
+   "ci95_pp": [
+    0.0,
+    0.0
+   ],
+   "winning_seeds": 0
+  },
+  {
+   "dataset": "aircraft",
+   "left": "ClassMeanFlat",
+   "right": "G_mod+LS",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.8707664884135472,
+   "ci95_pp": [
+    -0.018899286987522326,
+    1.7782843137254876
+   ],
+   "winning_seeds": 5
+  },
+  {
+   "dataset": "aircraft",
+   "left": "ClassMeanFlat",
+   "right": "G_mod",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.7442067736185384,
+   "ci95_pp": [
+    -0.13031194295900145,
+    1.6285249554367198
+   ],
+   "winning_seeds": 5
+  },
+  {
+   "dataset": "aircraft",
+   "left": "ClassMeanPerm",
+   "right": "G_mod",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 1.717825311942959,
+   "ci95_pp": [
+    0.7843137254901961,
+    2.643676470588235
+   ],
+   "winning_seeds": 5
+  },
+  {
+   "dataset": "aircraft",
+   "left": "ClassMean",
+   "right": "ClassMeanFlat",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.706060606060606,
+   "ci95_pp": [
+    -0.012303921568627623,
+    1.4376114081996434
+   ],
+   "winning_seeds": 5
+  },
+  {
+   "dataset": "aircraft",
+   "left": "prior_aircraft_class_mean_anchor_s101",
+   "right": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "seeds": [
+    101
+   ],
+   "seed_ids": [
+    101
+   ],
+   "mean_pp": 0.0,
+   "ci95_pp": [
+    0.0,
+    0.0
+   ],
+   "winning_seeds": 0
+  },
+  {
+   "dataset": "cars",
+   "left": "ClassMeanFlat",
+   "right": "G_mod+LS",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.8565647141767226,
+   "ci95_pp": [
+    0.41122158312515933,
+    1.3073604161891677
+   ],
+   "winning_seeds": 5
+  },
+  {
+   "dataset": "cars",
+   "left": "ClassMeanFlat",
+   "right": "G_mod",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.5555886212368488,
+   "ci95_pp": [
+    -0.010695625263019957,
+    1.1274620111504958
+   ],
+   "winning_seeds": 4
+  },
+  {
+   "dataset": "cars",
+   "left": "ClassMeanPerm",
+   "right": "G_mod",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.40371680341162314,
+   "ci95_pp": [
+    -0.154643043035099,
+    0.9533393300948467
+   ],
+   "winning_seeds": 4
+  },
+  {
+   "dataset": "cars",
+   "left": "ClassMean",
+   "right": "ClassMeanFlat",
+   "seed_ids": [
+    101,
+    211,
+    307,
+    401,
+    503
+   ],
+   "mean_pp": 0.373884147013016,
+   "ci95_pp": [
+    -0.15040095600865358,
+    0.89510836523032
+   ],
+   "winning_seeds": 3
+  },
+  {
+   "dataset": "cars",
+   "left": "prior_cars_class_mean_anchor_s101",
+   "right": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "seeds": [
+    101
+   ],
+   "seed_ids": [
+    101
+   ],
+   "mean_pp": 0.0,
+   "ci95_pp": [
+    0.0,
+    0.0
+   ],
+   "winning_seeds": 0
+  }
+ ],
+ "jobs": [
+  {
+   "dataset": "aircraft",
+   "seed": 101,
+   "run_name": "prior_aircraft_class_mean_anchor_s101",
+   "arm": "ClassMean",
+   "method": "region_uniform_class_mean",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 54,
+   "selection_source": "recal",
+   "macro_recall": 0.7782085561497326
+  },
+  {
+   "dataset": "cars",
+   "seed": 101,
+   "run_name": "prior_cars_class_mean_anchor_s101",
+   "arm": "ClassMean",
+   "method": "region_uniform_class_mean",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 44,
+   "selection_source": "recal",
+   "macro_recall": 0.8819202748043834
+  },
+  {
+   "dataset": "cub",
+   "seed": 101,
+   "run_name": "prior_cub_class_mean_anchor_s101",
+   "arm": "ClassMean",
+   "method": "region_uniform_class_mean",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 45,
+   "selection_source": "recal",
+   "macro_recall": 0.783712252602689
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 101,
+   "run_name": "prior_aircraft_class_mean_perm_s101",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 51,
+   "selection_source": "recal",
+   "macro_recall": 0.7848484848484848
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 101,
+   "run_name": "prior_aircraft_class_mean_flat_s101",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 26,
+   "selection_source": "recal",
+   "macro_recall": 0.770017825311943
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 211,
+   "run_name": "prior_aircraft_class_mean_perm_s211",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s211",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 45,
+   "selection_source": "recal",
+   "macro_recall": 0.7831194295900178
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 211,
+   "run_name": "prior_aircraft_class_mean_flat_s211",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s211",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 45,
+   "selection_source": "recal",
+   "macro_recall": 0.7748663101604278
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 307,
+   "run_name": "prior_aircraft_class_mean_perm_s307",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s307",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 51,
+   "selection_source": "recal",
+   "macro_recall": 0.7772103386809269
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 307,
+   "run_name": "prior_aircraft_class_mean_flat_s307",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s307",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 57,
+   "selection_source": "recal",
+   "macro_recall": 0.7761051693404635
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 401,
+   "run_name": "prior_aircraft_class_mean_perm_s401",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s401",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 38,
+   "selection_source": "recal",
+   "macro_recall": 0.7815151515151515
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 401,
+   "run_name": "prior_aircraft_class_mean_flat_s401",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s401",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 25,
+   "selection_source": "recal",
+   "macro_recall": 0.7683957219251337
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 503,
+   "run_name": "prior_aircraft_class_mean_perm_s503",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s503",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 46,
+   "selection_source": "recal",
+   "macro_recall": 0.7793226381461675
+  },
+  {
+   "dataset": "aircraft",
+   "seed": 503,
+   "run_name": "prior_aircraft_class_mean_flat_s503",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s503",
+   "coef_a": 1.0198326127170734,
+   "source_coef_a": 1.0198326127170734,
+   "bit_equal": true,
+   "selected_epoch": 53,
+   "selection_source": "recal",
+   "macro_recall": 0.7679500891265597
+  },
+  {
+   "dataset": "cars",
+   "seed": 101,
+   "run_name": "prior_cars_class_mean_perm_s101",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 34,
+   "selection_source": "recal",
+   "macro_recall": 0.8781186431133179
+  },
+  {
+   "dataset": "cars",
+   "seed": 101,
+   "run_name": "prior_cars_class_mean_flat_s101",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 34,
+   "selection_source": "recal",
+   "macro_recall": 0.8731594957681849
+  },
+  {
+   "dataset": "cars",
+   "seed": 211,
+   "run_name": "prior_cars_class_mean_perm_s211",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s211",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 44,
+   "selection_source": "recal",
+   "macro_recall": 0.8719363737193513
+  },
+  {
+   "dataset": "cars",
+   "seed": 211,
+   "run_name": "prior_cars_class_mean_flat_s211",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s211",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 43,
+   "selection_source": "recal",
+   "macro_recall": 0.8733281720040128
+  },
+  {
+   "dataset": "cars",
+   "seed": 307,
+   "run_name": "prior_cars_class_mean_perm_s307",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s307",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 38,
+   "selection_source": "recal",
+   "macro_recall": 0.8734109210894812
+  },
+  {
+   "dataset": "cars",
+   "seed": 307,
+   "run_name": "prior_cars_class_mean_flat_s307",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s307",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 43,
+   "selection_source": "recal",
+   "macro_recall": 0.8752665292027859
+  },
+  {
+   "dataset": "cars",
+   "seed": 401,
+   "run_name": "prior_cars_class_mean_perm_s401",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s401",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 30,
+   "selection_source": "recal",
+   "macro_recall": 0.8726521197139541
+  },
+  {
+   "dataset": "cars",
+   "seed": 401,
+   "run_name": "prior_cars_class_mean_flat_s401",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s401",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 44,
+   "selection_source": "recal",
+   "macro_recall": 0.8799715884668764
+  },
+  {
+   "dataset": "cars",
+   "seed": 503,
+   "run_name": "prior_cars_class_mean_perm_s503",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s503",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 35,
+   "selection_source": "recal",
+   "macro_recall": 0.8730761385556781
+  },
+  {
+   "dataset": "cars",
+   "seed": 503,
+   "run_name": "prior_cars_class_mean_flat_s503",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s503",
+   "coef_a": 0.621861392856735,
+   "source_coef_a": 0.621861392856735,
+   "bit_equal": true,
+   "selected_epoch": 40,
+   "selection_source": "recal",
+   "macro_recall": 0.8750620016411839
+  },
+  {
+   "dataset": "cub",
+   "seed": 101,
+   "run_name": "prior_cub_class_mean_perm_s101",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 59,
+   "selection_source": "recal",
+   "macro_recall": 0.7831725709782997
+  },
+  {
+   "dataset": "cub",
+   "seed": 101,
+   "run_name": "prior_cub_class_mean_flat_s101",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 44,
+   "selection_source": "recal",
+   "macro_recall": 0.7921345683900722
+  },
+  {
+   "dataset": "cub",
+   "seed": 211,
+   "run_name": "prior_cub_class_mean_perm_s211",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s211",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 41,
+   "selection_source": "recal",
+   "macro_recall": 0.7761414261686889
+  },
+  {
+   "dataset": "cub",
+   "seed": 211,
+   "run_name": "prior_cub_class_mean_flat_s211",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s211",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 50,
+   "selection_source": "recal",
+   "macro_recall": 0.7881451377259592
+  },
+  {
+   "dataset": "cub",
+   "seed": 307,
+   "run_name": "prior_cub_class_mean_perm_s307",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 45,
+   "selection_source": "recal",
+   "macro_recall": 0.7804557149825634
+  },
+  {
+   "dataset": "cub",
+   "seed": 307,
+   "run_name": "prior_cub_class_mean_flat_s307",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 47,
+   "selection_source": "recal",
+   "macro_recall": 0.7831094951491661
+  },
+  {
+   "dataset": "cub",
+   "seed": 401,
+   "run_name": "prior_cub_class_mean_perm_s401",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s401",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 42,
+   "selection_source": "recal",
+   "macro_recall": 0.7748852545147819
+  },
+  {
+   "dataset": "cub",
+   "seed": 401,
+   "run_name": "prior_cub_class_mean_flat_s401",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s401",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 58,
+   "selection_source": "recal",
+   "macro_recall": 0.7890858384807923
+  },
+  {
+   "dataset": "cub",
+   "seed": 503,
+   "run_name": "prior_cub_class_mean_perm_s503",
+   "arm": "ClassMeanPerm",
+   "method": "region_uniform_class_mean_perm",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s503",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 49,
+   "selection_source": "recal",
+   "macro_recall": 0.7806819484899458
+  },
+  {
+   "dataset": "cub",
+   "seed": 503,
+   "run_name": "prior_cub_class_mean_flat_s503",
+   "arm": "ClassMeanFlat",
+   "method": "region_uniform_class_mean_flat",
+   "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s503",
+   "coef_a": 0.4535218419587258,
+   "source_coef_a": 0.4535218419587258,
+   "bit_equal": true,
+   "selected_epoch": 44,
+   "selection_source": "recal",
+   "macro_recall": 0.7859918874543076
+  }
+ ]
+}

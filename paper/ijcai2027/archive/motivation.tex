@@ -1,0 +1,47 @@
+% Motivation section inspired by diagnostic-first empirical presentation.
+\section{Motivation: Three Empirical Pitfalls}
+\label{sec:motivation}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/generated_test/fig_motivation.pdf}
+  \caption{Three hidden pitfalls uncovered by our official test-set diagnostics (DINOv2-B/14,
+    5 paired seeds). \textbf{(a)}~At matched MACs on CUB, ten-view inference has a faster GPU
+    forward pass ($1.97$\,ms) yet runs $3.3\text{--}3.8\times$ slower end to end while trailing
+    single-image students by $4.2\text{--}5.1$\,pp. \textbf{(b)}~Under unfrozen-BN fine-tuning
+    (MNv3-L), raw crop replay collapses by $-16.1$\,pp on Aircraft while appearing intact on CUB;
+    \textsc{Replay}$_{\mathrm{bn}}$ fixes the drift at training time. \textbf{(c)}~Relative to
+    $G_{\mathrm{mod}}$, \textsc{VFixed} and \textsc{Donor} harm CUB yet remain positive on Aircraft
+    (filled: $95\%$ confirmed; hollow: inconclusive).}
+  \label{fig:motivation}
+\end{figure*}
+
+Standard crop-distillation studies compare headline accuracy over a global baseline under one recipe
+and forward FLOP count. Subjecting this workflow to paired diagnostic controls across CUB-200-2011
+and FGVC-Aircraft exposed three pitfalls (Figure~\ref{fig:motivation}) that directly motivate our
+framework and training-time BN repair:
+
+\paragraph{\ding{182}\;Forward-pass compute masks an end-to-end latency reversal.}
+On an NVIDIA~L40 at batch~$1$, ten-view MobileNetV3-Small ($550.2$\,M MACs) completes a GPU forward
+pass slightly faster than single-image MobileNetV3-Large $352^2$ and EfficientNet-B0 $256^2$ ($1.97$
+vs.\ $2.15$ and $3.15$\,ms). Once file decoding, ten-crop preprocessing, and host--device transfers
+are included, end-to-end latency flips to $19.44$\,ms vs.\ $5.18$ and $5.86$\,ms ($3.8\times$ and
+$3.3\times$ slower), while ten-view recall trails by $4.19\text{--}5.11$\,pp
+(Figure~\ref{fig:motivation}a). Deployment must therefore target single-image students.
+
+\paragraph{\ding{183}\;Unfrozen BN silently breaks crop replay on crop-sensitive domains.}
+Under full-backbone fine-tuning, FKD-style crop replay passes whole images and half-size crops
+through shared BN layers. Running crop forwards in BN evaluation mode (\textsc{Replay} raw) appears
+healthy on CUB ($81.53\%$ vs.\ $81.02\%$ for \textsc{RegKL}), yet collapses by $-16.07$\,pp on
+Aircraft ($62.27\%$ vs.\ $78.34\%$, Figure~\ref{fig:motivation}b). Because whole-image running
+buffers diverge from crop activation statistics on Aircraft, crop backpropagation corrupts
+BN-coupled weights---a failure invisible on CUB alone. This motivates \textsc{Replay}$_{\mathrm{bn}}$,
+which normalizes crop forwards with minibatch statistics while freezing running-buffer updates.
+
+\paragraph{\ding{184}\;Raw gains conflate spatial alignment with soft-target regularization.}
+Even when regional distillation beats whole-image KD ($G_{\mathrm{mod}}$), a raw gain does not prove
+spatial transfer. On CUB, breaking grid alignment (\textsc{VFixed}) or swapping same-class
+\textsc{Donor} targets drops recall below $G_{\mathrm{mod}}$ ($-1.76$ and $-2.30$\,pp). On
+Aircraft, the identical \textsc{Donor} control still \emph{beats} $G_{\mathrm{mod}}$ by
+$+1.37$\,pp and cuts NLL ($0.928\to 0.827$, Figure~\ref{fig:motivation}c). Without paired controls,
+spatial localization and position-agnostic regularization are indistinguishable.

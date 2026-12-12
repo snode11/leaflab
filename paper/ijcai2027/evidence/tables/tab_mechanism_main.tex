@@ -1,0 +1,24 @@
+\begin{table*}[t]
+\centering\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Student & Paired contrast & CUB & Cars & Aircraft \\
+\midrule
+MNv3-L & RegKL $-$ VFixed & $+1.92\;\mathrm{I}\bullet$ & $+0.84\;\mathrm{B}\bullet$ & $+1.49\;\mathrm{I}\bullet$ \\
+ & RegKL $-$ $G$ & $+0.16\;\mathrm{I}\circ$ & $+0.49\;\mathrm{B}\circ$ & $+2.09\;\mathrm{I}\bullet$ \\
+ & RegKL $-$ Donor & $+2.46\;\mathrm{I}\bullet$ & $+0.35\;\mathrm{B}\circ$ & $+0.73\;\mathrm{I}\circ$ \\
+ & Donor $-$ $G$ & $-2.30\;\mathrm{I}\bullet$ & $+0.14\;\mathrm{B}\circ$ & $+1.37\;\mathrm{I}\bullet$ \\
+ & ClassMean $-$ $G$ & $-2.23\;\mathrm{B}\bullet$ & $+0.93\;\mathrm{B}\bullet$ & $+1.45\;\mathrm{B}\bullet$ \\
+ & ClassMean $-$ RegKL & $-2.39\;\mathrm{B}\bullet$ & $+0.43\;\mathrm{B}\circ$ & $-0.64\;\mathrm{B}\circ$ \\
+\midrule
+Swin-T & RegKL $-$ VFixed & $+1.42\;\mathrm{B}\bullet$ & -- & $+1.28\;\mathrm{B}\bullet$ \\
+ & RegKL $-$ $G$ & $+0.99\;\mathrm{B}\bullet$ & -- & $+2.27\;\mathrm{B}\bullet$ \\
+ & RegKL $-$ Donor & $+2.11\;\mathrm{B}\bullet$ & -- & $+0.49\;\mathrm{B}\circ$ \\
+ & Donor $-$ $G$ & $-1.12\;\mathrm{B}\bullet$ & -- & $+1.78\;\mathrm{B}\bullet$ \\
+\bottomrule
+\end{tabular*}
+\caption{Paired test macro recall differences (pp) over $\NumSeeds$ seeds. I uses the Stage~1 prespecified interval rule. B uses Stage~2 BH across $\CoreSize$ contrasts. Filled symbols indicate support under that rule, open symbols an unresolved difference, and dashes an untested setting. The separate $\PriorTests$-test permutation BH family is reported in Table~\ref{tab:prior}. The Cars ClassMean advantage over RegKL is unresolved ($\CarsGapQ$). See Table~S1 for intervals and the supplement for arm means.}
+\label{tab:mechanism-main}
+\end{table*}
+% Source: inputs/stage1_report.json
+% Source: inputs/stage2_report.json

@@ -1,0 +1,486 @@
+\begin{table}[!ht]
+\centering\small
+\caption{Batch normalization and crop replay.}
+\label{tab:supp-contrasts}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with training-mode crop statistics}} \\
+train-BN raw $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.28$ & $95\%$ & $[+0.68, +1.89]$ & $q<0.001^*$ \\
+train-BN recal $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.24$ & $95\%$ & $[+0.58, +1.91]$ & $q=0.0011^*$ \\
+train-BN raw $-$ Replay$_{\mathrm{bn}}$ & CUB & 5 & $+0.20$ & $95\%$ & $[-0.23, +0.62]$ & $q=0.41$ \\
+train-BN recal $-$ raw (same epoch) & CUB & 5 & $-0.04$ & $95\%$ & $[-0.39, +0.30]$ & $q=0.84$ \\
+train-BN raw $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $-4.06$ & $95\%$ & $[-4.94, -3.17]$ & $q<0.001^*$ \\
+train-BN recal $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $+0.97$ & $95\%$ & $[+0.22, +1.74]$ & $q=0.027^*$ \\
+train-BN raw $-$ Replay$_{\mathrm{bn}}$ & Aircraft & 5 & $-5.18$ & $95\%$ & $[-6.05, -4.31]$ & $q<0.001^*$ \\
+train-BN recal $-$ raw (same epoch) & Aircraft & 5 & $+5.03$ & $95\%$ & $[+4.23, +5.86]$ & $q<0.001^*$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with raw and recalibrated selection}} \\
+eval-BN raw $-$ $G_{\mathrm{mod}}$ raw & CUB & 5 & $+0.71$ & $95\%$ & $[+0.04, +1.40]$ & confirmed \\
+eval-BN raw $-$ RegKL raw & CUB & 5 & $+0.51$ & $95\%$ & $[-0.14, +1.16]$ & inconclusive \\
+$G_{\mathrm{mod}}$ with RRC $-$ $G_{\mathrm{mod}}$ raw & CUB & 5 & $+0.09$ & $95\%$ & $[-0.58, +0.75]$ & inconclusive \\
+Replay$_{\mathrm{bn}}$ $-$ RegKL raw & CUB & 5 & $+0.72$ & $95\%$ & $[+0.06, +1.42]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ $-$ PreciseBN & CUB & 5 & $-0.46$ & $95\%$ & $[-1.06, +0.13]$ & inconclusive \\
+eval-BN raw $-$ $G_{\mathrm{mod}}$ raw & Aircraft & 5 & $-14.13$ & $95\%$ & $[-15.50, -12.81]$ & confirmed \\
+eval-BN raw $-$ RegKL raw & Aircraft & 5 & $-16.07$ & $95\%$ & $[-17.48, -14.70]$ & confirmed \\
+$G_{\mathrm{mod}}$ with RRC $-$ $G_{\mathrm{mod}}$ raw & Aircraft & 5 & $-4.21$ & $95\%$ & $[-5.33, -3.08]$ & confirmed \\
+RegKL raw $-$ Replay$_{\mathrm{bn}}$ & Aircraft & 5 & $+0.82$ & $95\%$ & $[-0.15, +1.82]$ & inconclusive \\
+Replay$_{\mathrm{bn}}$ $-$ PreciseBN & Aircraft & 5 & $+0.97$ & $95\%$ & $[+0.18, +1.75]$ & confirmed \\
+PreciseBN $-$ eval-BN raw & Aircraft & 5 & $+14.28$ & $95\%$ & $[+12.92, +15.68]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L descriptive comparisons}} \\
+$G_{\mathrm{mod}}$ recal $-$ raw & CUB & 5 & $-0.16$ & -- & -- & descriptive \\
+PreciseBN $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.54$ & $95\%$ & $[+1.14, +1.94]$ & paired $t$ \\
+Replay$_{\mathrm{bn}}$ $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.08$ & $95\%$ & $[+0.20, +1.95]$ & paired $t$ \\
+$G_{\mathrm{mod}}$ recal $-$ raw & Aircraft & 5 & $+0.01$ & -- & -- & descriptive \\
+PreciseBN $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $+0.14$ & $95\%$ & $[-0.42, +0.71]$ & paired $t$ \\
+Replay$_{\mathrm{bn}}$ $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $+1.12$ & $95\%$ & $[+0.43, +1.81]$ & paired $t$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{EfficientNet-B0}} \\
+$G_{\mathrm{mod}}$ recal $-$ raw & CUB & 5 & $-0.13$ & $95\%$ & $[-0.43, +0.17]$ & inconclusive \\
+PreciseBN $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $-1.50$ & $95\%$ & $[-2.08, -0.92]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ $-$ PreciseBN & CUB & 5 & $+3.13$ & $95\%$ & $[+2.43, +3.85]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ $-$ RegKL recal & CUB & 5 & $+0.87$ & $95\%$ & $[+0.14, +1.63]$ & confirmed \\
+$G_{\mathrm{mod}}$ recal $-$ raw & Aircraft & 5 & $-0.11$ & $95\%$ & $[-0.61, +0.37]$ & inconclusive \\
+PreciseBN $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $-3.27$ & $95\%$ & $[-4.24, -2.31]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ $-$ PreciseBN & Aircraft & 5 & $+3.92$ & $95\%$ & $[+2.83, +4.97]$ & confirmed \\
+RegKL recal $-$ Replay$_{\mathrm{bn}}$ & Aircraft & 5 & $+1.53$ & $95\%$ & $[+0.71, +2.35]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L on Stanford Cars}} \\
+RegKL $-$ Replay$_{\mathrm{bn}}$ & Cars & 5 & $+0.31$ & $95\%$ & $[-0.08, +0.72]$ & $q=0.18$ \\
+Replay$_{\mathrm{bn}}$ raw $-$ recal (same epoch) & Cars & 5 & $-0.01$ & $95\%$ & $[-0.12, +0.10]$ & $p=0.859607$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Validation only}} \\
+EffB0, $G_{\mathrm{mod}}$, epoch 60 recal $-$ selected & Aircraft & 5 & $-0.54$ & -- & -- & descriptive \\
+EffB0, PreciseBN, epoch 60 recal $-$ selected & Aircraft & 5 & $-9.19$ & -- & -- & descriptive \\
+EffB0, Replay$_{\mathrm{bn}}$, epoch 60 recal $-$ selected & Aircraft & 5 & $-0.33$ & -- & -- & descriptive \\
+MNv3-L, PreciseBN, raw $-$ recal & Cars & 5 & $-5.55$ & -- & -- & descriptive \\
+MNv3-L, Replay$_{\mathrm{bn}}$, raw $-$ recal & Cars & 5 & $+0.02$ & -- & -- & descriptive \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Raw and recal denote the original and recalibrated BN states. PreciseBN and eval-BN raw select epochs separately. The paired $t$ intervals use the five paired seed differences with four degrees of freedom. RRC denotes random resized cropping. Cars validation uses the same selected epoch for both states.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Regional targets on MNv3-L at the calibrated temperature (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Alignment, image identity and global baselines}} \\
+RegKL $-$ VFixed & CUB & 5 & $+1.92$ & $95\%$ & $[+1.37, +2.46]$ & confirmed \\
+RegKL $-$ VFixed & Cars & 5 & $+0.84$ & $95\%$ & $[+0.22, +1.43]$ & $q=0.016^*$ \\
+RegKL $-$ VFixed & Aircraft & 5 & $+1.49$ & $95\%$ & $[+0.79, +2.20]$ & confirmed \\
+RegKL $-$ Donor & CUB & 5 & $+2.46$ & $95\%$ & $[+1.83, +3.07]$ & confirmed \\
+RegKL $-$ Donor & Cars & 5 & $+0.35$ & $95\%$ & $[-0.09, +0.82]$ & $q=0.17$ \\
+RegKL $-$ Donor & Aircraft & 5 & $+0.73$ & $95\%$ & $[-0.00, +1.47]$ & inconclusive \\
+RegKL $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $+0.16$ & $95\%$ & $[-0.51, +0.81]$ & inconclusive \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $+0.49$ & $95\%$ & $[-0.07, +1.09]$ & $q=0.14$ \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+2.09$ & $95\%$ & $[+1.25, +2.94]$ & confirmed \\
+VFixed $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $-1.76$ & $95\%$ & $[-2.49, -1.06]$ & confirmed \\
+VFixed $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $-0.35$ & $95\%$ & $[-0.96, +0.27]$ & $q=0.34$ \\
+VFixed $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+0.60$ & $95\%$ & $[-0.28, +1.47]$ & inconclusive \\
+Donor $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $-2.30$ & $95\%$ & $[-2.90, -1.69]$ & confirmed \\
+Donor $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $+0.14$ & $95\%$ & $[-0.43, +0.75]$ & $q=0.69$ \\
+Donor $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+1.37$ & $95\%$ & $[+0.46, +2.28]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Class means and global label smoothing}} \\
+($G_{\mathrm{mod}}$+LS) $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $+0.10$ & $95\%$ & $[-0.38, +0.58]$ & $q=0.72$ \\
+($G_{\mathrm{mod}}$+LS) $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $-0.30$ & $95\%$ & $[-0.66, +0.07]$ & $q=0.15$ \\
+($G_{\mathrm{mod}}$+LS) $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $-0.13$ & $95\%$ & $[-0.66, +0.40]$ & $q=0.69$ \\
+ClassMean $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $-2.23$ & $95\%$ & $[-2.95, -1.53]$ & $q<0.001^*$ \\
+ClassMean $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $+0.93$ & $95\%$ & $[+0.43, +1.45]$ & $q=0.0035^*$ \\
+ClassMean $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+1.45$ & $95\%$ & $[+0.61, +2.31]$ & $q=0.0051^*$ \\
+ClassMean $-$ ($G_{\mathrm{mod}}$+LS) & CUB & 5 & $-2.33$ & $95\%$ & $[-2.96, -1.69]$ & $q<0.001^*$ \\
+ClassMean $-$ ($G_{\mathrm{mod}}$+LS) & Cars & 5 & $+1.23$ & $95\%$ & $[+0.68, +1.76]$ & $q<0.001^*$ \\
+ClassMean $-$ ($G_{\mathrm{mod}}$+LS) & Aircraft & 5 & $+1.58$ & $95\%$ & $[+0.71, +2.44]$ & $q=0.0015^*$ \\
+ClassMean $-$ RegKL & CUB & 5 & $-2.39$ & $95\%$ & $[-3.11, -1.68]$ & $q<0.001^*$ \\
+ClassMean $-$ RegKL & Cars & 5 & $+0.43$ & $95\%$ & $[+0.01, +0.88]$ & $q=0.087$ \\
+ClassMean $-$ RegKL & Aircraft & 5 & $-0.64$ & $95\%$ & $[-1.37, +0.07]$ & $q=0.12$ \\
+ClassMean $-$ Donor & CUB & 5 & $+0.07$ & $95\%$ & $[-0.52, +0.67]$ & $q=0.84$ \\
+ClassMean $-$ Donor & Cars & 5 & $+0.79$ & $95\%$ & $[+0.44, +1.15]$ & $q<0.001^*$ \\
+ClassMean $-$ Donor & Aircraft & 5 & $+0.08$ & $95\%$ & $[-0.65, +0.82]$ & $q=0.84$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Cross-dataset differences in the indicated contrasts}} \\
+RegKL $-$ VFixed & Aircraft $-$ CUB & 5 & $-0.43$ & $95\%$ & $[-1.31, +0.47]$ & inconclusive \\
+RegKL $-$ Donor & Aircraft $-$ CUB & 5 & $-1.73$ & $95\%$ & $[-2.69, -0.77]$ & confirmed \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+1.94$ & $95\%$ & $[+0.86, +3.00]$ & confirmed \\
+VFixed $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+2.36$ & $95\%$ & $[+1.24, +3.49]$ & confirmed \\
+Donor $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+3.67$ & $95\%$ & $[+2.59, +4.77]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Regional loss weighting}} \\
+RegSDD $-$ RegKL & CUB & 5 & $-0.21$ & $95\%$ & $[-0.73, +0.27]$ & inconclusive \\
+RegSDD $-$ RegKL & Aircraft & 5 & $+0.04$ & $95\%$ & $[-0.64, +0.71]$ & inconclusive \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright $G_{\mathrm{mod}}$ is the center-crop KD baseline. LS smooths global labels. Donor uses the corresponding locations of another same-class image. ClassMean broadcasts a cross-fold class average. Each interaction subtracts the CUB contrast from the Aircraft contrast.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Temperature, out-of-fold targets and the Swin-T control (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L temperature swap minus original setting (exploratory, unadjusted $p$)}} \\
+RegKL & CUB & 5 & $-1.30$ & $95\%$ & $[-2.05, -0.54]$ & $p=0.000900$ \\
+Donor & CUB & 5 & $+0.36$ & $95\%$ & $[-0.27, +1.00]$ & $p=0.254137$ \\
+VFixed & CUB & 5 & $+0.19$ & $95\%$ & $[-0.48, +0.86]$ & $p=0.565872$ \\
+(RegKL $-$ VFixed) & CUB & 5 & $-1.49$ & $95\%$ & $[-2.17, -0.79]$ & $p=0.000300$ \\
+(RegKL $-$ Donor) & CUB & 5 & $-1.66$ & $95\%$ & $[-2.43, -0.92]$ & $p=0.000200$ \\
+RegKL & Aircraft & 5 & $-2.07$ & $95\%$ & $[-2.90, -1.22]$ & $p=0.000100$ \\
+Donor & Aircraft & 5 & $-1.88$ & $95\%$ & $[-2.92, -0.85]$ & $p=0.001050$ \\
+VFixed & Aircraft & 5 & $-2.00$ & $95\%$ & $[-2.79, -1.21]$ & $p=0.000050$ \\
+(RegKL $-$ VFixed) & Aircraft & 5 & $-0.07$ & $95\%$ & $[-1.12, +0.97]$ & $p=0.892105$ \\
+(RegKL $-$ Donor) & Aircraft & 5 & $-0.19$ & $95\%$ & $[-1.26, +0.86]$ & $p=0.712364$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L comparisons within the swapped setting (BH-adjusted $q$)}} \\
+RegKL $-$ VFixed & CUB & 5 & $+0.43$ & $95\%$ & $[-0.01, +0.88]$ & $q=0.099$ \\
+RegKL $-$ Donor & CUB & 5 & $+0.80$ & $95\%$ & $[+0.33, +1.26]$ & $q=0.0053^*$ \\
+RegKL $-$ VFixed & Aircraft & 5 & $+1.42$ & $95\%$ & $[+0.55, +2.28]$ & $q=0.0053^*$ \\
+RegKL $-$ Donor & Aircraft & 5 & $+0.54$ & $95\%$ & $[-0.32, +1.39]$ & $q=0.28$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with swapped temperature versus center-crop KD}} \\
+RegKL after swap $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+0.03$ & -- & -- & descriptive \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with out-of-fold (OOF) regional targets}} \\
+RegKL $-$ VFixed & CUB & 5 & $+2.17$ & $95\%$ & $[+1.58, +2.79]$ & $q<0.001^*$ \\
+(RegKL $-$ VFixed), OOF $-$ formal & CUB & 5 & $+0.25$ & $95\%$ & $[-0.38, +0.89]$ & $p=0.425779$ \\
+RegKL $-$ Donor & CUB & 5 & $+2.65$ & $95\%$ & $[+2.09, +3.23]$ & $q<0.001^*$ \\
+(RegKL $-$ Donor), OOF $-$ formal & CUB & 5 & $+0.19$ & $95\%$ & $[-0.46, +0.82]$ & $p=0.544723$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Swin-T with original calibration}} \\
+Replay $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $+2.61$ & $95\%$ & $[+1.86, +3.38]$ & $q<0.001^*$ \\
+Replay $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+1.21$ & $95\%$ & $[+0.19, +2.26]$ & $q=0.044^*$ \\
+Replay $-$ RegKL & CUB & 5 & $+1.61$ & $95\%$ & $[+1.11, +2.11]$ & $q<0.001^*$ \\
+Replay $-$ RegKL & Aircraft & 5 & $-1.06$ & $95\%$ & $[-2.01, -0.09]$ & $q=0.058$ \\
+RegKL $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $+0.99$ & $95\%$ & $[+0.28, +1.76]$ & $q=0.019^*$ \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+2.27$ & $95\%$ & $[+1.51, +3.02]$ & $q<0.001^*$ \\
+RegKL $-$ VFixed & CUB & 5 & $+1.42$ & $95\%$ & $[+0.83, +2.00]$ & $q<0.001^*$ \\
+RegKL $-$ VFixed & Aircraft & 5 & $+1.28$ & $95\%$ & $[+0.44, +2.12]$ & $q=0.010^*$ \\
+RegKL $-$ Donor & CUB & 5 & $+2.11$ & $95\%$ & $[+1.39, +2.84]$ & $q<0.001^*$ \\
+RegKL $-$ Donor & Aircraft & 5 & $+0.49$ & $95\%$ & $[-0.42, +1.42]$ & $q=0.36$ \\
+Donor $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $-1.12$ & $95\%$ & $[-1.88, -0.38]$ & $q=0.010^*$ \\
+Donor $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+1.78$ & $95\%$ & $[+0.88, +2.67]$ & $q=0.0012^*$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Swin-T cross-dataset differences}} \\
+Replay $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $-1.40$ & $95\%$ & $[-2.67, -0.11]$ & $q=0.060$ \\
+Replay $-$ RegKL & Aircraft $-$ CUB & 5 & $-2.67$ & $95\%$ & $[-3.75, -1.59]$ & $q<0.001^*$ \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+1.27$ & $95\%$ & $[+0.23, +2.32]$ & $q=0.036^*$ \\
+RegKL $-$ VFixed & Aircraft $-$ CUB & 5 & $-0.14$ & $95\%$ & $[-1.15, +0.88]$ & $q=0.84$ \\
+RegKL $-$ Donor & Aircraft $-$ CUB & 5 & $-1.63$ & $95\%$ & $[-2.78, -0.46]$ & $q=0.016^*$ \\
+Donor $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+2.90$ & $95\%$ & $[+1.73, +4.06]$ & $q<0.001^*$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright The swap recalibrates the regional weight $\lambda$ with the new $\tau$. Parentheses mark a change in a paired difference. OOF replaces regional targets on CUB. Each comparison uses only the available common seeds. The BH family is unchanged across panels.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Deployment and teacher comparisons with frozen BN (20 epochs) (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{CUB single-image versus ten-view students}} \\
+MNv3-L $-$ 10-view MNv3-S & CUB & 5 & $+4.19$ & $95\%$ & $[+3.03, +5.35]$ & confirmed \\
+MNv3-L $-$ 10-view ResNet-18 & CUB & 5 & $+0.37$ & -- & -- & descriptive \\
+EffB0 $-$ 10-view MNv3-S & CUB & 5 & $+5.11$ & $95\%$ & $[+4.05, +6.29]$ & confirmed \\
+EffB0 $-$ 10-view ResNet-18 & CUB & 5 & $+1.29$ & -- & -- & descriptive \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Ten-view students with each teacher}} \\
+DINOv2, MNv3-S, PerView $-$ Global & CUB & 5 & $+6.05$ & $95\%$ & $[+4.54, +7.50]$ & confirmed \\
+DINOv2, MNv3-S, Weighted $-$ PerView & CUB & 5 & $-0.35$ & $95\%$ & $[-1.12, +0.49]$ & inconclusive \\
+DINOv2, MNv3-S, PerView $-$ VFixed & CUB & 5 & $+1.83$ & $95\%$ & $[+1.25, +2.42]$ & confirmed \\
+DINOv2, RN18, PerView $-$ Global & CUB & 5 & $+4.46$ & $95\%$ & $[+3.43, +5.58]$ & confirmed \\
+DINOv2, RN18, Weighted $-$ PerView & CUB & 5 & $+0.16$ & $95\%$ & $[-0.33, +0.65]$ & inconclusive \\
+DINOv2, RN18, PerView $-$ VFixed & CUB & 5 & $+2.43$ & $95\%$ & $[+1.64, +3.24]$ & confirmed \\
+DINOv2, MNv3-S, PerView $-$ Global & Aircraft & 5 & $+2.78$ & $95\%$ & $[+1.50, +4.08]$ & confirmed \\
+DINOv2, MNv3-S, Weighted $-$ PerView & Aircraft & 5 & $-0.64$ & $95\%$ & $[-1.96, +0.65]$ & inconclusive \\
+DINOv2, MNv3-S, PerView $-$ VFixed & Aircraft & 5 & $+5.75$ & $95\%$ & $[+4.44, +7.04]$ & confirmed \\
+ViT-B/16, MNv3-S, PerView $-$ Global & CUB & 5 & $+4.52$ & $95\%$ & $[+3.14, +5.83]$ & confirmed \\
+ViT-B/16, MNv3-S, Weighted $-$ PerView & CUB & 5 & $-0.62$ & $95\%$ & $[-1.42, +0.13]$ & inconclusive \\
+ViT-B/16, MNv3-S, PerView $-$ Global & Aircraft & 5 & $-2.29$ & $95\%$ & $[-3.54, -0.97]$ & confirmed \\
+ViT-B/16, MNv3-S, Weighted $-$ PerView & Aircraft & 5 & $-1.34$ & $95\%$ & $[-2.68, -0.08]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Single-image MNv3-L with each teacher}} \\
+DINOv2, $G_{\rm cal} - G$ & CUB & 5 & $+0.31$ & $95\%$ & $[-0.35, +1.01]$ & inconclusive \\
+DINOv2, RegKL $-$ $G$ & CUB & 5 & $+0.04$ & $95\%$ & $[-0.61, +0.71]$ & inconclusive \\
+DINOv2, RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$ & CUB & 5 & $-0.53$ & $95\%$ & $[-1.09, +0.05]$ & inconclusive \\
+DINOv2, Hard $-$ Soft & CUB & 5 & $-2.48$ & $95\%$ & $[-3.16, -1.82]$ & confirmed \\
+DINOv2, $G_{\rm cal} - G$ & Aircraft & 5 & $+0.43$ & $95\%$ & $[-0.42, +1.26]$ & inconclusive \\
+DINOv2, RegKL $-$ $G$ & Aircraft & 5 & $+1.76$ & $95\%$ & $[+0.73, +2.85]$ & confirmed \\
+DINOv2, RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$ & Aircraft & 5 & $+2.58$ & $95\%$ & $[+1.50, +3.71]$ & confirmed \\
+DINOv2, Hard $-$ Soft & Aircraft & 5 & $+0.46$ & $95\%$ & $[-0.51, +1.45]$ & inconclusive \\
+ViT-B/16, $G_{\rm cal} - G$ & CUB & 5 & $+0.61$ & $95\%$ & $[-0.00, +1.25]$ & inconclusive \\
+ViT-B/16, RegKL $-$ $G$ & CUB & 5 & $+0.11$ & $95\%$ & $[-0.61, +0.82]$ & inconclusive \\
+ViT-B/16, RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$ & CUB & 5 & $-0.52$ & $95\%$ & $[-1.15, +0.11]$ & inconclusive \\
+ViT-B/16, Hard $-$ Soft & CUB & 5 & $-0.31$ & $95\%$ & $[-1.00, +0.38]$ & inconclusive \\
+ViT-B/16, $G_{\rm cal} - G$ & Aircraft & 5 & $+2.64$ & $95\%$ & $[+1.74, +3.56]$ & confirmed \\
+ViT-B/16, RegKL $-$ $G$ & Aircraft & 5 & $+1.38$ & $95\%$ & $[+0.44, +2.32]$ & confirmed \\
+ViT-B/16, RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$ & Aircraft & 5 & $+0.40$ & $95\%$ & $[-0.57, +1.35]$ & inconclusive \\
+ViT-B/16, $G_{\rm cal}$ $-$ RegKL & Aircraft & 5 & $+1.26$ & $95\%$ & $[+0.29, +2.22]$ & confirmed \\
+ViT-B/16, Hard $-$ Soft & Aircraft & 5 & $+1.93$ & $95\%$ & $[+0.78, +3.09]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Relative-logit controls}} \\
+MNv3-L, relative $-$ plain replay & CUB & 5 & $-0.38$ & $97.5\%$ & $[-0.90, +0.16]$ & inconclusive \\
+MNv3-L, relative $-$ plain replay & Aircraft & 5 & $+1.66$ & $97.5\%$ & $[+0.39, +2.92]$ & confirmed \\
+EffB0, relative $-$ plain replay & CUB & 5 & $+0.14$ & $95\%$ & $[-0.61, +0.80]$ & inconclusive \\
+EffB0, relative $-$ plain replay & Aircraft & 5 & $+1.07$ & $95\%$ & $[+0.07, +2.06]$ & confirmed \\
+MNv3-L, relative $-$ VFixed & CUB & 5 & $+0.41$ & $97.5\%$ & $[-0.26, +1.17]$ & inconclusive \\
+MNv3-L, relative $-$ Donor & CUB & 5 & $+0.27$ & $97.5\%$ & $[-0.24, +0.73]$ & inconclusive \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Weighted uses OOF reliability. RN18 denotes ResNet-18. The subscript cal marks calibration of the global center-crop target. Hard and Soft refer to the crop supervision. The 97.5\% relative versus plain contrasts on MNv3-L additionally require a mean improvement of at least 0.5\,pp.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Crop replay, BN states and regional losses (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with evaluation-mode or batch statistics on crops}} \\
+eval-BN raw $-$ RegKL raw\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft $-$ CUB & 5 & $-16.58$ & $95\%$ & $[-18.13, -15.05]$ & confirmed \\
+PreciseBN $-$ RegKL recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $+1.38$ & $95\%$ & $[+0.81, +1.97]$ & confirmed \\
+PreciseBN $-$ RegKL recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-1.95$ & $95\%$ & $[-2.78, -1.12]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ raw $-$ eval-BN raw\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+15.25$ & $95\%$ & $[+13.71, +16.84]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with training-mode BN on crops}} \\
+train-BN raw $-$ PreciseBN\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.26$ & $95\%$ & $[-0.75, +0.23]$ & $q=0.36$ \\
+train-BN raw $-$ PreciseBN\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-4.20$ & $95\%$ & $[-5.15, -3.27]$ & $q<0.001^*$ \\
+train-BN recal $-$ PreciseBN\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.30$ & $95\%$ & $[-0.83, +0.22]$ & $q=0.33$ \\
+train-BN recal $-$ PreciseBN\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+0.83$ & $95\%$ & $[+0.03, +1.60]$ & $q=0.070$ \\
+train-BN recal $-$ Replay$_{\mathrm{bn}}$ raw\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $+0.16$ & $95\%$ & $[-0.12, +0.44]$ & $q=0.34$ \\
+train-BN recal $-$ Replay$_{\mathrm{bn}}$ raw\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-0.15$ & $95\%$ & $[-0.57, +0.25]$ & $q=0.55$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{EffB0 with raw or recalibrated BN}} \\
+PreciseBN $-$ RegKL recal\newline {\footnotesize\itshape 60-epoch, EffB0, DINOv2-B/14} & CUB & 5 & $-2.26$ & $95\%$ & $[-2.95, -1.54]$ & confirmed \\
+PreciseBN $-$ RegKL recal\newline {\footnotesize\itshape 60-epoch, EffB0, DINOv2-B/14} & Aircraft & 5 & $-5.45$ & $95\%$ & $[-6.47, -4.44]$ & confirmed \\
+RegKL recal $-$ $G_{\mathrm{mod}}$ recal\newline {\footnotesize\itshape 60-epoch, EffB0, DINOv2-B/14} & CUB & 5 & $+0.76$ & $95\%$ & $[+0.18, +1.34]$ & confirmed \\
+RegKL recal $-$ $G_{\mathrm{mod}}$ recal\newline {\footnotesize\itshape 60-epoch, EffB0, DINOv2-B/14} & Aircraft & 5 & $+2.17$ & $95\%$ & $[+1.36, +2.98]$ & confirmed \\
+RegKL recal $-$ $G_{\mathrm{mod}}$ raw\newline {\footnotesize\itshape 60-epoch, EffB0, DINOv2-B/14} & CUB & 5 & $+0.63$ & $95\%$ & $[-0.03, +1.25]$ & inconclusive \\
+RegKL recal $-$ $G_{\mathrm{mod}}$ raw\newline {\footnotesize\itshape 60-epoch, EffB0, DINOv2-B/14} & Aircraft & 5 & $+2.06$ & $95\%$ & $[+1.24, +2.89]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ raw $-$ $G_{\mathrm{mod}}$ recal\newline {\footnotesize\itshape 60-epoch, EffB0, DINOv2-B/14} & CUB & 5 & $+1.63$ & $95\%$ & $[+0.93, +2.31]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ raw $-$ $G_{\mathrm{mod}}$ recal\newline {\footnotesize\itshape 60-epoch, EffB0, DINOv2-B/14} & Aircraft & 5 & $+0.65$ & $95\%$ & $[-0.15, +1.42]$ & inconclusive \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Regional weighting and global label smoothing}} \\
+RegSDD recal $-$ RegKL recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft $-$ CUB & 5 & $+0.25$ & $95\%$ & $[-0.58, +1.10]$ & inconclusive \\
+($G_{\mathrm{mod}}$+LS) recal $-$ RegKL recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.06$ & $95\%$ & $[-0.62, +0.49]$ & $q=0.85$ \\
+($G_{\mathrm{mod}}$+LS) recal $-$ RegKL recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-2.22$ & $95\%$ & $[-3.04, -1.38]$ & $q<0.001^*$ \\
+($G_{\mathrm{mod}}$+LS) recal $-$ Donor recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $+2.40$ & $95\%$ & $[+1.75, +3.03]$ & $q<0.001^*$ \\
+($G_{\mathrm{mod}}$+LS) recal $-$ Donor recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-1.49$ & $95\%$ & $[-2.40, -0.56]$ & $q=0.0070^*$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright PreciseBN uses eval-BN crop replay with whole-image recalibration. For train-BN, raw and recal use the same raw-selected epoch. Replay$_{\mathrm{bn}}$ uses crop batch statistics without updating running buffers. RegSDD doubles the regional KL weight when teacher predictions differ in correctness between a crop and the separate full-frame overview. LS smooths global labels. Aircraft $-$ CUB denotes the difference between dataset-specific contrasts.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Crop resolution, context and target assignment (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Crop source and access to whole-image context}} \\
+Native replay $-$ RegKL\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $+2.44$ & $95\%$ & $[+1.78, +3.09]$ & confirmed \\
+Native replay $-$ RegKL\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-0.61$ & $95\%$ & $[-1.83, +0.54]$ & inconclusive \\
+Native replay $-$ overview replay (352 px)\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.05$ & $95\%$ & $[-0.60, +0.46]$ & inconclusive \\
+Native replay $-$ overview replay (352 px)\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+0.42$ & $95\%$ & $[-0.58, +1.42]$ & inconclusive \\
+Overview replay (352 px) $-$ overview replay (176 px)\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $+0.36$ & $95\%$ & $[-0.28, +1.00]$ & inconclusive \\
+Overview replay (352 px) $-$ overview replay (176 px)\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-0.63$ & $95\%$ & $[-1.42, +0.18]$ & inconclusive \\
+Overview replay (176 px) $-$ RegKL\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $+2.13$ & $95\%$ & $[+1.31, +2.93]$ & confirmed \\
+Overview replay (176 px) $-$ RegKL\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-0.40$ & $95\%$ & $[-1.54, +0.72]$ & inconclusive \\
+Overview replay (176 px) $-$ RegKL\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft $-$ CUB & 5 & $-2.53$ & $95\%$ & $[-3.92, -1.15]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Supervision of native crops}} \\
+Replay with crop targets $-$ replay with overview targets\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $+2.45$ & $95\%$ & $[+1.76, +3.15]$ & confirmed \\
+Replay with crop targets $-$ replay with overview targets\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+1.32$ & $95\%$ & $[+0.27, +2.37]$ & confirmed \\
+Hard crop replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.00$ & $95\%$ & $[-0.78, +0.76]$ & inconclusive \\
+Hard crop replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+1.62$ & $95\%$ & $[+0.76, +2.47]$ & confirmed \\
+Soft crop replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $+2.48$ & $95\%$ & $[+1.68, +3.29]$ & confirmed \\
+Soft crop replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+1.16$ & $95\%$ & $[+0.21, +2.11]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Alignment of teacher targets with replayed crops}} \\
+Aligned crop replay $-$ VFixed replay\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $+2.87$ & $95\%$ & $[+2.27, +3.49]$ & confirmed \\
+Aligned crop replay $-$ VFixed replay\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+0.83$ & $95\%$ & $[-0.13, +1.75]$ & inconclusive \\
+Aligned crop replay $-$ VFixed replay\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft $-$ CUB & 5 & $-2.04$ & $95\%$ & $[-3.17, -0.95]$ & confirmed \\
+VFixed replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.39$ & $95\%$ & $[-1.16, +0.37]$ & inconclusive \\
+VFixed replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+0.32$ & $95\%$ & $[-0.66, +1.31]$ & inconclusive \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Native replay crops the original image and resizes each crop to $352\times352$. Overview replay crops the $352\times352$ whole-image input and resizes each crop to the indicated side length in pixels. RegKL pools regions from shared whole-image features. Soft replay uses the corresponding teacher crop, hard replay uses the image label and VFixed replay permutes crop targets within the image. $G$ denotes center-crop KD. Aircraft $-$ CUB subtracts the CUB contrast from the Aircraft contrast.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Teacher calibration and crop supervision (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Ten-view reliability weighting versus confidence-based crop supervision}} \\
+OOF-weighted PerView $-$ FerKD\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-S, DINOv2-B/14} & CUB & 5 & $+0.48$ & $95\%$ & $[-0.23, +1.16]$ & inconclusive \\
+OOF-weighted PerView $-$ FerKD\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-S, DINOv2-B/14} & Aircraft & 5 & $+0.11$ & $95\%$ & $[-0.94, +1.13]$ & inconclusive \\
+OOF-weighted PerView $-$ FerKD\newline {\footnotesize\itshape 20-epoch frozen BN, ResNet-18, DINOv2-B/14} & CUB & 5 & $+1.30$ & $95\%$ & $[+0.52, +2.06]$ & confirmed \\
+OOF-weighted PerView $-$ FerKD\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-S, ViT-B/16} & CUB & 5 & $-0.03$ & $95\%$ & $[-0.66, +0.59]$ & inconclusive \\
+OOF-weighted PerView $-$ FerKD\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-S, ViT-B/16} & Aircraft & 5 & $-2.33$ & $95\%$ & $[-3.43, -1.28]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Calibrated center-crop KD versus regional KD}} \\
+$G_{\mathrm{cal}}$ (full head) $-$ RegKL\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $+0.26$ & $95\%$ & $[-0.32, +0.85]$ & inconclusive \\
+$G_{\mathrm{cal}}$ (full head) $-$ RegKL\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-1.33$ & $95\%$ & $[-2.36, -0.31]$ & confirmed \\
+$G_{\mathrm{cal}}$ (full head) $-$ RegKL\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, ViT-B/16} & CUB & 5 & $+0.50$ & $95\%$ & $[-0.30, +1.28]$ & inconclusive \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Calibrated center-crop KD with different teacher heads}} \\
+$G_{\mathrm{cal}}$ (OOF head) $-$ $G_{\mathrm{cal}}$ (full head)\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.37$ & $95\%$ & $[-1.01, +0.23]$ & inconclusive \\
+$G_{\mathrm{cal}}$ (OOF head) $-$ $G_{\mathrm{cal}}$ (full head)\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $-0.01$ & $95\%$ & $[-0.71, +0.67]$ & inconclusive \\
+$G_{\mathrm{cal}}$ (OOF head) $-$ $G_{\mathrm{cal}}$ (full head)\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, ViT-B/16} & CUB & 5 & $-0.11$ & $95\%$ & $[-0.55, +0.34]$ & inconclusive \\
+$G_{\mathrm{cal}}$ (OOF head) $-$ $G_{\mathrm{cal}}$ (full head)\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, ViT-B/16} & Aircraft & 5 & $-0.55$ & $95\%$ & $[-1.41, +0.34]$ & inconclusive \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Hard and soft crop labels with the supervised teacher}} \\
+Hard crop replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, ViT-B/16} & CUB & 5 & $+0.91$ & $95\%$ & $[+0.11, +1.69]$ & confirmed \\
+Hard crop replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, ViT-B/16} & Aircraft & 5 & $+1.00$ & $95\%$ & $[-0.18, +2.19]$ & inconclusive \\
+Soft crop replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, ViT-B/16} & CUB & 5 & $+1.22$ & $95\%$ & $[+0.57, +1.86]$ & confirmed \\
+Soft crop replay $-$ $G$\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, ViT-B/16} & Aircraft & 5 & $-0.93$ & $95\%$ & $[-2.13, +0.25]$ & inconclusive \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Relative regional logits and regional loss weighting}} \\
+Crop replay + relative-logit KD $-$ RegSDD\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & CUB & 5 & $+1.96$ & $95\%$ & $[+1.34, +2.57]$ & confirmed \\
+Crop replay + relative-logit KD $-$ RegSDD\newline {\footnotesize\itshape 20-epoch frozen BN, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+0.60$ & $95\%$ & $[-0.29, +1.51]$ & inconclusive \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright PerView weights reflect out-of-fold confidence in the true class. FerKD filters and calibrates crop targets by teacher confidence. $G$ uses uncalibrated center-crop logits. Both versions of $G_{\mathrm{cal}}$ use out-of-fold temperatures. The full head sees the full training split and the OOF head excludes the image's fold. Relative-logit KD matches regional logits after subtracting the separate full-frame overview logits.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Regional temperature, teacher heads and Swin-T (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Swapped regional temperature}} \\
+Donor (swapped $\tau$) $-$ VFixed (swapped $\tau$)\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.37$ & $95\%$ & $[-0.84, +0.11]$ & $q=0.18$ \\
+Donor (swapped $\tau$) $-$ VFixed (swapped $\tau$)\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+0.88$ & $95\%$ & $[-0.08, +1.84]$ & $q=0.11$ \\
+(Donor $-$ VFixed), swapped $\tau$ $-$ native $\tau$\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $+0.17$ & $95\%$ & $[-0.59, +0.93]$ & $p=0.641818$ \\
+(Donor $-$ VFixed), swapped $\tau$ $-$ native $\tau$\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Aircraft & 5 & $+0.12$ & $95\%$ & $[-1.10, +1.33]$ & $p=0.838508$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Out-of-fold regional targets}} \\
+OOF Donor $-$ OOF VFixed\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.48$ & $95\%$ & $[-1.11, +0.13]$ & $q=0.18$ \\
+(Donor $-$ VFixed), OOF $-$ full head\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $+0.06$ & $95\%$ & $[-0.54, +0.65]$ & $p=0.842608$ \\
+OOF RegKL $-$ full-head RegKL\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $+0.20$ & $95\%$ & $[-0.28, +0.68]$ & $p=0.387781$ \\
+OOF Donor $-$ full-head Donor\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $+0.01$ & $95\%$ & $[-0.37, +0.39]$ & $p=0.945403$ \\
+OOF VFixed $-$ full-head VFixed\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & CUB & 5 & $-0.04$ & $95\%$ & $[-0.58, +0.46]$ & $p=0.861157$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Swin-T crop replay and regional controls}} \\
+Crop replay $-$ Donor\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & CUB & 5 & $+3.73$ & $95\%$ & $[+2.96, +4.48]$ & $q<0.001^*$ \\
+Crop replay $-$ Donor\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & Aircraft & 5 & $-0.57$ & $95\%$ & $[-1.78, +0.70]$ & $q=0.42$ \\
+Crop replay $-$ Donor\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & Aircraft $-$ CUB & 5 & $-4.30$ & $95\%$ & $[-5.70, -2.81]$ & $q<0.001^*$ \\
+Crop replay $-$ VFixed\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & CUB & 5 & $+3.03$ & $95\%$ & $[+2.47, +3.61]$ & $q<0.001^*$ \\
+Crop replay $-$ VFixed\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & Aircraft & 5 & $+0.23$ & $95\%$ & $[-0.71, +1.17]$ & $q=0.69$ \\
+Crop replay $-$ VFixed\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & Aircraft $-$ CUB & 5 & $-2.81$ & $95\%$ & $[-3.90, -1.69]$ & $q<0.001^*$ \\
+Donor $-$ VFixed\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & CUB & 5 & $-0.70$ & $95\%$ & $[-1.27, -0.08]$ & $q=0.043^*$ \\
+Donor $-$ VFixed\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & Aircraft & 5 & $+0.80$ & $95\%$ & $[-0.04, +1.64]$ & $q=0.10$ \\
+Donor $-$ VFixed\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & Aircraft $-$ CUB & 5 & $+1.49$ & $95\%$ & $[+0.47, +2.51]$ & $q=0.015^*$ \\
+VFixed $-$ $G_{\mathrm{mod}}$\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & CUB & 5 & $-0.43$ & $95\%$ & $[-1.11, +0.29]$ & $q=0.32$ \\
+VFixed $-$ $G_{\mathrm{mod}}$\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & Aircraft & 5 & $+0.98$ & $95\%$ & $[+0.21, +1.79]$ & $q=0.036^*$ \\
+VFixed $-$ $G_{\mathrm{mod}}$\newline {\footnotesize\itshape 60-epoch, Swin-T, DINOv2-B/14} & Aircraft $-$ CUB & 5 & $+1.41$ & $95\%$ & $[+0.37, +2.47]$ & $q=0.020^*$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright The swap changes the regional temperature and recalibrates the loss weight. Native denotes the original calibration. OOF regional targets exclude the receiving fold, whereas full-head targets use the entire training split. MNv3-L uses recalibrated BN. Swin-T uses LayerNorm. Parentheses enclose a paired contrast evaluated under both settings. Aircraft $-$ CUB denotes an interaction. Unadjusted $p$ values mark exploratory comparisons.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Stanford Cars with raw and recalibrated BN (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Crop replay with batch statistics at the raw-selected epoch}} \\
+Replay$_{\mathrm{bn}}$ raw $-$ PreciseBN\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $-0.11$ & $95\%$ & $[-0.51, +0.29]$ & $q=0.66$ \\
+Replay$_{\mathrm{bn}}$ raw $-$ ClassMean recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $-0.75$ & $95\%$ & $[-1.30, -0.22]$ & $q=0.016^*$ \\
+Replay$_{\mathrm{bn}}$ raw $-$ Donor recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.04$ & $95\%$ & $[-0.49, +0.59]$ & $q=0.88$ \\
+Replay$_{\mathrm{bn}}$ raw $-$ VFixed recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.53$ & $95\%$ & $[-0.11, +1.17]$ & $q=0.15$ \\
+Replay$_{\mathrm{bn}}$ raw $-$ ($G_{\mathrm{mod}}$+LS) recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.48$ & $95\%$ & $[-0.01, +1.00]$ & $q=0.10$ \\
+Replay$_{\mathrm{bn}}$ raw $-$ $G_{\mathrm{mod}}$ recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.18$ & $95\%$ & $[-0.42, +0.81]$ & $q=0.64$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{The same replay model after BN recalibration}} \\
+Replay$_{\mathrm{bn}}$ recal $-$ PreciseBN\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $-0.10$ & $95\%$ & $[-0.50, +0.30]$ & $p=0.618469$ \\
+Replay$_{\mathrm{bn}}$ recal $-$ RegKL recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $-0.30$ & $95\%$ & $[-0.71, +0.10]$ & $p=0.138193$ \\
+Replay$_{\mathrm{bn}}$ recal $-$ ClassMean recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $-0.74$ & $95\%$ & $[-1.29, -0.22]$ & $p=0.008050$ \\
+Replay$_{\mathrm{bn}}$ recal $-$ Donor recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.05$ & $95\%$ & $[-0.47, +0.58]$ & $p=0.846958$ \\
+Replay$_{\mathrm{bn}}$ recal $-$ VFixed recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.54$ & $95\%$ & $[-0.10, +1.17]$ & $p=0.092245$ \\
+Replay$_{\mathrm{bn}}$ recal $-$ ($G_{\mathrm{mod}}$+LS) recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.49$ & $95\%$ & $[-0.03, +1.03]$ & $p=0.067947$ \\
+Replay$_{\mathrm{bn}}$ recal $-$ $G_{\mathrm{mod}}$ recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.19$ & $95\%$ & $[-0.43, +0.84]$ & $p=0.548573$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Recalibrated evaluation-mode crop replay versus single-pass students}} \\
+PreciseBN $-$ RegKL recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $-0.20$ & $95\%$ & $[-0.63, +0.23]$ & $q=0.41$ \\
+PreciseBN $-$ ClassMean recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $-0.64$ & $95\%$ & $[-1.14, -0.15]$ & $q=0.027^*$ \\
+PreciseBN $-$ Donor recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.15$ & $95\%$ & $[-0.33, +0.63]$ & $q=0.62$ \\
+PreciseBN $-$ VFixed recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.64$ & $95\%$ & $[+0.11, +1.16]$ & $q=0.036^*$ \\
+PreciseBN $-$ ($G_{\mathrm{mod}}$+LS) recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.59$ & $95\%$ & $[+0.11, +1.08]$ & $q=0.036^*$ \\
+PreciseBN $-$ $G_{\mathrm{mod}}$ recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.29$ & $95\%$ & $[-0.26, +0.84]$ & $q=0.36$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Single-pass controls with recalibrated BN}} \\
+RegKL recal $-$ ($G_{\mathrm{mod}}$+LS) recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.80$ & $95\%$ & $[+0.30, +1.30]$ & $q=0.0090^*$ \\
+ClassMean recal $-$ VFixed recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+1.28$ & $95\%$ & $[+0.68, +1.78]$ & $q<0.001^*$ \\
+Donor recal $-$ VFixed recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.49$ & $95\%$ & $[-0.05, +0.98]$ & $q=0.10$ \\
+Donor recal $-$ ($G_{\mathrm{mod}}$+LS) recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $+0.44$ & $95\%$ & $[-0.17, +1.03]$ & $q=0.20$ \\
+VFixed recal $-$ ($G_{\mathrm{mod}}$+LS) recal\newline {\footnotesize\itshape 60-epoch, MNv3-L, DINOv2-B/14} & Cars & 5 & $-0.05$ & $95\%$ & $[-0.69, +0.54]$ & $q=0.88$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Replay$_{\mathrm{bn}}$ uses the raw-selected epoch in the first two panels. The second panel replaces its running statistics at that epoch. All other arms use recalibrated BN for selection and evaluation. PreciseBN recalibrates eval-BN crop replay. $G_{\mathrm{mod}}$ is center-crop KD and LS smooths its hard labels. Rows with $p$ compare the recalibrated states outside the core BH family.}
+\end{table}
+\clearpage
+
+% Source: inputs/stage1_report.json
+% Source: inputs/stage2_report.json
+% Source: inputs/effb0_dev_contrasts.json
+% Source: inputs/cars_val_summary.json

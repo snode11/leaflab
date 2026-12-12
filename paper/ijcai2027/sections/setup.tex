@@ -1,13 +1,13 @@
 \section{Evaluation Protocol}
 \label{sec:setup}
 \paragraph{Data and students.}
-We use the official test sets of CUB-200-2011~\cite{wah2011cub}, FGVC-Aircraft~\cite{maji2013aircraft} and Stanford Cars~\cite{krause2013cars}. Training, validation and test sizes are $\CubTrain/\CubVal/\CubTest$ for CUB, $\AirTrain/\AirVal/\AirTest$ for Aircraft and $\CarsTrain/\CarsVal/\CarsTest$ for Cars. CUB and Cars reserve training examples per class for validation. Aircraft uses its official validation split. We retain the official Cars test set, including images flagged by a cross-split similarity audit. The supplement describes this limitation.
+We use the official test sets of CUB-200-2011~\cite{wah2011cub}, FGVC-Aircraft~\cite{maji2013aircraft} and Stanford Cars~\cite{krause2013cars}. Training, validation and test sizes are $\CubTrain/\CubVal/\CubTest$ for CUB, $\AirTrain/\AirVal/\AirTest$ for Aircraft and $\CarsTrain/\CarsVal/\CarsTest$ for Cars. CUB and Cars reserve training examples per class for validation. Aircraft uses its official validation split. We retain the full Cars test set and report sensitivity to cross-split similarity flags in the supplement.
 
 MNv3-L~\cite{howard2019searching} uses $\MobileRes\times\MobileRes$ inputs on all datasets. We repeat the alignment and donor comparisons with Swin-T~\cite{liu2021swin} at $\SwinRes\times\SwinRes$ on CUB and Aircraft. Swin-T uses LayerNorm. This comparison changes both the architecture and input resolution, so it cannot isolate the contribution of normalization.
 
 \input{tables/generated_test/tab_mechanism_main}
 \paragraph{Training and selection.}
-We fine-tune with AdamW, cosine learning-rate decay, horizontal flips and batches of $\BatchCount$ images for $\NumEpochs$ epochs. The paired runs share initialization and image order within each student and dataset. Each seed selects the earliest epoch attaining the highest validation macro recall. The main MNv3-L comparisons use whole-image BN recalibration for selection and evaluation. Swin-T uses its unmodified state. We average recall over classes and then seeds, giving each class the same weight. We report NLL alongside recall to distinguish correct ranking from probability quality.
+We fine-tune with AdamW, cosine learning-rate decay, horizontal flips and batches of $\BatchCount$ images for $\NumEpochs$ epochs. The paired runs share initialization and image order within each student and dataset. Each seed selects the earliest epoch attaining the highest validation macro recall. The main MNv3-L comparisons use whole-image BN recalibration for selection and evaluation. Swin-T uses its unmodified state. We average recall over classes and then seeds, giving each class the same weight. The supplement reports arm means and NLL.
 
 \begin{table}[t]
 \centering\small
@@ -19,7 +19,7 @@ Train-BN, saved (\%) & $\CubTrainBNRaw$ & $\AirTrainBNRaw$ \\
 Train-BN, recalibrated (\%) & $\CubTrainBNRecal$ & $\AirTrainBNRecal$ \\
 \textbf{Paired change (pp)} & $\CubRecal$ & $\AirRecal$ \\
 $\CoverageLevel\%$ interval (pp) & $\CubRecalCI$ & $\AirRecalCI$ \\
-BH adjustment & $\CubRecalQ$ & $\AirRecalQ$ \\
+Stage~2 BH & $\CubRecalQ$ & $\AirRecalQ$ \\
 \midrule
 \textsc{Replay}$_{\mathrm{bn}}$, saved (\%) & $\CubReplayBN$ & $\AirReplayBN$ \\
 \bottomrule
@@ -34,13 +34,13 @@ An alternative to pooling is to pass resized crops through the student. In train
 \textsc{Replay}$_{\mathrm{bn}}$ uses crop minibatch statistics during training but lets only whole images update the running buffers. Its scores provide a separate training comparison. Only the paired change in Table~\ref{tab:replay-main} isolates the effect of replacing the buffers.
 
 \paragraph{Paired uncertainty.}
-The main comparisons use $\NumSeeds$ paired training seeds. We resample test images within class and training seeds in pairs, sharing indices across arms for $\Draws$ draws. We report $\CoverageLevel\%$ percentile intervals unless otherwise indicated. For the initial MNv3-L contrasts on CUB and Aircraft we retain the prespecified interval decisions. The second evaluation includes Cars, Swin-T, class averages and the same-epoch BN comparison. It uses two-sided, null-centered bootstrap tests with Benjamini--Hochberg (BH) correction across $\CoreSize$ core contrasts at $q\le\FdrLevel$. We report unadjusted intervals even when the adjusted decision differs. Supplementary Table~S1 gives the decision for each contrast, the number of shared seeds and the exploratory tests.
+The main comparisons use $\NumSeeds$ paired training seeds. We resample test images within class and training seeds in pairs, sharing indices across arms for $\Draws$ draws. We report $\CoverageLevel\%$ percentile intervals unless otherwise indicated. Stage~1 uses prespecified interval rules, including direction and any minimum effect, for the initial MNv3-L contrasts on CUB and Aircraft. Stage~2 covers Cars, Swin-T, class averages and same-epoch BN. It uses two-sided, null-centered bootstrap tests with Benjamini--Hochberg (BH) correction across $\CoreSize$ core contrasts at $q\le\FdrLevel$. The permutation study has a separate $\PriorTests$-test BH family. Marginal intervals do not determine BH decisions. Supplementary Table~S1 lists Stage~1 and Stage~2 decisions, shared seeds and exploratory comparisons.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/generated_test/fig_mechanism_continuum.pdf}
-\caption{\textbf{When do crops help, and must they come from this image?} For MNv3-L on CUB, the advantage over a mismatch (\vf) is much larger than the unresolved gain over whole-image distillation ($G$). Replacing the image by a same-class donor costs recall on CUB. Donor targets hurt relative to $G$ on CUB and help on Aircraft for both students. Repeating a class average helps on Aircraft and Cars. Dots and bars give paired means and $\CoverageLevel\%$ intervals. Filled dots indicate a confirmed interval decision or BH rejection. The open Cars \cmn{} minus \reg{} dot has a positive interval but $\CarsGapQ$. Open dots do not establish equivalence.}
+\caption{What survives substitution? Donor targets hurt relative to $G$ on CUB and help on Aircraft under the native recipes. Points give paired means with marginal $\CoverageLevel\%$ intervals. For MNv3-L on CUB and Aircraft, the first four contrasts use the Stage~1 interval rule. All others use Stage~2 BH ($\CoreSize$ tests). Filled markers indicate support, open markers unresolved differences, including Cars \cmn{} minus \reg{} ($\CarsGapQ$). The separate $\PriorTests$-test BH family concerns permutation and flattening only.}
 \label{fig:mechanism}
 \end{figure*}
 \paragraph{Scope of the follow-up.}
-We designed the permutation and flattening study after observing the class-average results and froze its rules before inspecting new test predictions. Each new run inherits its matched \cmn{} configuration, including the exact regional coefficient. On each dataset the repeated reference matched the selected epoch and every validation recall bit for bit, so we reused the original class averages. All comparisons have complete seed coverage. We reran affected CUB temperature-swap, out-of-fold and class-prior jobs with their original configurations and seeds only after frozen-code replay confirmed numerical underflow in validation. The supplement details the check.
+We designed the permutation and flattening study after observing the class-average results and froze its rules before inspecting new test predictions. Each new run inherits its matched \cmn{} configuration, including the exact regional coefficient. On each dataset the repeated reference matched the selected epoch and every validation recall bit for bit, so we reused the original class averages. The main comparisons have complete seed coverage. We reran affected CUB temperature-swap, out-of-fold and class-prior jobs with their original configurations and seeds only after frozen-code replay confirmed numerical underflow in validation. The supplement details the check.

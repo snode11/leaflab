@@ -1,42 +1,45 @@
 \section{When Does Crop Distillation Help?}
 \label{sec:when}
-Table~\ref{tab:mechanism-main} gives the test scores. Figure~\ref{fig:pairing} compares the same aligned student against two alternatives. We distinguish the decision to add regional supervision from the decision to keep it correctly paired once it is present.
+Table~\ref{tab:mechanism-main} reports paired effects and the rule for each decision. Figure~\ref{fig:pairing} compares the same aligned student against two alternatives. We distinguish the decision to add regional supervision from the decision to keep it correctly paired once it is present.
 
 \paragraph{CUB exposes the cost of the wrong reference.}
-For MNv3-L, the pairing advantage is $\CubPair$\,pp ($\CubPairCI$). The mismatch itself changes recall by $\CubMismatch$\,pp ($\CubMismatchCI$) relative to whole-image distillation. These results support a cost of assigning targets to the wrong locations. The net estimate, $\CubNet$\,pp ($\CubNetCI$), remains compatible with either a loss or an improvement. It would be misleading to quote the pairing advantage as the benefit of adding crops.
+For MNv3-L, the pairing advantage is $\CubPair$\,pp ($\CubPairCI$). The mismatch itself changes recall by $\CubMismatch$\,pp ($\CubMismatchCI$) relative to $G$. These results support a cost of assigning targets to the wrong locations. The net estimate, $\CubNet$\,pp ($\CubNetCI$), remains compatible with either a loss or an improvement. It would be misleading to quote the pairing advantage as the benefit of adding crops.
 
 \paragraph{The same dataset can support a different decision.}
-On CUB, Swin-T improves over the mismatched student by $\SwinCubPair$\,pp and over the whole-image student by $\SwinCubNet$\,pp ($\SwinCubNetCI$, $\SwinCubNetQ$). This is a setting in which the aligned targets both help and outperform the shuffle. We have no direct test of a difference in net gain between architectures. Different decisions for the two students alone would not establish such an interaction.
+On CUB, Swin-T improves over the mismatched student by $\SwinCubPair$\,pp and over $G$ by $\SwinCubNet$\,pp ($\SwinCubNetCI$, $\SwinCubNetQ$). This is a setting in which the aligned targets both help and outperform the shuffle. We have no direct test of a difference in net gain between architectures. Different decisions for the two students alone would not establish such an interaction.
 
 \paragraph{The bias can point either way.}
 On Aircraft, the MNv3-L pairing advantage is $\AirPair$\,pp, smaller than the net gain of $\AirNet$\,pp ($\AirNetCI$). The mismatch estimate is positive but uncertain ($\AirMismatch$\,pp, $\AirMismatchCI$). Swin-T also shows a net improvement ($\SwinAirNet$\,pp, $\SwinAirNetQ$). On Cars the pairing advantage is $\CarsPair$\,pp ($\CarsPairQ$), yet the net gain is unresolved ($\CarsNet$\,pp, $\CarsNetCI$, $\CarsNetQ$). Across these settings a positive pairing advantage is insufficient to decide whether to train with crops.
 
 \paragraph{Another single-pass weighting.}
-A variant in the style of scale-decoupled distillation~\cite{wei2024sdd} doubles the regional weight where the teacher's correctness on a crop differs from that on the whole image. Under the same schedule with MNv3-L, its difference from \reg{} is $\CubSdd$\,pp ($\CubSddCI$) on CUB and $\AirSdd$\,pp ($\AirSddCI$) on Aircraft (Supplementary Table~S1). Both comparisons are unresolved and do not establish equivalence.
+A variant in the style of scale-decoupled distillation~\cite{wei2024sdd} doubles the regional weight where the teacher's correctness on a crop differs from that on a separate full-frame overview, distinct from the center crop in $G$. Under the same schedule with MNv3-L, its difference from \reg{} is $\CubSdd$\,pp ($\CubSddCI$) on CUB and $\AirSdd$\,pp ($\AirSddCI$) on Aircraft (Supplementary Table~S1). Both comparisons are unresolved and do not establish equivalence.
 
-\section{What Information Transfers?}
+\section{Which Target Substitutions Preserve Gains?}
 \label{sec:what}
 
 \subsection{Replacing the Source Image}
-Figure~\ref{fig:mechanism} separates the value of preserving the image from the value of retaining its class. An image-specific account predicts that a same-class donor will perform worse than the aligned target. A stronger prediction is that a donor will lose any improvement over the whole-image student.
+Figure~\ref{fig:mechanism} compares aligned and borrowed grids, then tests the borrowed grid against $G$. The first comparison measures the cost of substitution and the second asks whether a benefit survives it.
 
 \paragraph{CUB.}
-The MNv3-L gap between \reg{} and \don{} is $\CubLocal$\,pp ($\CubLocalCI$). The donor effect relative to $G$ is $\CubBorrow$\,pp ($\CubBorrowCI$). Thus access to the image matters within the regional loss even though the net gain is uncertain. Swin-T shows both a positive net gain and a cost of substitution ($\SwinCubLocal$\,pp, $\SwinCubLocalQ$). Here the image-specific interpretation applies to a student that benefits from adding crops.
+The MNv3-L gap between \reg{} and \don{} is $\CubLocal$\,pp ($\CubLocalCI$). The donor effect relative to $G$ is $\CubBorrow$\,pp ($\CubBorrowCI$). Replacing the regional targets costs recall even though the net gain is uncertain. Swin-T shows both a positive net gain and a cost of substitution ($\SwinCubLocal$\,pp, $\SwinCubLocalQ$). The donor removes that gain.
 
 \paragraph{Aircraft and Cars.}
-On Aircraft, MNv3-L improves over $G$ even with donor targets ($\AirBorrow$\,pp, $\AirBorrowCI$). Restoring the image's own targets adds an estimated $\AirLocal$\,pp ($\AirLocalCI$). The unrounded lower endpoint is slightly negative, shown as $-0.00$ after rounding. The difference between the Aircraft and CUB substitution costs is itself supported ($\LocalInteraction$\,pp, $\LocalInteractionCI$, Aircraft minus CUB). This interaction provides stronger evidence for dataset dependence than comparing two significance labels. On Cars the substitution cost is unresolved ($\CarsLocal$\,pp, $\CarsLocalCI$, $\CarsLocalQ$), as is the donor effect relative to $G$ ($\CarsBorrow$\,pp, $\CarsBorrowQ$).
+On Aircraft, MNv3-L improves over $G$ even with donor targets ($\AirBorrow$\,pp, $\AirBorrowCI$). Restoring the image's own targets adds an estimated $\AirLocal$\,pp ($\AirLocalCI$). The unrounded lower endpoint is slightly negative, shown as $-0.00$ after rounding. The difference between the Aircraft and CUB substitution costs is itself supported ($\LocalInteraction$\,pp, $\LocalInteractionCI$, Aircraft minus CUB). This interaction compares dataset--recipe combinations, including teacher targets, temperature and regional weight. On Cars the substitution cost is unresolved ($\CarsLocal$\,pp, $\CarsLocalCI$, $\CarsLocalQ$), as is the donor effect relative to $G$ ($\CarsBorrow$\,pp, $\CarsBorrowQ$).
 
 \paragraph{Replication with Swin-T.}
-The donor effect relative to $G$ changes from $\SwinCubBorrow$\,pp on CUB to $\SwinAirBorrow$\,pp on Aircraft. The interaction is $\SwinInteraction$\,pp ($\SwinInteractionCI$, $\SwinInteractionQ$). For MNv3-L it is $\BorrowInteraction$\,pp ($\BorrowInteractionCI$). The change of sign therefore occurs even without BN. This replication concerns the donor comparison. We did not test Swin-T on Cars or train it with class averages.
+The donor effect relative to $G$ changes from $\SwinCubBorrow$\,pp on CUB to $\SwinAirBorrow$\,pp on Aircraft. The interaction is $\SwinInteraction$\,pp ($\SwinInteractionCI$, $\SwinInteractionQ$). For MNv3-L it is $\BorrowInteraction$\,pp ($\BorrowInteractionCI$). The sign reversal also occurs in a student without BN. This replication concerns the donor comparison. We did not test Swin-T on Cars or train it with class averages.
 
-\subsection{Removing the Grid as Well as the Image}
-A donor might work because the object usually occupies the same location in different images. \cmn{} supplies an identical target everywhere, so its success cannot require position-specific labels. Relative to $G$, the changes are $\CubPrior$\,pp on CUB ($\CubPriorQ$), $\AirPrior$\,pp on Aircraft ($\AirPriorQ$) and $\CarsPrior$\,pp on Cars ($\CarsPriorQ$). Against global label smoothing the corresponding differences are $\CubSmooth$, $\AirSmooth$ and $\CarsSmooth$\,pp. This pattern supports a useful class-conditional signal on Aircraft and Cars. It does not identify which entries of the class distribution matter.
+\paragraph{Sensitivity to the recipe.}
+For MNv3-L, swapping regional temperatures and recalibrating $\lambda$ jointly changed CUB \reg{} minus \don{} from $\CubLocal$ to $\CubSwapLocal$\,pp ($\CubSwapLocalQ$), with $\lambda$ moving from $\CubNativeLambda$ to $\CubSwapLambda$. Under the same joint change on Aircraft, \reg{} minus $G$ went from $\AirNet$ to $\AirSwapNet$\,pp (descriptive), with $\lambda$ moving from $\AirNativeLambda$ to $\AirSwapLambda$.
+
+\subsection{Removing Position-Specific Targets}
+A donor can retain class-specific location patterns. \cmn{} supplies an identical target everywhere, so its success cannot require position-specific labels. Relative to $G$, the changes are $\CubPrior$\,pp on CUB ($\CubPriorQ$), $\AirPrior$\,pp on Aircraft ($\AirPriorQ$) and $\CarsPrior$\,pp on Cars ($\CarsPriorQ$). Against global label smoothing the corresponding differences are $\CubSmooth$, $\AirSmooth$ and $\CarsSmooth$\,pp. These gains on Aircraft and Cars survive removal of position-specific labels. They include the regularization from broadcasting.
 
 \paragraph{How close is the class average to full regional supervision?}
 On Aircraft, \cmn{} minus \reg{} is $\AirGap$\,pp ($\AirGapCI$, $\AirGapQ$). On Cars the point estimate favors \cmn{} by $\CarsGap$\,pp. Its unadjusted $\CoverageLevel\%$ interval $\CarsGapCI$ excludes zero, but the BH-adjusted $\CarsGapQ$ exceeds the threshold. Neither comparison establishes superiority or practical equivalence. On CUB, by contrast, the class average trails the aligned target ($\CubGap$\,pp, $\CubGapQ$).
 
 \subsection{What Part of a Class Prior Matters?}
-We reserve a separate family of $\PriorTests$ tests for the class-average study. Within each dataset we compare \cmn{} with \textsc{ClassMeanPerm} for the identities of the non-target classes, then \textsc{ClassMeanPerm} with \textsc{ClassMeanFlat} for the shape of the remaining distribution. A BH-adjusted $q\le\FdrLevel$ identifies a difference in the observed direction. Otherwise, practical equivalence requires the entire $90\%$ interval from the same bootstrap draws to lie strictly inside $(-\MarginPP,+\MarginPP)$\,pp. All other outcomes remain unresolved. We attribute the effect to regional supervision of true-class confidence alone only if both contrasts meet the equivalence criterion on that dataset.
+We use a separate BH family of $\PriorTests$ tests for permutation and flattening. Within each dataset we compare \cmn{} with \textsc{ClassMeanPerm} for the identities of the non-target classes, then \textsc{ClassMeanPerm} with \textsc{ClassMeanFlat} for the shape of the remaining distribution. A BH-adjusted $q\le\FdrLevel$ identifies a difference in the observed direction. Otherwise, practical equivalence requires the entire $90\%$ interval from the same bootstrap draws to lie strictly inside $(-\MarginPP,+\MarginPP)$\,pp. All other outcomes remain unresolved. The prespecified confidence-only interpretation requires equivalence on both contrasts within a dataset.
 
 \begin{table}[!ht]
 \centering\small

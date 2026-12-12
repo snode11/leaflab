@@ -1,0 +1,30 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.98}
+\begin{tabular}{llcccccc}
+\toprule
+\multirow{2}{*}{Backbone} & \multirow{2}{*}{Method (60-ep, DINOv2-B/14)} & \multicolumn{2}{c}{CUB ($\tau{=}0.755$)} & \multicolumn{2}{c}{Cars ($\tau{=}1.446$)} & \multicolumn{2}{c}{Aircraft ($\tau{=}2.854$)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+ &  & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ \\
+\midrule
+MNv3-L & $G_{\mathrm{mod}}$ (center-crop KD) & 80.67 & 0.771 & 86.98 & 0.491 & 76.40 & 0.928 \\
+ & $G_{\mathrm{mod}}$+LS ($\epsilon{=}0.1$) & 80.77 & 0.915 & 86.68 & 0.502 & 76.28 & 0.881 \\
+ & \textsc{VFixed} (deranged grid) & 78.91 & 0.802 & 86.63 & 0.489 & 77.00 & 0.853 \\
+ & \textsc{Donor} (same-class img) & 78.37 & 0.850 & 87.12 & 0.467 & 77.77 & 0.827 \\
+ & \textsc{ClassMean} (cross-fold) & 78.44 & 0.811 & 87.91 & 0.444 & 77.85 & 0.825 \\
+ & \textsc{RegKL} (true $3\times 3$ grid) & 80.83 & 0.746 & 87.47 & 0.465 & 78.50 & 0.806 \\
+\midrule
+Swin-T & $G_{\mathrm{mod}}$ (center-crop KD) & 84.63 & 0.581 & -- & -- & 76.77 & 0.923 \\
+ & \textsc{VFixed} (deranged grid) & 84.20 & 0.592 & -- & -- & 77.75 & 0.868 \\
+ & \textsc{Donor} (same-class img) & 83.51 & 0.614 & -- & -- & 78.55 & 0.820 \\
+ & \textsc{RegKL} (true $3\times 3$ grid) & 85.62 & 0.560 & -- & -- & 79.04 & 0.799 \\
+\bottomrule
+\end{tabular}
+\caption{Descriptive test MR (\%) and NLL over $\NumSeeds$ seeds. Top-1 differs from MR by $\le 0.21$\,pp. Dashes indicate untested settings. Table~S1 gives paired decisions.}
+\label{tab:target-scores}
+\end{table*}
+% Source: outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json
+% Source: outputs/ravd/returns/20261212_Stage2_CUB验证/results.json
+% Source: outputs/ravd/returns/20261209_E4区域目标表/decomposition.json
+% Source: outputs/ravd/returns/W8_Cars_开发集/decomposition.json

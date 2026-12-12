@@ -1,0 +1,1497 @@
+"""Generate IJCAI test tables and numerical macros from frozen reports."""
+from __future__ import annotations
+
+import argparse
+from decimal import Decimal, ROUND_CEILING
+import json
+import math
+import os
+from pathlib import Path
+from statistics import mean, stdev
+import shutil
+import sys
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+
+REPO = Path(__file__).resolve().parent
+TEST_TABLES_DIR = Path("tables")
+STAGE1_REPORT = Path("inputs/stage1_report.json")
+STAGE2_REPORT = Path("inputs/stage2_report.json")
+PRIOR_REPORT = Path("inputs/prior_report.json")
+PRIOR_FREEZE = Path("inputs/prior_freeze.json")
+PRIOR_CONFIG = Path("inputs/prior_config.json")
+SWAP_CUB = Path("inputs/swap_cub.json")
+SWAP_AIRCRAFT = Path("inputs/swap_aircraft.json")
+CARS_SENSITIVITY = Path("inputs/cars_sensitivity.json")
+DECOMP_CUB_AIR = Path("inputs/decomp_cub_air.json")
+DECOMP_CARS = Path("inputs/decomp_cars.json")
+TEACHER_DINOV2_CUB = Path("inputs/teacher_dinov2_cub.json")
+TEACHER_DINOV2_AIR = Path("inputs/teacher_dinov2_air.json")
+TEACHER_VIT_CUB = Path("inputs/teacher_vit_cub.json")
+TEACHER_VIT_AIR = Path("inputs/teacher_vit_air.json")
+EFFB0_DEV_CONTRASTS = Path("inputs/effb0_dev_contrasts.json")
+CARS_VAL_SUMMARY = Path("inputs/cars_val_summary.json")
+BENCHMARK_W5 = Path("inputs/benchmark_w5.json")
+SWAP_CONFIGS = {"cub": SWAP_CUB, "aircraft": SWAP_AIRCRAFT}
+
+REQUIRED_INPUTS = (
+    CARS_SENSITIVITY,
+    *SWAP_CONFIGS.values(),
+    PRIOR_FREEZE,
+    PRIOR_REPORT,
+    PRIOR_CONFIG,
+    STAGE1_REPORT,
+    STAGE2_REPORT,
+    BENCHMARK_W5,
+    EFFB0_DEV_CONTRASTS,
+    CARS_VAL_SUMMARY,
+    DECOMP_CUB_AIR,
+    DECOMP_CARS,
+    TEACHER_DINOV2_CUB,
+    TEACHER_DINOV2_AIR,
+    TEACHER_VIT_CUB,
+    TEACHER_VIT_AIR,
+)
+
+TABLE_NAMES = (
+    "tab_teacher_summary.tex",
+    "tab_bn_dynamics.tex",
+    "tab_mechanism_main.tex",
+    "tab_target_scores.tex",
+    "tab_target_decomp.tex",
+    "tab_boundary_efficiency.tex",
+    "tab_supp_contrasts.tex",
+)
+
+
+GENERATED_NAMES = TABLE_NAMES + ("paper_numbers.tex",)
+
+
+def read_json(path: Path) -> dict:
+    return json.loads(path.read_bytes())
+
+
+def _fmt_q(q: float) -> str:
+    """Format a BH-adjusted value with its relation, preserving significant zeros."""
+    if not 0 <= q <= 1:
+        raise ValueError(f"invalid q value: {q!r}")
+    return "q<0.001" if q < 0.001 else f"q={q:#.2g}"
+
+
+def _fmt_ci(bounds: list[float]) -> str:
+    lo, hi = bounds
+    if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
+        raise ValueError(f"invalid interval bounds: {bounds!r}")
+    lo_s = f"{lo:+.2f}" if abs(lo) >= 1e-12 else "+0.00"
+    hi_s = f"{hi:+.2f}" if abs(hi) >= 1e-12 else "+0.00"
+    return f"$[{lo_s}, {hi_s}]$"
+
+
+def _source_comments(sources: list[Path]) -> str:
+    return "\n".join(f"% Source: {p.as_posix()}" for p in sources)
+
+
+def _index_s1(s1: dict) -> tuple[dict, dict]:
+    s1c = {c["name"]: c for c in s1["contrasts"]}
+    s1a = {(a["group"], a["dataset"], a["arm"], a["selection_source"]): a for a in s1["arm_summary"]}
+    return s1c, s1a
+
+
+def _index_s2(s2: dict) -> tuple[dict, dict]:
+    s2c = {(c["group"], c["dataset"], c["left"], c["right"], c["kind"]): c for c in s2["contrasts"]}
+    s2a = {(a["group"], a["dataset"], a["arm"], a["view"]): a for a in s2["arm_summaries"]}
+    return s2c, s2a
+
+
+def paper_effects(s1: dict, s2: dict) -> dict:
+    """Return signed MR differences for prose and plots in the same orientation."""
+    first, _ = _index_s1(s1)
+    second, _ = _index_s2(s2)
+    effects = {}
+
+    def add(name, row, reverse=False):
+        mean_pp = row["mean_pp"]
+        if "verdict" in row:
+            assert row["confidence"] == .95
+            lo, hi = row["interval_pp"]
+            decision = row["verdict"] == "confirmed"
+            source = row["name"]
+        else:
+            assert row["bh_family"] == "stage2_core"
+            lo, hi = row["ci95_pp"]
+            decision = row["reject_bh_005"]
+            source = " ".join(row[k] for k in ("group", "dataset", "left", "right", "kind"))
+        if reverse:
+            mean_pp, lo, hi = -mean_pp, -hi, -lo
+            source += " (reversed)"
+        effects[name] = (mean_pp, lo, hi, decision, row.get("q_bh"), source)
+
+    for ds, prefix in (("cub", "Cub"), ("aircraft", "Air"), ("cars", "Cars")):
+        for suffix, key, left, right in [
+            ("Pair", "P1_region_uniform_vs_vfixed", "RegKL", "VFixed"),
+            ("Net", "region_uniform_vs_G_modern", "RegKL", "G_modern"),
+            ("Mismatch", "vfixed_vs_G_modern", "VFixed", "G_modern"),
+            ("Local", "P2_region_uniform_vs_donor", "RegKL", "Donor"),
+            ("Borrow", "donor_vs_G_modern", "Donor", "G_modern"),
+        ]:
+            if ds == "cars":
+                add(prefix + suffix, second["5b", ds, left, right, "paired"])
+            else:
+                add(prefix + suffix, first[f"p3_{ds}_{key}"])
+                add("Swin" + prefix + suffix, second["5a", ds, left, right, "paired"])
+        if ds == "cars":
+            add("CarsPrior", second["5b", ds, "ClassMean", "G_modern", "paired"])
+            add("CarsGap", second["5b", ds, "RegKL", "ClassMean", "paired"], True)
+            add("CarsSmooth", second["5b", ds, "ClassMean", "G_modern_ls", "paired"])
+        else:
+            add(prefix + "Prior", second["W3", ds, "ClassMean", "Stage1/G_modern", "paired"])
+            add(prefix + "Gap", second["W3", ds, "ClassMean", "Stage1/RegKL", "paired"])
+            add(prefix + "Smooth", second["W3", ds, "G_modern_ls", "ClassMean", "paired"], True)
+            add(prefix + "Recal", second["W4", ds, "train_update/recal", "train_update/raw", "paired"])
+            add(prefix + "Sdd", first[f"p3_{ds}_P3_region_sdd_vs_region_uniform"])
+    add("LocalInteraction", first["p3_interaction_P2_region_uniform_vs_donor"])
+    add("BorrowInteraction", first["p3_interaction_donor_vs_G_modern"])
+    add("SwinInteraction", second["5a", "aircraft-cub", "Donor", "G_modern", "interaction"])
+    return effects
+
+
+def aircraft_swap(s2):
+    """Descriptive paired mean shared by the sensitivity text and Table S1."""
+    def aircraft_mr(jobs, group, arm):
+        return {j["seed"]: j["test_states"][j["selection_source"]]["macro_recall_pct"]
+                for j in jobs if j["group"] == group and j["dataset"] == "aircraft" and j["arm"] == arm}
+
+    swapped = aircraft_mr(s2["jobs"], "W2", "RegKL")
+    baseline = aircraft_mr(s2["stage1_reference_jobs"], "Stage1", "G_modern")
+    if not swapped or swapped.keys() != baseline.keys():
+        raise ValueError("Aircraft swap and global baseline need matching seeds")
+    return len(swapped), mean(swapped[s] - baseline[s] for s in swapped)
+
+
+def paper_numbers(s1, s2, config, freeze, prior, cars, native, swaps, teacher):
+    lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, PRIOR_CONFIG, PRIOR_FREEZE, PRIOR_REPORT])]
+
+    def define(key, value):
+        lines.append(rf"\newcommand{{\{key}}}{{{value}}}")
+
+    for name, (m, lo, hi, _, q, source) in paper_effects(s1, s2).items():
+        lines.append("% " + source)
+        define(name, f"{m:+.2f}")
+        define(name + "CI", _fmt_ci([lo, hi]).strip("$"))
+        if q is not None:
+            define(name + "Q", _fmt_q(q))
+    lines.append(_source_comments([DECOMP_CUB_AIR, *SWAP_CONFIGS.values(), TEACHER_DINOV2_CUB,
+                                    CARS_SENSITIVITY]))
+    second_rows, _ = _index_s2(s2)
+    cub_swap = second_rows["W2", "cub", "RegKL", "Donor", "paired"]
+    define("CubSwapLocal", f"{cub_swap['mean_pp']:+.2f}")
+    define("CubSwapLocalQ", _fmt_q(cub_swap["q_bh"]))
+    define("AirSwapNet", f"{aircraft_swap(s2)[1]:+.2f}")
+    for ds, key in (("cub", "Cub"), ("aircraft", "Air")):
+        cfg = swaps[ds]
+        job, = (j for j in s2["jobs"] if j["run_name"] == cfg["run_name"])
+        if (job["group"], job["dataset"], job["arm"]) != ("W2", ds, "RegKL"):
+            raise ValueError("Swap configuration does not match the reported contrast")
+        define(key + "NativeLambda", f"{native[ds]['coef_a']:.4f}")
+        define(key + "SwapLambda", f"{cfg['coef_a']:.4f}")
+
+    # View zero is the overview. Two ideal half-size crops overlap in area
+    # exactly when their grid indices differ by less than two on both axes.
+    n = len(teacher["val_view_macro_recall"]) - 1
+    side = math.isqrt(n)
+    if side != 3 or side * side != n:
+        raise ValueError("Expected a three-by-three local grid")
+    sites = [divmod(i, side) for i in range(n)]
+    pairs = [(a, b) for a in sites for b in sites if a != b]
+    define("GridPairs", len(pairs))
+    define("GridOverlaps", sum(max(abs(x-u), abs(y-v)) < 2 for (x, y), (u, v) in pairs))
+
+    full = cars["schemes"]["full"]
+    if (not cars["full_reproduction"]["matched"]
+            or full["n_images"] != s2["datasets"]["cars"]["counts"]["test"]
+            or cars["full_reproduction"]["official_bh_family_size"] != s2["statistics"]["family_size"]
+            or cars["alpha"] != s2["statistics"]["bh_alpha"]):
+        raise ValueError("Cars sensitivity reference differs from the official design")
+    labels = {"VFixed": "VFixed", "G_modern_ls": "$G$+LS", "ClassMean": "ClassMean"}
+    size = sum(row["primary"] for row in full["contrasts"])
+    define("CarsFamily", size)
+    for mask in ("S", "A"):
+        cohort = "without_" + mask
+        changes = cars["comparison_to_official"][cohort]
+        if cars["q_families"][cohort] != f"{size} Cars primary":
+            raise ValueError("Unexpected Cars sensitivity family")
+        affected = []
+        for row in changes["significance_changes"]:
+            left, right = row["comparison"].split(" − ")
+            if left != "crop_replay_recal" or not row["full_significant"] or row["filtered_significant"]:
+                raise ValueError("Unexpected direction or arm in the Cars sensitivity summary")
+            affected.append(labels[right])
+        key = "CarsWithout" + mask
+        define(key + "Count", f"{cars['schemes'][cohort]['n_images']:,}".replace(",", "{,}"))
+        define(key + "Direction", len(changes["direction_changes"]))
+        define(key + "Decision", len(affected))
+        define(key + "Affected", ", ".join(affected))
+
+    _, initial = _index_s1(s1)
+    _, second = _index_s2(s2)
+    for ds, name in (("cub", "Cub"), ("aircraft", "Air")):
+        for view in ("raw", "recal"):
+            score = second["W4", ds, "train_update", view]["mean"]["macro_recall_pct"]
+            define(name + "TrainBN" + view.capitalize(), f"{score:.2f}")
+        replay = initial["modern_ft_mnv3l_bnfix", ds, "crop_replay_crop_bn_batch", "raw"]
+        define(name + "ReplayBN", f"{replay['macro_recall_pct']:.2f}")
+    for ds, name in (("cub", "Cub"), ("cars", "Cars"), ("aircraft", "Air")):
+        item = s2["datasets"][ds]
+        define(name + "Classes", item["classes"])
+        for split, n in item["counts"].items():
+            define(name + split.capitalize(), f"{n:,}".replace(",", "{,}"))
+    stats = s2["statistics"]
+    define("Draws", f"{stats['n_boot']:,}".replace(",", "{,}"))
+    define("CoreSize", stats["family_size"])
+    define("FdrLevel", stats["bh_alpha"])
+    define("CoverageLevel", round(100 * stats["confidence"]))
+    define("NumSeeds", len(freeze["seeds"]))
+    define("TrainingSeeds", ", ".join(map(str, freeze["seeds"])))
+    define("FirstTests", len(s1["contrasts"]))
+    define("SecondTests", len(s2["contrasts"]))
+    define("FirstJobs", len(s1["jobs"]))
+    define("SecondJobs", len(s2["jobs"]))
+    define("FirstRandom", s1["statistics"]["rng_seed"])
+    define("SecondRandom", stats["rng_seed"])
+    define("PriorRandom", freeze["statistics"]["rng_seed"])
+    for ds, name in (("cub", "Cub"), ("cars", "Cars"), ("aircraft", "Air")):
+        records = [j for j in freeze["jobs"] + freeze["anchors"] if j["dataset"] == ds]
+        if not all(j["bit_equal"] and j["coef_a"].hex() == j["source_coef_a"].hex() for j in records):
+            raise ValueError(f"ClassMean coefficient mismatch for {ds}")
+        coefficient, = {j["coef_a"] for j in records}
+        define(name + "Weight", f"{coefficient:.6f}")
+    expected_runs = {j["run_name"] for j in freeze["jobs"] + freeze["anchors"]}
+    if (prior["missing"] or prior["statistics"] != freeze["statistics"]
+            or {j["run_name"] for j in prior["jobs"]} != expected_runs
+            or len(prior["jobs"]) != len(expected_runs)
+            or {a["run_name"] for a in prior["anchors"]} != {a["run_name"] for a in freeze["anchors"]}
+            or len(prior["anchors"]) != len(freeze["anchors"])
+            or not all(a["passed"] and not a["mismatch"] and a["epochs"] == config["epochs"]
+                       and a["selected_epoch"] == a["reference_epoch"] for a in prior["anchors"])
+            or s2["coverage"]["missing_development_runs"]
+            or any(c["seed_ids"] != freeze["seeds"] for c in s2["contrasts"])):
+        raise ValueError("The manuscript requires complete seed coverage and matching anchors")
+    rows = []
+    labels = {"ClassMean": "Identity", "ClassMeanPerm": "Shape"}
+    for expected, row in zip(freeze["primary_bh_family"], prior["primary"], strict=True):
+        if any(row[k] != v for k, v in expected.items()) or row["seed_ids"] != freeze["seeds"]:
+            raise ValueError("Unexpected class-prior contrast or paired seeds")
+        lo, hi = row["ci90_pp"]
+        lower, upper = freeze["equivalence_bounds_pp"]
+        decision = ("difference" if row["q_bh"] <= stats["bh_alpha"] else
+                    "practical_equivalence" if lower < lo <= hi < upper else "unresolved")
+        if row["decision"] != decision:
+            raise ValueError("Class-prior decision disagrees with the frozen rule")
+        rows.append(rf"{_DATASET_NAMES[row['dataset']]} & {labels[row['left']]} & "
+                    rf"${row['mean_pp']:+.2f}$ & {_fmt_ci(row['ci95_pp'])} & ${_fmt_q(row['q_bh'])}$ \\")
+    define("PriorRows", "\n".join(rows))
+    define("PriorTests", len(freeze["primary_bh_family"]))
+    define("MarginPP", freeze["equivalence_bounds_pp"][1])
+    define("NumEpochs", config["epochs"])
+    define("BatchCount", config["batch_size"])
+    define("KdWeight", config["method_params"]["kd_weight"])
+    define("ScaleFactor", config["method_params"]["scale_multiplier"])
+    define("MobileRes", config["input_resolution"])
+    swin_res, = {j["input_resolution"] for j in s2["jobs"] if j["group"] == "5a"}
+    define("SwinRes", swin_res)
+    return "\n".join(lines) + "\n"
+
+
+def _upper_bound(pairs) -> str:
+    """Round the largest absolute difference in unrounded percentage points upward."""
+    gaps = (abs(Decimal(str(a)) - Decimal(str(b))) for a, b in pairs)
+    return str(max(gaps).quantize(Decimal("0.01"), rounding=ROUND_CEILING))
+
+
+def _top1_bound(blocks: list[tuple[str, list]]) -> str:
+    return _upper_bound(
+        (cell["accuracy_pct"], cell["macro_recall_pct"])
+        for _, rows in blocks for _, cells, _ in rows for cell in cells if cell is not None
+    )
+
+
+def _rank_block(rows_list: list, col_widths: list[int]) -> list[tuple[str, str, bool]]:
+    """Rank MR and NLL using the same unrounded records as the caption."""
+    ranks, lowest = [], []
+    for i in range(len(col_widths)):
+        col = [cells[i] for _, cells, _ in rows_list if cells[i] is not None]
+        ranks.append(sorted((r["macro_recall_pct"] for r in col), reverse=True))
+        lowest.append(min((r["nll"] for r in col), default=None))
+
+    out = []
+    for name, metrics, shaded in rows_list:
+        cells = []
+        for i, (record, width) in enumerate(zip(metrics, col_widths, strict=True)):
+            if record is None:
+                cells.extend(["--"] * width)
+                continue
+            mr = record["macro_recall_pct"]
+            value = f"{mr:.2f}"
+            if abs(mr - ranks[i][0]) < 1e-9:
+                value = rf"\textbf{{{value}}}"
+            elif len(ranks[i]) > 1 and abs(mr - ranks[i][1]) < 1e-9:
+                value = rf"\underline{{{value}}}"
+            cells.append(value)
+            if width == 2:
+                nll = record["nll"]
+                cells.append(rf"\textbf{{{nll:.3f}}}" if abs(nll - lowest[i]) < 1e-9 else f"{nll:.3f}")
+        out.append((name, " & ".join(cells), shaded))
+    return out
+
+
+def _emit_grouped_rows(blocks: list[tuple[str, list]], col_widths: list[int]) -> list[str]:
+    """Emit multirow backbone blocks cleanly using \\multirow{-N} on last row + \\cellcolor{white}."""
+    lines = []
+    for bi, (bb_lbl, raw_rows) in enumerate(blocks):
+        if bi > 0:
+            lines.append(r"\midrule")
+        ranked = _rank_block(raw_rows, col_widths)
+        n = len(ranked)
+        for ri, (rname, cell_str, shaded) in enumerate(ranked):
+            is_last = (ri == n - 1)
+            col1 = rf"\multirow{{-{n}}}{{*}}{{{bb_lbl}}}" if is_last else ""
+            if shaded:
+                lines.append(rf"\rowcolor{{rowtint}} \cellcolor{{white}}{col1} & {rname} & {cell_str} \\")
+            else:
+                lines.append(rf"{col1} & {rname} & {cell_str} \\")
+    return lines
+
+
+# =============================================================================
+# TABLE 1: Frozen Teacher Summary (4 Complete Rows, Zero Dashes)
+# =============================================================================
+def build_teacher_summary_table(
+    teachers: dict[str, dict],
+    decomp_cars: dict,
+    sources: list[Path],
+) -> str:
+    def _t_row(t: str, d: str, trep: dict) -> str:
+        vg = f"{trep['val_global']['macro_recall'] * 100:.1f}"
+        v0 = f"{trep['val_view_macro_recall'][0] * 100:.1f}"
+        v9 = f"{sum(trep['val_view_macro_recall'][1:]) / 9 * 100:.1f}"
+        tg = f"{trep['formal_raw_temperature']:.2f}"
+        return f"{t} & {d} & {vg} & {v0} & {v9} & {tg} \\\\"
+
+    cars_top1 = float(decomp_cars["cars"]["true_top1"]["mean"]) * 100.0
+    cars_tau = float(decomp_cars["cars"]["tau"]["mean"])
+
+    lines = [
+        r"\begin{table}[t]",
+        r"\centering\small",
+        r"\setlength{\tabcolsep}{4.0pt}",
+        r"\renewcommand{\arraystretch}{1.00}",
+        r"\begin{tabular}{llcccc}",
+        r"\toprule",
+        r"\multirow{2}{*}{Teacher} & \multirow{2}{*}{Dataset} & \multicolumn{3}{c}{Validation MR (\%)} & OOF \\",
+        r"\cmidrule(lr){3-5}",
+        r" &  & Center & Full & 9-Crop & $\tau_g$ \\",
+        r"\midrule",
+        _t_row(r"\multirow{2}{*}{DINOv2-B/14}", "CUB", teachers["dinov2_cub"]),
+        _t_row("", "Aircraft", teachers["dinov2_air"]),
+        r"\midrule",
+        _t_row(r"\multirow{2}{*}{ViT-B/16}", "CUB", teachers["vit_cub"]),
+        _t_row("", "Aircraft", teachers["vit_air"]),
+        r"\bottomrule",
+        r"\end{tabular}",
+        (
+            r"\caption{Frozen linear-head teacher validation macro recall (\%) on center crop, "
+            r"full frame, and mean across nine half-size crops, with five-fold OOF global "
+            r"temperature $\tau_g$. Three-dataset DINOv2-B/14 local target statistics---including "
+            rf"Stanford Cars (${cars_top1:.1f}\%$ single-crop training top-1, "
+            rf"$\tau_{{\mathrm{{loc}}}}={cars_tau:.3f}$)---are summarized in Table~\ref{{tab:target-decomp}}.}}"
+        ),
+        r"\label{tab:teacher-summary}",
+        r"\end{table}",
+        _source_comments(sources),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# =============================================================================
+# TABLE 2: Crop replay — Four-Way Crop-Replay BN Decomposition (Unified PreciseBN)
+# =============================================================================
+def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
+    _, s1a = _index_s1(s1)
+    _, s2a = _index_s2(s2)
+
+    def _s1_mn(g, d, a, s):
+        return s1a[(g, d, a, s)]
+
+    def _s2_mn(g, d, a, v):
+        return s2a[(g, d, a, v)]["mean"]
+
+    paired_datasets = ("cub", "aircraft")
+    mn_ref = [_s1_mn("modern_ft_mnv3l_mech", ds, "G_modern", "recal") for ds in paired_datasets]
+    ef_ref = [_s1_mn("modern_ft_effb0_gmodern_recal", ds, "G_modern_val_recal", "recal")
+              for ds in paired_datasets]
+    mn_rows = [
+        (r"$G_{\mathrm{mod}}$ (recal)", [*mn_ref, _s2_mn("5b", "cars", "G_modern", "recal")], False),
+        (r"\texttt{train-BN} (raw)", [_s2_mn("W4", "cub", "train_update", "raw"), _s2_mn("W4", "aircraft", "train_update", "raw"), None], False),
+        (r"\texttt{train-BN} (recal)", [_s2_mn("W4", "cub", "train_update", "recal"), _s2_mn("W4", "aircraft", "train_update", "recal"), None], False),
+        (r"\texttt{eval-BN} (raw)", [_s1_mn("modern_ft_mnv3l_e4_raw", "cub", "crop_replay", "raw"), _s1_mn("modern_ft_mnv3l_e4_raw", "aircraft", "crop_replay", "raw"), None], False),
+        (r"\textsc{PreciseBN}", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "crop_replay_val_recal", "recal"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "crop_replay_val_recal", "recal"), _s2_mn("5b", "cars", "crop_replay_recal", "recal")], False),
+        (r"\textsc{Replay}$_{\mathrm{bn}}$", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "crop_replay_crop_bn_batch", "raw"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "crop_replay_crop_bn_batch", "raw"), _s2_mn("5b", "cars", "crop_replay_bn", "raw")], True),
+        (r"\textsc{RegKL} (single-pass)", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "region_uniform_val_recal", "recal"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "region_uniform_val_recal", "recal"), _s2_mn("5b", "cars", "RegKL", "recal")], True),
+    ]
+    ef_rows = [
+        (r"$G_{\mathrm{mod}}$ (recal)", [*ef_ref, None], False),
+        (r"\textsc{PreciseBN}", [_s1_mn("modern_ft_effb0_e4", "cub", "crop_replay_val_recal", "recal"), _s1_mn("modern_ft_effb0_e4", "aircraft", "crop_replay_val_recal", "recal"), None], False),
+        (r"\textsc{Replay}$_{\mathrm{bn}}$", [_s1_mn("modern_ft_effb0_e4", "cub", "crop_replay_crop_bn_batch", "raw"), _s1_mn("modern_ft_effb0_e4", "aircraft", "crop_replay_crop_bn_batch", "raw"), None], True),
+        (r"\textsc{RegKL} (single-pass)", [_s1_mn("modern_ft_effb0_e4", "cub", "region_uniform_val_recal", "recal"), _s1_mn("modern_ft_effb0_e4", "aircraft", "region_uniform_val_recal", "recal"), None], True),
+    ]
+    sw_rows = [
+        (r"$G_{\mathrm{mod}}$ (LN-only)", [_s2_mn("5a", "cub", "G_modern", "raw"), _s2_mn("5a", "aircraft", "G_modern", "raw"), None], False),
+        (r"\textsc{Replay} (LN-only)", [_s2_mn("5a", "cub", "crop_replay", "raw"), _s2_mn("5a", "aircraft", "crop_replay", "raw"), None], True),
+        (r"\textsc{RegKL} (LN-only)", [_s2_mn("5a", "cub", "RegKL", "raw"), _s2_mn("5a", "aircraft", "RegKL", "raw"), None], True),
+    ]
+
+    blocks = [("MNv3-L (46 BN)", mn_rows), ("EffB0 (49 BN)", ef_rows), ("Swin-T (0 BN)", sw_rows)]
+    top1_bound = _top1_bound(blocks)
+    baseline_bound = _upper_bound(
+        (s1a[group, dataset, arm, "raw"]["macro_recall_pct"], recal["macro_recall_pct"])
+        for group, arm, references in [
+            ("modern_ft_mnv3l_e4_raw", "G_modern", mn_ref),
+            ("modern_ft_effb0_e4", "G_modern_raw", ef_ref),
+        ]
+        for dataset, recal in zip(paired_datasets, references, strict=True)
+    )
+    lines = [
+        r"\begin{table*}[t]",
+        r"\centering\small",
+        r"\setlength{\tabcolsep}{6.0pt}",
+        r"\renewcommand{\arraystretch}{0.98}",
+        r"\begin{tabular}{llccccc}",
+        r"\toprule",
+        r"\multirow{2}{*}{Backbone} & \multirow{2}{*}{Method / BN Mode} & \multicolumn{2}{c}{CUB-200} & \multicolumn{2}{c}{FGVC-Aircraft} & Cars \\",
+        r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-7}",
+        r" &  & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ \\",
+        r"\midrule",
+        *_emit_grouped_rows(blocks, [2, 2, 1]),
+        r"\bottomrule",
+        r"\end{tabular}",
+        (
+            r"\caption{Crop-replay BN modes with DINOv2-B/14 (60 epochs, 5 paired seeds). "
+            rf"Top-1 differs from MR by $\le {top1_bound}$\,pp. "
+            r"\textsc{PreciseBN} uses \texttt{eval-BN} for crops and recalibrates on whole images. "
+            r"Raw and recalibrated $G_{\mathrm{mod}}$ differ by "
+            rf"$\le {baseline_bound}$\,pp in MR on CUB and Aircraft for MNv3-L and EffB0. "
+            r"Per backbone, the best MR and NLL are \textbf{bold} and the second-best MR is "
+            r"\underline{underlined}.}"
+        ),
+        r"\label{tab:bn-dynamics}",
+        r"\end{table*}",
+        _source_comments(sources),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# =============================================================================
+# Paired evidence and descriptive target scores
+# =============================================================================
+def build_mechanism_main_table(s1, s2, sources):
+    effects = paper_effects(s1, s2)
+    lines = [
+        r"\begin{table*}[t]",
+        r"\centering\small",
+        r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrr@{}}",
+        r"\toprule",
+        r"Student & Paired contrast & CUB & Cars & Aircraft \\",
+        r"\midrule",
+    ]
+    for prefix, name in [("", "MNv3-L"), ("Swin", "Swin-T")]:
+        if prefix:
+            lines.append(r"\midrule")
+        for suffix, label in [("Pair", "RegKL $-$ VFixed"), ("Net", "RegKL $-$ $G$"),
+                              ("Local", "RegKL $-$ Donor"), ("Borrow", "Donor $-$ $G$"),
+                              ("Prior", "ClassMean $-$ $G$"), ("Gap", "ClassMean $-$ RegKL")]:
+            if prefix and suffix in ("Prior", "Gap"):
+                continue
+            cells = [name if suffix == "Pair" else "", label]
+            for ds in ("Cub", "Cars", "Air"):
+                if prefix and ds == "Cars":
+                    cells.append("--")
+                    continue
+                m, _, _, supported, q, _ = effects[prefix + ds + suffix]
+                rule = "I" if q is None else "B"
+                mark = r"\bullet" if supported else r"\circ"
+                cells.append(rf"${m:+.2f}\;\mathrm{{{rule}}}{mark}$")
+            lines.append(" & ".join(cells) + r" \\")
+    lines.extend([
+        r"\bottomrule", r"\end{tabular*}",
+        r"\caption{Paired test macro recall differences (pp) over $\NumSeeds$ seeds. "
+        r"I uses the Stage~1 prespecified interval rule. B uses Stage~2 BH across $\CoreSize$ contrasts. "
+        r"Filled symbols indicate support under that rule, open symbols an unresolved difference, "
+        r"and dashes an untested setting. The separate $\PriorTests$-test permutation BH family is "
+        r"reported in Table~\ref{tab:prior}. The Cars ClassMean advantage over RegKL is unresolved "
+        r"($\CarsGapQ$). See Table~S1 for intervals and the supplement for arm means.}",
+        r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
+    ])
+    return "\n".join(lines)
+
+
+def build_target_scores_table(
+    s1: dict,
+    s2: dict,
+    decomp_ca: dict,
+    decomp_cars: dict,
+    sources: list[Path],
+) -> str:
+    _, s1a = _index_s1(s1)
+    _, s2a = _index_s2(s2)
+
+    def _s1_mn(g, d, a, s):
+        return s1a[(g, d, a, s)]
+
+    def _s2_mn(g, d, a, v):
+        return s2a[(g, d, a, v)]["mean"]
+
+    t_cub = float(decomp_ca["cub"]["tau"]["mean"])
+    t_cars = float(decomp_cars["cars"]["tau"]["mean"])
+    t_air = float(decomp_ca["aircraft"]["tau"]["mean"])
+
+    mn_rows = [
+        (r"$G_{\mathrm{mod}}$ (center-crop KD)", [_s1_mn("modern_ft_mnv3l_mech", "cub", "G_modern", "recal"), _s2_mn("5b", "cars", "G_modern", "recal"), _s1_mn("modern_ft_mnv3l_mech", "aircraft", "G_modern", "recal")], False),
+        (r"$G_{\mathrm{mod}}$+LS ($\epsilon{=}0.1$)", [_s2_mn("W3", "cub", "G_modern_ls", "recal"), _s2_mn("5b", "cars", "G_modern_ls", "recal"), _s2_mn("W3", "aircraft", "G_modern_ls", "recal")], False),
+        (r"\textsc{VFixed} (deranged grid)", [_s1_mn("modern_ft_mnv3l_mech", "cub", "region_uniform_vfixed", "recal"), _s2_mn("5b", "cars", "VFixed", "recal"), _s1_mn("modern_ft_mnv3l_mech", "aircraft", "region_uniform_vfixed", "recal")], False),
+        (r"\textsc{Donor} (same-class img)", [_s1_mn("modern_ft_mnv3l_mech", "cub", "region_uniform_donor", "recal"), _s2_mn("5b", "cars", "Donor", "recal"), _s1_mn("modern_ft_mnv3l_mech", "aircraft", "region_uniform_donor", "recal")], False),
+        (r"\textsc{ClassMean} (cross-fold)", [_s2_mn("W3", "cub", "ClassMean", "recal"), _s2_mn("5b", "cars", "ClassMean", "recal"), _s2_mn("W3", "aircraft", "ClassMean", "recal")], True),
+        (r"\textsc{RegKL} (true $3\times 3$ grid)", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "region_uniform_val_recal", "recal"), _s2_mn("5b", "cars", "RegKL", "recal"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "region_uniform_val_recal", "recal")], True),
+    ]
+    sw_rows = [
+        (r"$G_{\mathrm{mod}}$ (center-crop KD)", [_s2_mn("5a", "cub", "G_modern", "raw"), None, _s2_mn("5a", "aircraft", "G_modern", "raw")], False),
+        (r"\textsc{VFixed} (deranged grid)", [_s2_mn("5a", "cub", "VFixed", "raw"), None, _s2_mn("5a", "aircraft", "VFixed", "raw")], False),
+        (r"\textsc{Donor} (same-class img)", [_s2_mn("5a", "cub", "Donor", "raw"), None, _s2_mn("5a", "aircraft", "Donor", "raw")], False),
+        (r"\textsc{RegKL} (true $3\times 3$ grid)", [_s2_mn("5a", "cub", "RegKL", "raw"), None, _s2_mn("5a", "aircraft", "RegKL", "raw")], True),
+    ]
+
+    blocks = [("MNv3-L", mn_rows), ("Swin-T", sw_rows)]
+    top1_bound = _top1_bound(blocks)
+    scores = []
+    for backbone, rows in blocks:
+        if scores:
+            scores.append(r"\midrule")
+        for i, (name, records, _) in enumerate(rows):
+            cells = [backbone if i == 0 else "", name]
+            for r in records:
+                cells.extend(["--", "--"] if r is None else
+                             [f"{r['macro_recall_pct']:.2f}", f"{r['nll']:.3f}"])
+            scores.append(" & ".join(cells) + r" \\")
+    lines = [
+        r"\begin{table*}[t]",
+        r"\centering\small",
+        r"\setlength{\tabcolsep}{4pt}",
+        r"\renewcommand{\arraystretch}{0.98}",
+        r"\begin{tabular}{llcccccc}",
+        r"\toprule",
+        (
+            rf"\multirow{{2}}{{*}}{{Backbone}} & \multirow{{2}}{{*}}{{Method (60-ep, DINOv2-B/14)}} & "
+            rf"\multicolumn{{2}}{{c}}{{CUB ($\tau{{=}}{t_cub:.3f}$)}} & "
+            rf"\multicolumn{{2}}{{c}}{{Cars ($\tau{{=}}{t_cars:.3f}$)}} & "
+            rf"\multicolumn{{2}}{{c}}{{Aircraft ($\tau{{=}}{t_air:.3f}$)}} \\"
+        ),
+        r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}",
+        r" &  & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ \\",
+        r"\midrule",
+        *scores,
+        r"\bottomrule",
+        r"\end{tabular}",
+        (
+            r"\caption{Descriptive test MR (\%) and NLL over $\NumSeeds$ seeds. "
+            rf"Top-1 differs from MR by $\le {top1_bound}$\,pp. "
+            r"Dashes indicate untested settings. Table~S1 gives paired decisions.}"
+        ),
+        r"\label{tab:target-scores}",
+        r"\end{table*}",
+        _source_comments(sources),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# =============================================================================
+# TABLE 4: Training-Set Regional Target Decomposition (incl. Cars)
+# =============================================================================
+def build_target_decomp_table(decomp_ca: dict, decomp_cars: dict, sources: list[Path]) -> str:
+    dec = {"cub": decomp_ca["cub"], "cars": decomp_cars["cars"], "aircraft": decomp_ca["aircraft"]}
+
+    def _v(ds: str, k: str, sub: str | None = None) -> float:
+        x = dec[ds][k]
+        return float(x[sub]) if sub else float(x)
+
+    def _ic(ds: str) -> str:
+        return f"{int(dec[ds]['n_images']):,}/{int(dec[ds]['classes'])}".replace(",", "{,}")
+
+    lines = [
+        r"\begin{table}[t]",
+        r"\centering\small",
+        r"\setlength{\tabcolsep}{2.8pt}",
+        r"\renewcommand{\arraystretch}{0.96}",
+        r"\begin{tabular}{lrrr}",
+        r"\toprule",
+        r"Regional target statistic & CUB & Cars & Aircraft \\",
+        r"\midrule",
+        f"Train images / classes & {_ic('cub')} & {_ic('cars')} & {_ic('aircraft')} \\\\",
+        f"Local calibration temp.\\ $\\tau$ & ${_v('cub','tau','mean'):.3f}$ & ${_v('cars','tau','mean'):.3f}$ & ${_v('aircraft','tau','mean'):.3f}$ \\\\",
+        f"Total regional KL (nats) & ${_v('cub','total','mean'):.4f}$ & ${_v('cars','total','mean'):.4f}$ & ${_v('aircraft','total','mean'):.4f}$ \\\\",
+        f"Image-level share of KL (\\%) & ${_v('cub','share_image_level','mean')*100:.1f}$ & ${_v('cars','share_image_level','mean')*100:.1f}$ & ${_v('aircraft','share_image_level','mean')*100:.1f}$ \\\\",
+        f"True-class share of pos.\\ KL (\\%) & ${_v('cub','share_true_in_positional','mean')*100:.1f}$ & ${_v('cars','share_true_in_positional','mean')*100:.1f}$ & ${_v('aircraft','share_true_in_positional','mean')*100:.1f}$ \\\\",
+        f"Single-region top-1 (\\%) & ${_v('cub','true_top1','mean')*100:.1f}$ & ${_v('cars','true_top1','mean')*100:.1f}$ & ${_v('aircraft','true_top1','mean')*100:.1f}$ \\\\",
+        f"Unweighted $\\mathrm{{L1}}_{{\\mathrm{{vfixed}}}}$ & ${_v('cub','l1_vfixed','mean'):.3f}$ & ${_v('cars','l1_vfixed','mean'):.3f}$ & ${_v('aircraft','l1_vfixed','mean'):.3f}$ \\\\",
+        f"Gradient-calibrated $\\lambda$ & ${_v('cub','coef_a'):.3f}$ & ${_v('cars','coef_a'):.3f}$ & ${_v('aircraft','coef_a'):.3f}$ \\\\",
+        f"Weighted $\\lambda\\cdot\\mathrm{{L1}}_{{\\mathrm{{vfixed}}}}$ & ${_v('cub','lambda_l1_vfixed'):.3f}$ & ${_v('cars','lambda_l1_vfixed'):.3f}$ & ${_v('aircraft','lambda_l1_vfixed'):.3f}$ \\\\",
+        r"\bottomrule",
+        r"\end{tabular}",
+        (
+            r"\caption{Training-set decomposition of DINOv2-B/14 regional targets $q_j$ across the three "
+            r"datasets (including Stanford Cars single-crop accuracy and local temperature $\tau_{\mathrm{loc}}$ "
+            r"referenced from Table~\ref{tab:teacher-summary}).}"
+        ),
+        r"\label{tab:target-decomp}",
+        r"\end{table}",
+        _source_comments(sources),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# =============================================================================
+# TABLES 5 & 6: 20-Epoch Deployment Parity + Teacher-Quality Boundaries
+# =============================================================================
+def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Path]) -> str:
+    s1c, s1a = _index_s1(s1)
+    bench = {(m["backbone"], int(m["num_views"]), int(m["input_resolution"])): m for m in bench_json["models"]}
+
+    eff_rows = [
+        ("MNv3-S (10-view)", ("mobilenet_v3_small", 10, 224), ("tenview_dinov2_mnv3s", "cub", "B_a1", "raw"), False),
+        ("ResNet-18 (10-view)", ("resnet18", 10, 224), ("tenview_dinov2_rn18", "cub", "B_a1", "raw"), False),
+        ("MNv3-L (1-view)", ("mobilenet_v3_large", 1, 352), ("p1_equal_macs_sv", "cub", "sv_mnv3l", "raw"), True),
+        ("EffB0 (1-view)", ("efficientnet_b0", 1, 256), ("p1_equal_macs_sv", "cub", "sv_effb0", "raw"), True),
+    ]
+    if any(bench[key]["weights"]["source"] != "random_initialization" for _, key, _, _ in eff_rows):
+        raise ValueError("Table 5 requires the randomly initialized latency benchmark")
+    macs_vals = [bench[mkey]["macs_per_image"]["total"] for _, mkey, _, _ in eff_rows]
+    gpu_vals = [bench[mkey]["gpu"]["timings_ms"]["end_to_end"]["median"] for _, mkey, _, _ in eff_rows]
+    cpu_vals = [bench[mkey]["cpu"]["timings_ms"]["end_to_end"]["median"] for _, mkey, _, _ in eff_rows]
+    mr_vals = [s1a[akey]["macro_recall_pct"] for _, _, akey, _ in eff_rows]
+    min_macs, min_gpu, min_cpu, max_mr = min(macs_vals), min(gpu_vals), min(cpu_vals), max(mr_vals)
+    second_mr = sorted(mr_vals, reverse=True)[1]
+
+    t5_body = []
+    for idx, (lbl, mkey, akey, hi) in enumerate(eff_rows):
+        if idx == 2:
+            t5_body.append(r"\midrule")
+        m = bench[mkey]
+        arm = s1a[akey]
+        mv = m["macs_per_image"]["total"]
+        ge = m["gpu"]["timings_ms"]["end_to_end"]["median"]
+        ce = m["cpu"]["timings_ms"]["end_to_end"]["median"]
+        mr = arm["macro_recall_pct"]
+        macs_s = f"{mv / 1e6:,.0f}M".replace(",", "{,}")
+        if abs(mv - min_macs) < 1e-6:
+            macs_s = rf"\textbf{{{macs_s}}}"
+        ge_s = rf"\textbf{{{ge:.2f}}}" if abs(ge - min_gpu) < 1e-6 else f"{ge:.2f}"
+        ce_s = rf"\textbf{{{ce:.2f}}}" if abs(ce - min_cpu) < 1e-6 else f"{ce:.2f}"
+        if abs(mr - max_mr) < 1e-9:
+            mr_s = rf"\textbf{{{mr:.2f}}}"
+        elif abs(mr - second_mr) < 1e-9:
+            mr_s = rf"\underline{{{mr:.2f}}}"
+        else:
+            mr_s = f"{mr:.2f}"
+        prefix = r"\rowcolor{rowtint} " if hi else ""
+        t5_body.append(f"{prefix}{lbl} & ${mkey[1]}\\!\\times\\!{mkey[2]}$ & {macs_s} & {ge_s} & {ce_s} & {mr_s} \\\\")
+
+    d_mnv3 = mr_vals[2] - mr_vals[0]
+    d_eff = mr_vals[3] - mr_vals[0]
+    d_mnv3_rn = mr_vals[2] - mr_vals[1]
+    d_eff_rn = mr_vals[3] - mr_vals[1]
+    ratio_lo = gpu_vals[0] / gpu_vals[3]
+    ratio_hi = gpu_vals[0] / gpu_vals[2]
+
+    tab5 = "\n".join([
+        r"\begin{table}[t]",
+        r"\centering\small",
+        r"\setlength{\tabcolsep}{2.4pt}",
+        r"\renewcommand{\arraystretch}{0.93}",
+        r"\begin{tabular}{lccccc}",
+        r"\toprule",
+        r"Student & Views$\times$Sz & MACs$\downarrow$ & GPU$\downarrow$ & CPU$\downarrow$ & MR$\uparrow$ \\",
+        r"\midrule",
+        *t5_body,
+        r"\bottomrule",
+        r"\end{tabular}",
+        (
+            r"\caption{CUB test MR (\%) uses trained models (20 epochs, frozen BN, 5 seeds). "
+            r"End-to-end latency (ms) uses randomly initialized models of the same architectures "
+            r"(batch~1, FP32, L40 GPU or single-thread CPU). At comparable MACs, MNv3-L and EffB0 "
+            rf"gain $+{d_mnv3:.2f}^\dagger$ and $+{d_eff:.2f}^\dagger$\,pp over 10-view MNv3-S "
+            rf"with ${ratio_lo:.1f}$--${ratio_hi:.1f}\times$ GPU speedup. Gains over 10-view ResNet-18 "
+            rf"are $+{d_mnv3_rn:.2f}$ and $+{d_eff_rn:.2f}$\,pp.}}"
+        ),
+        r"\label{tab:boundary-efficiency}",
+        r"\end{table}",
+    ])
+
+    # Table 6: 20-Epoch Teacher-Quality Boundaries (Monochrome + True Bold Math + Student in Column Headers)
+    b_rows = [
+        ("DINOv2 / CUB", "p4_tv_cub_mnv3s_dinov2_B_vs_A", "p4_tv_cub_mnv3s_dinov2_Bw_vs_B", "p4_d1_cub_dinov2_G_cal_vs_G", "p4_e2_cub_dinov2_hard_vs_soft"),
+        (r"DINOv2 / CUB (RN18$^\ddagger$)", "p4_tv_cub_rn18_dinov2_B_vs_A", "p4_tv_cub_rn18_dinov2_Bw_vs_B", None, None),
+        ("DINOv2 / Aircraft", "p4_tv_aircraft_mnv3s_dinov2_B_vs_A", "p4_tv_aircraft_mnv3s_dinov2_Bw_vs_B", "p4_d1_aircraft_dinov2_G_cal_vs_G", "p4_e2_aircraft_dinov2_hard_vs_soft"),
+        ("ViT-B / CUB", "p4_tv_cub_mnv3s_vitb16_B_vs_A", "p4_tv_cub_mnv3s_vitb16_Bw_vs_B", "p4_d1_cub_vitb16_G_cal_vs_G", "p4_e2_cub_vitb16_hard_vs_soft"),
+        ("ViT-B / Aircraft", "p4_tv_aircraft_mnv3s_vitb16_B_vs_A", "p4_tv_aircraft_mnv3s_vitb16_Bw_vs_B", "p4_d1_aircraft_vitb16_G_cal_vs_G", "p4_e2_aircraft_vitb16_hard_vs_soft"),
+    ]
+
+    def _mono_cell(k: str | None) -> str:
+        if k is None:
+            return "--"
+        c = s1c[k]
+        v = float(c["mean_pp"])
+        conf = c["verdict"] == "confirmed"
+        s = f"{v:+.2f}"
+        return rf"$\mathbf{{{s}^\dagger}}$" if conf else f"${s}$"
+
+    t6_body = []
+    for idx, (lbl, k1, k2, k3, k4) in enumerate(b_rows):
+        if idx == 3:
+            t6_body.append(r"\midrule")
+        prefix = r"\rowcolor{rowgray} " if idx == 4 else ""
+        t6_body.append(f"{prefix}{lbl} & {_mono_cell(k1)} & {_mono_cell(k2)} & {_mono_cell(k3)} & {_mono_cell(k4)} \\\\")
+
+    vit_rev = float(s1c["p4_tv_aircraft_mnv3s_vitb16_B_vs_A"]["mean_pp"])
+    vit_cal = float(s1c["p4_d1_aircraft_vitb16_G_cal_vs_G"]["mean_pp"])
+    vit_cal_reg = float(s1c["p4_d1_aircraft_vitb16_G_cal_vs_region_uniform"]["mean_pp"])
+
+    tab6 = "\n".join([
+        r"\begin{table}[t]",
+        r"\centering\small",
+        r"\setlength{\tabcolsep}{2.2pt}",
+        r"\renewcommand{\arraystretch}{0.93}",
+        r"\begin{tabular}{lcccc}",
+        r"\toprule",
+        r"\multirow{2}{*}{Teacher / Dataset} & \multicolumn{2}{c}{10v (MNv3-S$^\ddagger$)} & \multicolumn{2}{c}{1v (MNv3-L)} \\",
+        r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}",
+        r" & PV$-$Gl & RelWt & Calib & Hard$-$Soft \\",
+        r"\midrule",
+        *t6_body,
+        r"\bottomrule",
+        r"\end{tabular}",
+        (
+            r"\caption{20-epoch teacher-quality boundaries (pp; 5 seeds; \textbf{bold} $\dagger$: "
+            r"confirmed by the prespecified 95\% interval; $^\ddagger$row~2 uses ResNet-18 for 10v). "
+            r"\textbf{PV$-$Gl}: 10v PerView$-$Global KD; \textbf{RelWt}: OOF reliability$-$uniform PerView; "
+            r"\textbf{Calib}: 1v OOF-calibrated$-$uncalibrated global KD; \textbf{Hard$-$Soft}: 1v hard vs.\ soft "
+            rf"crops. On Aircraft with ViT-B/16, PerView trails Global KD (${vit_rev:+.2f}^\dagger$\,pp). "
+            rf"In a separate comparison, center-crop OOF calibration adds $+{vit_cal:.2f}^\dagger$\,pp ($+{vit_cal_reg:.2f}^\dagger$ over uncalibrated \textsc{{RegKL}}).}}"
+        ),
+        r"\label{tab:teacher-boundary}",
+        r"\end{table}",
+    ])
+
+    return tab5 + "\n\n" + tab6 + "\n" + _source_comments(sources) + "\n"
+
+
+# =============================================================================
+# SUPPLEMENTARY TABLE: Paired MR contrasts and validation diagnostics
+# =============================================================================
+def paired_t_interval(differences: list[float]) -> tuple[float, float, float]:
+    """Descriptive 95% t interval over five paired seeds."""
+    if len(differences) != 5:
+        raise ValueError("The paired t interval requires five paired seeds for its df=4 interval")
+    m = mean(differences)
+    half_width = 2.776445105 * stdev(differences) / math.sqrt(len(differences))
+    return m, m - half_width, m + half_width
+
+
+_DATASET_NAMES = {
+    "cub": "CUB", "cars": "Cars", "aircraft": "Aircraft",
+    "aircraft-cub": r"Aircraft $-$ CUB", "aircraft_minus_cub": r"Aircraft $-$ CUB",
+}
+
+
+def _contrast_row(label: str, c: dict, *, reverse: bool = False) -> str:
+    """Reverse both endpoints with the mean, preserving the original two-sided test."""
+    if "verdict" in c:
+        lo, hi = c["interval_pp"]
+        level = c["confidence"]
+        evidence = c["verdict"]
+    else:
+        lo, hi = c["ci95_pp"]
+        level = 0.95
+        if c["bh_family"] == "stage2_core":
+            star = "^*" if c["reject_bh_005"] else ""
+            evidence = rf"${_fmt_q(c['q_bh'])}{star}$"
+        else:
+            evidence = rf"$p={c['p_two_sided']:.6f}$"
+    m = c["mean_pp"]
+    if reverse:
+        m, lo, hi = -m, -hi, -lo
+    if not all(math.isfinite(x) for x in (m, lo, hi)) or lo > hi:
+        raise ValueError(f"Invalid reported contrast for {label}")
+    return (rf"{label} & {_DATASET_NAMES[c['dataset']]} & {c['n_seeds']} & "
+            rf"${m:+.2f}$ & ${100 * level:g}\%$ & {_fmt_ci([lo, hi])} & {evidence} \\")
+
+
+def _supp_page(title: str, groups: list, note: str, *, first: bool = False) -> str:
+    """Keep related comparisons together under one continued Table S1."""
+    lines = [r"\begin{table}[!ht]", r"\centering\small"]
+    if not first:
+        lines.append(r"\ContinuedFloat")
+    lines.append(r"\caption{" + title + ("" if first else " (continued)") + r".}")
+    if first:
+        lines.append(r"\label{tab:supp-contrasts}")
+    lines.extend([
+        r"\setlength{\tabcolsep}{2pt}",
+        r"\renewcommand{\arraystretch}{1.06}",
+        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}",
+        r"\toprule",
+        r"Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\",
+    ])
+    for heading, rows in groups:
+        lines.extend([r"\midrule", rf"\multicolumn{{7}}{{@{{}}l}}{{\textbf{{{heading}}}}} \\", *rows])
+    lines.extend([
+        r"\bottomrule", r"\end{tabular*}", r"\par\smallskip",
+        r"\parbox{\linewidth}{\raggedright " + note + "}",
+        r"\end{table}", r"\clearpage",
+    ])
+    return "\n".join(lines)
+
+
+def _supp_contrast_panels(g: str, ls: str, replay: str) -> list:
+    """Map report keys to panel labels, preserving the reported subtraction order."""
+    cal = r"$G_{\mathrm{cal}}$"
+    mobile = "60-epoch, MNv3-L, DINOv2-B/14"
+    eff = "60-epoch, EffB0, DINOv2-B/14"
+    swin = "60-epoch, Swin-T, DINOv2-B/14"
+    frozen = "20-epoch frozen BN, MNv3-L, DINOv2-B/14"
+    vit = "20-epoch frozen BN, MNv3-L, ViT-B/16"
+    small = "20-epoch frozen BN, MNv3-S, DINOv2-B/14"
+    small_vit = "20-epoch frozen BN, MNv3-S, ViT-B/16"
+    resnet = "20-epoch frozen BN, ResNet-18, DINOv2-B/14"
+
+    def label(setting, comparison):
+        return rf"{comparison}\newline {{\footnotesize\itshape {setting}}}"
+
+    return [
+        ("Crop replay, BN states and regional losses", [
+            ("MNv3-L with evaluation-mode or batch statistics on crops", {
+                "p2_mnv3l_interaction_raw_crop_replay_vs_region_uniform":
+                    label(mobile, "eval-BN raw $-$ RegKL raw"),
+                "p2_mnv3l_cub_val_recal_crop_replay_vs_region_uniform":
+                    label(mobile, "PreciseBN $-$ RegKL recal"),
+                "p2_mnv3l_aircraft_val_recal_crop_replay_vs_region_uniform":
+                    label(mobile, "PreciseBN $-$ RegKL recal"),
+                "p2_mnv3l_aircraft_crop_bn_batch_vs_raw_crop_replay":
+                    label(mobile, f"{replay} raw $-$ eval-BN raw"),
+            }),
+            ("MNv3-L with training-mode BN on crops", {
+                ("W4", "cub", "train_update/raw", "Stage1/Replay_recal", "paired"):
+                    label(mobile, "train-BN raw $-$ PreciseBN"),
+                ("W4", "aircraft", "train_update/raw", "Stage1/Replay_recal", "paired"):
+                    label(mobile, "train-BN raw $-$ PreciseBN"),
+                ("W4", "cub", "train_update/recal", "Stage1/Replay_recal", "paired"):
+                    label(mobile, "train-BN recal $-$ PreciseBN"),
+                ("W4", "aircraft", "train_update/recal", "Stage1/Replay_recal", "paired"):
+                    label(mobile, "train-BN recal $-$ PreciseBN"),
+                ("W4", "cub", "train_update/recal", "Stage1/Replay_bn", "paired"):
+                    label(mobile, f"train-BN recal $-$ {replay} raw"),
+                ("W4", "aircraft", "train_update/recal", "Stage1/Replay_bn", "paired"):
+                    label(mobile, f"train-BN recal $-$ {replay} raw"),
+            }),
+            ("EffB0 with raw or recalibrated BN", {
+                "p2_effb0_cub_val_recal_crop_replay_vs_region_uniform":
+                    label(eff, "PreciseBN $-$ RegKL recal"),
+                "p2_effb0_aircraft_val_recal_crop_replay_vs_region_uniform":
+                    label(eff, "PreciseBN $-$ RegKL recal"),
+                "p2_effb0_cub_region_uniform_vs_G_modern_recal":
+                    label(eff, f"RegKL recal $-$ {g} recal"),
+                "p2_effb0_aircraft_region_uniform_vs_G_modern_recal":
+                    label(eff, f"RegKL recal $-$ {g} recal"),
+                "p2_effb0_cub_region_uniform_vs_G_modern_raw":
+                    label(eff, f"RegKL recal $-$ {g} raw"),
+                "p2_effb0_aircraft_region_uniform_vs_G_modern_raw":
+                    label(eff, f"RegKL recal $-$ {g} raw"),
+                "p2_effb0_cub_crop_bn_batch_vs_G_modern_recal":
+                    label(eff, f"{replay} raw $-$ {g} recal"),
+                "p2_effb0_aircraft_crop_bn_batch_vs_G_modern_recal":
+                    label(eff, f"{replay} raw $-$ {g} recal"),
+            }),
+            ("Regional weighting and global label smoothing", {
+                "p3_interaction_P3_region_sdd_vs_region_uniform":
+                    label(mobile, "RegSDD recal $-$ RegKL recal"),
+                ("W3", "cub", "G_modern_ls", "Stage1/RegKL", "paired"):
+                    label(mobile, f"{ls} recal $-$ RegKL recal"),
+                ("W3", "aircraft", "G_modern_ls", "Stage1/RegKL", "paired"):
+                    label(mobile, f"{ls} recal $-$ RegKL recal"),
+                ("W3", "cub", "G_modern_ls", "Stage1/Donor", "paired"):
+                    label(mobile, f"{ls} recal $-$ Donor recal"),
+                ("W3", "aircraft", "G_modern_ls", "Stage1/Donor", "paired"):
+                    label(mobile, f"{ls} recal $-$ Donor recal"),
+            }),
+        ], r"PreciseBN uses eval-BN crop replay with whole-image recalibration. For train-BN, raw and recal "
+           rf"use the same raw-selected epoch. {replay} uses crop batch statistics without updating running "
+           r"buffers. RegSDD doubles the regional KL weight when teacher predictions differ in correctness "
+           r"between a crop and the separate full-frame overview. LS smooths global labels. Aircraft $-$ CUB denotes the difference "
+           r"between dataset-specific contrasts."),
+        ("Crop resolution, context and target assignment", [
+            ("Crop source and access to whole-image context", {
+                "p3_d2_cub_crop_replay_vs_region_uniform":
+                    label(frozen, "Native replay $-$ RegKL"),
+                "p3_d2_aircraft_crop_replay_vs_region_uniform":
+                    label(frozen, "Native replay $-$ RegKL"),
+                "p3_d2_cub_crop_replay_vs_deploy_grid":
+                    label(frozen, "Native replay $-$ overview replay (352 px)"),
+                "p3_d2_aircraft_crop_replay_vs_deploy_grid":
+                    label(frozen, "Native replay $-$ overview replay (352 px)"),
+                "p3_e3_cub_deploy_grid_vs_deploy_176":
+                    label(frozen, "Overview replay (352 px) $-$ overview replay (176 px)"),
+                "p3_e3_aircraft_deploy_grid_vs_deploy_176":
+                    label(frozen, "Overview replay (352 px) $-$ overview replay (176 px)"),
+                "p3_e3_cub_deploy_176_vs_region_uniform":
+                    label(frozen, "Overview replay (176 px) $-$ RegKL"),
+                "p3_e3_aircraft_deploy_176_vs_region_uniform":
+                    label(frozen, "Overview replay (176 px) $-$ RegKL"),
+                "p3_e3_interaction_deploy_176_vs_region_uniform":
+                    label(frozen, "Overview replay (176 px) $-$ RegKL"),
+            }),
+            ("Supervision of native crops", {
+                "p3_d2_cub_crop_replay_vs_overview":
+                    label(frozen, "Replay with crop targets $-$ replay with overview targets"),
+                "p3_d2_aircraft_crop_replay_vs_overview":
+                    label(frozen, "Replay with crop targets $-$ replay with overview targets"),
+                "p3_d2_cub_crop_replay_hard_vs_G":
+                    label(frozen, "Hard crop replay $-$ $G$"),
+                "p3_d2_aircraft_crop_replay_hard_vs_G":
+                    label(frozen, "Hard crop replay $-$ $G$"),
+                "p3_d2_cub_crop_replay_vs_G":
+                    label(frozen, "Soft crop replay $-$ $G$"),
+                "p3_d2_aircraft_crop_replay_vs_G":
+                    label(frozen, "Soft crop replay $-$ $G$"),
+            }),
+            ("Alignment of teacher targets with replayed crops", {
+                "p3_e1_cub_crop_replay_vs_vfixed":
+                    label(frozen, "Aligned crop replay $-$ VFixed replay"),
+                "p3_e1_aircraft_crop_replay_vs_vfixed":
+                    label(frozen, "Aligned crop replay $-$ VFixed replay"),
+                "p3_e1_interaction_crop_replay_vs_vfixed":
+                    label(frozen, "Aligned crop replay $-$ VFixed replay"),
+                "p3_e1_cub_crop_replay_vfixed_vs_G":
+                    label(frozen, "VFixed replay $-$ $G$"),
+                "p3_e1_aircraft_crop_replay_vfixed_vs_G":
+                    label(frozen, "VFixed replay $-$ $G$"),
+            }),
+        ], r"Native replay crops the original image and resizes each crop to $352\times352$. Overview replay "
+           r"crops the $352\times352$ whole-image input and resizes each crop to the indicated side length "
+           r"in pixels. RegKL pools regions from shared whole-image features. Soft replay uses the "
+           r"corresponding teacher crop, hard replay uses the image label and VFixed replay permutes crop "
+           r"targets within the image. $G$ denotes center-crop KD. Aircraft $-$ CUB subtracts the CUB "
+           r"contrast from the Aircraft contrast."),
+        ("Teacher calibration and crop supervision", [
+            ("Ten-view reliability weighting versus confidence-based crop supervision", {
+                "p4_tv_cub_mnv3s_dinov2_Bw_vs_FerKD":
+                    label(small, "OOF-weighted PerView $-$ FerKD"),
+                "p4_tv_aircraft_mnv3s_dinov2_Bw_vs_FerKD":
+                    label(small, "OOF-weighted PerView $-$ FerKD"),
+                "p4_tv_cub_rn18_dinov2_Bw_vs_FerKD":
+                    label(resnet, "OOF-weighted PerView $-$ FerKD"),
+                "p4_tv_cub_mnv3s_vitb16_Bw_vs_FerKD":
+                    label(small_vit, "OOF-weighted PerView $-$ FerKD"),
+                "p4_tv_aircraft_mnv3s_vitb16_Bw_vs_FerKD":
+                    label(small_vit, "OOF-weighted PerView $-$ FerKD"),
+            }),
+            ("Calibrated center-crop KD versus regional KD", {
+                "p4_d1_cub_dinov2_G_cal_vs_region_uniform":
+                    label(frozen, f"{cal} (full head) $-$ RegKL"),
+                "p4_d1_aircraft_dinov2_G_cal_vs_region_uniform":
+                    label(frozen, f"{cal} (full head) $-$ RegKL"),
+                "p4_d1_cub_vitb16_G_cal_vs_region_uniform":
+                    label(vit, f"{cal} (full head) $-$ RegKL"),
+            }),
+            ("Calibrated center-crop KD with different teacher heads", {
+                "p4_d1_cub_dinov2_G_oof_vs_G_cal":
+                    label(frozen, f"{cal} (OOF head) $-$ {cal} (full head)"),
+                "p4_d1_aircraft_dinov2_G_oof_vs_G_cal":
+                    label(frozen, f"{cal} (OOF head) $-$ {cal} (full head)"),
+                "p4_d1_cub_vitb16_G_oof_vs_G_cal":
+                    label(vit, f"{cal} (OOF head) $-$ {cal} (full head)"),
+                "p4_d1_aircraft_vitb16_G_oof_vs_G_cal":
+                    label(vit, f"{cal} (OOF head) $-$ {cal} (full head)"),
+            }),
+            ("Hard and soft crop labels with the supervised teacher", {
+                "p4_e2_cub_vitb16_hard_vs_G":
+                    label(vit, "Hard crop replay $-$ $G$"),
+                "p4_e2_aircraft_vitb16_hard_vs_G":
+                    label(vit, "Hard crop replay $-$ $G$"),
+                "p4_e2_cub_vitb16_soft_vs_G":
+                    label(vit, "Soft crop replay $-$ $G$"),
+                "p4_e2_aircraft_vitb16_soft_vs_G":
+                    label(vit, "Soft crop replay $-$ $G$"),
+            }),
+            ("Relative regional logits and regional loss weighting", {
+                "v4_reported_cub_mnv3l_strongest_aircraft":
+                    label(frozen, "Crop replay + relative-logit KD $-$ RegSDD"),
+                "v4_reported_aircraft_mnv3l_strongest_aircraft":
+                    label(frozen, "Crop replay + relative-logit KD $-$ RegSDD"),
+            }),
+        ], r"PerView weights reflect out-of-fold confidence in the true class. FerKD filters and "
+           r"calibrates crop targets by teacher confidence. $G$ uses uncalibrated center-crop logits. Both "
+           rf"versions of {cal} use out-of-fold temperatures. The full head sees the full training split and "
+           r"the OOF head excludes the image's fold. Relative-logit KD matches regional logits after "
+           r"subtracting the separate full-frame overview logits."),
+        ("Regional temperature, teacher heads and Swin-T", [
+            ("Swapped regional temperature", {
+                ("W2", "cub", "Donor", "VFixed", "paired"):
+                    label(mobile, r"Donor (swapped $\tau$) $-$ VFixed (swapped $\tau$)"),
+                ("W2", "aircraft", "Donor", "VFixed", "paired"):
+                    label(mobile, r"Donor (swapped $\tau$) $-$ VFixed (swapped $\tau$)"),
+                ("W2", "cub", "Donor", "VFixed", "difference_of_differences"):
+                    label(mobile, r"(Donor $-$ VFixed), swapped $\tau$ $-$ native $\tau$"),
+                ("W2", "aircraft", "Donor", "VFixed", "difference_of_differences"):
+                    label(mobile, r"(Donor $-$ VFixed), swapped $\tau$ $-$ native $\tau$"),
+            }),
+            ("Out-of-fold regional targets", {
+                ("Tail A", "cub", "Donor", "VFixed", "paired"):
+                    label(mobile, "OOF Donor $-$ OOF VFixed"),
+                ("Tail A", "cub", "Donor", "VFixed", "difference_of_differences"):
+                    label(mobile, "(Donor $-$ VFixed), OOF $-$ full head"),
+                ("Tail A", "cub", "RegKL", "Stage1/RegKL", "paired"):
+                    label(mobile, "OOF RegKL $-$ full-head RegKL"),
+                ("Tail A", "cub", "Donor", "Stage1/Donor", "paired"):
+                    label(mobile, "OOF Donor $-$ full-head Donor"),
+                ("Tail A", "cub", "VFixed", "Stage1/VFixed", "paired"):
+                    label(mobile, "OOF VFixed $-$ full-head VFixed"),
+            }),
+            ("Swin-T crop replay and regional controls", {
+                ("5a", "cub", "crop_replay", "Donor", "paired"):
+                    label(swin, "Crop replay $-$ Donor"),
+                ("5a", "aircraft", "crop_replay", "Donor", "paired"):
+                    label(swin, "Crop replay $-$ Donor"),
+                ("5a", "aircraft-cub", "crop_replay", "Donor", "interaction"):
+                    label(swin, "Crop replay $-$ Donor"),
+                ("5a", "cub", "crop_replay", "VFixed", "paired"):
+                    label(swin, "Crop replay $-$ VFixed"),
+                ("5a", "aircraft", "crop_replay", "VFixed", "paired"):
+                    label(swin, "Crop replay $-$ VFixed"),
+                ("5a", "aircraft-cub", "crop_replay", "VFixed", "interaction"):
+                    label(swin, "Crop replay $-$ VFixed"),
+                ("5a", "cub", "Donor", "VFixed", "paired"):
+                    label(swin, "Donor $-$ VFixed"),
+                ("5a", "aircraft", "Donor", "VFixed", "paired"):
+                    label(swin, "Donor $-$ VFixed"),
+                ("5a", "aircraft-cub", "Donor", "VFixed", "interaction"):
+                    label(swin, "Donor $-$ VFixed"),
+                ("5a", "cub", "VFixed", "G_modern", "paired"):
+                    label(swin, f"VFixed $-$ {g}"),
+                ("5a", "aircraft", "VFixed", "G_modern", "paired"):
+                    label(swin, f"VFixed $-$ {g}"),
+                ("5a", "aircraft-cub", "VFixed", "G_modern", "interaction"):
+                    label(swin, f"VFixed $-$ {g}"),
+            }),
+        ], r"The swap changes the regional temperature and recalibrates the loss weight. Native denotes the "
+           r"original calibration. OOF regional targets exclude the receiving fold, whereas full-head "
+           r"targets use the entire training split. MNv3-L uses recalibrated BN. Swin-T uses LayerNorm. "
+           r"Parentheses enclose a paired contrast evaluated under both settings. Aircraft $-$ CUB denotes "
+           r"an interaction. Unadjusted $p$ values mark exploratory comparisons."),
+        ("Stanford Cars with raw and recalibrated BN", [
+            ("Crop replay with batch statistics at the raw-selected epoch", {
+                ("5b", "cars", "crop_replay_bn", "crop_replay_recal", "paired"):
+                    label(mobile, f"{replay} raw $-$ PreciseBN"),
+                ("5b", "cars", "crop_replay_bn", "ClassMean", "paired"):
+                    label(mobile, f"{replay} raw $-$ ClassMean recal"),
+                ("5b", "cars", "crop_replay_bn", "Donor", "paired"):
+                    label(mobile, f"{replay} raw $-$ Donor recal"),
+                ("5b", "cars", "crop_replay_bn", "VFixed", "paired"):
+                    label(mobile, f"{replay} raw $-$ VFixed recal"),
+                ("5b", "cars", "crop_replay_bn", "G_modern_ls", "paired"):
+                    label(mobile, f"{replay} raw $-$ {ls} recal"),
+                ("5b", "cars", "crop_replay_bn", "G_modern", "paired"):
+                    label(mobile, f"{replay} raw $-$ {g} recal"),
+            }),
+            ("The same replay model after BN recalibration", {
+                ("5b", "cars", "crop_replay_bn/recal", "crop_replay_recal/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ PreciseBN"),
+                ("5b", "cars", "crop_replay_bn/recal", "RegKL/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ RegKL recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "ClassMean/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ ClassMean recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "Donor/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ Donor recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "VFixed/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ VFixed recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "G_modern_ls/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ {ls} recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "G_modern/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ {g} recal"),
+            }),
+            ("Recalibrated evaluation-mode crop replay versus single-pass students", {
+                ("5b", "cars", "crop_replay_recal", "RegKL", "paired"):
+                    label(mobile, "PreciseBN $-$ RegKL recal"),
+                ("5b", "cars", "crop_replay_recal", "ClassMean", "paired"):
+                    label(mobile, "PreciseBN $-$ ClassMean recal"),
+                ("5b", "cars", "crop_replay_recal", "Donor", "paired"):
+                    label(mobile, "PreciseBN $-$ Donor recal"),
+                ("5b", "cars", "crop_replay_recal", "VFixed", "paired"):
+                    label(mobile, "PreciseBN $-$ VFixed recal"),
+                ("5b", "cars", "crop_replay_recal", "G_modern_ls", "paired"):
+                    label(mobile, f"PreciseBN $-$ {ls} recal"),
+                ("5b", "cars", "crop_replay_recal", "G_modern", "paired"):
+                    label(mobile, f"PreciseBN $-$ {g} recal"),
+            }),
+            ("Single-pass controls with recalibrated BN", {
+                ("5b", "cars", "RegKL", "G_modern_ls", "paired"):
+                    label(mobile, f"RegKL recal $-$ {ls} recal"),
+                ("5b", "cars", "ClassMean", "VFixed", "paired"):
+                    label(mobile, "ClassMean recal $-$ VFixed recal"),
+                ("5b", "cars", "Donor", "VFixed", "paired"):
+                    label(mobile, "Donor recal $-$ VFixed recal"),
+                ("5b", "cars", "Donor", "G_modern_ls", "paired"):
+                    label(mobile, f"Donor recal $-$ {ls} recal"),
+                ("5b", "cars", "VFixed", "G_modern_ls", "paired"):
+                    label(mobile, f"VFixed recal $-$ {ls} recal"),
+            }),
+        ], rf"{replay} uses the raw-selected epoch in the first two panels. The second panel replaces its running "
+           r"statistics at that epoch. All other arms use recalibrated BN for selection and evaluation. "
+           rf"PreciseBN recalibrates eval-BN crop replay. {g} is center-crop KD and LS smooths its hard "
+           r"labels. Rows with $p$ compare the recalibrated states outside the core BH family."),
+    ]
+
+
+def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
+                               eff_dev: dict, cars_val: dict) -> str:
+    s1c, s1a = _index_s1(s1)
+    s2c, _ = _index_s2(s2)
+    pair = ("cub", "aircraft")
+    g = r"$G_{\mathrm{mod}}$"
+    ls = rf"({g}+LS)"
+    replay = r"Replay$_{\mathrm{bn}}$"
+
+    shown_first, shown_second = set(), set()
+
+    def first(label, key, *, reverse=False):
+        if key in shown_first:
+            raise ValueError(f"Duplicate report contrast: {key}")
+        shown_first.add(key)
+        return _contrast_row(label, s1c[key], reverse=reverse)
+
+    def second(label, group, ds, left, right, kind="paired", *, reverse=False):
+        key = (group, ds, left, right, kind)
+        if key in shown_second:
+            raise ValueError(f"Duplicate report contrast: {key}")
+        shown_second.add(key)
+        return _contrast_row(label, s2c[key], reverse=reverse)
+
+    def descriptive(label, ds, n, value, bounds=None):
+        level, ci, source = "--", "--", "descriptive"
+        if bounds is not None:
+            level, ci, source = r"$95\%$", _fmt_ci(bounds), r"paired $t$"
+        return rf"{label} & {_DATASET_NAMES[ds]} & {n} & ${value:+.2f}$ & {level} & {ci} & {source} \\"
+
+    # BN state and selection are properties of each side of a comparison.
+    train_bn, eval_bn, eff_bn, desc_bn = [], [], [], []
+    for ds in pair:
+        for a, b, name in [
+            ("train_update/raw", "Stage1/G_modern", f"train-BN raw $-$ {g} recal"),
+            ("train_update/recal", "Stage1/G_modern", f"train-BN recal $-$ {g} recal"),
+            ("train_update/raw", "Stage1/Replay_bn", f"train-BN raw $-$ {replay}"),
+            ("train_update/recal", "train_update/raw", "train-BN recal $-$ raw (same epoch)"),
+        ]:
+            train_bn.append(second(name, "W4", ds, a, b))
+        for suffix, label in [
+            ("raw_crop_replay_vs_G_modern", f"eval-BN raw $-$ {g} raw"),
+            ("raw_crop_replay_vs_region_uniform", "eval-BN raw $-$ RegKL raw"),
+            ("G_modern_rrc_vs_G_modern", f"{g} with RRC $-$ {g} raw"),
+            ("crop_bn_batch_vs_region_uniform_e4", f"{replay} $-$ RegKL raw"),
+            ("crop_bn_batch_vs_val_recal", f"{replay} $-$ PreciseBN"),
+        ]:
+            reverse = ds == "aircraft" and suffix == "crop_bn_batch_vs_region_uniform_e4"
+            eval_bn.append(first(f"RegKL raw $-$ {replay}" if reverse else label,
+                                 f"p2_mnv3l_{ds}_{suffix}", reverse=reverse))
+        for suffix, label in [
+            ("G_modern_recal_vs_raw", f"{g} recal $-$ raw"),
+            ("val_recal_crop_replay_vs_G_modern_recal", f"PreciseBN $-$ {g} recal"),
+            ("crop_bn_batch_vs_val_recal", f"{replay} $-$ PreciseBN"),
+            ("crop_bn_batch_vs_region_uniform", f"{replay} $-$ RegKL recal"),
+        ]:
+            reverse = ds == "aircraft" and suffix == "crop_bn_batch_vs_region_uniform"
+            eff_bn.append(first(f"RegKL recal $-$ {replay}" if reverse else label,
+                                f"p2_effb0_{ds}_{suffix}", reverse=reverse))
+
+        def scores(group, arm):
+            return {j["seed"]: j["macro_recall_pct"] for j in s1["jobs"]
+                    if j["group"] == group and j["dataset"] == ds and j["arm"] == arm}
+
+        ref = scores("modern_ft_mnv3l_mech", "G_modern")
+        raw = scores("modern_ft_mnv3l_e4_raw", "G_modern")
+        desc_bn.append(descriptive(f"{g} recal $-$ raw", ds, len(ref), mean(ref[s] - raw[s] for s in ref)))
+        for label, arm in [("PreciseBN", "crop_replay_val_recal"), (replay, "crop_replay_crop_bn_batch")]:
+            obs = scores("modern_ft_mnv3l_bnfix", arm)
+            m, lo, hi = paired_t_interval([obs[s] - ref[s] for s in ref])
+            desc_bn.append(descriptive(f"{label} $-$ {g} recal", ds, len(ref), m, (lo, hi)))
+    eval_bn.append(first("PreciseBN $-$ eval-BN raw", "p2_mnv3l_aircraft_val_recal_vs_raw_crop_replay"))
+    cars_bn = [
+        second(f"RegKL $-$ {replay}", "5b", "cars", "crop_replay_bn", "RegKL", reverse=True),
+        second(f"{replay} raw $-$ recal (same epoch)", "5b", "cars",
+               "crop_replay_bn/recal", "crop_replay_bn/raw", reverse=True),
+    ]
+    dev = []
+    for name, key in [(g, "G_modern/raw"), ("PreciseBN", "crop_replay/val_recal"),
+                      (replay, "crop_replay/crop_bn_batch")]:
+        runs = eff_dev["bn_trajectory"]["aircraft"][key]
+        change = 100 * mean(r["epoch60_recal_recall"] for r in runs) - eff_dev["arm_means_pct"]["aircraft"][key]
+        dev.append(descriptive(f"EffB0, {name}, epoch 60 recal $-$ selected", "aircraft", len(runs), change))
+    for name, key in [("PreciseBN", "crop_replay_recal"), (replay, "crop_replay_bn")]:
+        rows = cars_val["arms"][key]["by_seed"].values()
+        change = mean(r["raw"]["macro_recall_pct"] - r["recal"]["macro_recall_pct"] for r in rows)
+        dev.append(descriptive(f"MNv3-L, {name}, raw $-$ recal", "cars", len(rows), change))
+    bn = _supp_page("Batch normalization and crop replay", [
+        ("MNv3-L with training-mode crop statistics", train_bn),
+        ("MNv3-L with raw and recalibrated selection", eval_bn),
+        ("MNv3-L descriptive comparisons", desc_bn),
+        ("EfficientNet-B0", eff_bn),
+        ("MNv3-L on Stanford Cars", cars_bn),
+        ("Validation only", dev),
+    ], r"Raw and recal denote the original and recalibrated BN states. PreciseBN and eval-BN raw "
+       r"select epochs separately. The paired $t$ intervals use the five paired seed differences "
+       r"with four degrees of freedom. RRC denotes random resized cropping. Cars validation uses "
+       r"the same selected epoch for both states.", first=True)
+
+    regional, regularizers, interactions = [], [], []
+    comparisons = [
+        ("P1_region_uniform_vs_vfixed", "RegKL", "VFixed"),
+        ("P2_region_uniform_vs_donor", "RegKL", "Donor"),
+        ("region_uniform_vs_G_modern", "RegKL", "G_modern"),
+        ("vfixed_vs_G_modern", "VFixed", "G_modern"),
+        ("donor_vs_G_modern", "Donor", "G_modern"),
+    ]
+    for suffix, left, right in comparisons:
+        label = f"{left} $-$ {g if right == 'G_modern' else right}"
+        regional.extend([first(label, f"p3_cub_{suffix}"),
+                         second(label, "5b", "cars", left, right),
+                         first(label, f"p3_aircraft_{suffix}")])
+        interactions.append(first(label, f"p3_interaction_{suffix}"))
+    for label, a, b in [
+        (f"{ls} $-$ {g}", "G_modern_ls", "G_modern"),
+        (f"ClassMean $-$ {g}", "ClassMean", "G_modern"),
+        (f"ClassMean $-$ {ls}", "ClassMean", "G_modern_ls"),
+        ("ClassMean $-$ RegKL", "ClassMean", "RegKL"),
+        ("ClassMean $-$ Donor", "ClassMean", "Donor"),
+    ]:
+        for ds in ("cub", "cars", "aircraft"):
+            if ds == "cars":
+                rev = b == "RegKL"
+                left, right = (b, a) if rev else (a, b)
+                row = second(label, "5b", ds, left, right, reverse=rev)
+            elif b == "G_modern_ls":
+                row = second(label, "W3", ds, b, a, reverse=True)
+            else:
+                row = second(label, "W3", ds, a, f"Stage1/{b}")
+            regularizers.append(row)
+    controls = [first("RegSDD $-$ RegKL", f"p3_{ds}_P3_region_sdd_vs_region_uniform") for ds in pair]
+    mechanism = _supp_page("Regional targets on MNv3-L at the calibrated temperature", [
+        ("Alignment, image identity and global baselines", regional),
+        ("Class means and global label smoothing", regularizers),
+        ("Cross-dataset differences in the indicated contrasts", interactions),
+        ("Regional loss weighting", controls),
+    ], rf"{g} is the center-crop KD baseline. LS smooths global labels. Donor uses the corresponding "
+       r"locations of another same-class image. ClassMean broadcasts a cross-fold class average. "
+       r"Each interaction subtracts the CUB contrast from the Aircraft contrast.")
+
+    changes, within, oof = [], [], []
+    for ds in pair:
+        for arm in ("RegKL", "Donor", "VFixed"):
+            changes.append(second(arm, "W2", ds, arm, f"Stage1/{arm}"))
+        for arm in ("VFixed", "Donor"):
+            label = f"RegKL $-$ {arm}"
+            changes.append(second(f"({label})", "W2", ds, "RegKL", arm, "difference_of_differences"))
+            within.append(second(label, "W2", ds, "RegKL", arm))
+    for arm in ("VFixed", "Donor"):
+        label = f"RegKL $-$ {arm}"
+        oof.append(second(label, "Tail A", "cub", "RegKL", arm))
+        oof.append(second(f"({label}), OOF $-$ formal", "Tail A", "cub",
+                          "RegKL", arm, "difference_of_differences"))
+    n_swap, delta = aircraft_swap(s2)
+    swap_vs_g = descriptive(f"RegKL after swap $-$ {g}", "aircraft", n_swap, delta)
+
+    swin, swin_int = [], []
+    for left, right in [("crop_replay", "G_modern"), ("crop_replay", "RegKL"),
+                        ("RegKL", "G_modern"), ("RegKL", "VFixed"), ("RegKL", "Donor"),
+                        ("Donor", "G_modern")]:
+        label = f"{'Replay' if left == 'crop_replay' else left} $-$ {g if right == 'G_modern' else right}"
+        swin.extend(second(label, "5a", ds, left, right) for ds in pair)
+        swin_int.append(second(label, "5a", "aircraft-cub", left, right, "interaction"))
+    interventions = _supp_page("Temperature, out-of-fold targets and the Swin-T control", [
+        (r"MNv3-L temperature swap minus original setting (exploratory, unadjusted $p$)", changes),
+        (r"MNv3-L comparisons within the swapped setting (BH-adjusted $q$)", within),
+        ("MNv3-L with swapped temperature versus center-crop KD", [swap_vs_g]),
+        ("MNv3-L with out-of-fold (OOF) regional targets", oof),
+        ("Swin-T with original calibration", swin),
+        ("Swin-T cross-dataset differences", swin_int),
+    ], r"The swap recalibrates the regional weight $\lambda$ with the new $\tau$. Parentheses mark "
+       r"a change in a paired difference. OOF replaces regional targets on CUB. Each comparison uses "
+       r"only the available common seeds. The BH family is unchanged across panels.")
+
+    efficiency = []
+    for student, arm in [("MNv3-L", "mnv3l"), ("EffB0", "effb0")]:
+        efficiency.append(first(f"{student} $-$ 10-view MNv3-S", f"p1_cub_sv_{arm}_vs_tenview_mnv3s_B"))
+        single = s1a["p1_equal_macs_sv", "cub", f"sv_{arm}", "raw"]
+        multi = s1a["tenview_dinov2_rn18", "cub", "B_a1", "raw"]
+        efficiency.append(descriptive(f"{student} $-$ 10-view ResNet-18", "cub", single["n_seeds"],
+                                      single["macro_recall_pct"] - multi["macro_recall_pct"]))
+    ten_view, diagnostics = [], []
+    for teacher, tid in [("DINOv2", "dinov2"), ("ViT-B/16", "vitb16")]:
+        for ds in pair:
+            for model, mid in [("MNv3-S", "mnv3s"), ("RN18", "rn18")]:
+                if mid == "rn18" and (ds != "cub" or tid != "dinov2"):
+                    continue
+                for suffix, name in [("B_vs_A", "PerView $-$ Global"), ("Bw_vs_B", "Weighted $-$ PerView"),
+                                     ("B_vs_Vfixed", "PerView $-$ VFixed")]:
+                    if suffix != "B_vs_Vfixed" or tid == "dinov2":
+                        ten_view.append(first(f"{teacher}, {model}, {name}", f"p4_tv_{ds}_{mid}_{tid}_{suffix}"))
+            for suffix, name in [
+                ("G_cal_vs_G", r"$G_{\rm cal} - G$"),
+                ("region_uniform_vs_G", r"RegKL $-$ $G$"),
+                ("region_uniform_cal_vs_G_cal", r"RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$"),
+            ]:
+                diagnostics.append(first(f"{teacher}, {name}", f"p4_d1_{ds}_{tid}_{suffix}"))
+            if tid == "vitb16" and ds == "aircraft":
+                diagnostics.append(first(r"ViT-B/16, $G_{\rm cal}$ $-$ RegKL",
+                                         "p4_d1_aircraft_vitb16_G_cal_vs_region_uniform"))
+            diagnostics.append(first(f"{teacher}, Hard $-$ Soft", f"p4_e2_{ds}_{tid}_hard_vs_soft"))
+    relative = [first(f"{student}, relative $-$ plain replay", f"v4_{prefix}_{ds}_{mid}_comparator")
+                for student, prefix, mid in [("MNv3-L", "h1", "mnv3l"), ("EffB0", "reported", "effb0")]
+                for ds in pair]
+    relative.extend([first("MNv3-L, relative $-$ VFixed", "v4_h2_cub_mnv3l_fixed_mismatch"),
+                     first("MNv3-L, relative $-$ Donor", "v4_h2_cub_mnv3l_cross_image_donor")])
+    boundary = _supp_page("Deployment and teacher comparisons with frozen BN (20 epochs)", [
+        ("CUB single-image versus ten-view students", efficiency),
+        ("Ten-view students with each teacher", ten_view),
+        ("Single-image MNv3-L with each teacher", diagnostics),
+        ("Relative-logit controls", relative),
+    ], r"Weighted uses OOF reliability. RN18 denotes ResNet-18. The subscript cal marks calibration "
+       r"of the global center-crop target. Hard and Soft refer to the crop supervision. The 97.5\% relative "
+       r"versus plain contrasts on MNv3-L additionally require a mean improvement of at least 0.5\,pp.")
+
+    extra = []
+    for title, panels, note in _supp_contrast_panels(g, ls, replay):
+        groups = []
+        for heading, labels in panels:
+            rows = []
+            for key, label in labels.items():
+                if isinstance(key, str):
+                    rows.append(first(label, key))
+                else:
+                    rows.append(second(label, *key))
+            groups.append((heading, rows))
+        extra.append(_supp_page(title, groups, note))
+
+    unmapped = (s1c.keys() - shown_first) | (s2c.keys() - shown_second)
+    if unmapped:
+        raise ValueError(f"Unmapped report contrasts: {sorted(map(str, unmapped))}")
+    if len(shown_first) + len(shown_second) != len(s1["contrasts"]) + len(s2["contrasts"]):
+        raise ValueError("A report contrast is duplicated or missing")
+    return "\n\n".join([bn, mechanism, interventions, boundary, *extra, _source_comments(sources)]) + "\n"
+
+
+def build_all(root: Path, stage: Path) -> list[Path]:
+    for rel in REQUIRED_INPUTS:
+        p = root / rel
+        if not p.is_file():
+            raise FileNotFoundError(f"missing required first-party input: {p}")
+
+    s1 = read_json(root / STAGE1_REPORT)
+    s2 = read_json(root / STAGE2_REPORT)
+    bench = read_json(root / BENCHMARK_W5)
+    decomp_ca = read_json(root / DECOMP_CUB_AIR)
+    decomp_cars = read_json(root / DECOMP_CARS)
+    teachers = {
+        "dinov2_cub": read_json(root / TEACHER_DINOV2_CUB),
+        "dinov2_air": read_json(root / TEACHER_DINOV2_AIR),
+        "vit_cub": read_json(root / TEACHER_VIT_CUB),
+        "vit_air": read_json(root / TEACHER_VIT_AIR),
+    }
+
+    out_dir = stage / TEST_TABLES_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    outputs = {
+        "paper_numbers.tex": paper_numbers(s1, s2, read_json(root / PRIOR_CONFIG), read_json(root / PRIOR_FREEZE), read_json(root / PRIOR_REPORT),
+                                           read_json(root / CARS_SENSITIVITY), decomp_ca,
+                                           {d: read_json(root / f) for d, f in SWAP_CONFIGS.items()},
+                                           teachers["dinov2_cub"]),
+        "tab_teacher_summary.tex": build_teacher_summary_table(
+            teachers, decomp_cars,
+            [TEACHER_DINOV2_CUB, TEACHER_DINOV2_AIR, TEACHER_VIT_CUB, TEACHER_VIT_AIR, DECOMP_CARS],
+        ),
+        "tab_bn_dynamics.tex": build_bn_dynamics_table(s1, s2, [STAGE1_REPORT, STAGE2_REPORT]),
+        "tab_mechanism_main.tex": build_mechanism_main_table(s1, s2, [STAGE1_REPORT, STAGE2_REPORT]),
+        "tab_target_scores.tex": build_target_scores_table(
+            s1, s2, decomp_ca, decomp_cars, [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS],
+        ),
+        "tab_target_decomp.tex": build_target_decomp_table(decomp_ca, decomp_cars, [DECOMP_CUB_AIR, DECOMP_CARS]),
+        "tab_boundary_efficiency.tex": build_boundary_efficiency_table(s1, bench, [STAGE1_REPORT, BENCHMARK_W5]),
+        "tab_supp_contrasts.tex": build_supp_contrasts_table(
+            s1, s2, [STAGE1_REPORT, STAGE2_REPORT, EFFB0_DEV_CONTRASTS, CARS_VAL_SUMMARY],
+            eff_dev=read_json(root / EFFB0_DEV_CONTRASTS), cars_val=read_json(root / CARS_VAL_SUMMARY),
+        ),
+    }
+    written = []
+    for name in GENERATED_NAMES:
+        target = out_dir / name
+        target.write_text(outputs[name], encoding="utf-8")
+        written.append(TEST_TABLES_DIR / name)
+    return written
+
+
+def publish(root: Path, stage: Path, *, check: bool) -> list[str]:
+    changes = []
+    dest = root / TEST_TABLES_DIR
+    if dest.is_dir():
+        for p in sorted(dest.iterdir()):
+            # tab_test_* inputs elsewhere in the paper share the output directory.
+            if check and p.name not in GENERATED_NAMES and not p.name.startswith(".") and not p.match("tab_test_*.tex"):
+                changes.append(f"unexpected {p.relative_to(root)}")
+    for name in GENERATED_NAMES:
+        rel = TEST_TABLES_DIR / name
+        src, dst = stage / rel, root / rel
+        if src.is_file() and dst.is_file() and src.read_bytes() == dst.read_bytes():
+            continue
+        if check:
+            kind = "missing" if not dst.exists() else "changed"
+            changes.append(f"{kind} {rel}")
+        else:
+            dest.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(dir=dest, delete=False) as stream:
+                temp = Path(stream.name)
+            try:
+                shutil.copyfile(src, temp)
+                os.replace(temp, dst)
+            finally:
+                temp.unlink(missing_ok=True)
+    return changes
+
+
+def main(argv=None, *, root: Path = REPO) -> int:
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--check", action="store_true", help="regenerate privately and compare all table bytes")
+    args = cli.parse_args(argv)
+    with TemporaryDirectory(prefix="paper-test-tables-") as scratch:
+        stage = Path(scratch)
+        try:
+            build_all(root, stage)
+            changes = publish(root, stage, check=args.check)
+        except (OSError, KeyError, ValueError, TypeError) as exc:
+            print(f"paper_analysis_tables: {exc}", file=sys.stderr)
+            return 1
+    if args.check:
+        print("\n".join(changes) if changes else "All generated official test-set tables match byte for byte.")
+        return int(bool(changes))
+    print(f"Published {len(TABLE_NAMES)} official test-set tables in {TEST_TABLES_DIR}.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

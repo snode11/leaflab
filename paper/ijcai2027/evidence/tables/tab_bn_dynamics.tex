@@ -1,0 +1,33 @@
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{6.0pt}
+\renewcommand{\arraystretch}{0.98}
+\begin{tabular}{llccccc}
+\toprule
+\multirow{2}{*}{Backbone} & \multirow{2}{*}{Method / BN Mode} & \multicolumn{2}{c}{CUB-200} & \multicolumn{2}{c}{FGVC-Aircraft} & Cars \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-7}
+ &  & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ \\
+\midrule
+ & $G_{\mathrm{mod}}$ (recal) & 80.67 & 0.771 & 76.40 & 0.928 & 86.98 \\
+ & \texttt{train-BN} (raw) & \underline{81.95} & \textbf{0.678} & 72.34 & 1.181 & -- \\
+ & \texttt{train-BN} (recal) & 81.91 & 0.709 & 77.38 & 0.882 & -- \\
+ & \texttt{eval-BN} (raw) & 81.53 & 0.692 & 62.27 & 1.640 & -- \\
+ & \textsc{PreciseBN} & \textbf{82.21} & 0.691 & 76.55 & 0.907 & \underline{87.27} \\
+\rowcolor{rowtint} \cellcolor{white} & \textsc{Replay}$_{\mathrm{bn}}$ & 81.75 & 0.709 & \underline{77.52} & 0.878 & 87.16 \\
+\rowcolor{rowtint} \cellcolor{white}\multirow{-7}{*}{MNv3-L (46 BN)} & \textsc{RegKL} (single-pass) & 80.83 & 0.746 & \textbf{78.50} & \textbf{0.806} & \textbf{87.47} \\
+\midrule
+ & $G_{\mathrm{mod}}$ (recal) & 81.64 & 0.694 & 76.13 & 0.951 & -- \\
+ & \textsc{PreciseBN} & 80.14 & 0.730 & 72.86 & 1.072 & -- \\
+\rowcolor{rowtint} \cellcolor{white} & \textsc{Replay}$_{\mathrm{bn}}$ & \textbf{83.27} & \textbf{0.638} & \underline{76.78} & 0.911 & -- \\
+\rowcolor{rowtint} \cellcolor{white}\multirow{-4}{*}{EffB0 (49 BN)} & \textsc{RegKL} (single-pass) & \underline{82.40} & 0.666 & \textbf{78.30} & \textbf{0.853} & -- \\
+\midrule
+ & $G_{\mathrm{mod}}$ (LN-only) & 84.63 & 0.581 & 76.77 & 0.923 & -- \\
+\rowcolor{rowtint} \cellcolor{white} & \textsc{Replay} (LN-only) & \textbf{87.24} & \textbf{0.491} & \underline{77.98} & 0.859 & -- \\
+\rowcolor{rowtint} \cellcolor{white}\multirow{-3}{*}{Swin-T (0 BN)} & \textsc{RegKL} (LN-only) & \underline{85.62} & 0.560 & \textbf{79.04} & \textbf{0.799} & -- \\
+\bottomrule
+\end{tabular}
+\caption{Crop-replay BN modes with DINOv2-B/14 (60 epochs, 5 paired seeds). Top-1 differs from MR by $\le 0.21$\,pp. \textsc{PreciseBN} uses \texttt{eval-BN} for crops and recalibrates on whole images. Raw and recalibrated $G_{\mathrm{mod}}$ differ by $\le 0.16$\,pp in MR on CUB and Aircraft for MNv3-L and EffB0. Per backbone, the best MR and NLL are \textbf{bold} and the second-best MR is \underline{underlined}.}
+\label{tab:bn-dynamics}
+\end{table*}
+% Source: inputs/stage1_report.json
+% Source: inputs/stage2_report.json

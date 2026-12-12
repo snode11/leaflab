@@ -1,0 +1,930 @@
+{
+ "stage1": {
+  "rules": {
+   "negative": {
+    "confirmed": "upper_pp < 0 and (min_effect_pp is None or -mean_pp >= min_effect_pp)",
+    "inconclusive": "otherwise",
+    "opposite": "lower_pp > 0"
+   },
+   "positive": {
+    "confirmed": "lower_pp > 0 and (min_effect_pp is None or mean_pp >= min_effect_pp)",
+    "inconclusive": "otherwise",
+    "opposite": "upper_pp < 0"
+   },
+   "two_sided": {
+    "confirmed": "lower_pp > 0 or upper_pp < 0",
+    "inconclusive": "lower_pp <= 0 <= upper_pp",
+    "opposite": "none"
+   }
+  },
+  "statistics": {
+   "image_resampling": "class_stratified",
+   "interval": "percentile",
+   "metric": "macro_recall",
+   "n_boot": 20000,
+   "rng_seed": 20270111,
+   "script": "single_stats.py",
+   "seed_resampling": "paired",
+   "shared_indices": true,
+   "sides": "two_sided"
+  }
+ },
+ "stage2": {
+  "statistics": {
+   "image_resampling": "class_stratified",
+   "interval": "percentile",
+   "metric": "macro_recall",
+   "n_boot": 20000,
+   "rng_seed": 20270111,
+   "script": "single_stats.py",
+   "seed_resampling": "paired",
+   "shared_indices": true,
+   "sides": "two_sided",
+   "confidence": 0.95,
+   "third_dataset_rng": "cars is third SeedSequence child",
+   "p_method": "two-sided null-centered bootstrap: (1+sum(abs(draw-point)>=abs(point)))/(B+1)",
+   "bh_family": "one joint family for all planned primary contrasts including all 5a interactions and all 5b selected pairs",
+   "bh_alpha": 0.05
+  },
+  "references": [
+   {
+    "dataset": "cub",
+    "arm": "RegKL",
+    "seed": 101,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "RegKL",
+    "seed": 211,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "RegKL",
+    "seed": 307,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "RegKL",
+    "seed": 401,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "RegKL",
+    "seed": 503,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_recal",
+    "seed": 101,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_recal",
+    "seed": 211,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_recal",
+    "seed": 307,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_recal",
+    "seed": 401,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_recal",
+    "seed": 503,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s503",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_bn",
+    "seed": 101,
+    "run_name": "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s101",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_bn",
+    "seed": 211,
+    "run_name": "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s211",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_bn",
+    "seed": 307,
+    "run_name": "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s307",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_bn",
+    "seed": 401,
+    "run_name": "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s401",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Replay_bn",
+    "seed": 503,
+    "run_name": "bnfix_crop_bn_batch_cub_dinov2_mnv3l_crop_replay_s503",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "RegKL",
+    "seed": 101,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "RegKL",
+    "seed": 211,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "RegKL",
+    "seed": 307,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "RegKL",
+    "seed": 401,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "RegKL",
+    "seed": 503,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_recal",
+    "seed": 101,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_recal",
+    "seed": 211,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_recal",
+    "seed": 307,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_recal",
+    "seed": 401,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_recal",
+    "seed": 503,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_crop_replay_s503",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_bn",
+    "seed": 101,
+    "run_name": "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s101",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_bn",
+    "seed": 211,
+    "run_name": "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s211",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_bn",
+    "seed": 307,
+    "run_name": "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s307",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_bn",
+    "seed": 401,
+    "run_name": "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s401",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Replay_bn",
+    "seed": 503,
+    "run_name": "bnfix_crop_bn_batch_aircraft_dinov2_mnv3l_crop_replay_s503",
+    "selection_source": "raw"
+   },
+   {
+    "dataset": "cub",
+    "arm": "VFixed",
+    "seed": 101,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "VFixed",
+    "seed": 211,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "VFixed",
+    "seed": 307,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "VFixed",
+    "seed": 401,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "VFixed",
+    "seed": 503,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s503",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Donor",
+    "seed": 101,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Donor",
+    "seed": 211,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Donor",
+    "seed": 307,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Donor",
+    "seed": 401,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "Donor",
+    "seed": 503,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s503",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "G_modern",
+    "seed": 101,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "G_modern",
+    "seed": 211,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "G_modern",
+    "seed": 307,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "G_modern",
+    "seed": 401,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "cub",
+    "arm": "G_modern",
+    "seed": 503,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "VFixed",
+    "seed": 101,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "VFixed",
+    "seed": 211,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "VFixed",
+    "seed": 307,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "VFixed",
+    "seed": 401,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "VFixed",
+    "seed": 503,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s503",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Donor",
+    "seed": 101,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Donor",
+    "seed": 211,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Donor",
+    "seed": 307,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Donor",
+    "seed": 401,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "Donor",
+    "seed": 503,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s503",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "G_modern",
+    "seed": 101,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "G_modern",
+    "seed": 211,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "G_modern",
+    "seed": 307,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "G_modern",
+    "seed": 401,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+    "selection_source": "recal"
+   },
+   {
+    "dataset": "aircraft",
+    "arm": "G_modern",
+    "seed": 503,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503",
+    "selection_source": "recal"
+   }
+  ]
+ },
+ "prior": {
+  "selection": "recal validation macro recall maximum, earliest tied epoch",
+  "seeds": [
+   101,
+   211,
+   307,
+   401,
+   503
+  ],
+  "salt": "ravd-class-mean-perm-v1",
+  "anchor_rule": "All three must match selected epoch and bitwise validation macro recall at every epoch. Otherwise rerun the other 12 ClassMean jobs and use all 15 current-code runs for comparisons. Keep original Stage 2 Table 3 values and disclose anchor results.",
+  "equivalence_bounds_pp": [
+   -0.5,
+   0.5
+  ],
+  "decisions": {
+   "difference": "q <= 0.05; direction by sign of mean difference",
+   "practical_equivalence": "q > 0.05 and lower90 > -0.5 and upper90 < 0.5 pp",
+   "unresolved": "otherwise"
+  },
+  "statistics": {
+   "script": "experiments/ravd/single_stats.py",
+   "metric": "official_test_macro_recall_pp",
+   "n_boot": 20000,
+   "rng_seed": 20270112,
+   "image_resampling": "class_stratified",
+   "training_seed_resampling": "paired",
+   "shared_draws": "all arms within dataset",
+   "intervals": "percentile 95% and 90% from same draws",
+   "p": "two-sided zero-centered bootstrap",
+   "correction": "BH within six primary contrasts only",
+   "secondary_testing": false
+  },
+  "disclosure": "Designed after Stage 2 results. New-arm test results unseen at freeze.",
+  "reuse": [
+   {
+    "dataset": "cub",
+    "seed": 101,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "cub",
+    "seed": 211,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "cub",
+    "seed": 307,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "cub",
+    "seed": 401,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "cub",
+    "seed": 503,
+    "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 101,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 211,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 307,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 401,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 503,
+    "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "cub",
+    "seed": 101,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "cub",
+    "seed": 211,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "cub",
+    "seed": 307,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "cub",
+    "seed": 401,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "cub",
+    "seed": 503,
+    "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 101,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 211,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 307,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 401,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 503,
+    "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 101,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s101",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 211,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s211",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 307,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s307",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 401,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s401",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 503,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s503",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 101,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 211,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s211",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 307,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s307",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 401,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s401",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "aircraft",
+    "seed": 503,
+    "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s503",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cub",
+    "seed": 101,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s101",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cub",
+    "seed": 211,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s211",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cub",
+    "seed": 307,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s307",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cub",
+    "seed": 401,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s401",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cub",
+    "seed": 503,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s503",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cub",
+    "seed": 101,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cub",
+    "seed": 211,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s211",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cub",
+    "seed": 307,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cub",
+    "seed": 401,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s401",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cub",
+    "seed": 503,
+    "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s503",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cars",
+    "seed": 101,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s101",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cars",
+    "seed": 211,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s211",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cars",
+    "seed": 307,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s307",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cars",
+    "seed": 401,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s401",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cars",
+    "seed": 503,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s503",
+    "arm": "G_mod+LS"
+   },
+   {
+    "dataset": "cars",
+    "seed": 101,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_s101",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "cars",
+    "seed": 211,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_s211",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "cars",
+    "seed": 307,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_s307",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "cars",
+    "seed": 401,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_s401",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "cars",
+    "seed": 503,
+    "run_name": "w8_cars_dinov2_mnv3l_G_modern_s503",
+    "arm": "G_mod"
+   },
+   {
+    "dataset": "cars",
+    "seed": 101,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cars",
+    "seed": 211,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s211",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cars",
+    "seed": 307,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s307",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cars",
+    "seed": 401,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s401",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cars",
+    "seed": 503,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s503",
+    "arm": "ClassMean"
+   },
+   {
+    "dataset": "cars",
+    "seed": 101,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s101",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "cars",
+    "seed": 211,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s211",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "cars",
+    "seed": 307,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s307",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "cars",
+    "seed": 401,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s401",
+    "arm": "RegKL"
+   },
+   {
+    "dataset": "cars",
+    "seed": 503,
+    "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s503",
+    "arm": "RegKL"
+   }
+  ]
+ },
+ "cars": {
+  "q_families": {
+   "full": "95 original Stage-2 tests, archived q values",
+   "without_S": "28 Cars primary",
+   "without_A": "28 Cars primary",
+   "supplementary": null
+  },
+  "alpha": 0.05,
+  "bootstrap_replicates": 20000,
+  "rng_root": 20270111,
+  "cars_rng": 863885480,
+  "interval": "two-sided percentile 95%, linear",
+  "resampling": "photos within observed classes and paired seeds, on each retained cohort",
+  "empty_class_policy": "omit empty labels from macro recall and stratified draws"
+ },
+ "validation": {
+  "prior": [
+   {
+    "run_name": "prior_cub_class_mean_flat_s101",
+    "epoch": 1,
+    "trigger_view": "recal"
+   },
+   {
+    "run_name": "prior_cub_class_mean_flat_s307",
+    "epoch": 1,
+    "trigger_view": "raw"
+   },
+   {
+    "run_name": "prior_cub_class_mean_perm_s101",
+    "epoch": 1,
+    "trigger_view": "raw"
+   },
+   {
+    "run_name": "prior_cub_class_mean_perm_s307",
+    "epoch": 2,
+    "trigger_view": "raw"
+   }
+  ],
+  "stage2": [
+   {
+    "run_name": "tail_a_cub_oof_dinov2_mnv3l_region_uniform_vfixed_s307",
+    "epoch": 1,
+    "trigger_view": "raw"
+   },
+   {
+    "run_name": "w2_tauswap_cub_t2p85_dinov2_mnv3l_region_uniform_donor_s101",
+    "epoch": 1,
+    "trigger_view": "raw"
+   },
+   {
+    "run_name": "w2_tauswap_cub_t2p85_dinov2_mnv3l_region_uniform_s101",
+    "epoch": 1,
+    "trigger_view": "raw"
+   },
+   {
+    "run_name": "w2_tauswap_cub_t2p85_dinov2_mnv3l_region_uniform_vfixed_s101",
+    "epoch": 1,
+    "trigger_view": "raw"
+   }
+  ]
+ }
+}
