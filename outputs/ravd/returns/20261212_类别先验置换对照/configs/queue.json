@@ -1,0 +1,114 @@
+{
+  "schema": "ravd_job_queue_v1",
+  "queue_name": "class_prior",
+  "gpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "per_gpu": 2,
+  "num_workers": 4,
+  "gpu_hour_budget": 1.7976931348623157e+308,
+  "jobs": [
+    {
+      "config": "prior_aircraft_class_mean_perm_s101.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_flat_s101.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_anchor_s101.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_perm_s211.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_flat_s211.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_perm_s307.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_flat_s307.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_perm_s401.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_flat_s401.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_perm_s503.json"
+    },
+    {
+      "config": "prior_aircraft_class_mean_flat_s503.json"
+    },
+    {
+      "config": "prior_cars_class_mean_perm_s101.json"
+    },
+    {
+      "config": "prior_cars_class_mean_flat_s101.json"
+    },
+    {
+      "config": "prior_cars_class_mean_anchor_s101.json"
+    },
+    {
+      "config": "prior_cars_class_mean_perm_s211.json"
+    },
+    {
+      "config": "prior_cars_class_mean_flat_s211.json"
+    },
+    {
+      "config": "prior_cars_class_mean_perm_s307.json"
+    },
+    {
+      "config": "prior_cars_class_mean_flat_s307.json"
+    },
+    {
+      "config": "prior_cars_class_mean_perm_s401.json"
+    },
+    {
+      "config": "prior_cars_class_mean_flat_s401.json"
+    },
+    {
+      "config": "prior_cars_class_mean_perm_s503.json"
+    },
+    {
+      "config": "prior_cars_class_mean_flat_s503.json"
+    },
+    {
+      "config": "prior_cub_class_mean_perm_s101.json"
+    },
+    {
+      "config": "prior_cub_class_mean_flat_s101.json"
+    },
+    {
+      "config": "prior_cub_class_mean_anchor_s101.json"
+    },
+    {
+      "config": "prior_cub_class_mean_perm_s211.json"
+    },
+    {
+      "config": "prior_cub_class_mean_flat_s211.json"
+    },
+    {
+      "config": "prior_cub_class_mean_perm_s307.json"
+    },
+    {
+      "config": "prior_cub_class_mean_flat_s307.json"
+    },
+    {
+      "config": "prior_cub_class_mean_perm_s401.json"
+    },
+    {
+      "config": "prior_cub_class_mean_flat_s401.json"
+    },
+    {
+      "config": "prior_cub_class_mean_perm_s503.json"
+    },
+    {
+      "config": "prior_cub_class_mean_flat_s503.json"
+    }
+  ]
+}

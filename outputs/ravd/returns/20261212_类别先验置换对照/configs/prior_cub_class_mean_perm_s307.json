@@ -1,0 +1,45 @@
+{
+  "batch_size": 12,
+  "epochs": 60,
+  "lr_head": 0.001,
+  "lr_encoder": 0.0001,
+  "weight_decay": 0.0001,
+  "drop_last": true,
+  "selection_metric": "macro_recall",
+  "coef_b": 0,
+  "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/cub.json",
+  "teacher_global_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_global.npz",
+  "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_views.npz",
+  "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/formal_head.npz",
+  "image_root": "/home/ET/chenhan/fyp-ravd/data/cub",
+  "pretrained_state_path": "/home/ET/chenhan/fyp-ravd/weights/mobilenet_v3_large-8738ca79.pth",
+  "trainable_stages": 0,
+  "input_resolution": 352,
+  "dataset": "cub",
+  "student_backbone": "mobilenet_v3_large",
+  "seed": 307,
+  "run_name": "prior_cub_class_mean_perm_s307",
+  "output_dir": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs",
+  "weight_table_path": null,
+  "recipe": "modern_ft",
+  "lr_scheduler": {
+    "name": "cosine",
+    "T_max": 60,
+    "eta_min": 1e-06
+  },
+  "bn_mode": {
+    "overview": "train",
+    "crops": "eval"
+  },
+  "val_bn_recal": true,
+  "selection_source": "recal",
+  "method": "region_uniform_class_mean_perm",
+  "method_params": {
+    "kd_weight": 0.25,
+    "scale_multiplier": 0.25
+  },
+  "coef_a": 0.4535218419587258,
+  "gradient_scale_path": "/home/ET/chenhan/fyp-ravd/run/single-image-replay-c/calibrations/cub_e4_region_uniform.json",
+  "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/single-image-region-dev/targets/crop.npz",
+  "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cub_crop_class_mean_perm_s307.npz"
+}
