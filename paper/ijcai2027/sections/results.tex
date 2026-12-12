@@ -11,6 +11,9 @@ On CUB, Swin-T improves over the mismatched student by $\SwinCubPair$\,pp and ov
 \paragraph{The bias can point either way.}
 On Aircraft, the MNv3-L pairing advantage is $\AirPair$\,pp, smaller than the net gain of $\AirNet$\,pp ($\AirNetCI$). The mismatch estimate is positive but uncertain ($\AirMismatch$\,pp, $\AirMismatchCI$). Swin-T also shows a net improvement ($\SwinAirNet$\,pp, $\SwinAirNetQ$). On Cars the pairing advantage is $\CarsPair$\,pp ($\CarsPairQ$), yet the net gain is unresolved ($\CarsNet$\,pp, $\CarsNetCI$, $\CarsNetQ$). Across these settings a positive pairing advantage is insufficient to decide whether to train with crops.
 
+\paragraph{Another single-pass weighting.}
+A variant in the style of scale-decoupled distillation~\cite{wei2024sdd} doubles the regional weight where the teacher's correctness on a crop differs from that on the whole image. Under the same schedule with MNv3-L, its difference from \reg{} is $\CubSdd$\,pp ($\CubSddCI$) on CUB and $\AirSdd$\,pp ($\AirSddCI$) on Aircraft (Supplementary Table~S1). Both comparisons are unresolved and do not establish equivalence.
+
 \section{What Information Transfers?}
 \label{sec:what}
 

@@ -148,6 +148,7 @@ def paper_effects(s1: dict, s2: dict) -> dict:
             add(prefix + "Gap", second["W3", ds, "ClassMean", "Stage1/RegKL", "paired"])
             add(prefix + "Smooth", second["W3", ds, "G_modern_ls", "ClassMean", "paired"], True)
             add(prefix + "Recal", second["W4", ds, "train_update/recal", "train_update/raw", "paired"])
+            add(prefix + "Sdd", first[f"p3_{ds}_P3_region_sdd_vs_region_uniform"])
     add("LocalInteraction", first["p3_interaction_P2_region_uniform_vs_donor"])
     add("BorrowInteraction", first["p3_interaction_donor_vs_G_modern"])
     add("SwinInteraction", second["5a", "aircraft-cub", "Donor", "G_modern", "interaction"])
@@ -668,7 +669,7 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
         r"\end{tabular}",
         (
             r"\caption{20-epoch teacher-quality boundaries (pp; 5 seeds; \textbf{bold} $\dagger$: "
-            r"Stage-1 95\% CI confirmed; $^\ddagger$row~2 uses ResNet-18 for 10v). "
+            r"confirmed by the prespecified 95\% interval; $^\ddagger$row~2 uses ResNet-18 for 10v). "
             r"\textbf{PV$-$Wh}: 10v PerView$-$Whole KD; \textbf{RelWt}: OOF reliability$-$uniform PerView; "
             r"\textbf{Calib}: 1v OOF-calibrated$-$uncalibrated whole KD; \textbf{Hard$-$Soft}: 1v hard vs.\ soft "
             rf"crops. On Aircraft with ViT-B/16, PerView trails Whole KD (${vit_rev:+.2f}^\dagger$\,pp). "
@@ -747,6 +748,305 @@ def _supp_page(title: str, groups: list, note: str, *, first: bool = False) -> s
     return "\n".join(lines)
 
 
+def _supp_contrast_panels(g: str, ls: str, replay: str) -> list:
+    """Map report keys to panel labels, preserving the reported subtraction order."""
+    cal = r"$G_{\mathrm{cal}}$"
+    mobile = "60-epoch, MNv3-L, DINOv2-B/14"
+    eff = "60-epoch, EffB0, DINOv2-B/14"
+    swin = "60-epoch, Swin-T, DINOv2-B/14"
+    frozen = "20-epoch frozen BN, MNv3-L, DINOv2-B/14"
+    vit = "20-epoch frozen BN, MNv3-L, ViT-B/16"
+    small = "20-epoch frozen BN, MNv3-S, DINOv2-B/14"
+    small_vit = "20-epoch frozen BN, MNv3-S, ViT-B/16"
+    resnet = "20-epoch frozen BN, ResNet-18, DINOv2-B/14"
+
+    def label(setting, comparison):
+        return rf"{comparison}\newline {{\footnotesize\itshape {setting}}}"
+
+    return [
+        ("Crop replay, BN states and regional losses", [
+            ("MNv3-L with evaluation-mode or batch statistics on crops", {
+                "p2_mnv3l_interaction_raw_crop_replay_vs_region_uniform":
+                    label(mobile, "eval-BN raw $-$ RegKL raw"),
+                "p2_mnv3l_cub_val_recal_crop_replay_vs_region_uniform":
+                    label(mobile, "PreciseBN $-$ RegKL recal"),
+                "p2_mnv3l_aircraft_val_recal_crop_replay_vs_region_uniform":
+                    label(mobile, "PreciseBN $-$ RegKL recal"),
+                "p2_mnv3l_aircraft_crop_bn_batch_vs_raw_crop_replay":
+                    label(mobile, f"{replay} raw $-$ eval-BN raw"),
+            }),
+            ("MNv3-L with training-mode BN on crops", {
+                ("W4", "cub", "train_update/raw", "Stage1/Replay_recal", "paired"):
+                    label(mobile, "train-BN raw $-$ PreciseBN"),
+                ("W4", "aircraft", "train_update/raw", "Stage1/Replay_recal", "paired"):
+                    label(mobile, "train-BN raw $-$ PreciseBN"),
+                ("W4", "cub", "train_update/recal", "Stage1/Replay_recal", "paired"):
+                    label(mobile, "train-BN recal $-$ PreciseBN"),
+                ("W4", "aircraft", "train_update/recal", "Stage1/Replay_recal", "paired"):
+                    label(mobile, "train-BN recal $-$ PreciseBN"),
+                ("W4", "cub", "train_update/recal", "Stage1/Replay_bn", "paired"):
+                    label(mobile, f"train-BN recal $-$ {replay} raw"),
+                ("W4", "aircraft", "train_update/recal", "Stage1/Replay_bn", "paired"):
+                    label(mobile, f"train-BN recal $-$ {replay} raw"),
+            }),
+            ("EffB0 with raw or recalibrated BN", {
+                "p2_effb0_cub_val_recal_crop_replay_vs_region_uniform":
+                    label(eff, "PreciseBN $-$ RegKL recal"),
+                "p2_effb0_aircraft_val_recal_crop_replay_vs_region_uniform":
+                    label(eff, "PreciseBN $-$ RegKL recal"),
+                "p2_effb0_cub_region_uniform_vs_G_modern_recal":
+                    label(eff, f"RegKL recal $-$ {g} recal"),
+                "p2_effb0_aircraft_region_uniform_vs_G_modern_recal":
+                    label(eff, f"RegKL recal $-$ {g} recal"),
+                "p2_effb0_cub_region_uniform_vs_G_modern_raw":
+                    label(eff, f"RegKL recal $-$ {g} raw"),
+                "p2_effb0_aircraft_region_uniform_vs_G_modern_raw":
+                    label(eff, f"RegKL recal $-$ {g} raw"),
+                "p2_effb0_cub_crop_bn_batch_vs_G_modern_recal":
+                    label(eff, f"{replay} raw $-$ {g} recal"),
+                "p2_effb0_aircraft_crop_bn_batch_vs_G_modern_recal":
+                    label(eff, f"{replay} raw $-$ {g} recal"),
+            }),
+            ("Regional weighting and global label smoothing", {
+                "p3_interaction_P3_region_sdd_vs_region_uniform":
+                    label(mobile, "RegSDD recal $-$ RegKL recal"),
+                ("W3", "cub", "G_modern_ls", "Stage1/RegKL", "paired"):
+                    label(mobile, f"{ls} recal $-$ RegKL recal"),
+                ("W3", "aircraft", "G_modern_ls", "Stage1/RegKL", "paired"):
+                    label(mobile, f"{ls} recal $-$ RegKL recal"),
+                ("W3", "cub", "G_modern_ls", "Stage1/Donor", "paired"):
+                    label(mobile, f"{ls} recal $-$ Donor recal"),
+                ("W3", "aircraft", "G_modern_ls", "Stage1/Donor", "paired"):
+                    label(mobile, f"{ls} recal $-$ Donor recal"),
+            }),
+        ], r"PreciseBN uses eval-BN crop replay with whole-image recalibration. For train-BN, raw and recal "
+           rf"use the same raw-selected epoch. {replay} uses crop batch statistics without updating running "
+           r"buffers. RegSDD doubles the regional KL weight when teacher predictions differ in correctness "
+           r"between a crop and the whole image. LS smooths global labels. Aircraft $-$ CUB denotes the difference "
+           r"between dataset-specific contrasts."),
+        ("Crop resolution, context and target assignment", [
+            ("Crop source and access to whole-image context", {
+                "p3_d2_cub_crop_replay_vs_region_uniform":
+                    label(frozen, "Native replay $-$ RegKL"),
+                "p3_d2_aircraft_crop_replay_vs_region_uniform":
+                    label(frozen, "Native replay $-$ RegKL"),
+                "p3_d2_cub_crop_replay_vs_deploy_grid":
+                    label(frozen, "Native replay $-$ overview replay (352 px)"),
+                "p3_d2_aircraft_crop_replay_vs_deploy_grid":
+                    label(frozen, "Native replay $-$ overview replay (352 px)"),
+                "p3_e3_cub_deploy_grid_vs_deploy_176":
+                    label(frozen, "Overview replay (352 px) $-$ overview replay (176 px)"),
+                "p3_e3_aircraft_deploy_grid_vs_deploy_176":
+                    label(frozen, "Overview replay (352 px) $-$ overview replay (176 px)"),
+                "p3_e3_cub_deploy_176_vs_region_uniform":
+                    label(frozen, "Overview replay (176 px) $-$ RegKL"),
+                "p3_e3_aircraft_deploy_176_vs_region_uniform":
+                    label(frozen, "Overview replay (176 px) $-$ RegKL"),
+                "p3_e3_interaction_deploy_176_vs_region_uniform":
+                    label(frozen, "Overview replay (176 px) $-$ RegKL"),
+            }),
+            ("Supervision of native crops", {
+                "p3_d2_cub_crop_replay_vs_overview":
+                    label(frozen, "Replay with crop targets $-$ replay with overview targets"),
+                "p3_d2_aircraft_crop_replay_vs_overview":
+                    label(frozen, "Replay with crop targets $-$ replay with overview targets"),
+                "p3_d2_cub_crop_replay_hard_vs_G":
+                    label(frozen, "Hard crop replay $-$ $G$"),
+                "p3_d2_aircraft_crop_replay_hard_vs_G":
+                    label(frozen, "Hard crop replay $-$ $G$"),
+                "p3_d2_cub_crop_replay_vs_G":
+                    label(frozen, "Soft crop replay $-$ $G$"),
+                "p3_d2_aircraft_crop_replay_vs_G":
+                    label(frozen, "Soft crop replay $-$ $G$"),
+            }),
+            ("Alignment of teacher targets with replayed crops", {
+                "p3_e1_cub_crop_replay_vs_vfixed":
+                    label(frozen, "Aligned crop replay $-$ VFixed replay"),
+                "p3_e1_aircraft_crop_replay_vs_vfixed":
+                    label(frozen, "Aligned crop replay $-$ VFixed replay"),
+                "p3_e1_interaction_crop_replay_vs_vfixed":
+                    label(frozen, "Aligned crop replay $-$ VFixed replay"),
+                "p3_e1_cub_crop_replay_vfixed_vs_G":
+                    label(frozen, "VFixed replay $-$ $G$"),
+                "p3_e1_aircraft_crop_replay_vfixed_vs_G":
+                    label(frozen, "VFixed replay $-$ $G$"),
+            }),
+        ], r"Native replay crops the original image and resizes each crop to $352\times352$. Overview replay "
+           r"crops the $352\times352$ whole-image input and resizes each crop to the indicated side length "
+           r"in pixels. RegKL pools regions from shared whole-image features. Soft replay uses the "
+           r"corresponding teacher crop, hard replay uses the image label and VFixed replay permutes crop "
+           r"targets within the image. $G$ denotes whole-image KD. Aircraft $-$ CUB subtracts the CUB "
+           r"contrast from the Aircraft contrast."),
+        ("Teacher calibration and crop supervision", [
+            ("Ten-view reliability weighting versus confidence-based crop supervision", {
+                "p4_tv_cub_mnv3s_dinov2_Bw_vs_FerKD":
+                    label(small, "OOF-weighted PerView $-$ FerKD"),
+                "p4_tv_aircraft_mnv3s_dinov2_Bw_vs_FerKD":
+                    label(small, "OOF-weighted PerView $-$ FerKD"),
+                "p4_tv_cub_rn18_dinov2_Bw_vs_FerKD":
+                    label(resnet, "OOF-weighted PerView $-$ FerKD"),
+                "p4_tv_cub_mnv3s_vitb16_Bw_vs_FerKD":
+                    label(small_vit, "OOF-weighted PerView $-$ FerKD"),
+                "p4_tv_aircraft_mnv3s_vitb16_Bw_vs_FerKD":
+                    label(small_vit, "OOF-weighted PerView $-$ FerKD"),
+            }),
+            ("Calibrated whole-image KD versus regional KD", {
+                "p4_d1_cub_dinov2_G_cal_vs_region_uniform":
+                    label(frozen, f"{cal} (full head) $-$ RegKL"),
+                "p4_d1_aircraft_dinov2_G_cal_vs_region_uniform":
+                    label(frozen, f"{cal} (full head) $-$ RegKL"),
+                "p4_d1_cub_vitb16_G_cal_vs_region_uniform":
+                    label(vit, f"{cal} (full head) $-$ RegKL"),
+            }),
+            ("Calibrated whole-image KD with different teacher heads", {
+                "p4_d1_cub_dinov2_G_oof_vs_G_cal":
+                    label(frozen, f"{cal} (OOF head) $-$ {cal} (full head)"),
+                "p4_d1_aircraft_dinov2_G_oof_vs_G_cal":
+                    label(frozen, f"{cal} (OOF head) $-$ {cal} (full head)"),
+                "p4_d1_cub_vitb16_G_oof_vs_G_cal":
+                    label(vit, f"{cal} (OOF head) $-$ {cal} (full head)"),
+                "p4_d1_aircraft_vitb16_G_oof_vs_G_cal":
+                    label(vit, f"{cal} (OOF head) $-$ {cal} (full head)"),
+            }),
+            ("Hard and soft crop labels with the supervised teacher", {
+                "p4_e2_cub_vitb16_hard_vs_G":
+                    label(vit, "Hard crop replay $-$ $G$"),
+                "p4_e2_aircraft_vitb16_hard_vs_G":
+                    label(vit, "Hard crop replay $-$ $G$"),
+                "p4_e2_cub_vitb16_soft_vs_G":
+                    label(vit, "Soft crop replay $-$ $G$"),
+                "p4_e2_aircraft_vitb16_soft_vs_G":
+                    label(vit, "Soft crop replay $-$ $G$"),
+            }),
+            ("Relative regional logits and regional loss weighting", {
+                "v4_reported_cub_mnv3l_strongest_aircraft":
+                    label(frozen, "Crop replay + relative-logit KD $-$ RegSDD"),
+                "v4_reported_aircraft_mnv3l_strongest_aircraft":
+                    label(frozen, "Crop replay + relative-logit KD $-$ RegSDD"),
+            }),
+        ], r"PerView weights reflect out-of-fold confidence in the true class. FerKD filters and "
+           r"calibrates crop targets by teacher confidence. $G$ uses uncalibrated whole-image logits. Both "
+           rf"versions of {cal} use out-of-fold temperatures. The full head sees the full training split and "
+           r"the OOF head excludes the image's fold. Relative-logit KD matches regional logits after "
+           r"subtracting whole-image logits."),
+        ("Regional temperature, teacher heads and Swin-T", [
+            ("Swapped regional temperature", {
+                ("W2", "cub", "Donor", "VFixed", "paired"):
+                    label(mobile, r"Donor (swapped $\tau$) $-$ VFixed (swapped $\tau$)"),
+                ("W2", "aircraft", "Donor", "VFixed", "paired"):
+                    label(mobile, r"Donor (swapped $\tau$) $-$ VFixed (swapped $\tau$)"),
+                ("W2", "cub", "Donor", "VFixed", "difference_of_differences"):
+                    label(mobile, r"(Donor $-$ VFixed), swapped $\tau$ $-$ native $\tau$"),
+                ("W2", "aircraft", "Donor", "VFixed", "difference_of_differences"):
+                    label(mobile, r"(Donor $-$ VFixed), swapped $\tau$ $-$ native $\tau$"),
+            }),
+            ("Out-of-fold regional targets", {
+                ("Tail A", "cub", "Donor", "VFixed", "paired"):
+                    label(mobile, "OOF Donor $-$ OOF VFixed"),
+                ("Tail A", "cub", "Donor", "VFixed", "difference_of_differences"):
+                    label(mobile, "(Donor $-$ VFixed), OOF $-$ full head"),
+                ("Tail A", "cub", "RegKL", "Stage1/RegKL", "paired"):
+                    label(mobile, "OOF RegKL $-$ full-head RegKL"),
+                ("Tail A", "cub", "Donor", "Stage1/Donor", "paired"):
+                    label(mobile, "OOF Donor $-$ full-head Donor"),
+                ("Tail A", "cub", "VFixed", "Stage1/VFixed", "paired"):
+                    label(mobile, "OOF VFixed $-$ full-head VFixed"),
+            }),
+            ("Swin-T crop replay and regional controls", {
+                ("5a", "cub", "crop_replay", "Donor", "paired"):
+                    label(swin, "Crop replay $-$ Donor"),
+                ("5a", "aircraft", "crop_replay", "Donor", "paired"):
+                    label(swin, "Crop replay $-$ Donor"),
+                ("5a", "aircraft-cub", "crop_replay", "Donor", "interaction"):
+                    label(swin, "Crop replay $-$ Donor"),
+                ("5a", "cub", "crop_replay", "VFixed", "paired"):
+                    label(swin, "Crop replay $-$ VFixed"),
+                ("5a", "aircraft", "crop_replay", "VFixed", "paired"):
+                    label(swin, "Crop replay $-$ VFixed"),
+                ("5a", "aircraft-cub", "crop_replay", "VFixed", "interaction"):
+                    label(swin, "Crop replay $-$ VFixed"),
+                ("5a", "cub", "Donor", "VFixed", "paired"):
+                    label(swin, "Donor $-$ VFixed"),
+                ("5a", "aircraft", "Donor", "VFixed", "paired"):
+                    label(swin, "Donor $-$ VFixed"),
+                ("5a", "aircraft-cub", "Donor", "VFixed", "interaction"):
+                    label(swin, "Donor $-$ VFixed"),
+                ("5a", "cub", "VFixed", "G_modern", "paired"):
+                    label(swin, f"VFixed $-$ {g}"),
+                ("5a", "aircraft", "VFixed", "G_modern", "paired"):
+                    label(swin, f"VFixed $-$ {g}"),
+                ("5a", "aircraft-cub", "VFixed", "G_modern", "interaction"):
+                    label(swin, f"VFixed $-$ {g}"),
+            }),
+        ], r"The swap changes the regional temperature and recalibrates the loss weight. Native denotes the "
+           r"original calibration. OOF regional targets exclude the receiving fold, whereas full-head "
+           r"targets use the entire training split. MNv3-L uses recalibrated BN. Swin-T uses LayerNorm. "
+           r"Parentheses enclose a paired contrast evaluated under both settings. Aircraft $-$ CUB denotes "
+           r"an interaction. Unadjusted $p$ values mark exploratory comparisons."),
+        ("Stanford Cars with raw and recalibrated BN", [
+            ("Crop replay with batch statistics at the raw-selected epoch", {
+                ("5b", "cars", "crop_replay_bn", "crop_replay_recal", "paired"):
+                    label(mobile, f"{replay} raw $-$ PreciseBN"),
+                ("5b", "cars", "crop_replay_bn", "ClassMean", "paired"):
+                    label(mobile, f"{replay} raw $-$ ClassMean recal"),
+                ("5b", "cars", "crop_replay_bn", "Donor", "paired"):
+                    label(mobile, f"{replay} raw $-$ Donor recal"),
+                ("5b", "cars", "crop_replay_bn", "VFixed", "paired"):
+                    label(mobile, f"{replay} raw $-$ VFixed recal"),
+                ("5b", "cars", "crop_replay_bn", "G_modern_ls", "paired"):
+                    label(mobile, f"{replay} raw $-$ {ls} recal"),
+                ("5b", "cars", "crop_replay_bn", "G_modern", "paired"):
+                    label(mobile, f"{replay} raw $-$ {g} recal"),
+            }),
+            ("The same replay model after BN recalibration", {
+                ("5b", "cars", "crop_replay_bn/recal", "crop_replay_recal/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ PreciseBN"),
+                ("5b", "cars", "crop_replay_bn/recal", "RegKL/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ RegKL recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "ClassMean/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ ClassMean recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "Donor/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ Donor recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "VFixed/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ VFixed recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "G_modern_ls/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ {ls} recal"),
+                ("5b", "cars", "crop_replay_bn/recal", "G_modern/recal", "paired"):
+                    label(mobile, f"{replay} recal $-$ {g} recal"),
+            }),
+            ("Recalibrated evaluation-mode crop replay versus single-pass students", {
+                ("5b", "cars", "crop_replay_recal", "RegKL", "paired"):
+                    label(mobile, "PreciseBN $-$ RegKL recal"),
+                ("5b", "cars", "crop_replay_recal", "ClassMean", "paired"):
+                    label(mobile, "PreciseBN $-$ ClassMean recal"),
+                ("5b", "cars", "crop_replay_recal", "Donor", "paired"):
+                    label(mobile, "PreciseBN $-$ Donor recal"),
+                ("5b", "cars", "crop_replay_recal", "VFixed", "paired"):
+                    label(mobile, "PreciseBN $-$ VFixed recal"),
+                ("5b", "cars", "crop_replay_recal", "G_modern_ls", "paired"):
+                    label(mobile, f"PreciseBN $-$ {ls} recal"),
+                ("5b", "cars", "crop_replay_recal", "G_modern", "paired"):
+                    label(mobile, f"PreciseBN $-$ {g} recal"),
+            }),
+            ("Single-pass controls with recalibrated BN", {
+                ("5b", "cars", "RegKL", "G_modern_ls", "paired"):
+                    label(mobile, f"RegKL recal $-$ {ls} recal"),
+                ("5b", "cars", "ClassMean", "VFixed", "paired"):
+                    label(mobile, "ClassMean recal $-$ VFixed recal"),
+                ("5b", "cars", "Donor", "VFixed", "paired"):
+                    label(mobile, "Donor recal $-$ VFixed recal"),
+                ("5b", "cars", "Donor", "G_modern_ls", "paired"):
+                    label(mobile, f"Donor recal $-$ {ls} recal"),
+                ("5b", "cars", "VFixed", "G_modern_ls", "paired"):
+                    label(mobile, f"VFixed recal $-$ {ls} recal"),
+            }),
+        ], rf"{replay} uses the raw-selected epoch in the first two panels. The second panel replaces its running "
+           r"statistics at that epoch. All other arms use recalibrated BN for selection and evaluation. "
+           rf"PreciseBN recalibrates eval-BN crop replay. {g} is whole-image KD and LS smooths its hard "
+           r"labels. Rows with $p$ compare the recalibrated states outside the core BH family."),
+    ]
+
+
 def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
                                eff_dev: dict, cars_val: dict) -> str:
     s1c, s1a = _index_s1(s1)
@@ -759,12 +1059,17 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
     shown_first, shown_second = set(), set()
 
     def first(label, key, *, reverse=False):
+        if key in shown_first:
+            raise ValueError(f"Duplicate report contrast: {key}")
         shown_first.add(key)
         return _contrast_row(label, s1c[key], reverse=reverse)
 
     def second(label, group, ds, left, right, kind="paired", *, reverse=False):
-        shown_second.add((group, ds, left, right, kind))
-        return _contrast_row(label, s2c[group, ds, left, right, kind], reverse=reverse)
+        key = (group, ds, left, right, kind)
+        if key in shown_second:
+            raise ValueError(f"Duplicate report contrast: {key}")
+        shown_second.add(key)
+        return _contrast_row(label, s2c[key], reverse=reverse)
 
     def descriptive(label, ds, n, value, bounds=None):
         level, ci, source = "--", "--", "descriptive"
@@ -965,25 +1270,23 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
        r"of the whole-image teacher. Hard and Soft refer to the crop supervision. The 97.5\% relative "
        r"versus plain contrasts on MNv3-L additionally require a mean improvement of at least 0.5\,pp.")
 
-    rest = []
-    for key, c in s1c.items():
-        if key not in shown_first:
-            label = key.replace("_" + c["dataset"] + "_", "_").replace("_interaction_", "_")
-            label = label.replace("region_uniform", "RegKL").replace("G_modern", "G").replace("_vs_", " $-$ ")
-            rest.append(_contrast_row(label.replace("_", " "), c))
-    for key, c in s2c.items():
-        if key not in shown_second:
-            label = f"{c['group']}: {c['left']} $-$ {c['right']}"
-            if c["subtract"]:
-                label += " minus (" + " $-$ ".join(c["subtract"]) + ")"
-            rest.append(_contrast_row(label.replace("G_modern", "G").replace("_", " "), c))
-    extra = [_supp_page("Further prespecified and exploratory comparisons", [
-        ("Report identifiers and contrasts", rest[i:i + 24]),
-    ], r"Identifiers follow the analysis reports, with spaces for underscores. G denotes whole-image KD. "
-       r"RegKL denotes uniform regional KL. Aircraft minus CUB denotes an interaction. "
-       r"Rows with $p$ are exploratory. Stage 1 decisions retain the registered direction and threshold.")
-        for i in range(0, len(rest), 24)]
-    if len(shown_first) + len(shown_second) + len(rest) != len(s1["contrasts"]) + len(s2["contrasts"]):
+    extra = []
+    for title, panels, note in _supp_contrast_panels(g, ls, replay):
+        groups = []
+        for heading, labels in panels:
+            rows = []
+            for key, label in labels.items():
+                if isinstance(key, str):
+                    rows.append(first(label, key))
+                else:
+                    rows.append(second(label, *key))
+            groups.append((heading, rows))
+        extra.append(_supp_page(title, groups, note))
+
+    unmapped = (s1c.keys() - shown_first) | (s2c.keys() - shown_second)
+    if unmapped:
+        raise ValueError(f"Unmapped report contrasts: {sorted(map(str, unmapped))}")
+    if len(shown_first) + len(shown_second) != len(s1["contrasts"]) + len(s2["contrasts"]):
         raise ValueError("A report contrast is duplicated or missing")
     return "\n\n".join([bn, mechanism, interventions, boundary, *extra, _source_comments(sources)]) + "\n"
 

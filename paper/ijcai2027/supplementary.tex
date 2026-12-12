@@ -27,17 +27,16 @@
 \section{Paired Comparisons}
 Differences in test macro recall (MR) use percentage points (pp) and $n$ paired seeds.
 Unless marked otherwise, intervals use $\Draws$ paired-seed and class-stratified image bootstrap
-draws. Stage 1 reports the prespecified interval decision. Stage 2 reports
+draws. The initial evaluation reports the prespecified interval decision. The second evaluation reports
 BH-adjusted $q$ across the $\CoreSize$ core comparisons ($*$ for $q\le\FdrLevel$) or unadjusted
 two-sided $p$ for exploratory comparisons. Dashes denote unavailable estimates. We compute differences and decisions
-before rounding. A displayed $-0.00$ denotes a small negative value. The first panels group the main questions and validation diagnostics.
-The remaining panels give the other contrasts from both reports.
+before rounding. A displayed $-0.00$ denotes a small negative value.
 
 \subsection{Reading the comparisons}
 The initial evaluation contains $\FirstJobs$ selected models and $\FirstTests$ contrasts. Its decisions depend on the prespecified direction, interval level and, where applicable, minimum effect. The second evaluation contains $\SecondJobs$ selected models and $\SecondTests$ contrasts, with selected initial models serving as references. Neither evaluation pools its multiplicity correction with the class-prior follow-up. A positive signed difference means higher macro recall for the left-hand procedure. Reversing a row negates the point estimate and exchanges and negates the two interval limits. It leaves a two-sided test unchanged.
 
-\paragraph{Report identifiers.}
-The remaining panels retain analysis identifiers so that rows with similar labels remain distinguishable. In the initial evaluation, p1 denotes inference comparisons, p2 denotes crop replay and normalization, p3 denotes regional controls and p4 denotes teacher comparisons. In the second evaluation, W2 denotes temperature swaps, W3 class means and smoothing, W4 crop BN updates, Tail A out-of-fold targets, 5a Swin-T and 5b Cars. Stage1 denotes a reused initial reference. The contrast in an interaction row is evaluated separately on both datasets before subtracting CUB from Aircraft.
+\paragraph{Guide to Table~\ref{tab:supp-contrasts}.}
+The opening panels cover the main comparisons and validation diagnostics. Five further panels group the remaining tests by crop replay and BN, crop resolution and context, teacher calibration and supervision, regional targets and Swin-T, and Stanford Cars. In these panels, each contrast lists the training schedule, student and teacher beneath the two arms. The 20-epoch schedule freezes BN. The 60-epoch schedule updates whole-image BN in convolutional students. Swin-T uses LayerNorm. An Aircraft $-$ CUB row subtracts the CUB contrast from the same contrast on Aircraft.
 
 \paragraph{Resampling.}
 For each dataset and bootstrap draw we sample the original number of images with replacement within each class. We independently draw training seeds with replacement and apply the same counts to both arms. This pairs errors on each image and preserves correlations across procedures. Differences are measured in percentage points before computing quantiles. If $b_i$ is the difference in draw $i$ and $d$ is the observed difference, the two-sided test uses
