@@ -51,7 +51,9 @@ def evaluate_model(model, loader, device) -> tuple[dict, dict]:
         detail = out["pooled"].cpu()
         probs = students.fused_probs(out).cpu()
         y = batch["y"]
-        if not probs.isfinite().all() or (probs.gather(1, y[:, None]) <= 0).any():
+        if not s_over.isfinite().all() or not detail.isfinite().all():
+            raise FloatingPointError("non-finite validation logits")
+        if not probs.isfinite().all() or (probs.gather(1, y[:, None]) < 0).any():
             raise FloatingPointError("non-finite fused probability or NLL")
         ids.extend(batch["image_ids"])
         labels.append(y.numpy())
@@ -70,8 +72,21 @@ def evaluate_model(model, loader, device) -> tuple[dict, dict]:
     hits = np.bincount(truth[correct], minlength=len(support))
     recalls = [Fraction(int(h), int(n)) for h, n in zip(hits, support) if n]
     true_probs = fused[np.arange(len(truth)), truth].astype(np.float64)
+    zero = true_probs == 0
+    if zero.any():
+        # Keep the stored float32 predictions intact. Only underflowed rows need log-space fusion.
+        def true_log_probs(key):
+            logits = torch.from_numpy(predictions[key][zero]).double()
+            return logits.log_softmax(-1).numpy()[np.arange(len(logits)), truth[zero]]
+
+        logs = np.log(true_probs, out=np.empty_like(true_probs), where=~zero)
+        logs[zero] = np.logaddexp(true_log_probs("s_over"), true_log_probs("pooled")) - np.log(2.0)
+        if not np.isfinite(logs).all():
+            raise FloatingPointError("non-finite fused NLL")
+    else:
+        logs = np.log(true_probs)
     metrics = {"macro_recall": float(sum(recalls) / len(recalls)),
-               "accuracy": float(correct.mean()), "nll": float(-np.log(true_probs).mean())}
+               "accuracy": float(correct.mean()), "nll": float(-logs.mean())}
     return predictions, metrics
 
 
