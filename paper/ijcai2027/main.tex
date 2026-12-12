@@ -2,12 +2,17 @@
 % Preamble follows the official ijcai27.tex; ijcai27.sty and named.bst are unmodified copies
 % from https://ijcai.org/sites/default/files/Guidelines/FormattingGuidelines-IJCAI-27.zip
 \documentclass{article}
-\pdfpagewidth=8.5in
-\pdfpageheight=11in
+\ifdefined\pdfpagewidth
+  \pdfpagewidth=8.5in
+  \pdfpageheight=11in
+\else
+  \AtBeginDvi{\special{papersize=8.5in,11in}}
+\fi
 
 \usepackage{ijcai27}
 
 % Packages loaded by the official ijcai27.tex.
+\usepackage[T1]{fontenc}
 \usepackage{times}
 \usepackage{soul}
 \usepackage{url}
@@ -24,7 +29,15 @@
 
 % Packages used by the sections of this paper.
 \usepackage{amssymb}
-\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage[table]{xcolor}
+\usepackage{pifont}
+
+% Cohesive semantic colors and subtle table tints harmonized with generated vector figures.
+\definecolor{gainblue}{RGB}{29,95,167}
+\definecolor{lossred}{RGB}{192,57,43}
+\definecolor{rowtint}{RGB}{242,247,251}
+\definecolor{rowgray}{RGB}{245,245,245}
 
 % Submission mode: line numbers are required. Remove only in the camera-ready version.
 \linenumbers
@@ -44,15 +57,20 @@
     {\input{sections/#1}}%
     {\typeout{paper-check: missing section sections/#1.tex}}}
 
-% PDF Info Is REQUIRED. Leave this block untouched (no title or author information).
-\pdfinfo{
-/TemplateVersion (IJCAI.2027.0)
-}
+\ifdefined\pdfinfo
+  \pdfinfo{/TemplateVersion (IJCAI.2027.0)}
+\else
+  \AtBeginDvi{\special{pdf:docinfo << /TemplateVersion (IJCAI.2027.0) >>}}
+\fi
+\input{tables/generated_test/paper_numbers}
+\newcommand{\base}{G_{\mathrm{mod}}}
+\newcommand{\reg}{\textsc{RegKL}}
+\newcommand{\vf}{\textsc{VFixed}}
+\newcommand{\don}{\textsc{Donor}}
+\newcommand{\cmn}{\textsc{ClassMean}}
 
-\title{What Crop-Level Teacher Supervision Actually Transfers: A Controlled Empirical Study
-in Fine-Grained Recognition}
+\title{Local Evidence or Class Prior?\\Disentangling What Fixed-Grid Crop Distillation Transfers}
 
-% Anonymous submission: no names, affiliations or e-mails.
 \author{Anonymous Submission}
 
 \begin{document}
@@ -71,6 +89,7 @@ in Fine-Grained Recognition}
 % page of this label from main.aux to count body pages.
 \label{paper-check:body-end}
 
+\clearpage
 \bibliographystyle{named}
 \bibliography{refs}
 \end{document}

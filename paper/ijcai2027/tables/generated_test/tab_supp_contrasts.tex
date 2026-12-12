@@ -4,7 +4,7 @@
 \label{tab:supp-contrasts}
 \setlength{\tabcolsep}{2pt}
 \renewcommand{\arraystretch}{1.06}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
 \toprule
 Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
 \midrule
@@ -31,7 +31,7 @@ RegKL raw $-$ Replay$_{\mathrm{bn}}$ & Aircraft & 5 & $+0.816$ & $95\%$ & $[-0.1
 Replay$_{\mathrm{bn}}$ $-$ PreciseBN & Aircraft & 5 & $+0.975$ & $95\%$ & $[+0.178, +1.747]$ & confirmed \\
 PreciseBN $-$ eval-BN raw & Aircraft & 5 & $+14.278$ & $95\%$ & $[+12.917, +15.681]$ & confirmed \\
 \midrule
-\multicolumn{7}{@{}l}{\textbf{MNv3-L descriptive comparisons in the text and Figure 2a}} \\
+\multicolumn{7}{@{}l}{\textbf{MNv3-L descriptive comparisons}} \\
 $G_{\mathrm{mod}}$ recal $-$ raw & CUB & 5 & $-0.156$ & -- & -- & descriptive \\
 PreciseBN $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.538$ & $95\%$ & $[+1.137, +1.939]$ & paired $t$ \\
 Replay$_{\mathrm{bn}}$ $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.077$ & $95\%$ & $[+0.200, +1.954]$ & paired $t$ \\
@@ -53,7 +53,7 @@ RegKL recal $-$ Replay$_{\mathrm{bn}}$ & Aircraft & 5 & $+1.525$ & $95\%$ & $[+0
 RegKL $-$ Replay$_{\mathrm{bn}}$ & Cars & 5 & $+0.313$ & $95\%$ & $[-0.084, +0.716]$ & $q=0.180707$ \\
 Replay$_{\mathrm{bn}}$ raw $-$ recal (same epoch) & Cars & 5 & $-0.010$ & $95\%$ & $[-0.117, +0.103]$ & $p=0.859607$ \\
 \midrule
-\multicolumn{7}{@{}l}{\textbf{Validation only, Figure 2b}} \\
+\multicolumn{7}{@{}l}{\textbf{Validation only}} \\
 EffB0, $G_{\mathrm{mod}}$, epoch 60 recal $-$ selected & Aircraft & 5 & $-0.540$ & -- & -- & descriptive \\
 EffB0, PreciseBN, epoch 60 recal $-$ selected & Aircraft & 5 & $-9.189$ & -- & -- & descriptive \\
 EffB0, Replay$_{\mathrm{bn}}$, epoch 60 recal $-$ selected & Aircraft & 5 & $-0.331$ & -- & -- & descriptive \\
@@ -62,7 +62,7 @@ MNv3-L, Replay$_{\mathrm{bn}}$, raw $-$ recal & Cars & 5 & $+0.020$ & -- & -- & 
 \bottomrule
 \end{tabular*}
 \par\smallskip
-\parbox{\linewidth}{\raggedright Raw and recal denote the original and recalibrated BN states. PreciseBN and eval-BN raw select epochs separately. The dashed intervals in Figure 2a use the five paired seed differences with four degrees of freedom. RRC denotes random resized cropping. Cars validation uses the same selected epoch for both states.}
+\parbox{\linewidth}{\raggedright Raw and recal denote the original and recalibrated BN states. PreciseBN and eval-BN raw select epochs separately. The paired $t$ intervals use the five paired seed differences with four degrees of freedom. RRC denotes random resized cropping. Cars validation uses the same selected epoch for both states.}
 \end{table}
 \clearpage
 
@@ -72,7 +72,7 @@ MNv3-L, Replay$_{\mathrm{bn}}$, raw $-$ recal & Cars & 5 & $+0.020$ & -- & -- & 
 \caption{Regional targets on MNv3-L at the calibrated temperature (continued).}
 \setlength{\tabcolsep}{2pt}
 \renewcommand{\arraystretch}{1.06}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
 \toprule
 Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
 \midrule
@@ -133,7 +133,7 @@ RegSDD $-$ RegKL & Aircraft & 5 & $+0.040$ & $95\%$ & $[-0.637, +0.709]$ & incon
 \caption{Temperature, out-of-fold targets and the Swin-T control (continued).}
 \setlength{\tabcolsep}{2pt}
 \renewcommand{\arraystretch}{1.06}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
 \toprule
 Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
 \midrule
@@ -198,7 +198,7 @@ Donor $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+2.897$ & $95\%$ & $[+1.7
 \caption{Deployment and teacher comparisons with frozen BN (20 epochs) (continued).}
 \setlength{\tabcolsep}{2pt}
 \renewcommand{\arraystretch}{1.06}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
 \toprule
 Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
 \midrule
@@ -253,6 +253,202 @@ MNv3-L, relative $-$ Donor & CUB & 5 & $+0.271$ & $97.5\%$ & $[-0.238, +0.731]$ 
 \end{tabular*}
 \par\smallskip
 \parbox{\linewidth}{\raggedright Weighted uses OOF reliability. RN18 denotes ResNet-18. The subscript cal marks calibration of the whole-image teacher. Hard and Soft refer to the crop supervision. The 97.5\% relative versus plain contrasts on MNv3-L additionally require a mean improvement of at least 0.5\,pp.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Further prespecified and exploratory comparisons (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Report identifiers and contrasts}} \\
+p2 mnv3l raw crop replay $-$ RegKL & Aircraft $-$ CUB & 5 & $-16.581$ & $95\%$ & $[-18.131, -15.048]$ & confirmed \\
+p2 mnv3l val recal crop replay $-$ RegKL & Aircraft & 5 & $-1.950$ & $95\%$ & $[-2.783, -1.121]$ & confirmed \\
+p2 mnv3l val recal crop replay $-$ RegKL & CUB & 5 & $+1.380$ & $95\%$ & $[+0.813, +1.972]$ & confirmed \\
+p2 mnv3l crop bn batch $-$ raw crop replay & Aircraft & 5 & $+15.253$ & $95\%$ & $[+13.709, +16.840]$ & confirmed \\
+p2 effb0 val recal crop replay $-$ RegKL & Aircraft & 5 & $-5.447$ & $95\%$ & $[-6.468, -4.445]$ & confirmed \\
+p2 effb0 val recal crop replay $-$ RegKL & CUB & 5 & $-2.263$ & $95\%$ & $[-2.953, -1.545]$ & confirmed \\
+p2 effb0 RegKL $-$ G recal & Aircraft & 5 & $+2.175$ & $95\%$ & $[+1.357, +2.981]$ & confirmed \\
+p2 effb0 RegKL $-$ G recal & CUB & 5 & $+0.758$ & $95\%$ & $[+0.177, +1.340]$ & confirmed \\
+p2 effb0 crop bn batch $-$ G recal & Aircraft & 5 & $+0.649$ & $95\%$ & $[-0.148, +1.418]$ & inconclusive \\
+p2 effb0 crop bn batch $-$ G recal & CUB & 5 & $+1.627$ & $95\%$ & $[+0.926, +2.311]$ & confirmed \\
+p2 effb0 RegKL $-$ G raw & Aircraft & 5 & $+2.064$ & $95\%$ & $[+1.236, +2.885]$ & confirmed \\
+p2 effb0 RegKL $-$ G raw & CUB & 5 & $+0.631$ & $95\%$ & $[-0.031, +1.250]$ & inconclusive \\
+p3 P3 region sdd $-$ RegKL & Aircraft $-$ CUB & 5 & $+0.253$ & $95\%$ & $[-0.584, +1.098]$ & inconclusive \\
+p3 d2 crop replay $-$ RegKL & CUB & 5 & $+2.438$ & $95\%$ & $[+1.779, +3.092]$ & confirmed \\
+p3 d2 crop replay $-$ RegKL & Aircraft & 5 & $-0.608$ & $95\%$ & $[-1.829, +0.540]$ & inconclusive \\
+p3 d2 crop replay $-$ deploy grid & CUB & 5 & $-0.053$ & $95\%$ & $[-0.603, +0.456]$ & inconclusive \\
+p3 d2 crop replay $-$ deploy grid & Aircraft & 5 & $+0.420$ & $95\%$ & $[-0.579, +1.422]$ & inconclusive \\
+p3 d2 crop replay $-$ overview & CUB & 5 & $+2.455$ & $95\%$ & $[+1.756, +3.146]$ & confirmed \\
+p3 d2 crop replay $-$ overview & Aircraft & 5 & $+1.323$ & $95\%$ & $[+0.266, +2.374]$ & confirmed \\
+p3 d2 crop replay hard $-$ G & CUB & 5 & $-0.005$ & $95\%$ & $[-0.781, +0.756]$ & inconclusive \\
+p3 d2 crop replay hard $-$ G & Aircraft & 5 & $+1.616$ & $95\%$ & $[+0.764, +2.466]$ & confirmed \\
+p3 d2 crop replay $-$ G & CUB & 5 & $+2.480$ & $95\%$ & $[+1.682, +3.291]$ & confirmed \\
+p3 d2 crop replay $-$ G & Aircraft & 5 & $+1.157$ & $95\%$ & $[+0.210, +2.110]$ & confirmed \\
+p3 e1 crop replay $-$ vfixed & CUB & 5 & $+2.873$ & $95\%$ & $[+2.274, +3.491]$ & confirmed \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Identifiers follow the analysis reports, with spaces for underscores. G denotes whole-image KD. RegKL denotes uniform regional KL. Aircraft minus CUB denotes an interaction. Rows with $p$ are exploratory. Stage 1 decisions retain the registered direction and threshold.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Further prespecified and exploratory comparisons (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Report identifiers and contrasts}} \\
+p3 e1 crop replay $-$ vfixed & Aircraft & 5 & $+0.833$ & $95\%$ & $[-0.131, +1.746]$ & inconclusive \\
+p3 e1 crop replay $-$ vfixed & Aircraft $-$ CUB & 5 & $-2.040$ & $95\%$ & $[-3.175, -0.951]$ & confirmed \\
+p3 e1 crop replay vfixed $-$ G & CUB & 5 & $-0.393$ & $95\%$ & $[-1.161, +0.372]$ & inconclusive \\
+p3 e1 crop replay vfixed $-$ G & Aircraft & 5 & $+0.324$ & $95\%$ & $[-0.662, +1.313]$ & inconclusive \\
+p3 e3 deploy grid $-$ deploy 176 & CUB & 5 & $+0.357$ & $95\%$ & $[-0.276, +1.004]$ & inconclusive \\
+p3 e3 deploy grid $-$ deploy 176 & Aircraft & 5 & $-0.632$ & $95\%$ & $[-1.425, +0.177]$ & inconclusive \\
+p3 e3 deploy 176 $-$ RegKL & CUB & 5 & $+2.134$ & $95\%$ & $[+1.310, +2.934]$ & confirmed \\
+p3 e3 deploy 176 $-$ RegKL & Aircraft & 5 & $-0.396$ & $95\%$ & $[-1.538, +0.724]$ & inconclusive \\
+p3 e3 deploy 176 $-$ RegKL & Aircraft $-$ CUB & 5 & $-2.531$ & $95\%$ & $[-3.923, -1.146]$ & confirmed \\
+p4 tv mnv3s dinov2 Bw $-$ FerKD & CUB & 5 & $+0.484$ & $95\%$ & $[-0.234, +1.163]$ & inconclusive \\
+p4 tv mnv3s dinov2 Bw $-$ FerKD & Aircraft & 5 & $+0.111$ & $95\%$ & $[-0.938, +1.129]$ & inconclusive \\
+p4 tv rn18 dinov2 Bw $-$ FerKD & CUB & 5 & $+1.297$ & $95\%$ & $[+0.519, +2.055]$ & confirmed \\
+p4 tv mnv3s vitb16 Bw $-$ FerKD & CUB & 5 & $-0.029$ & $95\%$ & $[-0.660, +0.591]$ & inconclusive \\
+p4 tv mnv3s vitb16 Bw $-$ FerKD & Aircraft & 5 & $-2.330$ & $95\%$ & $[-3.428, -1.280]$ & confirmed \\
+p4 d1 dinov2 G cal $-$ RegKL & Aircraft & 5 & $-1.330$ & $95\%$ & $[-2.360, -0.307]$ & confirmed \\
+p4 d1 vitb16 G cal $-$ RegKL & CUB & 5 & $+0.500$ & $95\%$ & $[-0.304, +1.278]$ & inconclusive \\
+p4 d1 dinov2 G cal $-$ RegKL & CUB & 5 & $+0.265$ & $95\%$ & $[-0.322, +0.848]$ & inconclusive \\
+p4 d1 vitb16 G oof $-$ G cal & Aircraft & 5 & $-0.549$ & $95\%$ & $[-1.409, +0.344]$ & inconclusive \\
+p4 d1 dinov2 G oof $-$ G cal & Aircraft & 5 & $-0.012$ & $95\%$ & $[-0.714, +0.668]$ & inconclusive \\
+p4 d1 vitb16 G oof $-$ G cal & CUB & 5 & $-0.107$ & $95\%$ & $[-0.547, +0.338]$ & inconclusive \\
+p4 d1 dinov2 G oof $-$ G cal & CUB & 5 & $-0.368$ & $95\%$ & $[-1.011, +0.228]$ & inconclusive \\
+p4 e2 vitb16 hard $-$ G & CUB & 5 & $+0.906$ & $95\%$ & $[+0.110, +1.688]$ & confirmed \\
+p4 e2 vitb16 hard $-$ G & Aircraft & 5 & $+0.996$ & $95\%$ & $[-0.182, +2.189]$ & inconclusive \\
+p4 e2 vitb16 soft $-$ G & CUB & 5 & $+1.216$ & $95\%$ & $[+0.567, +1.860]$ & confirmed \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Identifiers follow the analysis reports, with spaces for underscores. G denotes whole-image KD. RegKL denotes uniform regional KL. Aircraft minus CUB denotes an interaction. Rows with $p$ are exploratory. Stage 1 decisions retain the registered direction and threshold.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Further prespecified and exploratory comparisons (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Report identifiers and contrasts}} \\
+p4 e2 vitb16 soft $-$ G & Aircraft & 5 & $-0.933$ & $95\%$ & $[-2.133, +0.248]$ & inconclusive \\
+v4 reported mnv3l strongest aircraft & CUB & 5 & $+1.957$ & $95\%$ & $[+1.336, +2.566]$ & confirmed \\
+v4 reported mnv3l strongest aircraft & Aircraft & 5 & $+0.602$ & $95\%$ & $[-0.288, +1.507]$ & inconclusive \\
+W2: Donor $-$ VFixed & CUB & 4 & $-0.370$ & $95\%$ & $[-0.899, +0.168]$ & $q=0.228478$ \\
+W2: Donor $-$ VFixed minus (Stage1/Donor $-$ Stage1/VFixed) & CUB & 4 & $+0.063$ & $95\%$ & $[-0.762, +0.891]$ & $p=0.876356$ \\
+W2: Donor $-$ VFixed & Aircraft & 5 & $+0.882$ & $95\%$ & $[-0.079, +1.838]$ & $q=0.110828$ \\
+W2: Donor $-$ VFixed minus (Stage1/Donor $-$ Stage1/VFixed) & Aircraft & 5 & $+0.118$ & $95\%$ & $[-1.103, +1.327]$ & $p=0.838508$ \\
+Tail A: Donor $-$ VFixed & CUB & 4 & $-0.405$ & $95\%$ & $[-1.121, +0.286]$ & $q=0.330900$ \\
+Tail A: Donor $-$ VFixed minus (Stage1/Donor $-$ Stage1/VFixed) & CUB & 4 & $+0.011$ & $95\%$ & $[-0.666, +0.691]$ & $p=0.972301$ \\
+Tail A: RegKL $-$ Stage1/RegKL & CUB & 5 & $+0.202$ & $95\%$ & $[-0.281, +0.680]$ & $p=0.387781$ \\
+Tail A: Donor $-$ Stage1/Donor & CUB & 5 & $+0.013$ & $95\%$ & $[-0.368, +0.391]$ & $p=0.945403$ \\
+Tail A: VFixed $-$ Stage1/VFixed & CUB & 4 & $-0.064$ & $95\%$ & $[-0.687, +0.529]$ & $p=0.828409$ \\
+W3: G ls $-$ Stage1/RegKL & CUB & 5 & $-0.059$ & $95\%$ & $[-0.618, +0.492]$ & $q=0.845151$ \\
+W3: G ls $-$ Stage1/Donor & CUB & 5 & $+2.401$ & $95\%$ & $[+1.749, +3.032]$ & $q=0.000216^*$ \\
+W4: train update/raw $-$ Stage1/Replay recal & CUB & 5 & $-0.260$ & $95\%$ & $[-0.754, +0.228]$ & $q=0.357651$ \\
+W4: train update/recal $-$ Stage1/Replay bn & CUB & 5 & $+0.160$ & $95\%$ & $[-0.122, +0.442]$ & $q=0.339736$ \\
+W4: train update/recal $-$ Stage1/Replay recal & CUB & 5 & $-0.302$ & $95\%$ & $[-0.831, +0.220]$ & $q=0.330900$ \\
+5a: crop replay $-$ Donor & CUB & 5 & $+3.727$ & $95\%$ & $[+2.963, +4.483]$ & $q=0.000216^*$ \\
+5a: crop replay $-$ VFixed & CUB & 5 & $+3.031$ & $95\%$ & $[+2.469, +3.607]$ & $q=0.000216^*$ \\
+5a: Donor $-$ VFixed & CUB & 5 & $-0.695$ & $95\%$ & $[-1.274, -0.081]$ & $q=0.043128^*$ \\
+5a: VFixed $-$ G & CUB & 5 & $-0.425$ & $95\%$ & $[-1.113, +0.294]$ & $q=0.321288$ \\
+W3: G ls $-$ Stage1/RegKL & Aircraft & 5 & $-2.220$ & $95\%$ & $[-3.035, -1.381]$ & $q=0.000216^*$ \\
+W3: G ls $-$ Stage1/Donor & Aircraft & 5 & $-1.492$ & $95\%$ & $[-2.401, -0.555]$ & $q=0.006985^*$ \\
+W4: train update/raw $-$ Stage1/Replay recal & Aircraft & 5 & $-4.202$ & $95\%$ & $[-5.154, -3.270]$ & $q=0.000216^*$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Identifiers follow the analysis reports, with spaces for underscores. G denotes whole-image KD. RegKL denotes uniform regional KL. Aircraft minus CUB denotes an interaction. Rows with $p$ are exploratory. Stage 1 decisions retain the registered direction and threshold.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Further prespecified and exploratory comparisons (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Report identifiers and contrasts}} \\
+W4: train update/recal $-$ Stage1/Replay bn & Aircraft & 5 & $-0.145$ & $95\%$ & $[-0.572, +0.248]$ & $q=0.545519$ \\
+W4: train update/recal $-$ Stage1/Replay recal & Aircraft & 5 & $+0.830$ & $95\%$ & $[+0.031, +1.602]$ & $q=0.069927$ \\
+5a: crop replay $-$ Donor & Aircraft & 5 & $-0.570$ & $95\%$ & $[-1.779, +0.703]$ & $q=0.420651$ \\
+5a: crop replay $-$ VFixed & Aircraft & 5 & $+0.225$ & $95\%$ & $[-0.714, +1.175]$ & $q=0.691609$ \\
+5a: Donor $-$ VFixed & Aircraft & 5 & $+0.795$ & $95\%$ & $[-0.042, +1.640]$ & $q=0.100711$ \\
+5a: VFixed $-$ G & Aircraft & 5 & $+0.981$ & $95\%$ & $[+0.206, +1.789]$ & $q=0.035575^*$ \\
+5a: crop replay $-$ Donor & Aircraft $-$ CUB & 5 & $-4.297$ & $95\%$ & $[-5.701, -2.814]$ & $q=0.000216^*$ \\
+5a: crop replay $-$ VFixed & Aircraft $-$ CUB & 5 & $-2.806$ & $95\%$ & $[-3.900, -1.694]$ & $q=0.000216^*$ \\
+5a: Donor $-$ VFixed & Aircraft $-$ CUB & 5 & $+1.491$ & $95\%$ & $[+0.475, +2.505]$ & $q=0.015374^*$ \\
+5a: VFixed $-$ G & Aircraft $-$ CUB & 5 & $+1.407$ & $95\%$ & $[+0.367, +2.467]$ & $q=0.020325^*$ \\
+5b: crop replay bn $-$ crop replay recal & Cars & 5 & $-0.108$ & $95\%$ & $[-0.513, +0.294]$ & $q=0.662479$ \\
+5b: crop replay bn/recal $-$ crop replay recal/recal & Cars & 5 & $-0.099$ & $95\%$ & $[-0.499, +0.303]$ & $p=0.618469$ \\
+5b: crop replay bn/recal $-$ RegKL/recal & Cars & 5 & $-0.304$ & $95\%$ & $[-0.709, +0.098]$ & $p=0.138193$ \\
+5b: crop replay bn $-$ ClassMean & Cars & 5 & $-0.748$ & $95\%$ & $[-1.301, -0.216]$ & $q=0.016450^*$ \\
+5b: crop replay bn/recal $-$ ClassMean/recal & Cars & 5 & $-0.739$ & $95\%$ & $[-1.289, -0.217]$ & $p=0.008050$ \\
+5b: crop replay bn $-$ Donor & Cars & 5 & $+0.041$ & $95\%$ & $[-0.491, +0.591]$ & $q=0.880606$ \\
+5b: crop replay bn/recal $-$ Donor/recal & Cars & 5 & $+0.050$ & $95\%$ & $[-0.473, +0.582]$ & $p=0.846958$ \\
+5b: crop replay bn $-$ VFixed & Cars & 5 & $+0.530$ & $95\%$ & $[-0.110, +1.170]$ & $q=0.152215$ \\
+5b: crop replay bn/recal $-$ VFixed/recal & Cars & 5 & $+0.539$ & $95\%$ & $[-0.096, +1.168]$ & $p=0.092245$ \\
+5b: crop replay bn $-$ G ls & Cars & 5 & $+0.482$ & $95\%$ & $[-0.013, +0.996]$ & $q=0.100711$ \\
+5b: crop replay bn/recal $-$ G ls/recal & Cars & 5 & $+0.492$ & $95\%$ & $[-0.026, +1.034]$ & $p=0.067947$ \\
+5b: crop replay bn $-$ G & Cars & 5 & $+0.181$ & $95\%$ & $[-0.422, +0.808]$ & $q=0.642477$ \\
+5b: crop replay bn/recal $-$ G/recal & Cars & 5 & $+0.191$ & $95\%$ & $[-0.425, +0.840]$ & $p=0.548573$ \\
+5b: crop replay recal $-$ RegKL & Cars & 5 & $-0.205$ & $95\%$ & $[-0.632, +0.231]$ & $q=0.406435$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Identifiers follow the analysis reports, with spaces for underscores. G denotes whole-image KD. RegKL denotes uniform regional KL. Aircraft minus CUB denotes an interaction. Rows with $p$ are exploratory. Stage 1 decisions retain the registered direction and threshold.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Further prespecified and exploratory comparisons (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Report identifiers and contrasts}} \\
+5b: crop replay recal $-$ ClassMean & Cars & 5 & $-0.640$ & $95\%$ & $[-1.142, -0.145]$ & $q=0.027443^*$ \\
+5b: crop replay recal $-$ Donor & Cars & 5 & $+0.149$ & $95\%$ & $[-0.331, +0.633]$ & $q=0.622972$ \\
+5b: crop replay recal $-$ VFixed & Cars & 5 & $+0.638$ & $95\%$ & $[+0.108, +1.164]$ & $q=0.035575^*$ \\
+5b: crop replay recal $-$ G ls & Cars & 5 & $+0.591$ & $95\%$ & $[+0.105, +1.077]$ & $q=0.035575^*$ \\
+5b: crop replay recal $-$ G & Cars & 5 & $+0.290$ & $95\%$ & $[-0.257, +0.845]$ & $q=0.357651$ \\
+5b: RegKL $-$ G ls & Cars & 5 & $+0.796$ & $95\%$ & $[+0.297, +1.299]$ & $q=0.008957^*$ \\
+5b: ClassMean $-$ VFixed & Cars & 5 & $+1.278$ & $95\%$ & $[+0.683, +1.778]$ & $q=0.000913^*$ \\
+5b: Donor $-$ VFixed & Cars & 5 & $+0.489$ & $95\%$ & $[-0.054, +0.978]$ & $q=0.100711$ \\
+5b: Donor $-$ G ls & Cars & 5 & $+0.441$ & $95\%$ & $[-0.171, +1.028]$ & $q=0.203176$ \\
+5b: VFixed $-$ G ls & Cars & 5 & $-0.048$ & $95\%$ & $[-0.686, +0.545]$ & $q=0.880606$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Identifiers follow the analysis reports, with spaces for underscores. G denotes whole-image KD. RegKL denotes uniform regional KL. Aircraft minus CUB denotes an interaction. Rows with $p$ are exploratory. Stage 1 decisions retain the registered direction and threshold.}
 \end{table}
 \clearpage
 

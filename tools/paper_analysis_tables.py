@@ -1,17 +1,4 @@
-"""Generate IJCAI-27 official test-set LaTeX tables from frozen Stage-1 and Stage-2 JSON artifacts.
-
-Pure standard-library Python (no numpy/torch/matplotlib dependency) so it runs identically on
-development laptops and GPU servers. Use ``--check`` to verify byte-for-byte reproducibility
-without writing files.
-
-Generates:
-  - tab_teacher_summary.tex      (Table 1: 4 complete teacher rows, zero missing dashes)
-  - tab_bn_dynamics.tex          (Table 2: Pillar 1 four-way BN decomposition, unified PreciseBN)
-  - tab_mechanism_main.tex       (Table 3: Pillar 2 three local-tau regimes, auto-ranked)
-  - tab_target_decomp.tex        (Table 4: Training regional target decomposition incl. Cars)
-  - tab_boundary_efficiency.tex  (Tables 5 & 6: 20-ep deployment parity + teacher-quality boundaries)
-  - tab_supp_contrasts.tex       (Table S1: paired contrasts, interval levels and decisions)
-"""
+"""Generate IJCAI test tables and numerical macros from frozen reports."""
 from __future__ import annotations
 
 import argparse
@@ -46,7 +33,12 @@ DECOMPOSITION = DECOMP_CUB_AIR
 
 TEST_TABLES_DIR = Path("paper/ijcai2027/tables/generated_test")
 
+PRIOR_FREEZE = RETURNS / "20261212_类别先验置换对照/frozen.json"
+PRIOR_CONFIG = PRIOR_FREEZE.parent / "configs/prior_cub_class_mean_perm_s101.json"
+
 REQUIRED_INPUTS = (
+    PRIOR_FREEZE,
+    PRIOR_CONFIG,
     STAGE1_REPORT,
     STAGE2_REPORT,
     BENCHMARK_W5,
@@ -68,6 +60,9 @@ TABLE_NAMES = (
     "tab_boundary_efficiency.tex",
     "tab_supp_contrasts.tex",
 )
+
+
+GENERATED_NAMES = TABLE_NAMES + ("paper_numbers.tex",)
 
 
 def read_json(path: Path) -> dict:
@@ -97,6 +92,107 @@ def _index_s2(s2: dict) -> tuple[dict, dict]:
     s2c = {(c["group"], c["dataset"], c["left"], c["right"], c["kind"]): c for c in s2["contrasts"]}
     s2a = {(a["group"], a["dataset"], a["arm"], a["view"]): a for a in s2["arm_summaries"]}
     return s2c, s2a
+
+
+def paper_effects(s1: dict, s2: dict) -> dict:
+    """Return signed MR differences for prose and plots in the same orientation."""
+    first, _ = _index_s1(s1)
+    second, _ = _index_s2(s2)
+    effects = {}
+
+    def add(name, row, reverse=False):
+        mean_pp = row["mean_pp"]
+        if "verdict" in row:
+            assert row["confidence"] == .95
+            lo, hi = row["interval_pp"]
+            decision = row["verdict"] == "confirmed"
+            source = row["name"]
+        else:
+            assert row["bh_family"] == "stage2_core"
+            lo, hi = row["ci95_pp"]
+            decision = row["reject_bh_005"]
+            source = " ".join(row[k] for k in ("group", "dataset", "left", "right", "kind"))
+        if reverse:
+            mean_pp, lo, hi = -mean_pp, -hi, -lo
+            source += " (reversed)"
+        effects[name] = (mean_pp, lo, hi, decision, row.get("q_bh"), source)
+
+    for ds, prefix in (("cub", "Cub"), ("aircraft", "Air"), ("cars", "Cars")):
+        for suffix, key, left, right in [
+            ("Pair", "P1_region_uniform_vs_vfixed", "RegKL", "VFixed"),
+            ("Net", "region_uniform_vs_G_modern", "RegKL", "G_modern"),
+            ("Mismatch", "vfixed_vs_G_modern", "VFixed", "G_modern"),
+            ("Local", "P2_region_uniform_vs_donor", "RegKL", "Donor"),
+            ("Borrow", "donor_vs_G_modern", "Donor", "G_modern"),
+        ]:
+            if ds == "cars":
+                add(prefix + suffix, second["5b", ds, left, right, "paired"])
+            else:
+                add(prefix + suffix, first[f"p3_{ds}_{key}"])
+                add("Swin" + prefix + suffix, second["5a", ds, left, right, "paired"])
+        if ds == "cars":
+            add("CarsPrior", second["5b", ds, "ClassMean", "G_modern", "paired"])
+            add("CarsGap", second["5b", ds, "RegKL", "ClassMean", "paired"], True)
+            add("CarsSmooth", second["5b", ds, "ClassMean", "G_modern_ls", "paired"])
+        else:
+            add(prefix + "Prior", second["W3", ds, "ClassMean", "Stage1/G_modern", "paired"])
+            add(prefix + "Gap", second["W3", ds, "ClassMean", "Stage1/RegKL", "paired"])
+            add(prefix + "Smooth", second["W3", ds, "G_modern_ls", "ClassMean", "paired"], True)
+            add(prefix + "Recal", second["W4", ds, "train_update/recal", "train_update/raw", "paired"])
+    add("LocalInteraction", first["p3_interaction_P2_region_uniform_vs_donor"])
+    add("BorrowInteraction", first["p3_interaction_donor_vs_G_modern"])
+    add("SwinInteraction", second["5a", "aircraft-cub", "Donor", "G_modern", "interaction"])
+    return effects
+
+
+def paper_numbers(s1, s2, config, freeze):
+    lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, PRIOR_CONFIG, PRIOR_FREEZE])]
+
+    def define(key, value):
+        lines.append(rf"\newcommand{{\{key}}}{{{value}}}")
+
+    for name, (m, lo, hi, _, q, source) in paper_effects(s1, s2).items():
+        lines.append("% " + source)
+        define(name, f"{m:+.2f}")
+        define(name + "Exact", f"{m:+.3f}")
+        define(name + "CI", f"[{lo:+.3f}, {hi:+.3f}]")
+        if q is not None:
+            define(name + "Q", f"{q:.6f}")
+    for ds, name in (("cub", "Cub"), ("cars", "Cars"), ("aircraft", "Air")):
+        item = s2["datasets"][ds]
+        define(name + "Classes", item["classes"])
+        for split, n in item["counts"].items():
+            define(name + split.capitalize(), f"{n:,}".replace(",", "{,}"))
+    stats = s2["statistics"]
+    define("Draws", f"{stats['n_boot']:,}".replace(",", "{,}"))
+    define("CoreSize", stats["family_size"])
+    define("FdrLevel", stats["bh_alpha"])
+    define("CoverageLevel", round(100 * stats["confidence"]))
+    define("NumSeeds", len(freeze["seeds"]))
+    define("TrainingSeeds", ", ".join(map(str, freeze["seeds"])))
+    define("FirstTests", len(s1["contrasts"]))
+    define("SecondTests", len(s2["contrasts"]))
+    define("FirstJobs", len(s1["jobs"]))
+    define("SecondJobs", len(s2["jobs"]))
+    define("FirstRandom", s1["statistics"]["rng_seed"])
+    define("SecondRandom", stats["rng_seed"])
+    define("PriorRandom", freeze["statistics"]["rng_seed"])
+    for ds, name in (("cub", "Cub"), ("cars", "Cars"), ("aircraft", "Air")):
+        records = [j for j in freeze["jobs"] + freeze["anchors"] if j["dataset"] == ds]
+        if not all(j["bit_equal"] and j["coef_a"].hex() == j["source_coef_a"].hex() for j in records):
+            raise ValueError(f"ClassMean coefficient mismatch for {ds}")
+        coefficient, = {j["coef_a"] for j in records}
+        define(name + "Weight", f"{coefficient:.6f}")
+    define("PriorTests", len(freeze["primary_bh_family"]))
+    define("MarginPP", freeze["equivalence_bounds_pp"][1])
+    define("NumEpochs", config["epochs"])
+    define("BatchCount", config["batch_size"])
+    define("KdWeight", config["method_params"]["kd_weight"])
+    define("ScaleFactor", config["method_params"]["scale_multiplier"])
+    define("MobileRes", config["input_resolution"])
+    swin_res, = {j["input_resolution"] for j in s2["jobs"] if j["group"] == "5a"}
+    define("SwinRes", swin_res)
+    return "\n".join(lines) + "\n"
 
 
 def _upper_bound(pairs) -> str:
@@ -179,7 +275,7 @@ def build_teacher_summary_table(
 
     lines = [
         r"\begin{table}[t]",
-        r"\centering\scriptsize",
+        r"\centering\small",
         r"\setlength{\tabcolsep}{4.0pt}",
         r"\renewcommand{\arraystretch}{1.00}",
         r"\begin{tabular}{llcccc}",
@@ -211,7 +307,7 @@ def build_teacher_summary_table(
 
 
 # =============================================================================
-# TABLE 2: Pillar 1 — Four-Way Crop-Replay BN Decomposition (Unified PreciseBN)
+# TABLE 2: Crop replay — Four-Way Crop-Replay BN Decomposition (Unified PreciseBN)
 # =============================================================================
 def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
     _, s1a = _index_s1(s1)
@@ -233,13 +329,13 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
         (r"\texttt{train-BN} (recal)", [_s2_mn("W4", "cub", "train_update", "recal"), _s2_mn("W4", "aircraft", "train_update", "recal"), None], False),
         (r"\texttt{eval-BN} (raw)", [_s1_mn("modern_ft_mnv3l_e4_raw", "cub", "crop_replay", "raw"), _s1_mn("modern_ft_mnv3l_e4_raw", "aircraft", "crop_replay", "raw"), None], False),
         (r"\textsc{PreciseBN}", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "crop_replay_val_recal", "recal"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "crop_replay_val_recal", "recal"), _s2_mn("5b", "cars", "crop_replay_recal", "recal")], False),
-        (r"\textsc{Replay}$_{\mathrm{bn}}$ (ours)", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "crop_replay_crop_bn_batch", "raw"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "crop_replay_crop_bn_batch", "raw"), _s2_mn("5b", "cars", "crop_replay_bn", "raw")], True),
+        (r"\textsc{Replay}$_{\mathrm{bn}}$", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "crop_replay_crop_bn_batch", "raw"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "crop_replay_crop_bn_batch", "raw"), _s2_mn("5b", "cars", "crop_replay_bn", "raw")], True),
         (r"\textsc{RegKL} (single-pass)", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "region_uniform_val_recal", "recal"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "region_uniform_val_recal", "recal"), _s2_mn("5b", "cars", "RegKL", "recal")], True),
     ]
     ef_rows = [
         (r"$G_{\mathrm{mod}}$ (recal)", [*ef_ref, None], False),
         (r"\textsc{PreciseBN}", [_s1_mn("modern_ft_effb0_e4", "cub", "crop_replay_val_recal", "recal"), _s1_mn("modern_ft_effb0_e4", "aircraft", "crop_replay_val_recal", "recal"), None], False),
-        (r"\textsc{Replay}$_{\mathrm{bn}}$ (ours)", [_s1_mn("modern_ft_effb0_e4", "cub", "crop_replay_crop_bn_batch", "raw"), _s1_mn("modern_ft_effb0_e4", "aircraft", "crop_replay_crop_bn_batch", "raw"), None], True),
+        (r"\textsc{Replay}$_{\mathrm{bn}}$", [_s1_mn("modern_ft_effb0_e4", "cub", "crop_replay_crop_bn_batch", "raw"), _s1_mn("modern_ft_effb0_e4", "aircraft", "crop_replay_crop_bn_batch", "raw"), None], True),
         (r"\textsc{RegKL} (single-pass)", [_s1_mn("modern_ft_effb0_e4", "cub", "region_uniform_val_recal", "recal"), _s1_mn("modern_ft_effb0_e4", "aircraft", "region_uniform_val_recal", "recal"), None], True),
     ]
     sw_rows = [
@@ -260,7 +356,7 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
     )
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\scriptsize",
+        r"\centering\small",
         r"\setlength{\tabcolsep}{6.0pt}",
         r"\renewcommand{\arraystretch}{0.98}",
         r"\begin{tabular}{llccccc}",
@@ -279,7 +375,7 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
             r"Raw and recalibrated $G_{\mathrm{mod}}$ differ by "
             rf"$\le {baseline_bound}$\,pp in MR on CUB and Aircraft for MNv3-L and EffB0. "
             r"Per backbone, the best MR and NLL are \textbf{bold} and the second-best MR is "
-            r"\underline{underlined}. Figure~\ref{fig:bn-dynamics} identifies the reference BN state.}"
+            r"\underline{underlined}.}"
         ),
         r"\label{tab:bn-dynamics}",
         r"\end{table*}",
@@ -290,7 +386,7 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
 
 
 # =============================================================================
-# TABLE 3: Pillar 2 — Three Local-tau Regimes (Clean Auto-Ranked Main Table)
+# TABLE 3: Target comparisons — Three Local-tau Regimes (Clean Auto-Ranked Main Table)
 # =============================================================================
 def build_mechanism_main_table(
     s1: dict,
@@ -331,8 +427,8 @@ def build_mechanism_main_table(
     top1_bound = _top1_bound(blocks)
     lines = [
         r"\begin{table*}[t]",
-        r"\centering\scriptsize",
-        r"\setlength{\tabcolsep}{5.5pt}",
+        r"\centering\small",
+        r"\setlength{\tabcolsep}{4pt}",
         r"\renewcommand{\arraystretch}{0.98}",
         r"\begin{tabular}{llcccccc}",
         r"\toprule",
@@ -352,9 +448,8 @@ def build_mechanism_main_table(
             r"\caption{Test MR (\%) and NLL over 5 paired seeds. "
             rf"Top-1 differs from MR by $\le {top1_bound}$\,pp. "
             r"Per backbone, the best MR and NLL are \textbf{bold} and the second-best MR is "
-            r"\underline{underlined}. Symbols in Figure~\ref{fig:mechanism} indicate BH decisions "
-            r"for Stage~2 core contrasts. Supplementary Table~S1 lists individual 95\% CIs and "
-            r"applicable BH-adjusted $q$-values.}"
+            r"\underline{underlined}. Ranks describe sample means. Dashes indicate untested settings. "
+            r"Table~S1 reports paired differences and the corresponding decisions.}"
         ),
         r"\label{tab:mechanism-main}",
         r"\end{table*}",
@@ -379,7 +474,7 @@ def build_target_decomp_table(decomp_ca: dict, decomp_cars: dict, sources: list[
 
     lines = [
         r"\begin{table}[t]",
-        r"\centering\scriptsize",
+        r"\centering\small",
         r"\setlength{\tabcolsep}{2.8pt}",
         r"\renewcommand{\arraystretch}{0.96}",
         r"\begin{tabular}{lrrr}",
@@ -465,7 +560,7 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
 
     tab5 = "\n".join([
         r"\begin{table}[t]",
-        r"\centering\scriptsize",
+        r"\centering\small",
         r"\setlength{\tabcolsep}{2.4pt}",
         r"\renewcommand{\arraystretch}{0.93}",
         r"\begin{tabular}{lccccc}",
@@ -518,7 +613,7 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
 
     tab6 = "\n".join([
         r"\begin{table}[t]",
-        r"\centering\scriptsize",
+        r"\centering\small",
         r"\setlength{\tabcolsep}{2.2pt}",
         r"\renewcommand{\arraystretch}{0.93}",
         r"\begin{tabular}{lcccc}",
@@ -535,8 +630,8 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
             r"Stage-1 95\% CI confirmed; $^\ddagger$row~2 uses ResNet-18 for 10v). "
             r"\textbf{PV$-$Wh}: 10v PerView$-$Whole KD; \textbf{RelWt}: OOF reliability$-$uniform PerView; "
             r"\textbf{Calib}: 1v OOF-calibrated$-$uncalibrated whole KD; \textbf{Hard$-$Soft}: 1v hard vs.\ soft "
-            rf"crops. On weak ViT-B/16 Aircraft, crop supervision reverses (${vit_rev:+.2f}^\dagger$\,pp), "
-            rf"while whole-image OOF calibration adds $+{vit_cal:.2f}^\dagger$\,pp ($+{vit_cal_reg:.2f}^\dagger$ over uncalibrated \textsc{{RegKL}}).}}"
+            rf"crops. On Aircraft with ViT-B/16, PerView trails Whole KD (${vit_rev:+.2f}^\dagger$\,pp). "
+            rf"In a separate comparison, whole-image OOF calibration adds $+{vit_cal:.2f}^\dagger$\,pp ($+{vit_cal_reg:.2f}^\dagger$ over uncalibrated \textsc{{RegKL}}).}}"
         ),
         r"\label{tab:teacher-boundary}",
         r"\end{table}",
@@ -549,9 +644,9 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
 # SUPPLEMENTARY TABLE: Paired MR contrasts and validation diagnostics
 # =============================================================================
 def paired_t_interval(differences: list[float]) -> tuple[float, float, float]:
-    """Descriptive 95% t interval over the five paired seeds in Figure 2a."""
+    """Descriptive 95% t interval over five paired seeds."""
     if len(differences) != 5:
-        raise ValueError("Figure 2a requires five paired seeds for its df=4 interval")
+        raise ValueError("The paired t interval requires five paired seeds for its df=4 interval")
     m = mean(differences)
     half_width = 2.776445105 * stdev(differences) / math.sqrt(len(differences))
     return m, m - half_width, m + half_width
@@ -597,7 +692,7 @@ def _supp_page(title: str, groups: list, note: str, *, first: bool = False) -> s
     lines.extend([
         r"\setlength{\tabcolsep}{2pt}",
         r"\renewcommand{\arraystretch}{1.06}",
-        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}",
+        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.8in}lrrrcr@{}}",
         r"\toprule",
         r"Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\",
     ])
@@ -620,10 +715,14 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
     ls = rf"({g}+LS)"
     replay = r"Replay$_{\mathrm{bn}}$"
 
+    shown_first, shown_second = set(), set()
+
     def first(label, key, *, reverse=False):
+        shown_first.add(key)
         return _contrast_row(label, s1c[key], reverse=reverse)
 
     def second(label, group, ds, left, right, kind="paired", *, reverse=False):
+        shown_second.add((group, ds, left, right, kind))
         return _contrast_row(label, s2c[group, ds, left, right, kind], reverse=reverse)
 
     def descriptive(label, ds, n, value, bounds=None):
@@ -692,12 +791,12 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
     bn = _supp_page("Batch normalization and crop replay", [
         ("MNv3-L with training-mode crop statistics", train_bn),
         ("MNv3-L with raw and recalibrated selection", eval_bn),
-        ("MNv3-L descriptive comparisons in the text and Figure 2a", desc_bn),
+        ("MNv3-L descriptive comparisons", desc_bn),
         ("EfficientNet-B0", eff_bn),
         ("MNv3-L on Stanford Cars", cars_bn),
-        ("Validation only, Figure 2b", dev),
+        ("Validation only", dev),
     ], r"Raw and recal denote the original and recalibrated BN states. PreciseBN and eval-BN raw "
-       r"select epochs separately. The dashed intervals in Figure 2a use the five paired seed differences "
+       r"select epochs separately. The paired $t$ intervals use the five paired seed differences "
        r"with four degrees of freedom. RRC denotes random resized cropping. Cars validation uses "
        r"the same selected epoch for both states.", first=True)
 
@@ -825,7 +924,27 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
        r"of the whole-image teacher. Hard and Soft refer to the crop supervision. The 97.5\% relative "
        r"versus plain contrasts on MNv3-L additionally require a mean improvement of at least 0.5\,pp.")
 
-    return "\n\n".join([bn, mechanism, interventions, boundary, _source_comments(sources)]) + "\n"
+    rest = []
+    for key, c in s1c.items():
+        if key not in shown_first:
+            label = key.replace("_" + c["dataset"] + "_", "_").replace("_interaction_", "_")
+            label = label.replace("region_uniform", "RegKL").replace("G_modern", "G").replace("_vs_", " $-$ ")
+            rest.append(_contrast_row(label.replace("_", " "), c))
+    for key, c in s2c.items():
+        if key not in shown_second:
+            label = f"{c['group']}: {c['left']} $-$ {c['right']}"
+            if c["subtract"]:
+                label += " minus (" + " $-$ ".join(c["subtract"]) + ")"
+            rest.append(_contrast_row(label.replace("G_modern", "G").replace("_", " "), c))
+    extra = [_supp_page("Further prespecified and exploratory comparisons", [
+        ("Report identifiers and contrasts", rest[i:i + 24]),
+    ], r"Identifiers follow the analysis reports, with spaces for underscores. G denotes whole-image KD. "
+       r"RegKL denotes uniform regional KL. Aircraft minus CUB denotes an interaction. "
+       r"Rows with $p$ are exploratory. Stage 1 decisions retain the registered direction and threshold.")
+        for i in range(0, len(rest), 24)]
+    if len(shown_first) + len(shown_second) + len(rest) != len(s1["contrasts"]) + len(s2["contrasts"]):
+        raise ValueError("A report contrast is duplicated or missing")
+    return "\n\n".join([bn, mechanism, interventions, boundary, *extra, _source_comments(sources)]) + "\n"
 
 
 def build_all(root: Path, stage: Path) -> list[Path]:
@@ -850,6 +969,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     outputs = {
+        "paper_numbers.tex": paper_numbers(s1, s2, read_json(root / PRIOR_CONFIG), read_json(root / PRIOR_FREEZE)),
         "tab_teacher_summary.tex": build_teacher_summary_table(
             teachers, decomp_cars,
             [TEACHER_DINOV2_CUB, TEACHER_DINOV2_AIR, TEACHER_VIT_CUB, TEACHER_VIT_AIR, DECOMP_CARS],
@@ -866,7 +986,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
         ),
     }
     written = []
-    for name in TABLE_NAMES:
+    for name in GENERATED_NAMES:
         target = out_dir / name
         target.write_text(outputs[name], encoding="utf-8")
         written.append(TEST_TABLES_DIR / name)
@@ -879,9 +999,9 @@ def publish(root: Path, stage: Path, *, check: bool) -> list[str]:
     if dest.is_dir():
         for p in sorted(dest.iterdir()):
             # tab_test_* inputs elsewhere in the paper share the output directory.
-            if check and p.name not in TABLE_NAMES and not p.name.startswith(".") and not p.match("tab_test_*.tex"):
+            if check and p.name not in GENERATED_NAMES and not p.name.startswith(".") and not p.match("tab_test_*.tex"):
                 changes.append(f"unexpected {p.relative_to(root)}")
-    for name in TABLE_NAMES:
+    for name in GENERATED_NAMES:
         rel = TEST_TABLES_DIR / name
         src, dst = stage / rel, root / rel
         if src.is_file() and dst.is_file() and src.read_bytes() == dst.read_bytes():

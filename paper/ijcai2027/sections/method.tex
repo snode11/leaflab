@@ -1,147 +1,67 @@
-% Method section for the controlled empirical study (docs/current/新研究方案.md).
-% Definitions follow experiments/ravd/: single_targets.py (targets, temperatures, confusers, edge labels),
-% single_region.py (area pooling, regional KL, crop replay), single_comparisons.py (edge geometry),
-% single_ranking.py (ranking terms), single_training.py (whole-image term, combinations, coefficients),
-% bn_recal.py (post-hoc BN recalibration), losses.py and objectives.py, students.py.
-% Contains no experimental numbers.
-\section{Method and Controls}
+\section{Separating Pairing from Net Gain}
 \label{sec:method}
-
-\paragraph{Teacher signals.}
-Let $x$ be a training image with label $y$ among $C$ classes. After EXIF orientation, the teacher
-sees ten views of $x$: the whole image ($j=0$) and nine regions $R_1,\dots,R_9$ in row-major order on
-a $3\times3$ grid. Each region has half the width and half the height of the image, and its origin
-lies at $0$, $\tfrac14$ or $\tfrac12$ of each axis, so horizontally or vertically adjacent regions
-overlap by half. Every view is cropped from the original image and resized for a frozen backbone,
-followed by a linear head. The \emph{formal head} is fitted on all training images and gives logits
-$t_0,\dots,t_9\in\mathbb R^C$; the five \emph{out-of-fold heads} are each fitted without one fold of a
-five-fold split of the training set, and $t^{\mathrm{oof}}_0$ denotes the whole-image logits from the
-head that did not see $x$. The whole-image target $t^{\mathrm{g}}$ is the formal head's logits on a
-centre crop.
-The \emph{confuser} of $x$ is the strongest wrong class of the out-of-fold whole-image prediction,
-$c=\arg\max_{\ell\neq y}t^{\mathrm{oof}}_{0,\ell}$ (ties go to the smallest class index), and the
-margin of a logit vector $z$ is $m(z)=z_y-z_c$.
-With the distillation temperature $T=4$ and a per-image local temperature $\tau>0$, the region target
-is $q_j=\mathrm{softmax}\big(t_j/(T\tau)\big)$. Two candidates for $\tau$ are compared once per
-teacher and dataset by the pooled out-of-fold negative log-likelihood of the local logits: the
-temperature calibrated for the whole-image view of the out-of-fold head, and a temperature fitted on
-the out-of-fold local logits of the other four folds; ties keep the former. In both cases $\tau$
-depends on $x$ only through its fold.
-
-The twelve directed edges $j\to k$ of the grid point right ($k=j+1$, six edges) or down ($k=j+3$,
-six edges). Each edge has exclusive strips $A=R_j\setminus R_k$ and $B=R_k\setminus R_j$; the set
-$E$ keeps the edges for which both strips have positive area. The edge label is
+Let $M(A)$ denote mean test macro recall under training procedure $A$, in percentage points. Write $G$ for the whole-image baseline $\base$, $R$ for aligned regional distillation (\reg), and $V$ for a fixed mismatch (\vf). If the procedures use the same seeds and test examples, their mean differences satisfy
 \begin{equation}
-  b_{jk}=\tfrac12\big\{1+\operatorname{sign}[m(t_j)-m(t_k)]\big\}\in\{0,\tfrac12,1\},
-  \label{eq:edge-label}
+\underbrace{M(R)-M(V)}_{\text{pairing advantage}}
+=\underbrace{M(R)-M(G)}_{\text{net gain}}
+-\underbrace{[M(V)-M(G)]}_{\text{mismatch effect}} .
+\label{eq:pairing}
 \end{equation}
-computed from raw formal-head logits; ties give $\tfrac12$. Low-confidence, tied and misclassified
-regions are all kept.
+A negative mismatch effect inflates the pairing advantage relative to the net gain. A positive mismatch effect does the opposite. We compute uncertainty on each paired contrast directly. Subtracting two reported confidence limits would ignore the shared runs.
 
-\paragraph{Student.}
-The student encodes the whole image once into a final feature map $F$ with cells
-$p=1,\dots,N$. The global feature is $g=\frac1N\sum_p F_p$ and the deployed prediction is $h(g)$,
-where $h$ is the student's classification head (a two-layer perceptron, so $h$ is not affine).
-For a box $S$ in normalized image coordinates, let $\omega_S(p)\in[0,1]$ be the fraction of cell $p$
-covered by $S$ and $a_S=\frac1N\sum_p\omega_S(p)$ its normalized area. The area-pooled feature is
-\begin{equation}
-  f_S=\frac{\sum_p\omega_S(p)\,F_p}{\sum_p\omega_S(p)},\qquad f_j=f_{R_j}.
-  \label{eq:area-pool}
-\end{equation}
-Region readouts $h(f_j)$ reuse the deployed head and are used only during training.
+The same reasoning applies when $D$ supplies crops from another image of the correct class (\don). The net gain is the sum of $M(R)-M(D)$ and $M(D)-M(G)$. The first term measures the cost of changing the source image. The second measures the value of the borrowed targets relative to omitting regional supervision. These are comparisons of trained students. The identity does not assign independent causal contributions to features inside a network.
 
-\paragraph{Training objectives.}
-Every objective contains the whole-image term
+\subsection{A Common Student and Loss}
+A frozen DINOv2-B/14 encoder~\cite{oquab2024dinov2} with a linear head fitted on the training split supplies the whole-image logits $t^{g}$ and crop logits $t_j$. Each crop spans half the image width and height. Its top-left coordinates range over $\{0,\tfrac14,\tfrac12\}$ of each dimension, yielding nine overlapping regions $R_j$. The teacher sees each crop separately. The student encodes the whole image once. For feature cells $F_p$ and the fraction $w_{jp}$ of cell $p$ covered by $R_j$, the shared classification head $h$ gives
 \begin{equation}
-  \begin{split}
-  \mathcal L_G={}&(1-\alpha)\,\mathrm{CE}\big(h(g),y\big)\\
-  &+\alpha\,T^2\,\mathrm{KL}\big(\mathrm{softmax}(t^{\mathrm g}/T)\,\Vert\,\mathrm{softmax}(h(g)/T)\big),
-  \end{split}
-  \label{eq:global}
+z=h\Big(\frac{1}{N}\sum_p F_p\Big),\qquad
+z_j=h\Big(\frac{\sum_p w_{jp}F_p}{\sum_p w_{jp}}\Big).
 \end{equation}
-with $\alpha\in\{\tfrac14,\tfrac12\}$, and adds one or two regional terms:
+Only the global prediction $z$ is used at inference. A local student feature can have a receptive field extending beyond its assigned crop. The intervention concerns the target supplied to that feature, not a restriction on what the student sees.
+
+Write $s_T(u)=\mathrm{softmax}(u/T)$ and let $y$ be the annotated class. The baseline combines hard labels and the teacher's whole-image distribution. For regional targets $r_j$ the training objective is
 \begin{align}
-  \mathcal L_{\mathrm{KL}}&=\frac{T^2}{9}\sum_{j=1}^{9}
-     \mathrm{KL}\big(q_j\,\Vert\,\mathrm{softmax}(h(f_j)/T)\big),\label{eq:region-kl}\\
-  \mathcal L_{\mathrm{replay}}&=\frac{T^2}{9}\sum_{j=1}^{9}
-     \mathrm{KL}\big(q_j\,\Vert\,\mathrm{softmax}(s_j/T)\big),\label{eq:replay}
+ L_G &= (1-\alpha)\,\mathrm{CE}(z,y)
+ +\alpha T^2\,\mathrm{KL}\big(s_T(t^g)\Vert s_T(z)\big),\nonumber\\
+ L(r)&=L_G+\lambda\,\frac{T^2}{9}\sum_{j=1}^9
+ \mathrm{KL}\big(r_j\Vert s_T(z_j)\big).
+ \label{eq:loss}
 \end{align}
-where $s_j=h(\bar F(x_j))$ is the student's ordinary prediction on the real crop $x_j$ of $R_j$,
-resized to the student's input resolution, and $\bar F$ denotes encoding followed by global pooling.
-Uniform regional KL (\ref{eq:region-kl}) reads the regions from the single whole-image pass; crop
-replay (\ref{eq:replay}) runs nine extra student passes, in the manner of FKD~\cite{shen2022fkd}.
+We use $T=4$ and $\alpha=\KdWeight$. The aligned targets are $q_j=s_T(t_j/\tau)$. To calibrate the teacher, we compare global and local temperature fits by out-of-fold crop negative log-likelihood (NLL). The local fit excludes the receiving fold. The main targets use the formal training-set head, so out-of-fold calibration does not make the main logits out of fold.
 
-The ranking terms fit a score $u_{jk}$ of each edge to its teacher label with binary cross-entropy on
-logits, $\ell(u,b)=-b\log\sigma(u)-(1-b)\log\sigma(-u)$, averaged over the valid edges of the image:
+\paragraph{What the budget fixes.}
+We set $\lambda$ to $\ScaleFactor$ times the ratio of median backbone gradient norms of the global and uniform regional losses at initialization, using the same calibration minibatches. Within a student and dataset we reuse this coefficient when changing regional targets. In particular, a flatter target receives no compensating increase in weight. This keeps the specified loss weight fixed while allowing realized gradients to change. The baseline omits the regional term. Crop replay incurs extra forward passes and has its own calibration.
+
+\subsection{Which Information Reaches a Region?}
+Figure~\ref{fig:framework} shows the substitutions. The receiving image, its label and its global teacher target stay fixed.
+
+\paragraph{Position.}
+\reg{} assigns $r_j=q_j$. For \vf{} we fix a permutation $\pi$ without fixed points for each training image and use $r_j=q_{\pi(j)}$ throughout training. This preserves the collection of target vectors within the image. Overlapping crops can share pixels even when their indices differ.
+
+\paragraph{Image identity.}
+\don{} replaces all regional targets by those at the corresponding grid locations in one other training image of class $y$ from another fold. The donor is fixed for that receiver. This preserves a real grid and any class-specific location tendencies. It breaks correspondence with this instance, including its pose, background and visibility. A performance drop need not imply recognition of any particular anatomical part.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/generated_test/fig_pairing_net.pdf}
+\caption{Changing the reference changes the answer. The left panel compares aligned crops to the same targets at mismatched sites. The right panel compares the same aligned student to whole-image distillation ($G$). Points give paired differences in test macro recall (pp), with $\CoverageLevel\%$ intervals. Filled markers indicate a confirmed initial contrast or a BH rejection in the second evaluation. Open markers indicate an unresolved comparison.}
+\label{fig:pairing}
+\end{figure*}
+\paragraph{Class information.}
+For a receiver in fold $k$, let $I_{y,-k}$ consist of training images of class $y$ outside that fold. \cmn{} broadcasts
 \begin{equation}
-  \mathcal L_{\mathrm{rank}}^{\mathrm{s}}=\frac{1}{|E|}\sum_{(j,k)\in E}\ell\big(u^{\mathrm s}_{jk},b_{jk}\big),
-  \label{eq:rank}
+  \bar q_{y,-k}=\frac{1}{9|I_{y,-k}|}
+     \sum_{i\in I_{y,-k}}\sum_{j=1}^9 q_{ij}
 \end{equation}
-and an image with $E=\emptyset$ contributes zero. Three readouts define the score $u^{\mathrm s}$:
-\begin{itemize}
-\item \emph{Direct regional ranking} compares the area-pooled regions,
-  $u^{\mathrm{reg}}_{jk}=\kappa_{jk}\,[m(h(f_j))-m(h(f_k))]$ with
-  $\kappa_{jk}=(a_{R_j}+a_{R_k})/(a_A+a_B)$, which rescales the difference of two overlapping
-  regions to the strips in which they differ.
-\item \emph{Edge ranking} uses the deletion response of the student's own feature map. Deleting a
-  strip $S$ moves each covered cell towards the image mean,
-  $g_{\neg S}=g-\frac1N\sum_p\omega_S(p)\,(F_p-g)$, and the response per unit area is
-  $d_S=[m(h(g))-m(h(g_{\neg S}))]/a_S$. The score is $u^{\mathrm{edge}}_{jk}=d_A-d_B$.
-\item \emph{Same-strip ranking} applies the area-pooled readout to the strips of edge ranking,
-  $u^{\mathrm{strip}}_{jk}=m(h(f_A))-m(h(f_B))$, without $\kappa$. It shares the strips with edge
-  ranking and the readout with direct ranking.
-\end{itemize}
-A \emph{replay combination} adds one ranking term to crop replay, computed on the whole-image pass:
-$\mathcal L_G+\lambda_{\mathrm{replay}}\mathcal L_{\mathrm{replay}}+\lambda_{\mathrm{rank}}\mathcal L^{\mathrm{reg}}_{\mathrm{rank}}$
-(replay with direct ranking) or the same with $\mathcal L^{\mathrm{edge}}_{\mathrm{rank}}$ (replay with
-edge ranking). Each single-term method trains $\mathcal L_G+\lambda\,\mathcal L_{\mathrm{aux}}$.
+to all locations. We use \emph{class prior} to mean this class-conditional predictive distribution, rather than the frequency of a class in the dataset. Averaging removes instance and position information together and also reduces variation across targets. Consequently, a direct comparison with \don{} cannot isolate the effect of spatial variation alone.
 
-All terms are averaged over the images of a minibatch. Every coefficient is a calibrated gradient
-ratio times a multiplier, $\lambda=r\mu$. The ratio $r$ divides the median norm of the gradient of
-$\mathcal L_G$ with respect to the trainable backbone parameters by that of the auxiliary term, both
-taken at the initial student on eight fixed training minibatches; each term has its own ratio, and
-the gradient is not rescaled during training. The multiplier is $\mu\in\{\tfrac14,1\}$; in a replay
-combination the replay multiplier is fixed at $\tfrac14$ and only the ranking multiplier is chosen
-from $\{\tfrac14,1\}$.
+\paragraph{Inside the class average.}
+Write $m=\bar q_{y,-k}$ and let $C$ be the class count. Both further controls keep $r[y]=m[y]$. For $c\ne y$ they set
+\begin{align}
+ \textsc{ClassMeanPerm}: &\quad r[\sigma_y(c)]=m[c],\nonumber\\
+ \textsc{ClassMeanFlat}: &\quad r[c]=(1-m[y])/(C-1).
+\end{align}
+The permutation moves every non-target index. We draw it deterministically per dataset, training seed and true class and reuse it across images, folds and epochs. It preserves the sorted probabilities and entropy of each row while reassigning probability to different class names. Equal values can still coincide. Flattening also removes the nonuniform shape. The contrasts therefore test the assignment to classes first, then shape given randomized assignment.
 
-\paragraph{Properties of the edge labels.}
-Two properties follow from the definitions and separate the ranking terms from the KL terms.
-
-\emph{(i) $b_{jk}$ is invariant to any positive temperature applied per image.}
-Since $m$ is linear, $m(t/s)=m(t)/s$, so for $s>0$ the sign of $m(t_j/s)-m(t_k/s)$ equals that of
-$m(t_j)-m(t_k)$. The KL targets $q_j$, in contrast, change with $\tau$.
-
-\emph{(ii) The ranking terms constrain only the order of adjacent regions, and only through the
-margin of the label over one confuser.}
-By (\ref{eq:edge-label}) and (\ref{eq:rank}), $\mathcal L^{\mathrm s}_{\mathrm{rank}}$ depends on the
-teacher only through the signs of $m(t_j)-m(t_k)$ on the edges in $E$, and on the student only through
-the coordinates $y$ and $c$ of its readouts. Uniform regional KL and crop replay, in contrast, constrain
-the full class distribution of each region.
-
-\paragraph{Inference.}
-At test time the student computes $h(g)$ from one pass over the whole image. Crops, teacher outputs,
-region readouts and deletions enter only the training loss, and every regional term reuses the
-deployed head $h$, so the deployed network has the same computation graph as a standard classifier
-with the same backbone: no extra parameters, multiply--accumulate operations or backbone calls.
-
-\paragraph{BN handling in crop replay and mechanism controls.}
-Under full-backbone fine-tuning with unfrozen batch normalization (\texttt{modern\_ft}), running the
-nine crop forwards in BN evaluation mode (\texttt{raw}) uses whole-image running buffers during
-crop backpropagation and induces a weight--statistic mismatch on Aircraft. We evaluate two repairs:
-(i)~\emph{post-hoc BN recalibration} (\texttt{val\_recal}), which recomputes BN running statistics
-by one deterministic pass over training overviews before evaluating each epoch and saves the
-recalibrated weights in \texttt{selected.pt}; and (ii)~\emph{batch-statistic crop forwards}
-(\texttt{crop\_bn\_batch}), which normalizes crop forwards with their own minibatch statistics while
-freezing updates to the running buffers, keeping running statistics aligned to whole-image
-deployment without post-hoc passes.
-
-To separate genuine spatial localization from position-agnostic soft-target regularization, we pair
-uniform regional KL (\ref{eq:region-kl}) and crop replay (\ref{eq:replay}) with two controls at
-identical loss weight $\lambda$: \emph{fixed spatial mismatch} (\texttt{vfixed}), which applies a
-deterministic derangement permuting each crop's target to a different grid cell within the same
-image; and \emph{same-class cross-image donor} (\texttt{donor}), which substitutes the nine regional
-targets of another training image from the same ground-truth class. We also evaluate an SDD-style
-complementary weighting (\texttt{region\_sdd})~\cite{wei2024sdd}, a relative-logit regional replay
-combination (\texttt{replay\_region\_ret}), and a ten-view reliability-weighted baseline ($B_w$)
-that down-weights crops by out-of-fold teacher confidence. All objectives are evaluated as a
-controlled diagnostic suite rather than competing to propose a single winning loss.
+\paragraph{Global smoothing.}
+$\base$+LS applies uniform label smoothing to the global cross-entropy term. It retains whole-image distillation and adds no regional loss. This practical baseline differs from \cmn{} in supervision site, target and loss. Only the regional substitutions in Eq.~\eqref{eq:loss} hold all but the target content fixed.

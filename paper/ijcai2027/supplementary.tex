@@ -1,17 +1,20 @@
 \documentclass{article}
-\pdfpagewidth=8.5in
-\pdfpageheight=11in
+\ifdefined\pdfpagewidth
+  \pdfpagewidth=8.5in
+  \pdfpageheight=11in
+\else
+  \AtBeginDvi{\special{papersize=8.5in,11in}}
+\fi
 \usepackage{ijcai27}
 \usepackage[T1]{fontenc}
-\usepackage{times}
-\usepackage{amsmath}
-\usepackage{booktabs}
+\usepackage{times,amsmath,amssymb,booktabs,graphicx,multirow,array}
+\usepackage[table]{xcolor}
 \usepackage[small]{caption}
-\captionsetup[table]{position=top,labelfont=bf,labelsep=period,skip=5pt}
+\definecolor{rowtint}{RGB}{242,247,251}
+\definecolor{rowgray}{RGB}{245,245,245}
 \renewcommand{\thetable}{S\arabic{table}}
-\setlength{\intextsep}{6pt}
-\raggedbottom
-
+\renewcommand{\thefigure}{S\arabic{figure}}
+\input{tables/generated_test/paper_numbers}
 \begin{document}
 \onecolumn
 \ifdefined\pdfinfo
@@ -19,14 +22,69 @@
 \else
   \special{pdf:docinfo << /TemplateVersion (IJCAI.2027.0) >>}
 \fi
-\noindent{\Large\bfseries Fixed-Grid Crop Distillation\quad Supplementary Material}
-\hfill{\small Anonymous submission}\par
-\smallskip
-{\small
-\noindent Differences in macro recall (MR) use percentage points (pp) and $n$ paired seeds.
-Unless marked otherwise, intervals use 20,000 paired-seed and class-stratified image bootstrap
-resamples on the test set. Stage 1 reports the prespecified interval decision. Stage 2 reports
-BH-adjusted $q$ across the 95 core comparisons ($*$ for $q\le 0.05$) or unadjusted two-sided
-$p$ for exploratory comparisons. Dashes denote unavailable intervals.\par}
+\noindent{\Large\bfseries Local Evidence or Class Prior?}\hfill Anonymous supplementary material
+
+\section{Paired Comparisons}
+Differences in test macro recall (MR) use percentage points (pp) and $n$ paired seeds.
+Unless marked otherwise, intervals use $\Draws$ paired-seed and class-stratified image bootstrap
+draws. Stage 1 reports the prespecified interval decision. Stage 2 reports
+BH-adjusted $q$ across the $\CoreSize$ core comparisons ($*$ for $q\le\FdrLevel$) or unadjusted
+two-sided $p$ for exploratory comparisons. Dashes denote unavailable estimates. Test differences
+use unrounded paired values. The first panels group the main questions and validation diagnostics.
+The remaining panels give the other contrasts from both reports.
+
+\subsection{Reading the comparisons}
+The initial evaluation contains $\FirstJobs$ selected models and $\FirstTests$ contrasts. Its decisions depend on the prespecified direction, interval level and, where applicable, minimum effect. The second evaluation contains $\SecondJobs$ selected models and $\SecondTests$ contrasts, with selected initial models serving as references. Neither evaluation pools its multiplicity correction with the class-prior follow-up. A positive signed difference means higher macro recall for the left-hand procedure. Reversing a row negates the point estimate and exchanges and negates the two interval limits. It leaves a two-sided test unchanged.
+
+\paragraph{Report identifiers.}
+The remaining panels retain analysis identifiers so that rows with similar labels remain distinguishable. In the initial evaluation, p1 denotes inference comparisons, p2 denotes crop replay and normalization, p3 denotes regional controls and p4 denotes teacher comparisons. In the second evaluation, W2 denotes temperature swaps, W3 class means and smoothing, W4 crop BN updates, Tail A out-of-fold targets, 5a Swin-T and 5b Cars. Stage1 denotes a reused initial reference. The contrast in an interaction row is evaluated separately on both datasets before subtracting CUB from Aircraft.
+
+\paragraph{Resampling.}
+For each dataset and bootstrap draw we sample the original number of images with replacement within each class. We independently draw training seeds with replacement and apply the same counts to both arms. This pairs errors on each image and preserves correlations across procedures. Differences are measured in percentage points before computing quantiles. If $b_i$ is the difference in draw $i$ and $d$ is the observed difference, the two-sided test uses
+\[
+p=\frac{1+\sum_{i=1}^{B}\mathbf{1}\{|b_i-d|\geq |d|\}}{B+1},\qquad B=\Draws .
+\]
+The initial and second evaluations use random seeds $\FirstRandom$ and $\SecondRandom$, respectively. The follow-up uses $\PriorRandom$. The intervals reported for individual contrasts are marginal, so they need not agree with the joint BH decision.
+
+\paragraph{Regional control settings.}
+The training seeds for the main target substitutions are \TrainingSeeds. Within each dataset the class-average, permutation and flattening arms share the full-precision weight. Rounded to six decimals, the coefficients are $\CubWeight$ for CUB, $\AirWeight$ for Aircraft and $\CarsWeight$ for Cars. Each seed has its own set of class permutations. True-class probability and the sorted probability vector are checked against the class average, together with entropy and the absence of fixed indices. Flattened targets are checked for the same true-class probability and uniform remaining mass.
+
+\paragraph{Validation underflow.}
+A zero true-class probability can occur when finite logits are converted to probabilities in single precision. For affected CUB runs we replayed the failure with the frozen code and verified that the loss components matched bit for bit. We checked the parameters, running means, running variances and both sets of logits for non-finite values. For verified underflow, the evaluation correction computes only the affected true-class log probabilities in double precision using the log of the mean of the two softmax probabilities, evaluated in log space. Positive probabilities keep the original calculation. The correction does not change the predicted class, training objective or selection metric. We retain the failed records and use the same configuration and seed for each authorized rerun.
+\clearpage
 \input{tables/generated_test/tab_supp_contrasts}
+
+\section{Crop Replay and Normalization}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/generated_test/fig_bn_dynamics.pdf}
+\caption{Same-epoch comparison for MNv3-L. Only BN buffers change. Bars show $\CoverageLevel\%$ bootstrap intervals. A filled point denotes a BH rejection.}
+\end{figure}
+\input{tables/generated_test/tab_bn_dynamics}
+The whole-image branch uses training-mode BN. We distinguish three ways of processing the additional crop forwards. In train-BN, crops use minibatch statistics and update the running buffers. In eval-BN, crops use the stored statistics without updating them. Replay$_{\rm bn}$ normalizes crops by their own minibatch statistics while suppressing their running-buffer updates. PreciseBN here refers to whole-image recalibration of the eval-BN procedure. For the train-BN diagnostic, we hold the selected checkpoint fixed and compare its raw and recomputed buffers. Separately selected raw and recalibrated runs need not select the same epoch. The latter comparison cannot by itself isolate the effect of changing buffers.
+
+Cars uses the designated selection state for each arm. The saved test checkpoints do not provide a same-epoch raw counterpart for every recalibrated model. Accordingly, the same-weight comparison in Figure~S1 is limited to CUB and Aircraft. The BN-free student is an architectural check. It also changes input resolution, capacity and spatial feature extraction.
+\clearpage
+
+\section{Teacher Predictions and Temperature}
+\input{tables/generated_test/tab_teacher_summary}
+\input{tables/generated_test/tab_target_decomp}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/generated_test/fig_swap.pdf}
+\caption{Native and swapped settings from the regional training configurations. Native local temperatures are fold means. The regional coefficient changes with the temperature in both datasets.}
+\end{figure}
+The teacher head for the main targets is trained on the full training split. Out-of-fold (OOF) predictions support temperature selection and the separate CUB comparison with OOF regional targets. Training-set target dispersion describes the inputs to the loss. It does not measure a causal effect on student recall. The swaps change both target probabilities and gradient calibration, so Table~S1 reports the outcomes for the combined intervention.
+
+The comparison uses only the seeds common to all constituent arms. In the CUB swap, seed 101 is absent for RegKL, VFixed and Donor. The CUB OOF VFixed run lacks seed 307. These runs recorded non-finite validation outcomes. Their absence limits the comparisons and does not establish that missingness is random.
+\clearpage
+
+\section{Inference Cost and Teacher Sensitivity}
+\input{tables/generated_test/tab_boundary_efficiency}
+\paragraph{Inference cost.}
+These experiments use a shorter training schedule with frozen BN. The latency benchmark times the same architectures with randomly initialized weights and includes the view pipeline. Its results depend on the hardware and batch size. The single-image and ten-view mobile students have similar but distinct operation counts. The ten-view ResNet has a larger operation count. Differences in this table cannot isolate the effect of regional targets.
+\paragraph{Teacher and reliability.}
+PerView gives each view its own teacher distribution. Whole KD supplies the whole-image target. Reliability weighting uses OOF information to change the contribution of views. The sign of the PerView comparison depends on the teacher and dataset. In particular, on Aircraft with the supervised ViT teacher the ten-view comparison favors Whole KD, whereas the single-image RegKL comparison against the uncalibrated global baseline favors RegKL. Calibrating the whole-image teacher changes that baseline. These are distinct interventions on different students. They do not test whether calibration repairs ten-view supervision.
+\paragraph{Cars split audit.}
+We keep all official test images. A cross-split image-similarity screen flagged both same-label and different-label matches. A perceptual match is insufficient to establish that the underlying examples are identical. Exclusions based on that screen would change the evaluation population. The reported Cars contrasts use the full split and the joint BH family, with no deletion based on the model predictions.
 \end{document}

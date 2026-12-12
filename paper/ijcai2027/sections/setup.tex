@@ -1,62 +1,25 @@
-% Experimental protocol for the locked Controlled Empirical / Mechanism Analysis Paper.
-% Sources: docs/current/新研究方案.md, outputs/ravd/returns/20261209_analysis_v1_完整清单核验/完整清单核验.txt,
-% outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/prereg_analysis_v1.json.
-\section{Experimental Protocol}
+\section{Evaluation Protocol}
 \label{sec:setup}
+\paragraph{Data and students.}
+We use the official test sets of CUB-200-2011~\cite{wah2011cub}, FGVC-Aircraft~\cite{maji2013aircraft} and Stanford Cars~\cite{krause2013cars}. Training, validation and test sizes are $\CubTrain/\CubVal/\CubTest$ for CUB, $\AirTrain/\AirVal/\AirTest$ for Aircraft and $\CarsTrain/\CarsVal/\CarsTest$ for Cars. CUB and Cars reserve training examples per class for validation. Aircraft uses its official validation split. We retain the official Cars test set, including images flagged by a cross-split similarity audit. The supplement describes this limitation.
 
-\paragraph{Datasets, splits, and duplicate audit.}
-We evaluate on CUB-200-2011 ($200$ bird species) and FGVC-Aircraft ($100$ aircraft variants).
-CUB retains its official train/test boundary ($5{,}994$ official train, $5{,}794$ official test);
-five images per class ($1{,}000$ total) are held out deterministically by hash rank for validation,
-leaving $4{,}994$ training images. FGVC-Aircraft uses its official splits ($3{,}334$ train,
-$3{,}333$ validation, $3{,}333$ test). Flowers-102 is used solely as a saturated ceiling check
-outside all confirmatory claims. Throughout model development, epoch selection, and diagnostic
-analysis, test images and labels were strictly sealed behind development-only manifests; full
-manifests containing the official test splits were constructed only immediately prior to the
-one-shot test unlock. Content-based near-duplicate hashing (64-bit dHash, Hamming threshold~$4$)
-over the full catalogs finds zero exact byte-level cross-split duplicates and only $3$ near-duplicate
-train/test pairs on CUB and $15$ near-duplicate cross-split pairs on Aircraft ($3$ train/test, $6$
-train/val, $6$ val/test); all official test images are retained unaltered to preserve standard
-benchmark comparability.
+MNv3-L~\cite{howard2019searching} uses $\MobileRes\times\MobileRes$ inputs on all datasets. We repeat the alignment and donor comparisons with Swin-T~\cite{liu2021swin} at $\SwinRes\times\SwinRes$ on CUB and Aircraft. Swin-T uses LayerNorm. This comparison changes both the architecture and input resolution, so it cannot isolate the contribution of normalization.
 
-\paragraph{Teachers, students, and training recipes.}
-Every training image is covered by the fixed $3\times 3$ grid of half-size crops
-(Section~\ref{sec:method}) scored once by a frozen DINOv2-B/14 or supervised ViT-B/16 linear head
-with five-fold out-of-fold temperature calibration. We compare two matched-MACs single-image
-students---MobileNetV3-Large at $352^2$ ($526.6$\,M MACs) and EfficientNet-B0 at $256^2$
-($502.2$\,M MACs)---against ten-view MobileNetV3-Small ($550.2$\,M MACs) and ResNet-18 ($18.14$\,G
-MACs) at $10\times 224^2$. All training runs use FP32 deterministic kernels and select a single
-checkpoint (\texttt{selected.pt}) by validation macro-averaged recall. We study two explicit
-regimes:
-\begin{enumerate}
-\item \emph{Standard frozen-BN recipe:} $20$ epochs, AdamW (head LR $10^{-3}$, encoder $10^{-4}$,
-  weight decay $10^{-4}$), batch size $12$, partial backbone fine-tuning with frozen BN statistics,
-  no schedule or augmentation. Used for the ten-view replication, deployment-cost parity, single-image
-  D1/D2/E1/E2/E3 diagnostics, and the preregistered \texttt{v4} confirmation suite.
-\item \emph{Modern fine-tuning recipe (\texttt{modern\_ft}):} $60$ epochs, full-backbone fine-tuning
-  with unfrozen BN, cosine annealing, and deterministic horizontal flips (plus an explicit
-  random-resized-crop ablation, \texttt{G\_modern\_rrc}). Used to isolate crop-replay BN dynamics
-  (\texttt{raw}, \texttt{val\_recal}, \texttt{crop\_bn\_batch}) and dataset-dependent mechanism
-  controls (\texttt{vfixed}, \texttt{donor}, \texttt{region\_sdd}) under unified selection rules
-  (including unified \texttt{val\_recal} selection on EfficientNet-B0 \texttt{G\_modern}).
-\end{enumerate}
+\input{tables/generated_test/tab_mechanism_main}
+\paragraph{Training and selection.}
+We fine-tune with AdamW, cosine learning-rate decay, horizontal flips and batches of $\BatchCount$ images for $\NumEpochs$ epochs. The paired runs share initialization and image order within each student and dataset. Each seed selects the earliest epoch attaining the highest validation macro recall. The main MNv3-L comparisons use whole-image BN recalibration for selection and evaluation. Swin-T uses its unmodified state. We average recall over classes and then seeds, giving each class the same weight. We report NLL alongside recall to distinguish correct ranking from probability quality.
 
-\paragraph{Preregistration, one-shot unlock, and statistics.}
-Before any model touched an official test image, we wrote a canonical preregistration record
-(\texttt{analysis\_v1}) pinning: (i) the SHA-256 digests of both full manifests and their ordered
-test image IDs, (ii) the complete Python code snapshot of the training, evaluation, and statistics
-modules, (iii) all $565$ trained jobs with their explicit epoch-selection source (\texttt{raw} or
-\texttt{recal}) and frozen \texttt{selected.pt} SHA-256 digests, and (iv) all $125$ paired and
-cross-dataset interaction contrasts across Pillars~P1--P4 plus the complete $80$-run \texttt{v4}
-confirmation suite (included transparently to avoid post-validation selection bias). Test inference
-was authorized once via a cryptographic unlock token matching the frozen checkpoint bundle.
+\paragraph{Why crop replay needs a separate control.}
+An alternative to pooling is to pass the resized crops through the student and supervise their individual predictions. If crop and whole-image batches both update BN, the stored statistics reflect a mixture of views absent at inference. We evaluate the same selected epoch and identical learned weights twice, first with the saved statistics and then with statistics recomputed from whole training images. On Aircraft this changes MNv3-L test recall by $\AirRecal$\,pp ($\AirRecalCI$, $q=\AirRecalQ$). On CUB the change is $\CubRecal$\,pp ($\CubRecalCI$, $q=\CubRecalQ$). The Aircraft result shows why comparing raw replay to a recalibrated single-pass student can mislead. We also examine replay with crop minibatch statistics and no crop updates to running buffers in the supplement. Neither contrast establishes an irreversible effect on the weights.
 
-Every contrast pairs five seeds on the same dataset and computes the exact macro-averaged recall
-difference (in percentage points, pp) alongside a $20{,}000$-draw two-sided percentile bootstrap
-interval that resamples both paired seeds and test images (class-stratified, with one shared random
-index stream per dataset and seed set). Primary, secondary, reported, and interaction contrasts in
-P1--P4 use $95\%$ intervals; the \texttt{v4} H1/H2 contrasts retain their Bonferroni-adjusted
-$97.5\%$ intervals (with a $0.5$\,pp minimum effect threshold for H1). Each contrast is classified
-mechanically as \emph{confirmed} (interval strictly on the expected side of zero and meeting any
-minimum threshold), \emph{opposite} (interval strictly on the reverse side), or \emph{inconclusive}
-(interval spans zero).
+\paragraph{Paired uncertainty.}
+The main comparisons use $\NumSeeds$ paired training seeds. We resample test images within class and training seeds in pairs, sharing indices across arms for $\Draws$ draws. We report $\CoverageLevel\%$ percentile intervals unless otherwise indicated. For the initial MNv3-L contrasts on CUB and Aircraft we retain the prespecified interval decisions. The second evaluation includes Cars, Swin-T, class averages and the same-epoch BN comparison. It uses two-sided, null-centered bootstrap tests with Benjamini--Hochberg (BH) correction across $\CoreSize$ core contrasts at $q\le\FdrLevel$. We report unadjusted intervals even when the adjusted decision differs. Supplementary Table~S1 gives the decision for each contrast, the number of shared seeds and the exploratory tests.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/generated_test/fig_mechanism_continuum.pdf}
+\caption{\textbf{When do crops help, and must they come from this image?} For MNv3-L on CUB, the advantage over a mismatch (\vf) is much larger than the unresolved gain over whole-image distillation ($G$). Replacing the image by a same-class donor costs recall on CUB. Donor targets hurt relative to $G$ on CUB and help on Aircraft for both students. Repeating a class average helps on Aircraft and Cars. Dots and bars give paired means and $\CoverageLevel\%$ intervals. Filled dots indicate a confirmed interval decision or BH rejection. The open Cars \cmn{} minus \reg{} dot has a positive interval but $q=\CarsGapQ$. Open dots do not establish equivalence.}
+\label{fig:mechanism}
+\end{figure*}
+\paragraph{Scope of the follow-up.}
+We designed the permutation and flattening study after observing the class-average results and froze its rules before inspecting new test predictions. Each new run inherits its matched \cmn{} configuration, including the exact regional coefficient. A repeat of one reference seed per dataset checks the selected epoch and every validation recall bit for bit. A mismatch requires rebuilding all class-average references for this follow-up. Comparisons use the intersection of available seeds without imputation. We report missing runs by arm because a systematic training failure could bias a paired comparison.

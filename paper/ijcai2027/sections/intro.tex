@@ -1,94 +1,22 @@
-% Introduction for the locked Controlled Empirical / Mechanism Analysis Paper (official test-set results).
-% Every reported number comes from the preregistered one-shot official test evaluation
-% (outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json)
-% and frozen benchmark / target-decomposition / part-diagnostic artifacts in outputs/ravd/returns/.
 \section{Introduction}
 \label{sec:intro}
+Consider a photograph of a bird with a distinctive stripe above its eye. A teacher may assign a high probability to the species when shown the bird's head and a low one when shown the background. A student trained on these predictions might learn where to look. But the teacher may also assign similar probabilities to a few related species across many photographs. A student can learn from that pattern even if it never receives the prediction for this particular head.
 
-Fine-grained visual recognition on edge devices must distinguish visually close categories---such as
-bird species or aircraft variants---in a single forward pass of a compact classifier. Because
-discriminative cues often occupy small image regions, a common strategy is to query a strong frozen
-teacher on zoomed crops during training and distill those crop-level predictions into a lightweight
-student, either by replaying the crops through the student~\cite{shen2022fkd,ferkd,zhang2026tedri},
-by supervising pooled regions of the student's feature map~\cite{yun2021relabel,kim2021gld,wei2024sdd},
-or by amortizing zoomed views into a single-pass network~\cite{wei2026zooming,venkatraman2026cvpd}.
+Fixed-grid crop distillation makes these explanations easy to confuse. It adds teacher predictions for a grid of crops to a student already learning from the whole image. A natural check is to shuffle the crop predictions within each image. If recall falls, pairing matters. Yet assigning the head prediction to the background can itself be harmful. A comparison against that assignment cannot tell a practitioner whether to add crops in the first place.
 
-Despite strong headline gains, existing evaluations leave four foundational assumptions largely
-untested. \emph{(i) Deployment cost parity:} multi-view students are often compared by FLOPs/MACs
-or forward-pass time alone, obscuring end-to-end preprocessing and transfer latency against a
-matched-MACs single-image classifier. \emph{(ii) Normalization dynamics under modern fine-tuning:}
-crop replay feeds two distinct input distributions---whole images and zoomed crops---through shared
-backbone layers, creating a hidden interaction with batch normalization (BN) running statistics when
-the backbone is unfrozen. \emph{(iii) What regional distillation actually transfers:} regional
-objectives are rarely paired with position-breaking and cross-image donor controls, leaving unclear
-whether a gain reflects genuine spatial localization or position-agnostic soft-target
-regularization. \emph{(iv) Teacher and reliability boundaries:} crop supervision is often assumed
-to remain beneficial across teachers and to improve when low-confidence crops are down-weighted.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/generated_test/fig_framework.pdf}
+\caption{Regional targets for the same student image. Each letter denotes a probability vector. The highlighted center receives its own target $e$, a different target $f$ from the same image, the corresponding target $E$ from a same-class donor, or a class average $m$. The cyclic shift illustrates one possible derangement. Cells show grid indices, not disjoint pixels. All arms retain the receiving image's whole-image supervision.}
+\label{fig:framework}
+\end{figure*}
+We ask two linked questions. \textbf{When} does adding aligned regional targets improve on whole-image distillation? \textbf{What} information does the student need to obtain that improvement? We use two reference points throughout. The whole-image student measures the net benefit. A student receiving crops from a different image of the same class measures how much is lost when the targets no longer describe the receiving image. We also ask whether a single class average, repeated at every location, can improve on the whole-image student.
 
-We investigate all four assumptions through a controlled empirical study on CUB-200-2011 and
-FGVC-Aircraft (with Flowers-102 used only as a saturated ceiling check). Every training image is
-covered by a fixed $3\times3$ grid of overlapping half-size crops evaluated once by a frozen teacher
-(DINOv2-B/14 or a weaker ImageNet-supervised ViT-B/16) with five-fold out-of-fold temperature
-calibration. We compare matched-MACs single-image students (MobileNetV3-Large $352^2$,
-EfficientNet-B0 $256^2$) against ten-view students, test both frozen-BN and modern unfrozen-BN
-fine-tuning (\texttt{modern\_ft}), and pair regional objectives with deterministic fixed-permutation
-mismatch (\texttt{vfixed}) and same-class cross-image donor (\texttt{donor}) controls under matched
-gradient-calibrated budgets. After completing all model training and epoch selection on validation
-splits, we preregistered all $565$ frozen checkpoints, $125$ paired and interaction contrasts, and
-decision rules before performing a single locked evaluation on the official test sets ($5{,}794$ CUB
-and $3{,}333$ Aircraft test images; $70$ contrasts confirmed, $0$ opposite, $55$ inconclusive).
+\paragraph{A controlled comparison.}
+We change the targets delivered to an otherwise identical regional loss, keeping its coefficient fixed across substitutions. We distinguish that experiment from forwarding every crop through the student. In the latter comparison, batch normalization (BN) alone can change the measured result at fixed weights. We control the BN state before interpreting differences between training procedures.
 
-Rather than proposing a new distillation loss---in our preregistered comparisons across single-image
-regional objectives, including the $80$-run \texttt{v4} confirmation suite reported transparently in
-Section~\ref{sec:results}, adding adjacent-region ranking or relative-logit terms does not
-consistently outperform simple uniform regional KL or repaired crop replay---our study turns
-seemingly negative or counterintuitive observations into four reproducible empirical and mechanistic
-findings on the official test sets:
-\begin{itemize}
-\item \textbf{Deployment efficiency benchmark (Section~\ref{sec:res-p1}):} At matched MACs
-  ($526.6$\,M and $502.2$\,M vs.\ $550.2$\,M per image), single-image MobileNetV3-Large $352^2$
-  ($77.70\%$) and EfficientNet-B0 $256^2$ ($78.63\%$) outperform a ten-view MobileNetV3-Small
-  student ($73.52\%$) on the CUB official test set by $+4.19$ and $+5.11$\,pp while running
-  $3.8\times$ and $3.3\times$ faster end to end on GPU ($5.18$ and $5.86$\,ms vs.\ $19.44$\,ms),
-  even though their GPU forward passes alone are not faster ($2.15$ and $3.15$\,ms vs.\
-  $1.97$\,ms). Cost comparisons must therefore specify the measured span, and deployment should
-  target single-image students.
-\item \textbf{Hidden BN mismatch in crop replay and its fix (Section~\ref{sec:res-p2}):} Under
-  \texttt{modern\_ft} with unfrozen BN, running FKD-style crop forwards in BN evaluation mode causes
-  severe weight--statistic mismatch on Aircraft: raw-BN test macro recall falls $-16.07$\,pp below
-  uniform regional KL on MobileNetV3-Large (Aircraft$-$CUB interaction $-16.58$\,pp). Post-hoc BN
-  recalibration (\texttt{val\_recal}) recovers $+14.28$\,pp, while switching crop forwards to batch
-  statistics without writing to running buffers (\texttt{crop\_bn\_batch}) eliminates the drift at
-  training time ($+15.25$\,pp over raw replay on MobileNetV3-Large; $+3.92$ and $+3.13$\,pp over
-  \texttt{val\_recal} on EfficientNet-B0). Even after repair, crop replay still trails single-pass
-  regional pooling on Aircraft ($-1.53$\,pp confirmed on EfficientNet-B0; $-0.82$\,pp inconclusive
-  on MobileNetV3-Large) while modestly beating it on CUB ($+0.87$ and $+0.72$\,pp).
-\item \textbf{Dataset-dependent mechanism divergence (Section~\ref{sec:res-p3}):} Under
-  \texttt{modern\_ft} with unified \texttt{val\_recal} selection, identical uniform regional KL acts
-  through distinct mechanisms on CUB and Aircraft. On CUB, breaking spatial alignment
-  (\texttt{vfixed}) or replacing targets with same-class donors (\texttt{donor}) falls
-  below both whole-image distillation ($-1.76$ and $-2.30$\,pp) and true regional KL ($-1.92$ and
-  $-2.46$\,pp), although true regional KL itself does not beat whole-image distillation ($+0.16$\,pp,
-  inconclusive). On Aircraft, however, \texttt{donor} targets still beat whole-image distillation by
-  $+1.37$\,pp ($5/5$ seeds) and reduce test NLL ($0.928\to 0.827$), while P2
-  (\texttt{region\_uniform}$-$\texttt{donor}) is inconclusive ($+0.73$\,pp, $[-0.001, +1.47]$) and
-  six of eight preregistered Aircraft$-$CUB interactions are confirmed, including
-  $+3.67$\,pp for \texttt{donor}$-G_{\mathrm{modern}}$, $+2.36$\,pp for
-  \texttt{vfixed}$-G_{\mathrm{modern}}$, and $-1.73$\,pp for \texttt{region\_uniform}$-$\texttt{donor}.
-  A descriptive target decomposition rules out a weak-control explanation---Aircraft controls carry
-  a $2.3\times$ larger optimizer-weighted L1 perturbation---and associates the divergence with
-  target shape: Aircraft's higher local calibration temperature ($\tau=2.85$ vs.\ $0.75$ on CUB)
-  coincides with flat regional targets whose true-class coordinate carries only $4.5\%$ of
-  positional KL (vs.\ $26.0\%$ on CUB). Because we do not intervene on $\tau$, this link is
-  descriptive rather than causal.
-\item \textbf{Teacher quality and reliability-weighting boundaries (Section~\ref{sec:res-p4}):}
-  Ten-view per-view supervision helps strongly with DINOv2-B/14 ($+2.78$ to $+6.05$\,pp) and
-  ViT-B/16 on CUB ($+4.52$\,pp), but reverses to $-2.29$\,pp with ViT-B/16 on Aircraft. Single-image
-  diagnostics confirm that under ViT-B/16 on Aircraft, simple whole-image temperature calibration
-  gains $+2.64$\,pp (beating uncalibrated regional KL by $+1.26$\,pp) and hard crop targets beat
-  soft ones by $+1.93$\,pp, whereas on CUB with DINOv2 soft targets beat hard ones by $+2.48$\,pp.
-  Across all five ten-view settings, down-weighting crops by out-of-fold teacher reliability yields
-  no reproducible gain ($-1.34$ to $+0.16$\,pp), consistent with CUB part annotations showing that
-  only $3.3\%$ of half-size crops are pure background while $67.0\%$ (DINOv2) and $73.3\%$ (ViT) of
-  the lowest-scoring $20\%$ crops still contain visible annotated parts.
-\end{itemize}
+\paragraph{Finding 1. Pairing advantage can overstate net gain.}
+On CUB, MobileNetV3-Large (MNv3-L) gains $\CubPair$ percentage points (pp) over a fixed mismatch. Its net gain over whole-image distillation is $\CubNet$\,pp, with a $\CoverageLevel\%$ interval of $\CubNetCI$. On the same dataset, Swin-T gains $\SwinCubNet$\,pp over the whole-image student. The evidence for using crops therefore depends on which student is evaluated.
+
+\paragraph{Finding 2. The need for the image varies by dataset.}
+On CUB, a same-class donor is worse than the aligned teacher and worse than using no regional loss. On Aircraft the donor improves on the whole-image baseline. Both students show this change of sign. On Aircraft and Cars even a class average helps MNv3-L. These comparisons identify a useful class-conditional training signal without assuming which property of the class distribution carries it. Figure~\ref{fig:mechanism} brings the two findings together.
