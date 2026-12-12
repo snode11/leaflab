@@ -380,16 +380,71 @@ def compute_crop_class_mean(probs, labels, folds):
     return np.repeat(means[:, None, :], N_LOCAL, axis=1), counts
 
 
-def crop_class_mean_targets(manifest, directory, out):
+CLASS_MEAN_SALT = "ravd-class-mean-perm-v1"
+
+
+def class_mean_permutation(classes, dataset, seed, y):
+    """Return source-to-destination indices with only the true class fixed."""
+    if classes < 3 or not 0 <= y < classes or type(seed) is not int or not dataset:
+        raise ValueError("a non-target derangement needs a dataset, seed, valid label and at least 3 classes")
+    key = f"{CLASS_MEAN_SALT}|{dataset}|{seed}|{y}".encode()
+    rng = np.random.default_rng(int.from_bytes(hashlib.sha256(key).digest(), "big"))
+    dest = np.arange(classes)
+    other = np.delete(dest, y)
+    while True:
+        dest[other] = rng.permutation(other)
+        if np.all(dest[other] != other):
+            return dest
+
+
+def transform_class_mean(means, labels, kind, dataset, seed=None):
+    """Transform the shared distribution once per row, then broadcast to all regions."""
+    labels = np.asarray(labels)
+    q = means[:, 0]
+    classes = q.shape[1]
+    if labels.shape != (len(q),) or np.any((labels < 0) | (labels >= classes)) or classes < 2:
+        raise ValueError("invalid class-mean labels or class count")
+    if kind == "crop_class_mean_perm":
+        result = np.empty_like(q)
+        for y in np.unique(labels):
+            dest = class_mean_permutation(classes, dataset, seed, y)
+            rows = np.flatnonzero(labels == y)
+            result[np.ix_(rows, dest)] = q[rows]
+    elif kind == "crop_class_mean_flat" and seed is None:
+        rows = np.arange(len(q))
+        true = q[rows, labels]
+        result = np.empty_like(q)
+        result[:] = ((1.0 - true.astype(np.float64)) / (classes - 1))[:, None]
+        result[rows, labels] = true
+    else:
+        raise ValueError("expected seeded perm or seed-independent flat")
+    return np.repeat(result[:, None], N_LOCAL, axis=1)
+
+
+def crop_class_mean_targets(manifest, directory, out, *, kind="crop_class_mean", seed=None):
     """Write cross-fold class means and each source image's temperature in training-row order."""
+    return write_class_mean(out, class_mean_inputs(manifest, directory), kind, seed)
+
+
+def class_mean_inputs(manifest, directory):
+    """Compute the common cross-fold means once for a family of paired controls."""
     ids, labels, folds, logits, _, tau, comparison = _crop_inputs(manifest, directory, None, logit_source="formal")
     targets, counts = compute_crop_class_mean(_crop_probs(logits, tau), labels, folds)
     metadata = {
-        "kind": "crop_class_mean", "T": TEMPERATURE, "label_source": CLASS_MEAN_LABEL_SOURCE,
+        "T": TEMPERATURE, "label_source": CLASS_MEAN_LABEL_SOURCE,
         "temperature_selection": comparison, "n_train": len(ids), "min_donor_count": int(counts.min()),
         "teacher_report_sha256": file_sha256(directory / "teacher_report.json"),
         "manifest_sha256": file_sha256(manifest),
     }
+    return json.loads(manifest.read_bytes())["dataset"], ids, labels, tau, targets, counts, metadata
+
+
+def write_class_mean(out, inputs, kind, seed=None):
+    dataset, ids, labels, tau, targets, counts, common = inputs
+    metadata = dict(common, kind=kind)
+    if kind != "crop_class_mean":
+        targets = transform_class_mean(targets, labels, kind, dataset, seed)
+        metadata.update(dataset=dataset, salt=CLASS_MEAN_SALT, seed=seed)
     with atomic_output(out) as stream:
         np.savez(stream, image_ids=ids, labels=labels, tau=tau, region_targets=targets,
                  donor_counts=counts, metadata=json.dumps(metadata))
@@ -588,13 +643,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="kind", required=True)
     parsers = {name: commands.add_parser(name) for name in
-               ("crop", "crop_donor", "crop_class_mean", "patch", "edges", "donor", "gate", "gradcam", "ret_donor")}
+               ("crop", "crop_donor", "crop_class_mean", "crop_class_mean_perm", "crop_class_mean_flat",
+                "patch", "edges", "donor", "gate", "gradcam", "ret_donor")}
     for cmd in parsers.values():
         for key in ("manifest", "teacher-dir", "out"):
             cmd.add_argument("--" + key, type=Path, required=True)
     for cmd in (parsers["crop"], parsers["crop_donor"]):
         cmd.add_argument("--fixed-tau", type=float, default=None)
         cmd.add_argument("--logit-source", choices=CROP_LOGIT_SOURCES, default="formal")
+    parsers["crop_class_mean_perm"].add_argument("--seed", type=int, required=True)
     parsers["edges"].add_argument("--confusers", choices=CONFUSER_SOURCES, default="oof")
     patch, gradcam = parsers["patch"], parsers["gradcam"]
     for key in ("image-root", "hub-dir", "weights", "crop-targets"):
@@ -614,8 +671,9 @@ def main():
     elif args.kind == "crop_donor":
         crop_donor_targets(args.manifest, args.teacher_dir, args.out, fixed_tau=args.fixed_tau,
                            logit_source=args.logit_source)
-    elif args.kind == "crop_class_mean":
-        crop_class_mean_targets(args.manifest, args.teacher_dir, args.out)
+    elif args.kind in ("crop_class_mean", "crop_class_mean_perm", "crop_class_mean_flat"):
+        crop_class_mean_targets(args.manifest, args.teacher_dir, args.out, kind=args.kind,
+                                seed=getattr(args, "seed", None))
     elif args.kind == "edges":
         edge_targets(args.manifest, args.teacher_dir, args.out, args.confusers)
     elif args.kind == "donor":
