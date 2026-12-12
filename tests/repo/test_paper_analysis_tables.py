@@ -1,4 +1,4 @@
-"""Unit tests for official analysis_v1 test-set table generation (pure stdlib unittest)."""
+"""Unit tests for official IJCAI-27 test-set table generation (pure stdlib unittest)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -13,12 +13,12 @@ from tools import paper_tables as pt
 class PaperAnalysisTablesTest(unittest.TestCase):
     def test_build_and_check_roundtrip_on_repo_inputs(self):
         repo = pat.REPO
-        for rel in (pat.ANALYSIS_REPORT, pat.BENCHMARK, pat.DECOMPOSITION):
+        for rel in pat.REQUIRED_INPUTS:
             if not (repo / rel).is_file():
                 self.skipTest(f"missing local return file: {rel}")
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for rel in (pat.ANALYSIS_REPORT, pat.BENCHMARK, pat.DECOMPOSITION):
+            for rel in pat.REQUIRED_INPUTS:
                 dst = root / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(repo / rel, dst)
