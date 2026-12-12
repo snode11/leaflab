@@ -9,8 +9,29 @@ MNv3-L~\cite{howard2019searching} uses $\MobileRes\times\MobileRes$ inputs on al
 \paragraph{Training and selection.}
 We fine-tune with AdamW, cosine learning-rate decay, horizontal flips and batches of $\BatchCount$ images for $\NumEpochs$ epochs. The paired runs share initialization and image order within each student and dataset. Each seed selects the earliest epoch attaining the highest validation macro recall. The main MNv3-L comparisons use whole-image BN recalibration for selection and evaluation. Swin-T uses its unmodified state. We average recall over classes and then seeds, giving each class the same weight. We report NLL alongside recall to distinguish correct ranking from probability quality.
 
+\begin{table}[t]
+\centering\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Crop replay with MNv3-L & CUB & Aircraft \\
+\midrule
+Train-BN, saved (\%) & $\CubTrainBNRaw$ & $\AirTrainBNRaw$ \\
+Train-BN, recalibrated (\%) & $\CubTrainBNRecal$ & $\AirTrainBNRecal$ \\
+\textbf{Paired change (pp)} & $\CubRecal$ & $\AirRecal$ \\
+$\CoverageLevel\%$ interval (pp) & $\CubRecalCI$ & $\AirRecalCI$ \\
+BH adjustment & $\CubRecalQ$ & $\AirRecalQ$ \\
+\midrule
+\textsc{Replay}$_{\mathrm{bn}}$, saved (\%) & $\CubReplayBN$ & $\AirReplayBN$ \\
+\bottomrule
+\end{tabular*}
+\caption{Test macro recall with crop replay. The first two rows use the same epoch and weights within each seed. We compute changes before rounding. \textsc{Replay}$_{\mathrm{bn}}$ is trained separately.}
+\label{tab:replay-main}
+\end{table}
+
 \paragraph{Why crop replay needs a separate control.}
-An alternative to pooling is to pass the resized crops through the student and supervise their individual predictions. If crop and whole-image batches both update BN, the stored statistics reflect a mixture of views absent at inference. We evaluate the same selected epoch and identical learned weights twice, first with the saved statistics and then with statistics recomputed from whole training images. On Aircraft this changes MNv3-L test recall by $\AirRecal$\,pp ($\AirRecalCI$, $q=\AirRecalQ$). On CUB the change is $\CubRecal$\,pp ($\CubRecalCI$, $q=\CubRecalQ$). The Aircraft result shows why comparing raw replay to a recalibrated single-pass student can mislead. We also examine replay with crop minibatch statistics and no crop updates to running buffers in the supplement. Neither contrast establishes an irreversible effect on the weights.
+An alternative to pooling is to pass resized crops through the student. In train-BN, both crops and whole images update the running statistics, although inference uses only whole images. Recomputing those statistics on whole training images at fixed weights changes test recall by $\AirRecal$\,pp on Aircraft and $\CubRecal$\,pp on CUB (Table~\ref{tab:replay-main}). Comparing raw replay with a recalibrated single-pass student would confound the training procedure with the evaluation state.
+
+\textsc{Replay}$_{\mathrm{bn}}$ uses crop minibatch statistics during training but lets only whole images update the running buffers. Its scores provide a separate training comparison. Only the paired change in Table~\ref{tab:replay-main} isolates the effect of replacing the buffers.
 
 \paragraph{Paired uncertainty.}
 The main comparisons use $\NumSeeds$ paired training seeds. We resample test images within class and training seeds in pairs, sharing indices across arms for $\Draws$ draws. We report $\CoverageLevel\%$ percentile intervals unless otherwise indicated. For the initial MNv3-L contrasts on CUB and Aircraft we retain the prespecified interval decisions. The second evaluation includes Cars, Swin-T, class averages and the same-epoch BN comparison. It uses two-sided, null-centered bootstrap tests with Benjamini--Hochberg (BH) correction across $\CoreSize$ core contrasts at $q\le\FdrLevel$. We report unadjusted intervals even when the adjusted decision differs. Supplementary Table~S1 gives the decision for each contrast, the number of shared seeds and the exploratory tests.
@@ -18,7 +39,7 @@ The main comparisons use $\NumSeeds$ paired training seeds. We resample test ima
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/generated_test/fig_mechanism_continuum.pdf}
-\caption{\textbf{When do crops help, and must they come from this image?} For MNv3-L on CUB, the advantage over a mismatch (\vf) is much larger than the unresolved gain over whole-image distillation ($G$). Replacing the image by a same-class donor costs recall on CUB. Donor targets hurt relative to $G$ on CUB and help on Aircraft for both students. Repeating a class average helps on Aircraft and Cars. Dots and bars give paired means and $\CoverageLevel\%$ intervals. Filled dots indicate a confirmed interval decision or BH rejection. The open Cars \cmn{} minus \reg{} dot has a positive interval but $q=\CarsGapQ$. Open dots do not establish equivalence.}
+\caption{\textbf{When do crops help, and must they come from this image?} For MNv3-L on CUB, the advantage over a mismatch (\vf) is much larger than the unresolved gain over whole-image distillation ($G$). Replacing the image by a same-class donor costs recall on CUB. Donor targets hurt relative to $G$ on CUB and help on Aircraft for both students. Repeating a class average helps on Aircraft and Cars. Dots and bars give paired means and $\CoverageLevel\%$ intervals. Filled dots indicate a confirmed interval decision or BH rejection. The open Cars \cmn{} minus \reg{} dot has a positive interval but $\CarsGapQ$. Open dots do not establish equivalence.}
 \label{fig:mechanism}
 \end{figure*}
 \paragraph{Scope of the follow-up.}

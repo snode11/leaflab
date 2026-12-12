@@ -69,6 +69,13 @@ def read_json(path: Path) -> dict:
     return json.loads(path.read_bytes())
 
 
+def _fmt_q(q: float) -> str:
+    """Format a BH-adjusted value with its relation, preserving significant zeros."""
+    if not 0 <= q <= 1:
+        raise ValueError(f"invalid q value: {q!r}")
+    return "q<0.001" if q < 0.001 else f"q={q:#.2g}"
+
+
 def _fmt_ci(bounds: list[float]) -> str:
     lo, hi = bounds
     if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
@@ -154,10 +161,17 @@ def paper_numbers(s1, s2, config, freeze):
     for name, (m, lo, hi, _, q, source) in paper_effects(s1, s2).items():
         lines.append("% " + source)
         define(name, f"{m:+.2f}")
-        define(name + "Exact", f"{m:+.3f}")
-        define(name + "CI", f"[{lo:+.3f}, {hi:+.3f}]")
+        define(name + "CI", _fmt_ci([lo, hi]).strip("$"))
         if q is not None:
-            define(name + "Q", f"{q:.6f}")
+            define(name + "Q", _fmt_q(q))
+    _, initial = _index_s1(s1)
+    _, second = _index_s2(s2)
+    for ds, name in (("cub", "Cub"), ("aircraft", "Air")):
+        for view in ("raw", "recal"):
+            score = second["W4", ds, "train_update", view]["mean"]["macro_recall_pct"]
+            define(name + "TrainBN" + view.capitalize(), f"{score:.2f}")
+        replay = initial["modern_ft_mnv3l_bnfix", ds, "crop_replay_crop_bn_batch", "raw"]
+        define(name + "ReplayBN", f"{replay['macro_recall_pct']:.2f}")
     for ds, name in (("cub", "Cub"), ("cars", "Cars"), ("aircraft", "Air")):
         item = s2["datasets"][ds]
         define(name + "Classes", item["classes"])
@@ -669,7 +683,7 @@ def _contrast_row(label: str, c: dict, *, reverse: bool = False) -> str:
         level = 0.95
         if c["bh_family"] == "stage2_core":
             star = "^*" if c["reject_bh_005"] else ""
-            evidence = rf"$q={c['q_bh']:.6f}{star}$"
+            evidence = rf"${_fmt_q(c['q_bh'])}{star}$"
         else:
             evidence = rf"$p={c['p_two_sided']:.6f}$"
     m = c["mean_pp"]
@@ -678,7 +692,7 @@ def _contrast_row(label: str, c: dict, *, reverse: bool = False) -> str:
     if not all(math.isfinite(x) for x in (m, lo, hi)) or lo > hi:
         raise ValueError(f"Invalid reported contrast for {label}")
     return (rf"{label} & {_DATASET_NAMES[c['dataset']]} & {c['n_seeds']} & "
-            rf"${m:+.3f}$ & ${100 * level:g}\%$ & $[{lo:+.3f}, {hi:+.3f}]$ & {evidence} \\")
+            rf"${m:+.2f}$ & ${100 * level:g}\%$ & {_fmt_ci([lo, hi])} & {evidence} \\")
 
 
 def _supp_page(title: str, groups: list, note: str, *, first: bool = False) -> str:
@@ -728,8 +742,8 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
     def descriptive(label, ds, n, value, bounds=None):
         level, ci, source = "--", "--", "descriptive"
         if bounds is not None:
-            level, ci, source = r"$95\%$", rf"$[{bounds[0]:+.3f}, {bounds[1]:+.3f}]$", r"paired $t$"
-        return rf"{label} & {_DATASET_NAMES[ds]} & {n} & ${value:+.3f}$ & {level} & {ci} & {source} \\"
+            level, ci, source = r"$95\%$", _fmt_ci(bounds), r"paired $t$"
+        return rf"{label} & {_DATASET_NAMES[ds]} & {n} & ${value:+.2f}$ & {level} & {ci} & {source} \\"
 
     # BN state and selection are properties of each side of a comparison.
     train_bn, eval_bn, eff_bn, desc_bn = [], [], [], []
