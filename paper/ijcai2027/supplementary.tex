@@ -1,0 +1,32 @@
+\documentclass{article}
+\pdfpagewidth=8.5in
+\pdfpageheight=11in
+\usepackage{ijcai27}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[small]{caption}
+\captionsetup[table]{position=top,labelfont=bf,labelsep=period,skip=5pt}
+\renewcommand{\thetable}{S\arabic{table}}
+\setlength{\intextsep}{6pt}
+\raggedbottom
+
+\begin{document}
+\onecolumn
+\ifdefined\pdfinfo
+  \pdfinfo{/TemplateVersion (IJCAI.2027.0)}
+\else
+  \special{pdf:docinfo << /TemplateVersion (IJCAI.2027.0) >>}
+\fi
+\noindent{\Large\bfseries Fixed-Grid Crop Distillation\quad Supplementary Material}
+\hfill{\small Anonymous submission}\par
+\smallskip
+{\small
+\noindent Differences in macro recall (MR) use percentage points (pp) and $n$ paired seeds.
+Unless marked otherwise, intervals use 20,000 paired-seed and class-stratified image bootstrap
+resamples on the test set. Stage 1 reports the prespecified interval decision. Stage 2 reports
+BH-adjusted $q$ across the 95 core comparisons ($*$ for $q\le 0.05$) or unadjusted two-sided
+$p$ for exploratory comparisons. Dashes denote unavailable intervals.\par}
+\input{tables/generated_test/tab_supp_contrasts}
+\end{document}

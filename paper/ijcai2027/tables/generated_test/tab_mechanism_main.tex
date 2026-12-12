@@ -1,0 +1,30 @@
+\begin{table*}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{5.5pt}
+\renewcommand{\arraystretch}{0.98}
+\begin{tabular}{llcccccc}
+\toprule
+\multirow{2}{*}{Backbone} & \multirow{2}{*}{Method (60-ep, DINOv2-B/14)} & \multicolumn{2}{c}{CUB ($\tau{=}0.755$)} & \multicolumn{2}{c}{Cars ($\tau{=}1.446$)} & \multicolumn{2}{c}{Aircraft ($\tau{=}2.854$)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+ &  & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ \\
+\midrule
+ & $G_{\mathrm{mod}}$ (whole-image KD) & 80.67 & 0.771 & 86.98 & 0.491 & 76.40 & 0.928 \\
+ & $G_{\mathrm{mod}}$+LS ($\epsilon{=}0.1$) & \underline{80.77} & 0.915 & 86.68 & 0.502 & 76.28 & 0.881 \\
+ & \textsc{VFixed} (deranged grid) & 78.91 & 0.802 & 86.63 & 0.489 & 77.00 & 0.853 \\
+ & \textsc{Donor} (same-class img) & 78.37 & 0.850 & 87.12 & 0.467 & 77.77 & 0.827 \\
+\rowcolor{rowtint} \cellcolor{white} & \textsc{ClassMean} (cross-fold) & 78.44 & 0.811 & \textbf{87.91} & \textbf{0.444} & \underline{77.85} & 0.825 \\
+\rowcolor{rowtint} \cellcolor{white}\multirow{-6}{*}{MNv3-L} & \textsc{RegKL} (true $3\times 3$ grid) & \textbf{80.83} & \textbf{0.746} & \underline{87.47} & 0.465 & \textbf{78.50} & \textbf{0.806} \\
+\midrule
+ & $G_{\mathrm{mod}}$ (whole-image KD) & \underline{84.63} & 0.581 & -- & -- & 76.77 & 0.923 \\
+ & \textsc{VFixed} (deranged grid) & 84.20 & 0.592 & -- & -- & 77.75 & 0.868 \\
+ & \textsc{Donor} (same-class img) & 83.51 & 0.614 & -- & -- & \underline{78.55} & 0.820 \\
+\rowcolor{rowtint} \cellcolor{white}\multirow{-4}{*}{Swin-T} & \textsc{RegKL} (true $3\times 3$ grid) & \textbf{85.62} & \textbf{0.560} & -- & -- & \textbf{79.04} & \textbf{0.799} \\
+\bottomrule
+\end{tabular}
+\caption{Test MR (\%) and NLL over 5 paired seeds. Top-1 differs from MR by $\le 0.21$\,pp. Per backbone, the best MR and NLL are \textbf{bold} and the second-best MR is \underline{underlined}. Symbols in Figure~\ref{fig:mechanism} indicate BH decisions for Stage~2 core contrasts. Supplementary Table~S1 lists individual 95\% CIs and applicable BH-adjusted $q$-values.}
+\label{tab:mechanism-main}
+\end{table*}
+% Source: outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json
+% Source: outputs/ravd/returns/20261211_Stage2_测试集正式结果/results.json
+% Source: outputs/ravd/returns/20261209_E4区域目标表/decomposition.json
+% Source: outputs/ravd/returns/W8_Cars_开发集/decomposition.json

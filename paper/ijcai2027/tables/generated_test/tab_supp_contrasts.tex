@@ -1,0 +1,262 @@
+\begin{table}[!ht]
+\centering\small
+\caption{Batch normalization and crop replay.}
+\label{tab:supp-contrasts}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with training-mode crop statistics}} \\
+train-BN raw $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.278$ & $95\%$ & $[+0.679, +1.893]$ & $q=0.000570^*$ \\
+train-BN recal $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.236$ & $95\%$ & $[+0.582, +1.907]$ & $q=0.001056^*$ \\
+train-BN raw $-$ Replay$_{\mathrm{bn}}$ & CUB & 5 & $+0.201$ & $95\%$ & $[-0.226, +0.617]$ & $q=0.406435$ \\
+train-BN recal $-$ raw (same epoch) & CUB & 5 & $-0.042$ & $95\%$ & $[-0.386, +0.303]$ & $q=0.839830$ \\
+train-BN raw $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $-4.058$ & $95\%$ & $[-4.938, -3.173]$ & $q=0.000216^*$ \\
+train-BN recal $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $+0.973$ & $95\%$ & $[+0.221, +1.739]$ & $q=0.027443^*$ \\
+train-BN raw $-$ Replay$_{\mathrm{bn}}$ & Aircraft & 5 & $-5.176$ & $95\%$ & $[-6.045, -4.310]$ & $q=0.000216^*$ \\
+train-BN recal $-$ raw (same epoch) & Aircraft & 5 & $+5.031$ & $95\%$ & $[+4.232, +5.859]$ & $q=0.000216^*$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with raw and recalibrated selection}} \\
+eval-BN raw $-$ $G_{\mathrm{mod}}$ raw & CUB & 5 & $+0.708$ & $95\%$ & $[+0.037, +1.403]$ & confirmed \\
+eval-BN raw $-$ RegKL raw & CUB & 5 & $+0.512$ & $95\%$ & $[-0.145, +1.163]$ & inconclusive \\
+$G_{\mathrm{mod}}$ with RRC $-$ $G_{\mathrm{mod}}$ raw & CUB & 5 & $+0.090$ & $95\%$ & $[-0.583, +0.750]$ & inconclusive \\
+Replay$_{\mathrm{bn}}$ $-$ RegKL raw & CUB & 5 & $+0.725$ & $95\%$ & $[+0.057, +1.416]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ $-$ PreciseBN & CUB & 5 & $-0.461$ & $95\%$ & $[-1.056, +0.131]$ & inconclusive \\
+eval-BN raw $-$ $G_{\mathrm{mod}}$ raw & Aircraft & 5 & $-14.128$ & $95\%$ & $[-15.504, -12.811]$ & confirmed \\
+eval-BN raw $-$ RegKL raw & Aircraft & 5 & $-16.069$ & $95\%$ & $[-17.476, -14.697]$ & confirmed \\
+$G_{\mathrm{mod}}$ with RRC $-$ $G_{\mathrm{mod}}$ raw & Aircraft & 5 & $-4.209$ & $95\%$ & $[-5.333, -3.084]$ & confirmed \\
+RegKL raw $-$ Replay$_{\mathrm{bn}}$ & Aircraft & 5 & $+0.816$ & $95\%$ & $[-0.148, +1.821]$ & inconclusive \\
+Replay$_{\mathrm{bn}}$ $-$ PreciseBN & Aircraft & 5 & $+0.975$ & $95\%$ & $[+0.178, +1.747]$ & confirmed \\
+PreciseBN $-$ eval-BN raw & Aircraft & 5 & $+14.278$ & $95\%$ & $[+12.917, +15.681]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L descriptive comparisons in the text and Figure 2a}} \\
+$G_{\mathrm{mod}}$ recal $-$ raw & CUB & 5 & $-0.156$ & -- & -- & descriptive \\
+PreciseBN $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.538$ & $95\%$ & $[+1.137, +1.939]$ & paired $t$ \\
+Replay$_{\mathrm{bn}}$ $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $+1.077$ & $95\%$ & $[+0.200, +1.954]$ & paired $t$ \\
+$G_{\mathrm{mod}}$ recal $-$ raw & Aircraft & 5 & $+0.007$ & -- & -- & descriptive \\
+PreciseBN $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $+0.143$ & $95\%$ & $[-0.421, +0.708]$ & paired $t$ \\
+Replay$_{\mathrm{bn}}$ $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $+1.118$ & $95\%$ & $[+0.430, +1.806]$ & paired $t$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{EfficientNet-B0}} \\
+$G_{\mathrm{mod}}$ recal $-$ raw & CUB & 5 & $-0.127$ & $95\%$ & $[-0.431, +0.165]$ & inconclusive \\
+PreciseBN $-$ $G_{\mathrm{mod}}$ recal & CUB & 5 & $-1.505$ & $95\%$ & $[-2.079, -0.923]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ $-$ PreciseBN & CUB & 5 & $+3.132$ & $95\%$ & $[+2.431, +3.855]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ $-$ RegKL recal & CUB & 5 & $+0.869$ & $95\%$ & $[+0.142, +1.629]$ & confirmed \\
+$G_{\mathrm{mod}}$ recal $-$ raw & Aircraft & 5 & $-0.111$ & $95\%$ & $[-0.614, +0.373]$ & inconclusive \\
+PreciseBN $-$ $G_{\mathrm{mod}}$ recal & Aircraft & 5 & $-3.273$ & $95\%$ & $[-4.243, -2.314]$ & confirmed \\
+Replay$_{\mathrm{bn}}$ $-$ PreciseBN & Aircraft & 5 & $+3.922$ & $95\%$ & $[+2.831, +4.967]$ & confirmed \\
+RegKL recal $-$ Replay$_{\mathrm{bn}}$ & Aircraft & 5 & $+1.525$ & $95\%$ & $[+0.710, +2.350]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L on Stanford Cars}} \\
+RegKL $-$ Replay$_{\mathrm{bn}}$ & Cars & 5 & $+0.313$ & $95\%$ & $[-0.084, +0.716]$ & $q=0.180707$ \\
+Replay$_{\mathrm{bn}}$ raw $-$ recal (same epoch) & Cars & 5 & $-0.010$ & $95\%$ & $[-0.117, +0.103]$ & $p=0.859607$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Validation only, Figure 2b}} \\
+EffB0, $G_{\mathrm{mod}}$, epoch 60 recal $-$ selected & Aircraft & 5 & $-0.540$ & -- & -- & descriptive \\
+EffB0, PreciseBN, epoch 60 recal $-$ selected & Aircraft & 5 & $-9.189$ & -- & -- & descriptive \\
+EffB0, Replay$_{\mathrm{bn}}$, epoch 60 recal $-$ selected & Aircraft & 5 & $-0.331$ & -- & -- & descriptive \\
+MNv3-L, PreciseBN, raw $-$ recal & Cars & 5 & $-5.551$ & -- & -- & descriptive \\
+MNv3-L, Replay$_{\mathrm{bn}}$, raw $-$ recal & Cars & 5 & $+0.020$ & -- & -- & descriptive \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Raw and recal denote the original and recalibrated BN states. PreciseBN and eval-BN raw select epochs separately. The dashed intervals in Figure 2a use the five paired seed differences with four degrees of freedom. RRC denotes random resized cropping. Cars validation uses the same selected epoch for both states.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Regional targets on MNv3-L at the calibrated temperature (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Alignment, image identity and whole-image baselines}} \\
+RegKL $-$ VFixed & CUB & 5 & $+1.920$ & $95\%$ & $[+1.367, +2.458]$ & confirmed \\
+RegKL $-$ VFixed & Cars & 5 & $+0.843$ & $95\%$ & $[+0.222, +1.427]$ & $q=0.016076^*$ \\
+RegKL $-$ VFixed & Aircraft & 5 & $+1.492$ & $95\%$ & $[+0.790, +2.201]$ & confirmed \\
+RegKL $-$ Donor & CUB & 5 & $+2.460$ & $95\%$ & $[+1.833, +3.069]$ & confirmed \\
+RegKL $-$ Donor & Cars & 5 & $+0.354$ & $95\%$ & $[-0.087, +0.820]$ & $q=0.173549$ \\
+RegKL $-$ Donor & Aircraft & 5 & $+0.728$ & $95\%$ & $[-0.001, +1.473]$ & inconclusive \\
+RegKL $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $+0.158$ & $95\%$ & $[-0.514, +0.812]$ & inconclusive \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $+0.495$ & $95\%$ & $[-0.073, +1.094]$ & $q=0.143259$ \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+2.094$ & $95\%$ & $[+1.250, +2.937]$ & confirmed \\
+VFixed $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $-1.762$ & $95\%$ & $[-2.488, -1.057]$ & confirmed \\
+VFixed $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $-0.349$ & $95\%$ & $[-0.965, +0.270]$ & $q=0.339736$ \\
+VFixed $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+0.601$ & $95\%$ & $[-0.276, +1.465]$ & inconclusive \\
+Donor $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $-2.303$ & $95\%$ & $[-2.899, -1.689]$ & confirmed \\
+Donor $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $+0.140$ & $95\%$ & $[-0.429, +0.752]$ & $q=0.691090$ \\
+Donor $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+1.365$ & $95\%$ & $[+0.464, +2.279]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Class means and global label smoothing}} \\
+($G_{\mathrm{mod}}$+LS) $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $+0.099$ & $95\%$ & $[-0.375, +0.584]$ & $q=0.721100$ \\
+($G_{\mathrm{mod}}$+LS) $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $-0.301$ & $95\%$ & $[-0.664, +0.068]$ & $q=0.152215$ \\
+($G_{\mathrm{mod}}$+LS) $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $-0.127$ & $95\%$ & $[-0.662, +0.401]$ & $q=0.691090$ \\
+ClassMean $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $-2.229$ & $95\%$ & $[-2.946, -1.535]$ & $q=0.000216^*$ \\
+ClassMean $-$ $G_{\mathrm{mod}}$ & Cars & 5 & $+0.929$ & $95\%$ & $[+0.425, +1.454]$ & $q=0.003483^*$ \\
+ClassMean $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+1.450$ & $95\%$ & $[+0.606, +2.309]$ & $q=0.005047^*$ \\
+ClassMean $-$ ($G_{\mathrm{mod}}$+LS) & CUB & 5 & $-2.327$ & $95\%$ & $[-2.964, -1.688]$ & $q=0.000216^*$ \\
+ClassMean $-$ ($G_{\mathrm{mod}}$+LS) & Cars & 5 & $+1.230$ & $95\%$ & $[+0.684, +1.759]$ & $q=0.000570^*$ \\
+ClassMean $-$ ($G_{\mathrm{mod}}$+LS) & Aircraft & 5 & $+1.577$ & $95\%$ & $[+0.711, +2.444]$ & $q=0.001474^*$ \\
+ClassMean $-$ RegKL & CUB & 5 & $-2.386$ & $95\%$ & $[-3.109, -1.682]$ & $q=0.000216^*$ \\
+ClassMean $-$ RegKL & Cars & 5 & $+0.435$ & $95\%$ & $[+0.007, +0.879]$ & $q=0.085750$ \\
+ClassMean $-$ RegKL & Aircraft & 5 & $-0.643$ & $95\%$ & $[-1.374, +0.071]$ & $q=0.123805$ \\
+ClassMean $-$ Donor & CUB & 5 & $+0.074$ & $95\%$ & $[-0.518, +0.672]$ & $q=0.839830$ \\
+ClassMean $-$ Donor & Cars & 5 & $+0.789$ & $95\%$ & $[+0.437, +1.146]$ & $q=0.000570^*$ \\
+ClassMean $-$ Donor & Aircraft & 5 & $+0.085$ & $95\%$ & $[-0.649, +0.819]$ & $q=0.839830$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Cross-dataset differences in the indicated contrasts}} \\
+RegKL $-$ VFixed & Aircraft $-$ CUB & 5 & $-0.427$ & $95\%$ & $[-1.307, +0.470]$ & inconclusive \\
+RegKL $-$ Donor & Aircraft $-$ CUB & 5 & $-1.732$ & $95\%$ & $[-2.689, -0.770]$ & confirmed \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+1.936$ & $95\%$ & $[+0.860, +3.003]$ & confirmed \\
+VFixed $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+2.363$ & $95\%$ & $[+1.235, +3.491]$ & confirmed \\
+Donor $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+3.668$ & $95\%$ & $[+2.589, +4.767]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Regional loss weighting}} \\
+RegSDD $-$ RegKL & CUB & 5 & $-0.213$ & $95\%$ & $[-0.727, +0.269]$ & inconclusive \\
+RegSDD $-$ RegKL & Aircraft & 5 & $+0.040$ & $95\%$ & $[-0.637, +0.709]$ & inconclusive \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright $G_{\mathrm{mod}}$ is the whole-image KD baseline. LS smooths global labels. Donor uses the corresponding locations of another same-class image. ClassMean broadcasts a cross-fold class average. Each interaction subtracts the CUB contrast from the Aircraft contrast.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Temperature, out-of-fold targets and the Swin-T control (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L temperature swap minus original setting (exploratory, unadjusted $p$)}} \\
+RegKL & CUB & 4 & $-1.130$ & $95\%$ & $[-1.919, -0.334]$ & $p=0.005300$ \\
+Donor & CUB & 4 & $+0.377$ & $95\%$ & $[-0.325, +1.075]$ & $p=0.280486$ \\
+VFixed & CUB & 4 & $+0.314$ & $95\%$ & $[-0.373, +1.020]$ & $p=0.363832$ \\
+(RegKL $-$ VFixed) & CUB & 4 & $-1.445$ & $95\%$ & $[-2.213, -0.651]$ & $p=0.001150$ \\
+(RegKL $-$ Donor) & CUB & 4 & $-1.508$ & $95\%$ & $[-2.323, -0.712]$ & $p=0.000700$ \\
+RegKL & Aircraft & 5 & $-2.068$ & $95\%$ & $[-2.901, -1.220]$ & $p=0.000100$ \\
+Donor & Aircraft & 5 & $-1.878$ & $95\%$ & $[-2.919, -0.852]$ & $p=0.001050$ \\
+VFixed & Aircraft & 5 & $-1.996$ & $95\%$ & $[-2.793, -1.210]$ & $p=0.000050$ \\
+(RegKL $-$ VFixed) & Aircraft & 5 & $-0.072$ & $95\%$ & $[-1.123, +0.972]$ & $p=0.892105$ \\
+(RegKL $-$ Donor) & Aircraft & 5 & $-0.190$ & $95\%$ & $[-1.264, +0.864]$ & $p=0.712364$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L comparisons within the swapped setting (BH-adjusted $q$)}} \\
+RegKL $-$ VFixed & CUB & 4 & $+0.491$ & $95\%$ & $[+0.010, +0.974]$ & $q=0.080314$ \\
+RegKL $-$ Donor & CUB & 4 & $+0.861$ & $95\%$ & $[+0.351, +1.367]$ & $q=0.005047^*$ \\
+RegKL $-$ VFixed & Aircraft & 5 & $+1.421$ & $95\%$ & $[+0.549, +2.283]$ & $q=0.005325^*$ \\
+RegKL $-$ Donor & Aircraft & 5 & $+0.538$ & $95\%$ & $[-0.319, +1.387]$ & $q=0.283678$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with swapped temperature versus whole-image KD}} \\
+RegKL after swap $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+0.026$ & -- & -- & descriptive \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{MNv3-L with out-of-fold (OOF) regional targets}} \\
+RegKL $-$ VFixed & CUB & 4 & $+2.281$ & $95\%$ & $[+1.640, +2.958]$ & $q=0.000216^*$ \\
+(RegKL $-$ VFixed), OOF $-$ formal & CUB & 4 & $+0.245$ & $95\%$ & $[-0.486, +1.005]$ & $p=0.496275$ \\
+RegKL $-$ Donor & CUB & 5 & $+2.650$ & $95\%$ & $[+2.095, +3.228]$ & $q=0.000216^*$ \\
+(RegKL $-$ Donor), OOF $-$ formal & CUB & 5 & $+0.190$ & $95\%$ & $[-0.456, +0.815]$ & $p=0.544723$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Swin-T with original calibration}} \\
+Replay $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $+2.606$ & $95\%$ & $[+1.863, +3.383]$ & $q=0.000216^*$ \\
+Replay $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+1.207$ & $95\%$ & $[+0.188, +2.263]$ & $q=0.043959^*$ \\
+Replay $-$ RegKL & CUB & 5 & $+1.612$ & $95\%$ & $[+1.111, +2.108]$ & $q=0.000216^*$ \\
+Replay $-$ RegKL & Aircraft & 5 & $-1.058$ & $95\%$ & $[-2.014, -0.094]$ & $q=0.057819$ \\
+RegKL $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $+0.994$ & $95\%$ & $[+0.284, +1.757]$ & $q=0.018547^*$ \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+2.265$ & $95\%$ & $[+1.507, +3.025]$ & $q=0.000216^*$ \\
+RegKL $-$ VFixed & CUB & 5 & $+1.419$ & $95\%$ & $[+0.834, +1.996]$ & $q=0.000216^*$ \\
+RegKL $-$ VFixed & Aircraft & 5 & $+1.284$ & $95\%$ & $[+0.435, +2.121]$ & $q=0.010270^*$ \\
+RegKL $-$ Donor & CUB & 5 & $+2.115$ & $95\%$ & $[+1.392, +2.838]$ & $q=0.000216^*$ \\
+RegKL $-$ Donor & Aircraft & 5 & $+0.488$ & $95\%$ & $[-0.424, +1.421]$ & $q=0.357651$ \\
+Donor $-$ $G_{\mathrm{mod}}$ & CUB & 5 & $-1.121$ & $95\%$ & $[-1.880, -0.378]$ & $q=0.010270^*$ \\
+Donor $-$ $G_{\mathrm{mod}}$ & Aircraft & 5 & $+1.777$ & $95\%$ & $[+0.879, +2.673]$ & $q=0.001187^*$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Swin-T cross-dataset differences}} \\
+Replay $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $-1.399$ & $95\%$ & $[-2.669, -0.110]$ & $q=0.059596$ \\
+Replay $-$ RegKL & Aircraft $-$ CUB & 5 & $-2.670$ & $95\%$ & $[-3.748, -1.593]$ & $q=0.000216^*$ \\
+RegKL $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+1.271$ & $95\%$ & $[+0.226, +2.323]$ & $q=0.035575^*$ \\
+RegKL $-$ VFixed & Aircraft $-$ CUB & 5 & $-0.136$ & $95\%$ & $[-1.146, +0.879]$ & $q=0.839830$ \\
+RegKL $-$ Donor & Aircraft $-$ CUB & 5 & $-1.626$ & $95\%$ & $[-2.778, -0.465]$ & $q=0.016450^*$ \\
+Donor $-$ $G_{\mathrm{mod}}$ & Aircraft $-$ CUB & 5 & $+2.897$ & $95\%$ & $[+1.725, +4.065]$ & $q=0.000216^*$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright The swap recalibrates the regional weight $\lambda$ with the new $\tau$. Parentheses mark a change in a paired difference. OOF replaces regional targets on CUB. Each comparison uses only the available common seeds. The BH family is unchanged across panels.}
+\end{table}
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\ContinuedFloat
+\caption{Deployment and teacher comparisons with frozen BN (20 epochs) (continued).}
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrcr@{}}
+\toprule
+Contrast (left minus right) & Dataset & $n$ & MR (pp) & Level & CI (pp) & Evidence \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{CUB single-image versus ten-view students}} \\
+MNv3-L $-$ 10-view MNv3-S & CUB & 5 & $+4.190$ & $95\%$ & $[+3.028, +5.349]$ & confirmed \\
+MNv3-L $-$ 10-view ResNet-18 & CUB & 5 & $+0.368$ & -- & -- & descriptive \\
+EffB0 $-$ 10-view MNv3-S & CUB & 5 & $+5.113$ & $95\%$ & $[+4.051, +6.293]$ & confirmed \\
+EffB0 $-$ 10-view ResNet-18 & CUB & 5 & $+1.292$ & -- & -- & descriptive \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Ten-view students with each teacher}} \\
+DINOv2, MNv3-S, PerView $-$ Whole & CUB & 5 & $+6.052$ & $95\%$ & $[+4.536, +7.504]$ & confirmed \\
+DINOv2, MNv3-S, Weighted $-$ PerView & CUB & 5 & $-0.346$ & $95\%$ & $[-1.119, +0.495]$ & inconclusive \\
+DINOv2, MNv3-S, PerView $-$ VFixed & CUB & 5 & $+1.831$ & $95\%$ & $[+1.252, +2.418]$ & confirmed \\
+DINOv2, RN18, PerView $-$ Whole & CUB & 5 & $+4.463$ & $95\%$ & $[+3.427, +5.582]$ & confirmed \\
+DINOv2, RN18, Weighted $-$ PerView & CUB & 5 & $+0.161$ & $95\%$ & $[-0.328, +0.647]$ & inconclusive \\
+DINOv2, RN18, PerView $-$ VFixed & CUB & 5 & $+2.434$ & $95\%$ & $[+1.637, +3.239]$ & confirmed \\
+DINOv2, MNv3-S, PerView $-$ Whole & Aircraft & 5 & $+2.781$ & $95\%$ & $[+1.497, +4.078]$ & confirmed \\
+DINOv2, MNv3-S, Weighted $-$ PerView & Aircraft & 5 & $-0.637$ & $95\%$ & $[-1.960, +0.652]$ & inconclusive \\
+DINOv2, MNv3-S, PerView $-$ VFixed & Aircraft & 5 & $+5.748$ & $95\%$ & $[+4.444, +7.042]$ & confirmed \\
+ViT-B/16, MNv3-S, PerView $-$ Whole & CUB & 5 & $+4.522$ & $95\%$ & $[+3.137, +5.832]$ & confirmed \\
+ViT-B/16, MNv3-S, Weighted $-$ PerView & CUB & 5 & $-0.621$ & $95\%$ & $[-1.425, +0.128]$ & inconclusive \\
+ViT-B/16, MNv3-S, PerView $-$ Whole & Aircraft & 5 & $-2.288$ & $95\%$ & $[-3.536, -0.971]$ & confirmed \\
+ViT-B/16, MNv3-S, Weighted $-$ PerView & Aircraft & 5 & $-1.342$ & $95\%$ & $[-2.677, -0.083]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Single-image MNv3-L with each teacher}} \\
+DINOv2, $G_{\rm cal} - G$ & CUB & 5 & $+0.307$ & $95\%$ & $[-0.354, +1.014]$ & inconclusive \\
+DINOv2, RegKL $-$ $G$ & CUB & 5 & $+0.042$ & $95\%$ & $[-0.606, +0.709]$ & inconclusive \\
+DINOv2, RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$ & CUB & 5 & $-0.528$ & $95\%$ & $[-1.087, +0.045]$ & inconclusive \\
+DINOv2, Hard $-$ Soft & CUB & 5 & $-2.485$ & $95\%$ & $[-3.161, -1.817]$ & confirmed \\
+DINOv2, $G_{\rm cal} - G$ & Aircraft & 5 & $+0.434$ & $95\%$ & $[-0.417, +1.256]$ & inconclusive \\
+DINOv2, RegKL $-$ $G$ & Aircraft & 5 & $+1.765$ & $95\%$ & $[+0.729, +2.846]$ & confirmed \\
+DINOv2, RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$ & Aircraft & 5 & $+2.583$ & $95\%$ & $[+1.497, +3.711]$ & confirmed \\
+DINOv2, Hard $-$ Soft & Aircraft & 5 & $+0.459$ & $95\%$ & $[-0.512, +1.453]$ & inconclusive \\
+ViT-B/16, $G_{\rm cal} - G$ & CUB & 5 & $+0.613$ & $95\%$ & $[-0.002, +1.251]$ & inconclusive \\
+ViT-B/16, RegKL $-$ $G$ & CUB & 5 & $+0.113$ & $95\%$ & $[-0.610, +0.824]$ & inconclusive \\
+ViT-B/16, RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$ & CUB & 5 & $-0.518$ & $95\%$ & $[-1.151, +0.106]$ & inconclusive \\
+ViT-B/16, Hard $-$ Soft & CUB & 5 & $-0.310$ & $95\%$ & $[-1.002, +0.379]$ & inconclusive \\
+ViT-B/16, $G_{\rm cal} - G$ & Aircraft & 5 & $+2.637$ & $95\%$ & $[+1.742, +3.559]$ & confirmed \\
+ViT-B/16, RegKL $-$ $G$ & Aircraft & 5 & $+1.380$ & $95\%$ & $[+0.443, +2.323]$ & confirmed \\
+ViT-B/16, RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$ & Aircraft & 5 & $+0.396$ & $95\%$ & $[-0.572, +1.347]$ & inconclusive \\
+ViT-B/16, $G_{\rm cal}$ $-$ RegKL & Aircraft & 5 & $+1.257$ & $95\%$ & $[+0.294, +2.221]$ & confirmed \\
+ViT-B/16, Hard $-$ Soft & Aircraft & 5 & $+1.929$ & $95\%$ & $[+0.783, +3.085]$ & confirmed \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Relative-logit controls}} \\
+MNv3-L, relative $-$ plain replay & CUB & 5 & $-0.383$ & $97.5\%$ & $[-0.904, +0.160]$ & inconclusive \\
+MNv3-L, relative $-$ plain replay & Aircraft & 5 & $+1.661$ & $97.5\%$ & $[+0.392, +2.922]$ & confirmed \\
+EffB0, relative $-$ plain replay & CUB & 5 & $+0.137$ & $95\%$ & $[-0.605, +0.799]$ & inconclusive \\
+EffB0, relative $-$ plain replay & Aircraft & 5 & $+1.073$ & $95\%$ & $[+0.067, +2.063]$ & confirmed \\
+MNv3-L, relative $-$ VFixed & CUB & 5 & $+0.407$ & $97.5\%$ & $[-0.263, +1.172]$ & inconclusive \\
+MNv3-L, relative $-$ Donor & CUB & 5 & $+0.271$ & $97.5\%$ & $[-0.238, +0.731]$ & inconclusive \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\raggedright Weighted uses OOF reliability. RN18 denotes ResNet-18. The subscript cal marks calibration of the whole-image teacher. Hard and Soft refer to the crop supervision. The 97.5\% relative versus plain contrasts on MNv3-L additionally require a mean improvement of at least 0.5\,pp.}
+\end{table}
+\clearpage
+
+% Source: outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json
+% Source: outputs/ravd/returns/20261211_Stage2_测试集正式结果/results.json
+% Source: outputs/ravd/returns/20261209_EffB0_E4/contrasts.json
+% Source: outputs/ravd/returns/W8_Cars_开发集/validation_summary.json

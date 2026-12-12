@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\renewcommand{\arraystretch}{0.96}
+\begin{tabular}{lrrr}
+\toprule
+Regional target statistic & CUB & Cars & Aircraft \\
+\midrule
+Train images / classes & 4{,}994/200 & 7{,}164/196 & 3{,}334/100 \\
+Local calibration temp.\ $\tau$ & $0.755$ & $1.446$ & $2.854$ \\
+Total regional KL (nats) & $0.2694$ & $0.3443$ & $0.1319$ \\
+Image-level share of KL (\%) & $82.7$ & $76.4$ & $66.0$ \\
+True-class share of pos.\ KL (\%) & $26.0$ & $9.3$ & $4.5$ \\
+Single-region top-1 (\%) & $76.8$ & $67.7$ & $46.1$ \\
+Unweighted $\mathrm{L1}_{\mathrm{vfixed}}$ & $0.319$ & $0.454$ & $0.329$ \\
+Gradient-calibrated $\lambda$ & $0.454$ & $0.622$ & $1.020$ \\
+Weighted $\lambda\cdot\mathrm{L1}_{\mathrm{vfixed}}$ & $0.145$ & $0.283$ & $0.336$ \\
+\bottomrule
+\end{tabular}
+\caption{Training-set decomposition of DINOv2-B/14 regional targets $q_j$ across the three datasets (including Stanford Cars single-crop accuracy and local temperature $\tau_{\mathrm{loc}}$ referenced from Table~\ref{tab:teacher-summary}).}
+\label{tab:target-decomp}
+\end{table}
+% Source: outputs/ravd/returns/20261209_E4区域目标表/decomposition.json
+% Source: outputs/ravd/returns/W8_Cars_开发集/decomposition.json
