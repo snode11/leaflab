@@ -224,7 +224,7 @@ def test_checkpoint_predictions_and_metrics_follow_the_manifest(tmp_path, split)
         assert metrics["nll"] == -np.log(true_probs).mean()
 
 
-def test_zero_fused_true_class_probability_reports_nonfinite_nll():
+def test_zero_fused_true_class_probability_uses_log_space_nll():
     model = StubStudent(3, "mobilenet_v3_small")
     with torch.no_grad():
         for p in model.parameters():
@@ -235,8 +235,52 @@ def test_zero_fused_true_class_probability_reports_nonfinite_nll():
              "y": torch.tensor([1]), "image_ids": ["underflow"]}
     out = model(batch["views"])
     assert (out["s_over"].softmax(-1) + out["pooled"].softmax(-1))[0, 1] == 0
-    with pytest.raises(FloatingPointError, match="NLL"):
-        evaluate.evaluate_model(model, [batch], "cpu")
+    pred, metrics = evaluate.evaluate_model(model, [batch], "cpu")
+    assert pred["fused_probs"][0, 1] == 0
+    assert np.isfinite(metrics["nll"])
+    a, b = (out[k][0].detach().double().numpy() for k in ("s_over", "pooled"))
+    log_a, log_b = (x[1] - np.logaddexp.reduce(x) for x in (a, b))
+    assert metrics["nll"] == np.log(2.) - np.logaddexp(log_a, log_b)
+
+
+class PairedLogits(torch.nn.Module):
+    def forward(self, views):
+        return {"s_over": views[:, 0], "pooled": views[:, 1]}
+
+
+def test_positive_true_probabilities_are_bitwise_unchanged():
+    views = torch.tensor([[[0., -100.], [0., -98.]], [[0., 2.], [0., -3.]], [[1., 2.], [4., 3.]]])
+    batch = {"views": views, "y": torch.tensor([1, 0, 1]), "image_ids": ["a", "b", "c"]}
+    old = ((views[:, 0].softmax(-1) + views[:, 1].softmax(-1)) / 2).numpy()
+    truth = batch["y"].numpy()
+    true_probs = old[np.arange(3), truth].astype(np.float64)
+    assert (true_probs > 0).all()
+    pred, metrics = evaluate.evaluate_model(PairedLogits(), [batch], "cpu")
+    for key, expected in (("s_over", views[:, 0].numpy()), ("pooled", views[:, 1].numpy()),
+                          ("fused_probs", old), ("labels", truth), ("image_ids", np.asarray(batch["image_ids"]))):
+        assert pred[key].dtype == expected.dtype and pred[key].tobytes() == expected.tobytes()
+    assert metrics["nll"].hex() == float(-np.log(true_probs).mean()).hex()
+    assert metrics["accuracy"] == 1 / 3 and metrics["macro_recall"] == 0.5
+
+
+def test_log_space_only_for_zero_rows():
+    views = torch.tensor([[[0., -110.], [0., -120.]], [[0., -90.], [0., -93.]]])
+    batch = {"views": views, "y": torch.tensor([1, 1]), "image_ids": ["a", "b"]}
+    pred, metrics = evaluate.evaluate_model(PairedLogits(), [batch], "cpu")
+    a, b = pred["fused_probs"][:, 1]
+    assert a == 0 and b > 0
+    expected = (np.log(2.) - np.logaddexp(-110., -120.) - np.log(float(b))) / 2
+    assert metrics["nll"].hex() == float(expected).hex()
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -float("inf")])
+@pytest.mark.parametrize("head", [0, 1])
+def test_nonfinite_logits_are_rejected(bad, head):
+    views = torch.zeros(1, 2, 3)
+    views[0, head, 2] = bad
+    with pytest.raises(FloatingPointError, match="logits"):
+        evaluate.evaluate_model(PairedLogits(), [{"views": views, "y": torch.tensor([0]),
+                                                  "image_ids": ["bad"]}], "cpu")
 
 
 def _cli_with_stub(monkeypatch):
