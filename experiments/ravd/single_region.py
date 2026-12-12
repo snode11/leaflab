@@ -11,18 +11,25 @@ REPLAY_METHODS = frozenset(("crop_replay", "crop_replay_vfixed"))
 REGION_UNIFORM_VFIXED = "region_uniform_vfixed"
 REGION_UNIFORM_DONOR = "region_uniform_donor"
 REGION_UNIFORM_CLASS_MEAN = "region_uniform_class_mean"
+REGION_UNIFORM_CLASS_MEAN_PERM = "region_uniform_class_mean_perm"
+REGION_UNIFORM_CLASS_MEAN_FLAT = "region_uniform_class_mean_flat"
+CLASS_MEAN_KINDS = {
+    REGION_UNIFORM_CLASS_MEAN: "crop_class_mean",
+    REGION_UNIFORM_CLASS_MEAN_PERM: "crop_class_mean_perm",
+    REGION_UNIFORM_CLASS_MEAN_FLAT: "crop_class_mean_flat",
+}
 _IN_LOSS_VFIXED = frozenset(("region_vfixed", "crop_replay_vfixed"))
 MATCHED_METHOD = {
     "region_vfixed": "region_uniform",
     "crop_replay_vfixed": "crop_replay",
     REGION_UNIFORM_VFIXED: "region_uniform",
     REGION_UNIFORM_DONOR: "region_uniform",
-    REGION_UNIFORM_CLASS_MEAN: "region_uniform",
+    **dict.fromkeys(CLASS_MEAN_KINDS, "region_uniform"),
 }
 
 AUXILIARY_METHODS = frozenset({
     "region_uniform", "region_vfixed", REGION_UNIFORM_VFIXED, REGION_UNIFORM_DONOR,
-    REGION_UNIFORM_CLASS_MEAN, "patch_region", *REPLAY_METHODS, "whole_ensemble",
+    *CLASS_MEAN_KINDS, "patch_region", *REPLAY_METHODS, "whole_ensemble",
 })
 
 
