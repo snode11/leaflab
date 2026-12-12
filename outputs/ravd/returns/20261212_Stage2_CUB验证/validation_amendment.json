@@ -1,0 +1,272 @@
+{
+  "schema": "ravd_stage2_cub_validation_amendment_v1",
+  "stage2_freeze_sha256": "79f26af85e2ccfb7fe6677dad8d6549cdef4eceb4bc9bf6c1dde92d889eaa1fe",
+  "original_results_sha256": "725a30a483420f72bd588877b638bda3c1c39ad760d4b2f4cdcbcbab85080134",
+  "diagnostic_code_commit": "4039fe2f670241a545579c7293dbf511f8e2bff5",
+  "base_commit": "2bc02df414f206889e4d84147bd4b0aa22713143",
+  "override": {
+    "file": "experiments/ravd/evaluate.py",
+    "commit": "769f602fd26229b9357c40fd0137de8eac21faa2",
+    "sha256": "ab5e7353e57d9d2d90d6c8d294755ad0b383c0d128b0d30da115dcf0b74605ba"
+  },
+  "eligibility": "仅限下列 CUB 作业。原冻结代码只重放第 1 轮，核对输入、初始化、数据顺序、损失逐位一致和同一报错。参数、全部缓冲区、两路 logit 和融合概率均有限，且仅 float32 真类概率下溢、float64 对数概率有限时允许补跑。真实非有限值保留缺失，证据不全暂停。",
+  "diagnostic_fields": "trigger_ids 为出错批次图像。raw 和 recal 对同一权重分别检查原始与重标定 BN。zero_true 按验证图像 ID 列出所有融合真类概率为零的行及其 float64 对数概率。macro_recall 为比例。",
+  "validation_rule": "仅对融合真类概率为零的行用 float64 log_softmax 和 logaddexp 求两视图概率平均的对数。正常行沿用原计算。拒绝非有限 logit 与非法概率。",
+  "training": "修正记录推送到 snode11/leaflab main，且类别先验训练、测试推理和统计完成、卡位释放后，仅在 NVIDIA L40 上按原配置与原种子独立训练 60 轮。按重标定验证集宏召回最大值选轮，并列取最早轮。结果独立保存。",
+  "evaluation": "在测试之前固定选中检查点并验证重标定预测。每个获准补跑的选中模型只在官方测试集推理一次。其余作业仅复用存档结果。原冻结比较清单、配对种子交集、统计方法和 BH 家族不变。无插补，无结果筛选。τ-swap 仍为探索性解释，λ 同时变化。",
+  "statistics": {
+    "image_resampling": "class_stratified",
+    "interval": "percentile",
+    "metric": "macro_recall",
+    "n_boot": 20000,
+    "rng_seed": 20270111,
+    "script": "single_stats.py",
+    "script_sha256": "0e132aa81137d5b90166ddff1b2cc631cdf9c59b25745662ebf2417ce78af178",
+    "seed_resampling": "paired",
+    "shared_indices": true,
+    "sides": "two_sided",
+    "confidence": 0.95,
+    "third_dataset_rng": "cars is third SeedSequence child",
+    "p_method": "two-sided null-centered bootstrap: (1+sum(abs(draw-point)>=abs(point)))/(B+1)",
+    "bh_family": "one joint family for all planned primary contrasts including all 5a interactions and all 5b selected pairs",
+    "bh_alpha": 0.05
+  },
+  "contrasts": 121,
+  "bh_family_size": 95,
+  "eligible": [
+    "tail_a_cub_oof_dinov2_mnv3l_region_uniform_vfixed_s307",
+    "w2_tauswap_cub_t2p85_dinov2_mnv3l_region_uniform_donor_s101",
+    "w2_tauswap_cub_t2p85_dinov2_mnv3l_region_uniform_s101",
+    "w2_tauswap_cub_t2p85_dinov2_mnv3l_region_uniform_vfixed_s101"
+  ],
+  "retain_missing": [],
+  "diagnostics": [
+    {
+      "run_name": "tail_a_cub_oof_dinov2_mnv3l_region_uniform_vfixed_s307",
+      "seed": 307,
+      "epoch": 1,
+      "release": "2bc02df414f206889e4d84147bd4b0aa22713143",
+      "original_loss": {
+        "total": 5.327171793923928,
+        "H": 4.075963455897111,
+        "K": 2.5348551969688673,
+        "local": 3.417777864405742
+      },
+      "trigger_ids": [
+        "2722"
+      ],
+      "trigger_view": "raw",
+      "trigger_finite": true,
+      "raw": {
+        "nonfinite_parameters": [],
+        "nonfinite_buffers": [],
+        "images": 1000,
+        "logits_finite": true,
+        "probabilities_valid": true,
+        "logp64_finite": true,
+        "zero_true": {
+          "2722": -161.76440429688682
+        },
+        "macro_recall": 0.322
+      },
+      "recal": {
+        "nonfinite_parameters": [],
+        "nonfinite_buffers": [],
+        "images": 1000,
+        "logits_finite": true,
+        "probabilities_valid": true,
+        "logp64_finite": true,
+        "zero_true": {
+          "2722": -120.85644531519857
+        },
+        "macro_recall": 0.322
+      },
+      "loss": {
+        "total": 5.327171793923928,
+        "H": 4.075963455897111,
+        "K": 2.5348551969688673,
+        "local": 3.417777864405742
+      },
+      "same_failure": true,
+      "same_inputs": true,
+      "order_equal": true,
+      "loss_bit_equal": true,
+      "decision": "eligible_underflow",
+      "config_sha256": "2c1e7083a6fb6793bc82de0774d75ac06a629b48637aeb64025eb8f857244b5f",
+      "gpu": "NVIDIA L40",
+      "original_evidence_sha256": "04cab328b78bd64a6ffc469feae2eb66febc799f0d8fd1eb1c34116725f7020a",
+      "diagnostic_sha256": "9255ee182ca4a99bb49f0c2aaa3fccde0ba528bbfc93eefc817a362cdac68679"
+    },
+    {
+      "run_name": "w2_tauswap_cub_t2p85_dinov2_mnv3l_region_uniform_donor_s101",
+      "seed": 101,
+      "epoch": 1,
+      "release": "2bc02df414f206889e4d84147bd4b0aa22713143",
+      "original_loss": {
+        "total": 4.689009516285016,
+        "H": 4.504045437161739,
+        "K": 2.6736945905364475,
+        "local": 0.18742282480861133
+      },
+      "trigger_ids": [
+        "2722"
+      ],
+      "trigger_view": "raw",
+      "trigger_finite": true,
+      "raw": {
+        "nonfinite_parameters": [],
+        "nonfinite_buffers": [],
+        "images": 1000,
+        "logits_finite": true,
+        "probabilities_valid": true,
+        "logp64_finite": true,
+        "zero_true": {
+          "2722": -134.05686891567794,
+          "3860": -155.49535751342813
+        },
+        "macro_recall": 0.307
+      },
+      "recal": {
+        "nonfinite_parameters": [],
+        "nonfinite_buffers": [],
+        "images": 1000,
+        "logits_finite": true,
+        "probabilities_valid": true,
+        "logp64_finite": true,
+        "zero_true": {
+          "2722": -170.1762998330313,
+          "3860": -224.85035879197244
+        },
+        "macro_recall": 0.302
+      },
+      "loss": {
+        "total": 4.689009516285016,
+        "H": 4.504045437161739,
+        "K": 2.6736945905364475,
+        "local": 0.18742282480861133
+      },
+      "same_failure": true,
+      "same_inputs": true,
+      "order_equal": true,
+      "loss_bit_equal": true,
+      "decision": "eligible_underflow",
+      "config_sha256": "6f4d969c7f7fb8b4bf9d19c1e9da106e5c834cdc6016331f4809603c1b563a1f",
+      "gpu": "NVIDIA L40",
+      "original_evidence_sha256": "0166efa8b1eef56b7469e833d3c32eba4e205402d3c4de3cc8699dc535f7b25f",
+      "diagnostic_sha256": "f4230fa1d5c06f5cb432e488442e6b8e650063fbe44e7e4cefb7545d4dac06a8"
+    },
+    {
+      "run_name": "w2_tauswap_cub_t2p85_dinov2_mnv3l_region_uniform_s101",
+      "seed": 101,
+      "epoch": 1,
+      "release": "2bc02df414f206889e4d84147bd4b0aa22713143",
+      "original_loss": {
+        "total": 4.58886925303019,
+        "H": 4.421658472946057,
+        "K": 2.630345416470216,
+        "local": 0.1793977634694714
+      },
+      "trigger_ids": [
+        "2722"
+      ],
+      "trigger_view": "raw",
+      "trigger_finite": true,
+      "raw": {
+        "nonfinite_parameters": [],
+        "nonfinite_buffers": [],
+        "images": 1000,
+        "logits_finite": true,
+        "probabilities_valid": true,
+        "logp64_finite": true,
+        "zero_true": {
+          "2722": -146.51836846804667,
+          "3860": -128.74769056875346
+        },
+        "macro_recall": 0.324
+      },
+      "recal": {
+        "nonfinite_parameters": [],
+        "nonfinite_buffers": [],
+        "images": 1000,
+        "logits_finite": true,
+        "probabilities_valid": true,
+        "logp64_finite": true,
+        "zero_true": {
+          "2722": -131.23137664794925
+        },
+        "macro_recall": 0.329
+      },
+      "loss": {
+        "total": 4.58886925303019,
+        "H": 4.421658472946057,
+        "K": 2.630345416470216,
+        "local": 0.1793977634694714
+      },
+      "same_failure": true,
+      "same_inputs": true,
+      "order_equal": true,
+      "loss_bit_equal": true,
+      "decision": "eligible_underflow",
+      "config_sha256": "b435db8fd230d12fd32a0dd1ffd728ec966ae3c2fac728e8ef50f9217c5f1882",
+      "gpu": "NVIDIA L40",
+      "original_evidence_sha256": "4cb660f2ad87089eb4e949194e6c39e170563be5661d3023a89e8b788b0f37bf",
+      "diagnostic_sha256": "188de9d9a9462fabcb7096153e055a82a60bfe73bcb75c2943491e590db797a9"
+    },
+    {
+      "run_name": "w2_tauswap_cub_t2p85_dinov2_mnv3l_region_uniform_vfixed_s101",
+      "seed": 101,
+      "epoch": 1,
+      "release": "2bc02df414f206889e4d84147bd4b0aa22713143",
+      "original_loss": {
+        "total": 4.642564421089796,
+        "H": 4.467864999977442,
+        "K": 2.6556803796153803,
+        "local": 0.18310407678095195
+      },
+      "trigger_ids": [
+        "2722"
+      ],
+      "trigger_view": "raw",
+      "trigger_finite": true,
+      "raw": {
+        "nonfinite_parameters": [],
+        "nonfinite_buffers": [],
+        "images": 1000,
+        "logits_finite": true,
+        "probabilities_valid": true,
+        "logp64_finite": true,
+        "zero_true": {
+          "2722": -132.21535084985328
+        },
+        "macro_recall": 0.294
+      },
+      "recal": {
+        "nonfinite_parameters": [],
+        "nonfinite_buffers": [],
+        "images": 1000,
+        "logits_finite": true,
+        "probabilities_valid": true,
+        "logp64_finite": true,
+        "zero_true": {
+          "2722": -171.04909158404982
+        },
+        "macro_recall": 0.305
+      },
+      "loss": {
+        "total": 4.642564421089796,
+        "H": 4.467864999977442,
+        "K": 2.6556803796153803,
+        "local": 0.18310407678095195
+      },
+      "same_failure": true,
+      "same_inputs": true,
+      "order_equal": true,
+      "loss_bit_equal": true,
+      "decision": "eligible_underflow",
+      "config_sha256": "93c468cbdb3a039746719d5794fd94f2fed04b7d8c26eee98e3b1f11dbcc3a98",
+      "gpu": "NVIDIA L40",
+      "original_evidence_sha256": "22b2d1440f857f4a0e9fab9774f5ed608a9b5ffd1bbec2baeb333ea8b8f6ef72",
+      "diagnostic_sha256": "2d280915514ab15def7ddf9757a8e02abc4de7faf8192e2e9c31903fd4c38573"
+    }
+  ]
+}
