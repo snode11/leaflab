@@ -1,7 +1,8 @@
 % Source: outputs/ravd/returns/20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json
-% Source: outputs/ravd/returns/20261211_Stage2_测试集正式结果/results.json
+% Source: outputs/ravd/returns/20261212_Stage2_CUB验证/results.json
 % Source: outputs/ravd/returns/20261212_类别先验置换对照/configs/prior_cub_class_mean_perm_s101.json
 % Source: outputs/ravd/returns/20261212_类别先验置换对照/frozen.json
+% Source: outputs/ravd/returns/20261212_类别先验置换对照/results.json
 % p3_cub_P1_region_uniform_vs_vfixed
 \newcommand{\CubPair}{+1.92}
 \newcommand{\CubPairCI}{[+1.37, +2.46]}
@@ -91,7 +92,7 @@
 % W3 aircraft ClassMean Stage1/G_modern paired
 \newcommand{\AirPrior}{+1.45}
 \newcommand{\AirPriorCI}{[+0.61, +2.31]}
-\newcommand{\AirPriorQ}{q=0.0050}
+\newcommand{\AirPriorQ}{q=0.0051}
 % W3 aircraft ClassMean Stage1/RegKL paired
 \newcommand{\AirGap}{-0.64}
 \newcommand{\AirGapCI}{[-1.37, +0.07]}
@@ -131,7 +132,7 @@
 % 5b cars RegKL ClassMean paired (reversed)
 \newcommand{\CarsGap}{+0.43}
 \newcommand{\CarsGapCI}{[+0.01, +0.88]}
-\newcommand{\CarsGapQ}{q=0.086}
+\newcommand{\CarsGapQ}{q=0.087}
 % 5b cars ClassMean G_modern_ls paired
 \newcommand{\CarsSmooth}{+1.23}
 \newcommand{\CarsSmoothCI}{[+0.68, +1.76]}
@@ -173,13 +174,19 @@
 \newcommand{\FirstTests}{125}
 \newcommand{\SecondTests}{121}
 \newcommand{\FirstJobs}{565}
-\newcommand{\SecondJobs}{161}
+\newcommand{\SecondJobs}{165}
 \newcommand{\FirstRandom}{20270111}
 \newcommand{\SecondRandom}{20270111}
 \newcommand{\PriorRandom}{20270112}
 \newcommand{\CubWeight}{0.453522}
 \newcommand{\CarsWeight}{0.621861}
 \newcommand{\AirWeight}{1.019833}
+\newcommand{\PriorRows}{CUB & Identity & $+0.53$ & $[-0.14, +1.21]$ & $q=0.17$ \\
+CUB & Shape & $-0.86$ & $[-1.46, -0.26]$ & $q=0.033$ \\
+Aircraft & Identity & $-0.27$ & $[-1.00, +0.49]$ & $q=0.52$ \\
+Aircraft & Shape & $+0.97$ & $[+0.24, +1.70]$ & $q=0.033$ \\
+Cars & Identity & $+0.53$ & $[+0.09, +0.97]$ & $q=0.041$ \\
+Cars & Shape & $-0.15$ & $[-0.62, +0.32]$ & $q=0.52$ \\}
 \newcommand{\PriorTests}{6}
 \newcommand{\MarginPP}{0.5}
 \newcommand{\NumEpochs}{60}

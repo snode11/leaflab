@@ -35,4 +35,18 @@ On Aircraft, \cmn{} minus \reg{} is $\AirGap$\,pp ($\AirGapCI$, $\AirGapQ$). On 
 \subsection{What Part of a Class Prior Matters?}
 We reserve a separate family of $\PriorTests$ tests for the class-average study. Within each dataset we compare \cmn{} with \textsc{ClassMeanPerm} for the identities of the non-target classes, then \textsc{ClassMeanPerm} with \textsc{ClassMeanFlat} for the shape of the remaining distribution. A BH-adjusted $q\le\FdrLevel$ identifies a difference in the observed direction. Otherwise, practical equivalence requires the entire $90\%$ interval from the same bootstrap draws to lie strictly inside $(-\MarginPP,+\MarginPP)$\,pp. All other outcomes remain unresolved. We attribute the effect to regional supervision of true-class confidence alone only if both contrasts meet the equivalence criterion on that dataset.
 
-\pending{Report the reference checks, missing seeds, numerical corrections and the two frozen decisions per dataset when the follow-up test results are available.}
+\begin{table}[!ht]
+\centering\small
+\caption{Class-prior contrasts in macro recall (pp). Identity compares the class average with its permutation. Shape compares the permutation with the flattened target. Intervals are marginal and $q$ adjusts for the separate family of $\PriorTests$ tests.}
+\label{tab:prior}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrr}
+\toprule
+Dataset & Contrast & Mean & $\CoverageLevel\%$ CI & BH \\
+\midrule
+\PriorRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+On Cars, assigning probability to the original non-target classes helped relative to permutation (Table~\ref{tab:prior}). The identity contrast remained unresolved on CUB and Aircraft. After permutation, preserving the shape of the remaining probabilities helped on Aircraft but hurt on CUB. The shape contrast on Cars remained unresolved. No contrast met the equivalence criterion. On each dataset, at least one change to the non-target probabilities affected recall even though true-class confidence stayed fixed.

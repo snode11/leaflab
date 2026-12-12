@@ -15,7 +15,7 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 REPO = Path(__file__).resolve().parents[1]
 RETURNS = Path("outputs/ravd/returns")
 STAGE1_REPORT = RETURNS / "20261209_analysis_v1_测试集正式结果/report/analysis_test_report.json"
-STAGE2_REPORT = RETURNS / "20261211_Stage2_测试集正式结果/results.json"
+STAGE2_REPORT = RETURNS / "20261212_Stage2_CUB验证/results.json"
 BENCHMARK_W5 = RETURNS / "20261210_补充实验汇总/w5_benchmark_mmapfix/benchmark.json"
 EFFB0_DEV_CONTRASTS = RETURNS / "20261209_EffB0_E4/contrasts.json"
 CARS_VAL_SUMMARY = RETURNS / "W8_Cars_开发集/validation_summary.json"
@@ -34,10 +34,12 @@ DECOMPOSITION = DECOMP_CUB_AIR
 TEST_TABLES_DIR = Path("paper/ijcai2027/tables/generated_test")
 
 PRIOR_FREEZE = RETURNS / "20261212_类别先验置换对照/frozen.json"
+PRIOR_REPORT = PRIOR_FREEZE.parent / "results.json"
 PRIOR_CONFIG = PRIOR_FREEZE.parent / "configs/prior_cub_class_mean_perm_s101.json"
 
 REQUIRED_INPUTS = (
     PRIOR_FREEZE,
+    PRIOR_REPORT,
     PRIOR_CONFIG,
     STAGE1_REPORT,
     STAGE2_REPORT,
@@ -152,8 +154,8 @@ def paper_effects(s1: dict, s2: dict) -> dict:
     return effects
 
 
-def paper_numbers(s1, s2, config, freeze):
-    lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, PRIOR_CONFIG, PRIOR_FREEZE])]
+def paper_numbers(s1, s2, config, freeze, prior):
+    lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, PRIOR_CONFIG, PRIOR_FREEZE, PRIOR_REPORT])]
 
     def define(key, value):
         lines.append(rf"\newcommand{{\{key}}}{{{value}}}")
@@ -197,6 +199,31 @@ def paper_numbers(s1, s2, config, freeze):
             raise ValueError(f"ClassMean coefficient mismatch for {ds}")
         coefficient, = {j["coef_a"] for j in records}
         define(name + "Weight", f"{coefficient:.6f}")
+    expected_runs = {j["run_name"] for j in freeze["jobs"] + freeze["anchors"]}
+    if (prior["missing"] or prior["statistics"] != freeze["statistics"]
+            or {j["run_name"] for j in prior["jobs"]} != expected_runs
+            or len(prior["jobs"]) != len(expected_runs)
+            or {a["run_name"] for a in prior["anchors"]} != {a["run_name"] for a in freeze["anchors"]}
+            or len(prior["anchors"]) != len(freeze["anchors"])
+            or not all(a["passed"] and not a["mismatch"] and a["epochs"] == config["epochs"]
+                       and a["selected_epoch"] == a["reference_epoch"] for a in prior["anchors"])
+            or s2["coverage"]["missing_development_runs"]
+            or any(c["seed_ids"] != freeze["seeds"] for c in s2["contrasts"])):
+        raise ValueError("The manuscript requires complete seed coverage and matching anchors")
+    rows = []
+    labels = {"ClassMean": "Identity", "ClassMeanPerm": "Shape"}
+    for expected, row in zip(freeze["primary_bh_family"], prior["primary"], strict=True):
+        if any(row[k] != v for k, v in expected.items()) or row["seed_ids"] != freeze["seeds"]:
+            raise ValueError("Unexpected class-prior contrast or paired seeds")
+        lo, hi = row["ci90_pp"]
+        lower, upper = freeze["equivalence_bounds_pp"]
+        decision = ("difference" if row["q_bh"] <= stats["bh_alpha"] else
+                    "practical_equivalence" if lower < lo <= hi < upper else "unresolved")
+        if row["decision"] != decision:
+            raise ValueError("Class-prior decision disagrees with the frozen rule")
+        rows.append(rf"{_DATASET_NAMES[row['dataset']]} & {labels[row['left']]} & "
+                    rf"${row['mean_pp']:+.2f}$ & {_fmt_ci(row['ci95_pp'])} & ${_fmt_q(row['q_bh'])}$ \\")
+    define("PriorRows", "\n".join(rows))
     define("PriorTests", len(freeze["primary_bh_family"]))
     define("MarginPP", freeze["equivalence_bounds_pp"][1])
     define("NumEpochs", config["epochs"])
@@ -983,7 +1010,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     outputs = {
-        "paper_numbers.tex": paper_numbers(s1, s2, read_json(root / PRIOR_CONFIG), read_json(root / PRIOR_FREEZE)),
+        "paper_numbers.tex": paper_numbers(s1, s2, read_json(root / PRIOR_CONFIG), read_json(root / PRIOR_FREEZE), read_json(root / PRIOR_REPORT)),
         "tab_teacher_summary.tex": build_teacher_summary_table(
             teachers, decomp_cars,
             [TEACHER_DINOV2_CUB, TEACHER_DINOV2_AIR, TEACHER_VIT_CUB, TEACHER_VIT_AIR, DECOMP_CARS],

@@ -50,7 +50,7 @@ The initial and second evaluations use random seeds $\FirstRandom$ and $\SecondR
 The training seeds for the main target substitutions are \TrainingSeeds. Within each dataset the class-average, permutation and flattening arms share the full-precision weight. Rounded to six decimals, the coefficients are $\CubWeight$ for CUB, $\AirWeight$ for Aircraft and $\CarsWeight$ for Cars. Each seed has its own set of class permutations. True-class probability and the sorted probability vector are checked against the class average, together with entropy and the absence of fixed indices. Flattened targets are checked for the same true-class probability and uniform remaining mass.
 
 \paragraph{Validation underflow.}
-A zero true-class probability can occur when finite logits are converted to probabilities in single precision. For affected CUB runs we replayed the failure with the frozen code and verified that the loss components matched bit for bit. We checked the parameters, running means, running variances and both sets of logits for non-finite values. For verified underflow, the evaluation correction computes only the affected true-class log probabilities in double precision using the log of the mean of the two softmax probabilities, evaluated in log space. Positive probabilities keep the original calculation. The correction does not change the predicted class, training objective or selection metric. We retain the failed records and use the same configuration and seed for each authorized rerun.
+A zero true-class probability can occur when finite logits are converted to probabilities in single precision. For affected CUB runs we replayed the failure with the frozen code and verified that the loss components matched bit for bit. We checked the parameters, running means, running variances and both sets of logits for non-finite values. For verified underflow, the evaluation correction computes only the affected true-class log probabilities in double precision using the log of the mean of the two softmax probabilities, evaluated in log space. Positive probabilities keep the original calculation. The correction does not change the predicted class, training objective or selection metric. Each rerun used the original configuration, seed and validation selection rule. We evaluated each selected checkpoint once on the official test set.
 \clearpage
 \input{tables/generated_test/tab_supp_contrasts}
 
@@ -76,7 +76,7 @@ Cars uses the designated selection state for each arm. The saved test checkpoint
 \end{figure}
 The teacher head for the main targets is trained on the full training split. Out-of-fold (OOF) predictions support temperature selection and the separate CUB comparison with OOF regional targets. Training-set target dispersion describes the inputs to the loss. It does not measure a causal effect on student recall. The swaps change both target probabilities and gradient calibration, so Table~S1 reports the outcomes for the combined intervention.
 
-The comparison uses only the seeds common to all constituent arms. In the CUB swap, seed 101 is absent for RegKL, VFixed and Donor. The CUB OOF VFixed run lacks seed 307. These runs recorded non-finite validation outcomes. Their absence limits the comparisons and does not establish that missingness is random.
+All CUB swap and OOF comparisons use the full set of $\NumSeeds$ paired seeds. The underflow check applies to the swapped RegKL, VFixed and Donor runs and to OOF VFixed.
 \clearpage
 
 \section{Inference Cost and Teacher Sensitivity}
