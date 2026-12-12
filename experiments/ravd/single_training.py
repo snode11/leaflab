@@ -125,7 +125,7 @@ def validate_settings(config):
         required = (
             (method in REPLAY_RANK and key in TARGET_FILES[:4])
             or (method in AUXILIARY_METHODS and key in ("region_targets_path", "gradient_scale_path"))
-            or (method in (single_region.REGION_UNIFORM_DONOR, single_region.REGION_UNIFORM_CLASS_MEAN)
+            or (method in (single_region.REGION_UNIFORM_DONOR, *single_region.CLASS_MEAN_KINDS)
                 and key == "control_targets_path")
         )
         if (key in config) != required:
@@ -156,13 +156,22 @@ def checked_crop_donor(table, meta, reference, ids, labels, folds, shape):
     return targets
 
 
-def checked_crop_class_mean(table, meta, reference, labels, folds, shape):
+def checked_crop_class_mean(table, meta, reference, labels, folds, shape, *,
+                            kind="crop_class_mean", dataset=None, seed=None):
     """Verify each control distribution and donor count against the receiver's reference crop table."""
     if meta.get("label_source") != single_targets.CLASS_MEAN_LABEL_SOURCE:
         raise ValueError("class-mean crop table has an incorrect label_source")
     if not {"donor_counts", "region_targets"} <= set(table.files):
         raise ValueError("class-mean crop table requires donor_counts and region_targets")
     expected, counts = single_targets.compute_crop_class_mean(reference, labels, folds)
+    if kind != "crop_class_mean":
+        expected_seed = seed if kind == "crop_class_mean_perm" else None
+        if (meta.get("kind") != kind or meta.get("dataset") != dataset
+                or meta.get("salt") != single_targets.CLASS_MEAN_SALT
+                or "seed" not in meta or type(meta["seed"]) is not type(expected_seed)
+                or meta["seed"] != expected_seed):
+            raise ValueError("class-mean control kind, dataset, salt or seed mismatch")
+        expected = single_targets.transform_class_mean(expected, labels, kind, dataset, expected_seed)
     donors = table["donor_counts"]
     if (donors.dtype.kind not in "iu" or not np.array_equal(donors, counts)
             or meta.get("min_donor_count") != counts.min() or meta.get("n_train") != len(counts)):
@@ -225,7 +234,8 @@ class SingleImageTrainingData(_ImageRows):
             meta = json.loads(str(table["metadata"]))
             if (table["image_ids"].tolist() != self.image_ids or table["labels"].tolist() != labels
                     or meta["kind"] != kind
-                    or (kind in ("crop", "crop_donor", "crop_class_mean", "patch") and meta["T"] != 4)
+                    or (kind in ("crop", "crop_donor", "patch", *single_region.CLASS_MEAN_KINDS.values())
+                        and meta["T"] != 4)
                     or meta["manifest_sha256"] != manifest_hash or meta["teacher_report_sha256"] != report_hash):
                 raise ValueError("teacher target rows or provenance differ from the training inputs")
             return meta
@@ -283,9 +293,8 @@ class SingleImageTrainingData(_ImageRows):
                 elif self.method == single_region.REGION_UNIFORM_DONOR:
                     self._load_crop_donor(config["control_targets_path"], check_table, labels,
                                           [row["fold"] for _, row in rows], shape)
-                elif self.method == single_region.REGION_UNIFORM_CLASS_MEAN:
-                    self._load_crop_class_mean(config["control_targets_path"], check_table, labels,
-                                               [row["fold"] for _, row in rows], shape)
+                elif self.method in single_region.CLASS_MEAN_KINDS:
+                    self._load_crop_class_mean(config, check_table, labels, [row["fold"] for _, row in rows], shape)
                 if (self.method == "region_dkd" and "tau" in table) or self.method == step3.REGION_RLD:
                     tau = torch.from_numpy(table["tau"])
                     if tau.shape != (len(self),) or not (torch.isfinite(tau) & (tau > 0)).all():
@@ -345,10 +354,13 @@ class SingleImageTrainingData(_ImageRows):
             meta = check_table(table, "crop_donor")
             self.targets = checked_crop_donor(table, meta, self.targets, self.image_ids, labels, folds, shape)
 
-    def _load_crop_class_mean(self, path, check_table, labels, folds, shape):
-        with np.load(path, allow_pickle=False) as table:
-            meta = check_table(table, "crop_class_mean")
-            self.targets = checked_crop_class_mean(table, meta, self.targets.numpy(), labels, folds, shape)
+    def _load_crop_class_mean(self, config, check_table, labels, folds, shape):
+        kind = single_region.CLASS_MEAN_KINDS[self.method]
+        with np.load(config["control_targets_path"], allow_pickle=False) as table:
+            meta = check_table(table, kind)
+            self.targets = checked_crop_class_mean(
+                table, meta, self.targets.numpy(), labels, folds, shape,
+                kind=kind, dataset=config["dataset"], seed=config["seed"])
 
     def _load_donor(self, table, labels, folds):
         """Donor labels with the main table's confusers; edges invalid in the receiver or the donor are masked."""

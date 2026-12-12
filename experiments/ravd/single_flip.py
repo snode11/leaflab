@@ -28,6 +28,8 @@ MODERN_METHODS = frozenset((
     "region_uniform_vfixed",
     "region_uniform_donor",
     "region_uniform_class_mean",
+    "region_uniform_class_mean_perm",
+    "region_uniform_class_mean_flat",
     "region_sdd",
 ))
 STRONG = "strong"

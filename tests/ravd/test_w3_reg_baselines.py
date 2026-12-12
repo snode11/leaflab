@@ -5,7 +5,7 @@ import sys
 
 import numpy as np
 import pytest
-from scipy.special import softmax
+from scipy.special import entr, softmax
 import torch
 import torch.nn.functional as F
 
@@ -251,3 +251,61 @@ def test_cpu_training_entry_point(prepared, tmp_path, arm):
     assert np.isfinite(list(terms.values())).all()
     assert terms["total"] == pytest.approx(0.75 * terms["H"] + 0.25 * terms["K"]
                                           + cfg["coef_a"] * terms.get("local", 0), rel=1e-6)
+
+
+def test_class_mean_derangements():
+    perm = single_targets.class_mean_permutation
+    for y in range(20):
+        dest = perm(20, "cub", 101, y)
+        np.testing.assert_array_equal(np.sort(dest), np.arange(20))
+        np.testing.assert_array_equal(np.flatnonzero(dest == np.arange(20)), [y])
+        np.testing.assert_array_equal(dest, perm(20, "cub", 101, y))
+        assert not np.array_equal(dest, perm(20, "cub", 211, y))
+        assert not np.array_equal(dest, perm(20, "cars", 101, y))
+    with pytest.raises(ValueError):
+        perm(2, "cub", 101, 0)
+
+
+@pytest.mark.parametrize("variant", ["perm", "flat"])
+def test_class_prior_controls(prepared, tmp_path, variant):
+    cfg = _config(prepared, "region_uniform_class_mean")
+    base = single_training.SingleImageTrainingData(cfg).targets.numpy()
+    path = tmp_path / "control.npz"
+    kind = "crop_class_mean_" + variant
+    seed = 101 if variant == "perm" else None
+    meta = single_targets.crop_class_mean_targets(
+        Path(cfg["manifest_path"]), Path(cfg["formal_head_path"]).parent, path, kind=kind, seed=seed)
+    assert meta["seed"] == seed and meta["salt"] == single_targets.CLASS_MEAN_SALT
+    cfg.update(method=cfg["method"] + "_" + variant, control_targets_path=str(path))
+    data = single_training.SingleImageTrainingData(train.validate_config(cfg))
+    with np.load(path) as table:
+        arrays = dict(table)
+    labels = arrays["labels"]
+    q = data.targets.numpy()
+    np.testing.assert_array_equal(q, arrays["region_targets"])
+    np.testing.assert_array_equal(q, np.broadcast_to(q[:, :1], q.shape))
+    i = np.arange(len(q))
+    np.testing.assert_array_equal(q[i, :, labels], base[i, :, labels])
+    np.testing.assert_allclose(q.sum(-1), 1, atol=1e-6)
+    if variant == "perm":
+        np.testing.assert_array_equal(np.sort(q), np.sort(base))
+        np.testing.assert_allclose(entr(q.astype(float)).sum(-1), entr(base.astype(float)).sum(-1), atol=1e-6)
+        for y in np.unique(labels):
+            dest = single_targets.class_mean_permutation(q.shape[-1], "cub", seed, y)
+            np.testing.assert_array_equal(q[labels == y][:, :, dest], base[labels == y])
+        with pytest.raises(ValueError, match="seed"):
+            single_training.SingleImageTrainingData({**cfg, "seed": 211})
+    else:
+        other = q[:, 0][np.arange(q.shape[-1]) != labels[:, None]].reshape(len(q), -1)
+        assert np.all(np.ptp(other, axis=1) == 0)
+    for field in ("salt", "dataset", "label_source", "kind", "seed"):
+        np.savez(path, **{**arrays, "metadata": json.dumps({**meta, field: "invalid"})})
+        with pytest.raises(ValueError):
+            single_training.SingleImageTrainingData(cfg)
+    arrays["region_targets"][0, 1] = np.roll(q[0, 1], 1)
+    np.savez(path, **arrays)
+    with pytest.raises(ValueError, match="class-mean targets"):
+        single_training.SingleImageTrainingData(cfg)
+    del cfg["control_targets_path"]
+    with pytest.raises(ValueError, match="control_targets_path"):
+        train.validate_config(cfg)
