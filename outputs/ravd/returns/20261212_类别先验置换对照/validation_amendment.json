@@ -1,0 +1,486 @@
+{
+  "schema": "ravd_class_prior_validation_amendment_v1",
+  "freeze": "frozen.json",
+  "diagnostic_code_commit": "f93bbde480cd46bd55055b6d7b4fd5f00a4ce4c0",
+  "code_commit": "769f602fd26229b9357c40fd0137de8eac21faa2",
+  "reason": "冻结验证器把 float32 融合真类概率为零与非有限概率合并报错。下列作业在原配置上重放至出错轮次，训练损失各分量及数据顺序与失败记录逐位一致。触发批次只出现真类概率下溢。参数、BN 缓冲区和两路 logits 有限，float64 对数概率有限。",
+  "validation_rule": "拒绝非有限 logits、非有限概率和非法负真类概率。仅当融合真类概率等于零时，对两路 float64 log_softmax 的真类项做 log-mean-exp 计算 NLL。正概率保留原计算，预测、宏召回、训练、选轮和统计规则不变。",
+  "eligibility": "每个失败作业在冻结版本独立诊断。有限且仅下溢、训练损失可复现的作业在证据和修正推送后以原配置原种子从头运行。非有限参数、BN 缓冲区、logit 或真实非有限损失仍记缺失。后续同类失败单独补充证据。若 CUB 锚点触发同类异常则停止并报告。",
+  "scope": "仅列出的重跑使用修正代码。正在运行及从未启动的作业沿用原冻结版本。保留原失败记录。所有作业沿用冻结的目标表、系数、种子、队列配置和统计家族。",
+  "anchor_check": "CUB ClassMean s101 原始验证与重标定验证前两轮均正常。最终锚点判定使用全部轮次及选中轮次。",
+  "diagnostic_fields": "raw 为原始 BN，recal 为同一权重重标定。trigger_view 是实际抛错的验证分支。recal.finite 表示冻结验证器能否返回有限指标，若为 false 则 macro_recall 由同一批预测直接计算，nll_log_space 仅对零概率行使用对数空间。max_gap 为逐图最大 logit 减真类 logit 的最大值。图像标识来自验证清单。",
+  "tests": {
+    "tests/ravd/test_evaluate.py": 28,
+    "full_suite_passed": 1085
+  },
+  "diagnostics": [
+    {
+      "run_name": "prior_cub_class_mean_flat_s101",
+      "epoch": 1,
+      "original_loss": [
+        {
+          "total": 4.832755122047204,
+          "H": 4.421145785313386,
+          "K": 2.7306797865491648,
+          "local": 1.8394391522384608
+        }
+      ],
+      "trigger_line": 55,
+      "error": "non-finite fused probability or NLL",
+      "first_batch": [
+        "2642",
+        "2646",
+        "2659",
+        "2665",
+        "2667",
+        "2679",
+        "2688",
+        "2720",
+        "2722",
+        "2734",
+        "2758",
+        "2762"
+      ],
+      "first_nonfinite": false,
+      "first_zero": true,
+      "trigger_view": "recal",
+      "raw": {
+        "parameters": {
+          "tensors": 174,
+          "nonfinite": []
+        },
+        "running_mean": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "running_var": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "images": 1000,
+        "dtype": "torch.float32",
+        "s_over": {
+          "finite": true,
+          "max_abs": 71.81001281738281,
+          "max_gap": 30.982754945755005
+        },
+        "pooled": {
+          "finite": true,
+          "max_abs": 71.81001281738281,
+          "max_gap": 30.982754945755005
+        },
+        "nonfinite_probability": [],
+        "zero_true": [],
+        "negative_true": [],
+        "finite_logp64": true,
+        "zero_logp64": {},
+        "macro_recall": 0.272,
+        "nll_log_space": 3.0159694913629065
+      },
+      "recal": {
+        "finite": false,
+        "parameters": {
+          "tensors": 174,
+          "nonfinite": []
+        },
+        "running_mean": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "running_var": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "images": 1000,
+        "dtype": "torch.float32",
+        "s_over": {
+          "finite": true,
+          "max_abs": 425.0805969238281,
+          "max_gap": 206.83580946922302
+        },
+        "pooled": {
+          "finite": true,
+          "max_abs": 425.0805969238281,
+          "max_gap": 206.83580946922302
+        },
+        "nonfinite_probability": [],
+        "zero_true": [
+          "2722"
+        ],
+        "negative_true": [],
+        "finite_logp64": true,
+        "zero_logp64": {
+          "2722": -206.88190608001787
+        },
+        "macro_recall": 0.283,
+        "nll_log_space": 3.224912242406369
+      },
+      "replay_loss": [
+        {
+          "total": 4.832755122047204,
+          "H": 4.421145785313386,
+          "K": 2.7306797865491648,
+          "local": 1.8394391522384608
+        }
+      ],
+      "status": "nan",
+      "loss_bit_equal": true,
+      "order_equal": true,
+      "same_inputs": true,
+      "classification": "float32_true_probability_underflow",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "seed": 101,
+      "original_failure_directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/original_failures/prior_cub_class_mean_flat_s101"
+    },
+    {
+      "run_name": "prior_cub_class_mean_flat_s307",
+      "epoch": 1,
+      "original_loss": [
+        {
+          "total": 4.785727888345718,
+          "H": 4.366129653385053,
+          "K": 2.7034467255266814,
+          "local": 1.841739212664274
+        }
+      ],
+      "trigger_line": 55,
+      "error": "non-finite fused probability or NLL",
+      "first_batch": [
+        "2642",
+        "2646",
+        "2659",
+        "2665",
+        "2667",
+        "2679",
+        "2688",
+        "2720",
+        "2722",
+        "2734",
+        "2758",
+        "2762"
+      ],
+      "first_nonfinite": false,
+      "first_zero": true,
+      "trigger_view": "raw",
+      "raw": {
+        "parameters": {
+          "tensors": 174,
+          "nonfinite": []
+        },
+        "running_mean": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "running_var": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "images": 1000,
+        "dtype": "torch.float32",
+        "s_over": {
+          "finite": true,
+          "max_abs": 739.3655395507812,
+          "max_gap": 363.3569793701172
+        },
+        "pooled": {
+          "finite": true,
+          "max_abs": 739.3655395507812,
+          "max_gap": 363.3569793701172
+        },
+        "nonfinite_probability": [],
+        "zero_true": [
+          "2722"
+        ],
+        "negative_true": [],
+        "finite_logp64": true,
+        "zero_logp64": {
+          "2722": -363.3569793701172
+        },
+        "macro_recall": 0.286,
+        "nll_log_space": 3.330543621831489
+      },
+      "recal": {
+        "finite": true,
+        "macro_recall": 0.296,
+        "accuracy": 0.296,
+        "nll": 2.9677283517399973
+      },
+      "replay_loss": [
+        {
+          "total": 4.785727888345718,
+          "H": 4.366129653385053,
+          "K": 2.7034467255266814,
+          "local": 1.841739212664274
+        }
+      ],
+      "status": "nan",
+      "loss_bit_equal": true,
+      "order_equal": true,
+      "same_inputs": true,
+      "classification": "float32_true_probability_underflow",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "seed": 307,
+      "original_failure_directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/original_failures/prior_cub_class_mean_flat_s307"
+    },
+    {
+      "run_name": "prior_cub_class_mean_perm_s101",
+      "epoch": 1,
+      "original_loss": [
+        {
+          "total": 5.508931814477994,
+          "H": 4.435021761518258,
+          "K": 2.7386561202315183,
+          "local": 3.3030414902246914
+        }
+      ],
+      "trigger_line": 55,
+      "error": "non-finite fused probability or NLL",
+      "first_batch": [
+        "2642",
+        "2646",
+        "2659",
+        "2665",
+        "2667",
+        "2679",
+        "2688",
+        "2720",
+        "2722",
+        "2734",
+        "2758",
+        "2762"
+      ],
+      "first_nonfinite": false,
+      "first_zero": true,
+      "trigger_view": "raw",
+      "raw": {
+        "parameters": {
+          "tensors": 174,
+          "nonfinite": []
+        },
+        "running_mean": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "running_var": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "images": 1000,
+        "dtype": "torch.float32",
+        "s_over": {
+          "finite": true,
+          "max_abs": 238.29830932617188,
+          "max_gap": 106.46949768066406
+        },
+        "pooled": {
+          "finite": true,
+          "max_abs": 238.29830932617188,
+          "max_gap": 106.46949768066406
+        },
+        "nonfinite_probability": [],
+        "zero_true": [
+          "2722"
+        ],
+        "negative_true": [],
+        "finite_logp64": true,
+        "zero_logp64": {
+          "2722": -106.46949768066429
+        },
+        "macro_recall": 0.274,
+        "nll_log_space": 3.108964432029163
+      },
+      "recal": {
+        "finite": false,
+        "parameters": {
+          "tensors": 174,
+          "nonfinite": []
+        },
+        "running_mean": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "running_var": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "images": 1000,
+        "dtype": "torch.float32",
+        "s_over": {
+          "finite": true,
+          "max_abs": 754.758056640625,
+          "max_gap": 458.00389862060547
+        },
+        "pooled": {
+          "finite": true,
+          "max_abs": 754.758056640625,
+          "max_gap": 458.00389862060547
+        },
+        "nonfinite_probability": [],
+        "zero_true": [
+          "2722"
+        ],
+        "negative_true": [],
+        "finite_logp64": true,
+        "zero_logp64": {
+          "2722": -458.00389862097234
+        },
+        "macro_recall": 0.281,
+        "nll_log_space": 3.4857709745533807
+      },
+      "replay_loss": [
+        {
+          "total": 5.508931814477994,
+          "H": 4.435021761518258,
+          "K": 2.7386561202315183,
+          "local": 3.3030414902246914
+        }
+      ],
+      "status": "nan",
+      "loss_bit_equal": true,
+      "order_equal": true,
+      "same_inputs": true,
+      "classification": "float32_true_probability_underflow",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "seed": 101,
+      "original_failure_directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/original_failures/prior_cub_class_mean_perm_s101"
+    },
+    {
+      "run_name": "prior_cub_class_mean_perm_s307",
+      "epoch": 2,
+      "original_loss": [
+        {
+          "total": 5.454242302821233,
+          "H": 4.371264924796728,
+          "K": 2.7078925245083294,
+          "local": 3.3048473562185583
+        },
+        {
+          "total": 3.791662421364051,
+          "H": 2.398469189611765,
+          "K": 2.010456780688121,
+          "local": 3.2858314101512613
+        }
+      ],
+      "trigger_line": 55,
+      "error": "non-finite fused probability or NLL",
+      "first_batch": [
+        "2642",
+        "2646",
+        "2659",
+        "2665",
+        "2667",
+        "2679",
+        "2688",
+        "2720",
+        "2722",
+        "2734",
+        "2758",
+        "2762"
+      ],
+      "first_nonfinite": false,
+      "first_zero": true,
+      "trigger_view": "raw",
+      "raw": {
+        "parameters": {
+          "tensors": 174,
+          "nonfinite": []
+        },
+        "running_mean": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "running_var": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "images": 1000,
+        "dtype": "torch.float32",
+        "s_over": {
+          "finite": true,
+          "max_abs": 519.2822265625,
+          "max_gap": 315.63773345947266
+        },
+        "pooled": {
+          "finite": true,
+          "max_abs": 519.2822265625,
+          "max_gap": 315.63773345947266
+        },
+        "nonfinite_probability": [],
+        "zero_true": [
+          "2722",
+          "3860"
+        ],
+        "negative_true": [],
+        "finite_logp64": true,
+        "zero_logp64": {
+          "2722": -140.7282638549881,
+          "3860": -315.63773345947266
+        },
+        "macro_recall": 0.542,
+        "nll_log_space": 2.2084110161181574
+      },
+      "recal": {
+        "finite": false,
+        "parameters": {
+          "tensors": 174,
+          "nonfinite": []
+        },
+        "running_mean": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "running_var": {
+          "tensors": 46,
+          "nonfinite": []
+        },
+        "images": 1000,
+        "dtype": "torch.float32",
+        "s_over": {
+          "finite": true,
+          "max_abs": 801.37939453125,
+          "max_gap": 574.8836364746094
+        },
+        "pooled": {
+          "finite": true,
+          "max_abs": 801.37939453125,
+          "max_gap": 574.8836364746094
+        },
+        "nonfinite_probability": [],
+        "zero_true": [
+          "2722",
+          "3860"
+        ],
+        "negative_true": [],
+        "finite_logp64": true,
+        "zero_logp64": {
+          "2722": -184.53350067138672,
+          "3860": -574.8836364759724
+        },
+        "macro_recall": 0.551,
+        "nll_log_space": 2.5018233082304366
+      },
+      "replay_loss": [
+        {
+          "total": 5.454242302821233,
+          "H": 4.371264924796728,
+          "K": 2.7078925245083294,
+          "local": 3.3048473562185583
+        },
+        {
+          "total": 3.791662421364051,
+          "H": 2.398469189611765,
+          "K": 2.010456780688121,
+          "local": 3.2858314101512613
+        }
+      ],
+      "status": "nan",
+      "loss_bit_equal": true,
+      "order_equal": true,
+      "same_inputs": true,
+      "classification": "float32_true_probability_underflow",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "seed": 307,
+      "original_failure_directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/original_failures/prior_cub_class_mean_perm_s307"
+    }
+  ]
+}
