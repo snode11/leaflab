@@ -1,0 +1,1177 @@
+{
+  "schema": "ravd_class_prior_frozen_v1",
+  "code_commit": "f93bbde480cd46bd55055b6d7b4fd5f00a4ce4c0",
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503
+  ],
+  "salt": "ravd-class-mean-perm-v1",
+  "jobs": [
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "run_name": "prior_aircraft_class_mean_perm_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_perm_s101",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "run_name": "prior_aircraft_class_mean_flat_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_flat_s101",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "run_name": "prior_aircraft_class_mean_perm_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_perm_s211",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "run_name": "prior_aircraft_class_mean_flat_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_flat_s211",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "run_name": "prior_aircraft_class_mean_perm_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_perm_s307",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "run_name": "prior_aircraft_class_mean_flat_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_flat_s307",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "run_name": "prior_aircraft_class_mean_perm_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_perm_s401",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "run_name": "prior_aircraft_class_mean_flat_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_flat_s401",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "run_name": "prior_aircraft_class_mean_perm_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_perm_s503",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "run_name": "prior_aircraft_class_mean_flat_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_flat_s503",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 101,
+      "run_name": "prior_cars_class_mean_perm_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_perm_s101",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 101,
+      "run_name": "prior_cars_class_mean_flat_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_flat_s101",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 211,
+      "run_name": "prior_cars_class_mean_perm_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_perm_s211",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 211,
+      "run_name": "prior_cars_class_mean_flat_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_flat_s211",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 307,
+      "run_name": "prior_cars_class_mean_perm_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_perm_s307",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 307,
+      "run_name": "prior_cars_class_mean_flat_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_flat_s307",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 401,
+      "run_name": "prior_cars_class_mean_perm_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_perm_s401",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 401,
+      "run_name": "prior_cars_class_mean_flat_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_flat_s401",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 503,
+      "run_name": "prior_cars_class_mean_perm_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_perm_s503",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 503,
+      "run_name": "prior_cars_class_mean_flat_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_flat_s503",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "run_name": "prior_cub_class_mean_perm_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_perm_s101",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "run_name": "prior_cub_class_mean_flat_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_flat_s101",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "run_name": "prior_cub_class_mean_perm_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_perm_s211",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "run_name": "prior_cub_class_mean_flat_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_flat_s211",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "run_name": "prior_cub_class_mean_perm_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_perm_s307",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "run_name": "prior_cub_class_mean_flat_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_flat_s307",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "run_name": "prior_cub_class_mean_perm_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_perm_s401",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "run_name": "prior_cub_class_mean_flat_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_flat_s401",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "run_name": "prior_cub_class_mean_perm_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_perm_s503",
+      "arm": "ClassMeanPerm",
+      "method": "region_uniform_class_mean_perm",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "run_name": "prior_cub_class_mean_flat_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_flat_s503",
+      "arm": "ClassMeanFlat",
+      "method": "region_uniform_class_mean_flat",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "changed_fields": [
+        "control_targets_path",
+        "method",
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    }
+  ],
+  "anchors": [
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "run_name": "prior_aircraft_class_mean_anchor_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_aircraft_class_mean_anchor_s101",
+      "arm": "ClassMean",
+      "method": "region_uniform_class_mean",
+      "source_run": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "changed_fields": [
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 1.0198326127170734,
+      "source_coef_a": 1.0198326127170734,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cars",
+      "seed": 101,
+      "run_name": "prior_cars_class_mean_anchor_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cars_class_mean_anchor_s101",
+      "arm": "ClassMean",
+      "method": "region_uniform_class_mean",
+      "source_run": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "changed_fields": [
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.621861392856735,
+      "source_coef_a": 0.621861392856735,
+      "bit_equal": true
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "run_name": "prior_cub_class_mean_anchor_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/runs/prior_cub_class_mean_anchor_s101",
+      "arm": "ClassMean",
+      "method": "region_uniform_class_mean",
+      "source_run": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "changed_fields": [
+        "output_dir",
+        "run_name"
+      ],
+      "coef_a": 0.4535218419587258,
+      "source_coef_a": 0.4535218419587258,
+      "bit_equal": true
+    }
+  ],
+  "reuse": [
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4/bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "run_name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs/e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s101",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s211",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s307",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s401",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_G_modern_ls_s503",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s101",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s211",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s307",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s401",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_G_modern_ls_s503",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines/w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cars",
+      "seed": 101,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_ls_s101",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cars",
+      "seed": 211,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_ls_s211",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cars",
+      "seed": 307,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_ls_s307",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cars",
+      "seed": 401,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_ls_s401",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cars",
+      "seed": 503,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_ls_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_ls_s503",
+      "arm": "G_mod+LS"
+    },
+    {
+      "dataset": "cars",
+      "seed": 101,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s101",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "cars",
+      "seed": 211,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s211",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "cars",
+      "seed": 307,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s307",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "cars",
+      "seed": 401,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s401",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "cars",
+      "seed": 503,
+      "run_name": "w8_cars_dinov2_mnv3l_G_modern_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s503",
+      "arm": "G_mod"
+    },
+    {
+      "dataset": "cars",
+      "seed": 101,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cars",
+      "seed": 211,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cars",
+      "seed": 307,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cars",
+      "seed": 401,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cars",
+      "seed": 503,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "arm": "ClassMean"
+    },
+    {
+      "dataset": "cars",
+      "seed": 101,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s101",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s101",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "cars",
+      "seed": 211,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s211",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s211",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "cars",
+      "seed": 307,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s307",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s307",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "cars",
+      "seed": 401,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s401",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s401",
+      "arm": "RegKL"
+    },
+    {
+      "dataset": "cars",
+      "seed": 503,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s503",
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s503",
+      "arm": "RegKL"
+    }
+  ],
+  "queue": "configs/queue.json",
+  "checks": "checks.json",
+  "anchor_rule": "All three must match selected epoch and bitwise validation macro recall at every epoch. Otherwise rerun the other 12 ClassMean jobs and use all 15 current-code runs for comparisons. Keep original Stage 2 Table 3 values and disclose anchor results.",
+  "selection": "recal validation macro recall maximum, earliest tied epoch",
+  "primary_bh_family": [
+    {
+      "dataset": "cub",
+      "left": "ClassMean",
+      "right": "ClassMeanPerm"
+    },
+    {
+      "dataset": "cub",
+      "left": "ClassMeanPerm",
+      "right": "ClassMeanFlat"
+    },
+    {
+      "dataset": "aircraft",
+      "left": "ClassMean",
+      "right": "ClassMeanPerm"
+    },
+    {
+      "dataset": "aircraft",
+      "left": "ClassMeanPerm",
+      "right": "ClassMeanFlat"
+    },
+    {
+      "dataset": "cars",
+      "left": "ClassMean",
+      "right": "ClassMeanPerm"
+    },
+    {
+      "dataset": "cars",
+      "left": "ClassMeanPerm",
+      "right": "ClassMeanFlat"
+    }
+  ],
+  "secondary": [
+    {
+      "dataset": "cub",
+      "left": "ClassMeanFlat",
+      "right": "G_mod+LS"
+    },
+    {
+      "dataset": "cub",
+      "left": "ClassMeanFlat",
+      "right": "G_mod"
+    },
+    {
+      "dataset": "cub",
+      "left": "ClassMeanPerm",
+      "right": "G_mod"
+    },
+    {
+      "dataset": "cub",
+      "left": "ClassMean",
+      "right": "ClassMeanFlat"
+    },
+    {
+      "dataset": "aircraft",
+      "left": "ClassMeanFlat",
+      "right": "G_mod+LS"
+    },
+    {
+      "dataset": "aircraft",
+      "left": "ClassMeanFlat",
+      "right": "G_mod"
+    },
+    {
+      "dataset": "aircraft",
+      "left": "ClassMeanPerm",
+      "right": "G_mod"
+    },
+    {
+      "dataset": "aircraft",
+      "left": "ClassMean",
+      "right": "ClassMeanFlat"
+    },
+    {
+      "dataset": "cars",
+      "left": "ClassMeanFlat",
+      "right": "G_mod+LS"
+    },
+    {
+      "dataset": "cars",
+      "left": "ClassMeanFlat",
+      "right": "G_mod"
+    },
+    {
+      "dataset": "cars",
+      "left": "ClassMeanPerm",
+      "right": "G_mod"
+    },
+    {
+      "dataset": "cars",
+      "left": "ClassMean",
+      "right": "ClassMeanFlat"
+    },
+    {
+      "dataset": "aircraft",
+      "left": "prior_aircraft_class_mean_anchor_s101",
+      "right": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "seeds": [
+        101
+      ]
+    },
+    {
+      "dataset": "cars",
+      "left": "prior_cars_class_mean_anchor_s101",
+      "right": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "seeds": [
+        101
+      ]
+    },
+    {
+      "dataset": "cub",
+      "left": "prior_cub_class_mean_anchor_s101",
+      "right": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "seeds": [
+        101
+      ]
+    }
+  ],
+  "secondary_summary": [
+    "mean_difference_pp",
+    "percentile_95",
+    "winning_seeds"
+  ],
+  "equivalence_bounds_pp": [
+    -0.5,
+    0.5
+  ],
+  "decisions": {
+    "difference": "q <= 0.05; direction by sign of mean difference",
+    "practical_equivalence": "q > 0.05 and lower90 > -0.5 and upper90 < 0.5 pp",
+    "unresolved": "otherwise"
+  },
+  "statistics": {
+    "script": "experiments/ravd/single_stats.py",
+    "metric": "official_test_macro_recall_pp",
+    "n_boot": 20000,
+    "rng_seed": 20270112,
+    "image_resampling": "class_stratified",
+    "training_seed_resampling": "paired",
+    "shared_draws": "all arms within dataset",
+    "intervals": "percentile 95% and 90% from same draws",
+    "p": "two-sided zero-centered bootstrap",
+    "correction": "BH within six primary contrasts only",
+    "secondary_testing": false
+  },
+  "failure_rule": "Nonfinite loss: missing, no retry or replacement, disclose paired seed intersection. Infrastructure failure: identical configuration retry allowed.",
+  "disclosure": "Designed after Stage 2 results. New-arm test results unseen at freeze."
+}
