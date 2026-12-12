@@ -121,6 +121,8 @@ def _extract(root, rows, kinds, encoder, device, batch_size, num_workers, teache
 
 def _view_boxes(kind, sizes):
     if kind == "global":
+        # Frozen metadata records the source extent. The teacher receives a
+        # center crop after short-side resizing in _TeacherImages.__getitem__.
         return [[[0, 0, w, h]] for w, h in sizes]
     return [[list(box) for box in views.grid_boxes(w, h)] for w, h in sizes]
 
