@@ -1,0 +1,270 @@
+{
+  "code_commit": "f93bbde480cd46bd55055b6d7b4fd5f00a4ce4c0",
+  "tolerance": 1e-06,
+  "datasets": [
+    {
+      "dataset": "cub",
+      "images": 4994,
+      "classes": 200,
+      "class_folds": 1000,
+      "wrong_argmax": 0,
+      "wrong_argmax_fraction": 0.0,
+      "random_top5": 0.02512562814070352,
+      "class_mean_entropy": 5.097623863821831,
+      "flat_entropy": 5.190157945924802,
+      "flat": {
+        "passed": true,
+        "true_max": 0.0,
+        "non_target_range_max": 0.0,
+        "row_sum_error_max": 4.6100467443466187e-08,
+        "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cub_crop_class_mean_flat.npz"
+      },
+      "sources": {
+        "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/cub.json",
+        "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/formal_head.npz",
+        "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/single-image-region-dev/targets/crop.npz",
+        "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/supp-w2-w5-20261209/w3/targets/cub_crop_class_mean.npz",
+        "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_views.npz"
+      },
+      "perm": [
+        {
+          "seed": 101,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 1.7763568394002505e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.097623863821831,
+          "top5": 0.028193832599118944,
+          "top5_class_fold": 0.028200000000000003,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cub_crop_class_mean_perm_s101.npz"
+        },
+        {
+          "seed": 211,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 1.7763568394002505e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.097623863821831,
+          "top5": 0.02262715258309972,
+          "top5_class_fold": 0.022600000000000002,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cub_crop_class_mean_perm_s211.npz"
+        },
+        {
+          "seed": 307,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 1.7763568394002505e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.097623863821831,
+          "top5": 0.023988786543852624,
+          "top5_class_fold": 0.024,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cub_crop_class_mean_perm_s307.npz"
+        },
+        {
+          "seed": 401,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 1.7763568394002505e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.097623863821831,
+          "top5": 0.027432919503404086,
+          "top5_class_fold": 0.027400000000000004,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cub_crop_class_mean_perm_s401.npz"
+        },
+        {
+          "seed": 503,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 1.7763568394002505e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.097623863821831,
+          "top5": 0.023187825390468566,
+          "top5_class_fold": 0.0232,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cub_crop_class_mean_perm_s503.npz"
+        }
+      ],
+      "top5": 0.025086103323988786
+    },
+    {
+      "dataset": "aircraft",
+      "images": 3334,
+      "classes": 100,
+      "class_folds": 500,
+      "wrong_argmax": 24,
+      "wrong_argmax_fraction": 0.048,
+      "random_top5": 0.050505050505050504,
+      "class_mean_entropy": 4.533906138101615,
+      "flat_entropy": 4.591496405308973,
+      "flat": {
+        "passed": true,
+        "true_max": 0.0,
+        "non_target_range_max": 0.0,
+        "row_sum_error_max": 4.563480615615845e-08,
+        "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/aircraft_crop_class_mean_flat.npz"
+      },
+      "sources": {
+        "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/provisional/aircraft.json",
+        "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/formal_head.npz",
+        "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/single-image-step3/settings/aircraft_dinov2_mnv3l/targets/crop.npz",
+        "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/supp-w2-w5-20261209/w3/targets/aircraft_crop_class_mean.npz",
+        "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/train_views.npz"
+      },
+      "perm": [
+        {
+          "seed": 101,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 2.6645352591003757e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 4.533906138101615,
+          "top5": 0.033593281343731254,
+          "top5_class_fold": 0.033600000000000005,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/aircraft_crop_class_mean_perm_s101.npz"
+        },
+        {
+          "seed": 211,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 3.552713678800501e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 4.533906138101615,
+          "top5": 0.04151169766046791,
+          "top5_class_fold": 0.04160000000000001,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/aircraft_crop_class_mean_perm_s211.npz"
+        },
+        {
+          "seed": 307,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 2.6645352591003757e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 4.533906138101615,
+          "top5": 0.034493101379724056,
+          "top5_class_fold": 0.034800000000000005,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/aircraft_crop_class_mean_perm_s307.npz"
+        },
+        {
+          "seed": 401,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 2.6645352591003757e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 4.533906138101615,
+          "top5": 0.04169166166766647,
+          "top5_class_fold": 0.0416,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/aircraft_crop_class_mean_perm_s401.npz"
+        },
+        {
+          "seed": 503,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 3.552713678800501e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 4.533906138101615,
+          "top5": 0.03893221355728855,
+          "top5_class_fold": 0.038799999999999994,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/aircraft_crop_class_mean_perm_s503.npz"
+        }
+      ],
+      "top5": 0.03804439112177564
+    },
+    {
+      "dataset": "cars",
+      "images": 7164,
+      "classes": 196,
+      "class_folds": 980,
+      "wrong_argmax": 0,
+      "wrong_argmax_fraction": 0.0,
+      "random_top5": 0.02564102564102564,
+      "class_mean_entropy": 5.059160191313898,
+      "flat_entropy": 5.211276760614468,
+      "flat": {
+        "passed": true,
+        "true_max": 0.0,
+        "non_target_range_max": 0.0,
+        "row_sum_error_max": 4.516914486885071e-08,
+        "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cars_crop_class_mean_flat.npz"
+      },
+      "sources": {
+        "manifest_path": "/home/ET/chenhan/fyp-ravd/run/w8_cars/development.json",
+        "formal_head_path": "/home/ET/chenhan/fyp-ravd/run/w8_cars/teacher/formal_head.npz",
+        "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/w8_cars/targets/cars/crop.npz",
+        "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/w8_cars/targets/cars/crop_class_mean.npz",
+        "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/run/w8_cars/teacher/train_views.npz"
+      },
+      "perm": [
+        {
+          "seed": 101,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 1.7763568394002505e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.059160191313898,
+          "top5": 0.016806253489670575,
+          "top5_class_fold": 0.016938775510204084,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cars_crop_class_mean_perm_s101.npz"
+        },
+        {
+          "seed": 211,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 1.7763568394002505e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.059160191313898,
+          "top5": 0.02121719709659408,
+          "top5_class_fold": 0.021224489795918372,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cars_crop_class_mean_perm_s211.npz"
+        },
+        {
+          "seed": 307,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 2.6645352591003757e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.059160191313898,
+          "top5": 0.021803461753210494,
+          "top5_class_fold": 0.021632653061224492,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cars_crop_class_mean_perm_s307.npz"
+        },
+        {
+          "seed": 401,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 1.7763568394002505e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.059160191313898,
+          "top5": 0.022278056951423784,
+          "top5_class_fold": 0.022040816326530613,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cars_crop_class_mean_perm_s401.npz"
+        },
+        {
+          "seed": 503,
+          "passed": true,
+          "fixed_non_targets": 0,
+          "entropy_max": 1.7763568394002505e-15,
+          "true_max": 0.0,
+          "sorted_max": 0.0,
+          "entropy": 5.059160191313898,
+          "top5": 0.019123394751535454,
+          "top5_class_fold": 0.018979591836734696,
+          "path": "/home/ET/chenhan/fyp-ravd/run/class_prior_20261212/targets/cars_crop_class_mean_perm_s503.npz"
+        }
+      ],
+      "top5": 0.02024567280848688
+    }
+  ]
+}
