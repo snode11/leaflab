@@ -178,6 +178,48 @@ def aircraft_swap(s2):
     return len(swapped), mean(swapped[s] - baseline[s] for s in swapped)
 
 
+def cars_matched(cars):
+    """Compare Cars cohorts with the same descriptive BH family on all three splits."""
+    def primary(cohort):
+        rows = [r for r in cars["schemes"][cohort]["contrasts"] if r["primary"]]
+        pairs = {(r["left"], r["right"]): r for r in rows}
+        if len(rows) != 28 or len(pairs) != len(rows):
+            raise ValueError(f"Expected 28 distinct primary Cars contrasts in {cohort}")
+        return pairs
+
+    full = primary("full")
+    filtered = {mask: primary("without_" + mask) for mask in ("S", "A")}
+    if any(rows.keys() != full.keys() for rows in filtered.values()):
+        raise ValueError("Cars primary comparisons differ between cohorts")
+
+    # The archived full-split q values belong to the formal Stage 2 family.
+    # Keep the descriptive adjustment separate and use only full-split p values.
+    ordered = sorted(full, key=lambda pair: full[pair]["p_two_sided"])
+    full_q = {}
+    q = 1.0
+    for rank, pair in reversed(list(enumerate(ordered, 1))):
+        q = min(q, full[pair]["p_two_sided"] * len(full) / rank)
+        full_q[pair] = q
+
+    names = {"G_modern": "$G$", "G_modern_ls": "$G$+LS", "crop_replay_recal": "PreciseBN",
+             "crop_replay_bn": r"Replay$_{\mathrm{bn}}$"}
+    changes = {mask: [] for mask in filtered}
+    lines = []
+    for pair, row in full.items():
+        label = " $-$ ".join(names.get(arm, arm) for arm in pair)
+        base = row["mean_pp"]
+        cells = [f"{base:+.3f}", f"{full_q[pair]:.4f}"]
+        for mask, cohort in filtered.items():
+            effect, q = cohort[pair]["mean_pp"], cohort[pair]["q_bh"]
+            changed = (q <= cars["alpha"]) != (full_q[pair] <= cars["alpha"])
+            if changed:
+                changes[mask].append(label)
+            mark = r"^{\dagger}" if changed else ""
+            cells.extend([f"{effect:+.3f}", f"{effect - base:+.5f}", f"{q:.4f}{mark}"])
+        lines.append(" & ".join([label, *(f"${v}$" for v in cells)]) + r" \\")
+    return lines, changes
+
+
 def paper_numbers(s1, s2, config, freeze, prior, cars, native, swaps, teacher):
     lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, PRIOR_CONFIG, PRIOR_FREEZE, PRIOR_REPORT])]
 
@@ -241,6 +283,12 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, native, swaps, teacher):
         define(key + "Direction", len(changes["direction_changes"]))
         define(key + "Decision", len(affected))
         define(key + "Affected", ", ".join(affected))
+
+    matched, changes = cars_matched(cars)
+    define("CarsMatchedRows", "\n".join(matched))
+    for mask, affected in changes.items():
+        define("CarsMatched" + mask + "Changes", len(affected))
+        define("CarsMatched" + mask + "Affected", ", ".join(affected) or "---")
 
     _, initial = _index_s1(s1)
     _, second = _index_s2(s2)
@@ -506,6 +554,7 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
 # Paired evidence and descriptive target scores
 # =============================================================================
 def build_mechanism_main_table(s1, s2, sources):
+    first, _ = _index_s1(s1)
     effects = paper_effects(s1, s2)
     lines = [
         r"\begin{table*}[t]",
@@ -528,15 +577,16 @@ def build_mechanism_main_table(s1, s2, sources):
                 if prefix and ds == "Cars":
                     cells.append("--")
                     continue
-                m, _, _, supported, q, _ = effects[prefix + ds + suffix]
-                rule = "I" if q is None else "B"
+                m, _, _, supported, q, source = effects[prefix + ds + suffix]
+                rule = "B" if q is not None else {"primary": "P", "secondary": "S"}[first[source]["tier"]]
                 mark = r"\bullet" if supported else r"\circ"
                 cells.append(rf"${m:+.2f}\;\mathrm{{{rule}}}{mark}$")
             lines.append(" & ".join(cells) + r" \\")
     lines.extend([
         r"\bottomrule", r"\end{tabular*}",
         r"\caption{Paired test macro recall differences (pp) over $\NumSeeds$ seeds. "
-        r"I uses the Stage~1 prespecified interval rule. B uses Stage~2 BH across $\CoreSize$ contrasts. "
+        r"Stage~1 uses prespecified per-contrast intervals without multiplicity adjustment. "
+        r"P marks primary contrasts and S the secondary RegKL $-$ $G$ contrasts. B uses Stage~2 BH across $\CoreSize$ contrasts. "
         r"Filled symbols indicate support under that rule, open symbols an unresolved difference, "
         r"and dashes an untested setting. The separate $\PriorTests$-test permutation BH family is "
         r"reported in Table~\ref{tab:prior}. The Cars ClassMean advantage over RegKL is unresolved "
