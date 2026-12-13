@@ -1,4 +1,4 @@
-"""Cross-check the frozen Aircraft results using integer-weighted photograph counts."""
+"""Cross-check the frozen global teacher results using integer-weighted photograph counts."""
 from __future__ import annotations
 
 import argparse
@@ -8,12 +8,13 @@ from pathlib import Path
 import numpy as np
 
 from . import single_stats
-from .global_teacher_view import ARMS, PLAN, check, read
+from .global_teacher_view import ARMS, PLANS, check, plan_for, read
 
 
-def verify(work, run_dirs):
+def verify(work, run_dirs, dataset="aircraft"):
+    plan = plan_for(dataset)
     frozen, results = read(work / "frozen.json"), read(work / "results.json")
-    check(frozen["plan"] == PLAN and frozen["seeds"] == results["seeds"], "plan or seeds")
+    check(frozen["plan"] == plan and frozen["seeds"] == results["seeds"], "plan or seeds")
     locations = read(run_dirs)
     runs = {a: {} for a in ARMS}
     for row in frozen["pairs"]:
@@ -37,7 +38,7 @@ def verify(work, run_dirs):
         check("p" not in row and "q" not in row, "descriptive test")
     p1 = hits["R_prime"] - hits["G_prime"]
     effects = np.stack([p1, p1 - hits["R"] + hits["G"]])
-    spec = PLAN["statistics"]
+    spec = plan["statistics"]
     count = len(data.seeds)
     blocks = []
     for sc, pc in single_stats.resample_counts(data.labels, count, spec["n_boot"], spec["rng_seed"]):
@@ -63,8 +64,10 @@ def verify(work, run_dirs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", choices=PLANS, default="aircraft")
     parser.add_argument("work", type=Path)
     parser.add_argument("run_dirs", type=Path)
     args = parser.parse_args()
-    verify(args.work, args.run_dirs)
-    print("Paired Aircraft results verified.")
+    verify(args.work, args.run_dirs, args.dataset)
+    label = {"aircraft": "Aircraft", "cub": "CUB"}[args.dataset]
+    print(f"Paired {label} results verified.")
