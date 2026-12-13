@@ -1,11 +1,37 @@
 from copy import deepcopy
 from fractions import Fraction
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from experiments.ravd import global_teacher_view as study
 from experiments.ravd import single_stats as stats
+
+
+def test_aircraft_frozen_plan():
+    path = Path(study.__file__).with_name("global_view") / "frozen.json"
+    assert study.read(path)["plan"] == study.PLANS["aircraft"] == study.PLAN
+
+
+def test_cub_rng_is_registered():
+    frozen = {"plan": deepcopy(study.PLAN_CUB)}
+    assert frozen["plan"]["statistics"]["rng_seed"] == 20270116
+    frozen["plan"]["statistics"]["rng_seed"] += 1
+    with pytest.raises(ValueError, match="analysis plan"):
+        study.analyze({}, frozen, dataset="cub")
+
+
+def test_unknown_dataset():
+    with pytest.raises(ValueError, match="unknown dataset"):
+        study.analyze({}, {"plan": study.PLAN}, dataset="unknown")
+
+
+def test_bh_families_are_independent():
+    aircraft, cub = (study.PLANS[d]["statistics"] for d in ("aircraft", "cub"))
+    assert cub == dict(aircraft, rng_seed=20270116)
+    assert cub["bh_family"] == aircraft["bh_family"] == ["P1", "P2"]
+    assert cub["bh_family"] is not aircraft["bh_family"]
 
 
 def test_exact_ties_and_strict_bounds():
