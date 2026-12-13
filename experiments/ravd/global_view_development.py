@@ -1,8 +1,9 @@
-"""Audit the sealed Aircraft development pairs and freeze their selected epochs."""
+"""Audit the sealed development pairs and freeze their selected epochs."""
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
@@ -11,7 +12,7 @@ import torch
 
 from . import single_training, teacher, train, views
 from .data import dataset as ds
-from .global_teacher_view import PLAN, check, read
+from .global_teacher_view import PLANS, check, plan_for, read
 from .single_stats import align, load_predictions
 
 
@@ -19,22 +20,25 @@ SOURCES = {("modern_ft_mnv3l_mech", "G_modern"): "G",
            ("modern_ft_mnv3l_bnfix", "region_uniform_val_recal"): "R"}
 
 
-def controls(stage1):
+def controls(stage1, dataset="aircraft"):
+    plan = plan_for(dataset)
     jobs = {}
     for job in stage1["preregistration"]["record"]["jobs"]:
         c = job["train_config"]
         arm = SOURCES.get((job["group"], job["arm"]))
-        if not arm or c["dataset"] != "aircraft":
+        if not arm or c["dataset"] != dataset:
             continue
         key = arm, c["seed"]
         check(key not in jobs and train.config_sha256(c) == job["config_sha256"], "Stage 1 identity")
-        check(c["student_backbone"] == PLAN["student"] and c["recipe"] == PLAN["recipe"]
+        check(c["student_backbone"] == plan["student"] and c["recipe"] == plan["recipe"]
               and c["val_bn_recal"] and c["selection_source"] == "recal" and c["epochs"] == 60
               and c["selection_metric"] == "macro_recall" and "global_teacher_source" not in c
               and c["method"] == {"G": "A", "R": "region_uniform"}[arm], "Stage 1 recipe")
         jobs[key] = c
     seeds = sorted(s for arm, s in jobs if arm == "G")
     check(len(seeds) == 5 and seeds == sorted(s for arm, s in jobs if arm == "R"), "Stage 1 seeds")
+    if dataset == "cub":
+        check(seeds == [101, 211, 307, 401, 503], "CUB seed IDs")
     return jobs, seeds
 
 
@@ -48,7 +52,8 @@ def same(a, b):
     return a.shape == b.shape and a.dtype == b.dtype and a.numpy().tobytes() == b.numpy().tobytes()
 
 
-def audit_teacher(g, r):
+def audit_teacher(g, r, dataset="aircraft"):
+    check(g["dataset"] == r["dataset"] == plan_for(dataset)["dataset"], "teacher dataset")
     manifest = ds._read_manifest(g)
     ds.require_development_manifest(manifest)
     directory = Path(g["formal_head_path"]).parent
@@ -56,6 +61,9 @@ def audit_teacher(g, r):
     check(report["split_manifest_sha256"] == ds.file_sha256(g["manifest_path"]), "head manifest")
     for name in ("formal_head.npz", "train_global.npz", "train_views.npz", "val_global.npz", "val_views.npz"):
         check(ds.file_sha256(directory / name) == report["artifact_sha256"][name], name)
+    if dataset == "cub":
+        for name, digest in report["artifact_sha256"].items():
+            check(ds.file_sha256(directory / name) == digest, name)
     with np.load(directory / "formal_head.npz") as head:
         W, b = head["W"], head["b"]
     metrics = {}
@@ -65,7 +73,7 @@ def audit_teacher(g, r):
         x, xm = teacher.load_cache(directory / f"{split}_global.npz", ids)
         v, vm = teacher.load_cache(directory / f"{split}_views.npz", ids)
         for arrays, meta in ((x, xm), (v, vm)):
-            check(meta["dataset"] == "aircraft" and meta["split"] == split and meta["labels"] == labels
+            check(meta["dataset"] == dataset and meta["split"] == split and meta["labels"] == labels
                   and meta["split_manifest_sha256"] == report["split_manifest_sha256"]
                   and meta["encoder_sha256"] == report["encoder_sha256"], "teacher provenance")
             check(arrays["features"].dtype == np.float32 and np.isfinite(arrays["features"]).all(), "features")
@@ -82,9 +90,11 @@ def audit_teacher(g, r):
         check(all(Path(g[k]) == directory / name for k, name in (
             ("formal_head_path", "formal_head.npz"), ("teacher_global_cache", "train_global.npz"),
             ("teacher_view_cache", "train_views.npz"))), "training file identity")
-        args = ("aircraft", ids, labels, W, b)
+        args = (dataset, ids, labels, W, b)
         raw = torch.from_numpy(teacher.head_logits(x["features"], W, b).astype(np.float32))
         full = ds._global_teacher_logits(variant(g), *args)
+        expected = torch.from_numpy(teacher.head_logits(v["features"][:, 0], W, b).astype(np.float32))
+        check(same(full, expected) and not same(raw, full), "view zero target")
         v["features"][:, 0] = x["features"]
         with patch.object(teacher, "load_cache", side_effect=[(v, vm), (x, xm)]):
             check(same(raw, ds._global_teacher_logits(variant(g), *args)), "center replay")
@@ -93,6 +103,9 @@ def audit_teacher(g, r):
             original, prime = factory(cfg), factory(variant(cfg))
             check(same(raw, original.t_glob) and same(full, prime.t_glob), "global logits")
             check(same(getattr(original, key), getattr(prime, key)), key)
+    if dataset == "cub":
+        for key, target in (("full_frame", 0.898), ("center_crop", 0.899)):
+            check(abs(metrics[key] - target) <= 0.002, f"CUB validation MR {key}: {metrics[key]}")
     return metrics
 
 
@@ -120,10 +133,10 @@ def selected(path, config):
             record, history, load_predictions(plain))
 
 
-def audit(stage1, original_dirs, work):
-    jobs, seeds = controls(stage1)
+def audit(stage1, original_dirs, work, dataset="aircraft"):
+    jobs, seeds = controls(stage1, dataset)
     checks = {v["run_name"]: v for v in stage1["test_checkpoints"]}
-    teacher_mr = audit_teacher(jobs["G", seeds[0]], jobs["R", seeds[0]])
+    teacher_mr = audit_teacher(jobs["G", seeds[0]], jobs["R", seeds[0]], dataset)
     rows = []
     val = {k: {} for k in ("G", "R", "G_prime", "R_prime")}
     for (arm, seed), c in sorted(jobs.items()):
@@ -146,28 +159,45 @@ def audit(stage1, original_dirs, work):
         for key, suffix in (("center_crop", ""), ("full_frame", "_prime")):
             score = data.metrics[row["arm"] + suffix][row["seed"]].macro_recall
             check(float(score) == row[key]["val_mr"], "selected validation MR mismatch")
-    return {"plan": PLAN, "seeds": seeds, "teacher_validation_mr": teacher_mr, "pairs": rows,
+    return {"plan": plan_for(dataset), "seeds": seeds, "teacher_validation_mr": teacher_mr, "pairs": rows,
             "config_diff": {"global_teacher_source": {"default": "center_crop", "explicit": "full_frame"}},
             "region_coefficient": jobs["R", seeds[0]]["coef_a"]}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", choices=PLANS, default="aircraft")
+    parser.add_argument("--stage1-evaluation-commit")
     for key in ("stage1", "g_runs", "r_runs", "work", "output"):
         parser.add_argument(key, type=Path)
     args = parser.parse_args()
-    result = audit(read(args.stage1), {"G": args.g_runs, "R": args.r_runs}, args.work)
+    if args.dataset == "cub":
+        check(args.output.resolve() == (args.work / "frozen.json").resolve()
+              and not args.output.resolve().is_relative_to(Path(__file__).resolve().parents[2]),
+              "CUB audit output must be outside the repository in WORK/frozen.json")
+    result = audit(read(args.stage1), {"G": args.g_runs, "R": args.r_runs}, args.work, args.dataset)
     for row in result["pairs"]:
         check(row["center_crop"]["val_mr"] - row["full_frame"]["val_mr"] <= 0.05,
               f"review development drop before freezing {row['run_name']}")
-    result["source_commits"] = {
-        "training": "6bc383da8fa1cb37fbd34896a0a8446777343f10",
-        "G": "d47eedbe7b476da7db5f17c917931a7bff3f4159",
-        "R": "7398375883656908cc14daefb7f8b04a5a942e5d",
-        "stage1_evaluation": "1bf7bfdfe2064f7e8ee9c28f96a82a5a91b52036",
-    }
+    if args.dataset == "cub":
+        commits = {"training": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True,
+                                                        cwd=Path(__file__).parent).strip(),
+                   "stage1_evaluation": args.stage1_evaluation_commit}
+        for arm, folder in (("G", args.g_runs), ("R", args.r_runs)):
+            ids = {read(folder / p["run_name"] / "run_record.json").get("commit")
+                   for p in result["pairs"] if p["arm"] == arm}
+            commits[arm] = ids.pop() if len(ids) == 1 else None
+        result["source_commits"] = commits
+    else:
+        result["source_commits"] = {
+            "training": "6bc383da8fa1cb37fbd34896a0a8446777343f10",
+            "G": "d47eedbe7b476da7db5f17c917931a7bff3f4159",
+            "R": "7398375883656908cc14daefb7f8b04a5a942e5d",
+            "stage1_evaluation": "1bf7bfdfe2064f7e8ee9c28f96a82a5a91b52036",
+        }
+    label = {"aircraft": "Aircraft", "cub": "CUB"}[args.dataset]
     result["head"] = {
-        "development": "Stage 1 Aircraft formal_head.npz fitted on the sealed development training rows.",
+        "development": f"Stage 1 {label} formal_head.npz fitted on the sealed development training rows.",
         "evaluation": "Stage 1 formal training head provenance only. Evaluate frozen students without a teacher.",
     }
     entries = []

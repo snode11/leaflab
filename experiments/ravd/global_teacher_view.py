@@ -1,6 +1,8 @@
-"""Aircraft global-teacher-view control for the recalibrated MNv3-L student."""
+"""Global-teacher-view controls for the recalibrated MNv3-L student."""
 from __future__ import annotations
 
+import argparse
+from copy import deepcopy
 import json
 from fractions import Fraction
 from math import lcm
@@ -40,6 +42,25 @@ PLAN = {
     "interpretation": RULES,
     "disclosure": "看過原研究測試集結果後設計的後續檢驗。未擬合全域溫度，無法判定最強全域基線下的收益。",
 }
+
+
+PLAN_CUB = deepcopy(PLAN)
+PLAN_CUB["dataset"] = "cub"
+PLAN_CUB["statistics"]["rng_seed"] = 20270116
+PLAN_CUB["disclosure"] = "看過原研究與 Aircraft 全圖檢驗的測試結果後設計的後續檢驗。未重新擬合教師頭或溫度。"
+PLAN_CUB["interpretation"] = [
+    "P1 有正向差異：在全圖全域教師下，CUB 上的區域項有淨收益。必須同時報告 G′ − G。CUB 兩種視圖的教師驗證 MR 幾乎相同（0.898 vs 0.899），所以不是靠較弱的基線得來；但未擬合溫度，不能說成最強全域基線上的收益。",
+    "P1 未定：不能宣稱 CUB 在全圖視圖下有淨收益；論文維持原寫法。",
+    "P1 實務等效或負向：照實報告。",
+    "只有 P2 有差異時，才能說淨收益的大小隨視圖改變；P2 未定時不得這樣說。",
+]
+PLANS = {"aircraft": PLAN, "cub": PLAN_CUB}
+
+
+def plan_for(dataset):
+    if dataset not in PLANS:
+        raise ValueError(f"unknown dataset: {dataset}")
+    return PLANS[dataset]
 
 
 def check(condition, message):
@@ -83,9 +104,9 @@ def _primary(values, draws, unit):
             "p": (1 + int(np.count_nonzero(dist >= edge))) / (1 + len(ticks))}
 
 
-def analyze(runs, frozen):
+def analyze(runs, frozen, dataset="aircraft"):
     """Compute only the two registered tests and descriptive MR summaries."""
-    check(frozen["plan"] == PLAN, "analysis plan differs from the registered specification")
+    check(frozen["plan"] == plan_for(dataset), "analysis plan differs from the registered specification")
     check(set(runs) == set(ARMS), "expected exactly four arms")
     data = stats.align(runs)
     check(list(data.seeds) == frozen["seeds"], "unpaired or incorrect seed IDs")
@@ -111,3 +132,9 @@ def analyze(runs, frozen):
                                     for k, v in scores.items()},
             "descriptive": {k + "′ − " + k: _summary(diff(scores[k + "_prime"], scores[k]))
                             for k in ("G", "R")}}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", choices=PLANS, default="aircraft")
+    print(json.dumps(plan_for(parser.parse_args().dataset), ensure_ascii=False, indent=2))
