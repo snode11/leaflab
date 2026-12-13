@@ -37,6 +37,7 @@ PRIOR_FREEZE = RETURNS / "20261212_类别先验置换对照/frozen.json"
 PRIOR_REPORT = PRIOR_FREEZE.parent / "results.json"
 PRIOR_CONFIG = PRIOR_FREEZE.parent / "configs/prior_cub_class_mean_perm_s101.json"
 
+PRIOR_CARS_SENSITIVITY = RETURNS / "20261213_类别先验置换_Cars去重敏感性/results.json"
 CARS_SENSITIVITY = RETURNS / "20261211_Cars_去重敏感性/results.json"
 SWAP_CONFIGS = {
     ds: RETURNS / "20261210_补充实验汇总/runs/w2_tau_swap" /
@@ -46,6 +47,7 @@ SWAP_CONFIGS = {
 
 REQUIRED_INPUTS = (
     CARS_SENSITIVITY,
+    PRIOR_CARS_SENSITIVITY,
     *SWAP_CONFIGS.values(),
     PRIOR_FREEZE,
     PRIOR_REPORT,
@@ -220,7 +222,42 @@ def cars_matched(cars):
     return lines, changes
 
 
-def paper_numbers(s1, s2, config, freeze, prior, cars, native, swaps, teacher):
+def prior_cars_rows(sensitivity, prior, cars):
+    """Display the two Cars rows from the separate six-test class-prior family."""
+    groups = ("full", "without_S", "without_A")
+    rows = []
+    for key in groups:
+        scheme = sensitivity["schemes"][key]
+        if scheme["n_images"] != cars["schemes"][key]["n_images"] or len(scheme["primary"]) != 2:
+            raise ValueError(f"Unexpected Cars prior cohort: {key}")
+        family = scheme["bh_family"]
+        for actual, ref in zip(family, prior["primary"], strict=True):
+            if any(actual[k] != ref[k] for k in ("dataset", "left", "right")):
+                raise ValueError("Cars sensitivity differs from the frozen prior family")
+            if ref["dataset"] != "cars" and actual["p_two_sided"] != ref["p_two_sided"]:
+                raise ValueError("Non-Cars prior p value changed")
+        for item, row in zip((x for x in family if x["dataset"] == "cars"), scheme["primary"], strict=True):
+            if any(row[k] != v for k, v in item.items()):
+                raise ValueError("Cars estimates and BH family disagree")
+        rows.append(scheme["primary"])
+
+    names = {"ClassMean": "ClassMean", "ClassMeanPerm": "Perm", "ClassMeanFlat": "Flat"}
+    lines = []
+    for ref, base, same, all_matches in zip(
+            (r for r in prior["primary"] if r["dataset"] == "cars"), *rows, strict=True):
+        if any(base[k] != ref[k] for k in ("mean_pp", "q_bh", "decision")):
+            raise ValueError("Full Cars prior sensitivity differs from published estimates")
+        label = names[base["left"]] + " $-$ " + names[base["right"]]
+        cells = [f"{base['mean_pp']:+.3f}", f"{base['q_bh']:.4f}"]
+        for item in (same, all_matches):
+            mark = r"^{\dagger}" if (item["q_bh"] <= cars["alpha"]) != (base["q_bh"] <= cars["alpha"]) else ""
+            cells.extend([f"{item['mean_pp']:+.3f}", f"{item['mean_pp'] - base['mean_pp']:+.5f}",
+                          f"{item['q_bh']:.4f}{mark}"])
+        lines.append(" & ".join([label, *(f"${v}$" for v in cells)]) + r" \\")
+    return lines
+
+
+def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps, teacher):
     lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, PRIOR_CONFIG, PRIOR_FREEZE, PRIOR_REPORT])]
 
     def define(key, value):
@@ -286,6 +323,8 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, native, swaps, teacher):
 
     matched, changes = cars_matched(cars)
     define("CarsMatchedRows", "\n".join(matched))
+    lines.append(_source_comments([PRIOR_CARS_SENSITIVITY]))
+    define("PriorCarsRows", "\n".join(prior_cars_rows(prior_cars, prior, cars)))
     for mask, affected in changes.items():
         define("CarsMatched" + mask + "Changes", len(affected))
         define("CarsMatched" + mask + "Affected", ", ".join(affected) or "---")
@@ -1480,7 +1519,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
 
     outputs = {
         "paper_numbers.tex": paper_numbers(s1, s2, read_json(root / PRIOR_CONFIG), read_json(root / PRIOR_FREEZE), read_json(root / PRIOR_REPORT),
-                                           read_json(root / CARS_SENSITIVITY), decomp_ca,
+                                           read_json(root / CARS_SENSITIVITY), read_json(root / PRIOR_CARS_SENSITIVITY), decomp_ca,
                                            {d: read_json(root / f) for d, f in SWAP_CONFIGS.items()},
                                            teachers["dinov2_cub"]),
         "tab_teacher_summary.tex": build_teacher_summary_table(
