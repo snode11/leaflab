@@ -7,7 +7,7 @@ import json
 import math
 import os
 from pathlib import Path
-from statistics import mean, stdev
+from statistics import mean, median, stdev
 import shutil
 import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -36,6 +36,8 @@ TEST_TABLES_DIR = Path("paper/ijcai2027/tables/generated_test")
 PRIOR_FREEZE = RETURNS / "20261212_类别先验置换对照/frozen.json"
 PRIOR_REPORT = PRIOR_FREEZE.parent / "results.json"
 PRIOR_CONFIG = PRIOR_FREEZE.parent / "configs/prior_cub_class_mean_perm_s101.json"
+FULL_FRAME_FREEZE = RETURNS / "20261213_全域教師視圖對照/frozen.json"
+FULL_FRAME_REPORT = FULL_FRAME_FREEZE.parent / "results.json"
 
 PRIOR_CARS_SENSITIVITY = RETURNS / "20261213_类别先验置换_Cars去重敏感性/results.json"
 CARS_SENSITIVITY = RETURNS / "20261211_Cars_去重敏感性/results.json"
@@ -45,13 +47,21 @@ SWAP_CONFIGS = {
     for ds, tau in (("cub", "2p85"), ("aircraft", "0p75"))
 }
 
+EVIDENCE_INPUTS = Path("paper/ijcai2027/evidence/inputs")
+ROBUSTNESS = EVIDENCE_INPUTS / "robustness.json"
+TIMING = EVIDENCE_INPUTS / "timing.json"
+
 REQUIRED_INPUTS = (
+    ROBUSTNESS,
+    TIMING,
     CARS_SENSITIVITY,
     PRIOR_CARS_SENSITIVITY,
     *SWAP_CONFIGS.values(),
     PRIOR_FREEZE,
     PRIOR_REPORT,
     PRIOR_CONFIG,
+    FULL_FRAME_FREEZE,
+    FULL_FRAME_REPORT,
     STAGE1_REPORT,
     STAGE2_REPORT,
     BENCHMARK_W5,
@@ -73,6 +83,8 @@ TABLE_NAMES = (
     "tab_target_decomp.tex",
     "tab_boundary_efficiency.tex",
     "tab_supp_contrasts.tex",
+    "tab_robustness.tex",
+    "tab_timings.tex",
 )
 
 
@@ -163,6 +175,7 @@ def paper_effects(s1: dict, s2: dict) -> dict:
             add(prefix + "Sdd", first[f"p3_{ds}_P3_region_sdd_vs_region_uniform"])
     add("LocalInteraction", first["p3_interaction_P2_region_uniform_vs_donor"])
     add("BorrowInteraction", first["p3_interaction_donor_vs_G_modern"])
+    add("SwinLocalInteraction", second["5a", "aircraft-cub", "RegKL", "Donor", "interaction"])
     add("SwinInteraction", second["5a", "aircraft-cub", "Donor", "G_modern", "interaction"])
     return effects
 
@@ -257,7 +270,8 @@ def prior_cars_rows(sensitivity, prior, cars):
     return lines
 
 
-def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps, teacher):
+def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps, teacher,
+                  full_frame_freeze, full_frame_report):
     lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, PRIOR_CONFIG, PRIOR_FREEZE, PRIOR_REPORT])]
 
     def define(key, value):
@@ -275,6 +289,16 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
     cub_swap = second_rows["W2", "cub", "RegKL", "Donor", "paired"]
     define("CubSwapLocal", f"{cub_swap['mean_pp']:+.2f}")
     define("CubSwapLocalQ", _fmt_q(cub_swap["q_bh"]))
+    delta = second_rows["W2", "cub", "RegKL", "Donor", "difference_of_differences"]
+    if (cub_swap["bh_family"] != "stage2_core" or delta["bh_family"] is not None
+            or delta["subtract"] != ["Stage1/RegKL", "Stage1/Donor"]):
+        raise ValueError("Unexpected within-recipe or cross-recipe comparison")
+    define("CubSwapDelta", f"{delta['mean_pp']:+.2f}")
+    define("CubSwapDeltaP", f"p={delta['p_two_sided']:.6f}")
+    air = _index_s1(s1)[0]["p3_aircraft_P2_region_uniform_vs_donor"]
+    if min(air["per_seed"]["macro_recall_pp"]) <= 0 or air["verdict"] != "inconclusive":
+        raise ValueError("Aircraft donor description requires positive seeds and an unresolved interval")
+    define("AirLocalLower", f"{air['interval_pp'][0]:+.5f}")
     define("AirSwapNet", f"{aircraft_swap(s2)[1]:+.2f}")
     for ds, key in (("cub", "Cub"), ("aircraft", "Air")):
         cfg = swaps[ds]
@@ -396,6 +420,49 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
     define("MobileRes", config["input_resolution"])
     swin_res, = {j["input_resolution"] for j in s2["jobs"] if j["group"] == "5a"}
     define("SwinRes", swin_res)
+
+    lines.append(_source_comments([FULL_FRAME_FREEZE, FULL_FRAME_REPORT]))
+    ff_stats = full_frame_report["statistics"]
+    if (full_frame_report["seeds"] != full_frame_freeze["seeds"]
+            or full_frame_report["seeds"] != freeze["seeds"]
+            or ff_stats != full_frame_freeze["plan"]["statistics"]
+            or full_frame_report["jobs"]["failed"] != 0
+            or full_frame_report["jobs"]["nan"] != 0
+            or full_frame_report["jobs"]["retries"] != 0):
+        raise ValueError("Full-frame teacher view report disagrees with frozen specification")
+    ff_lo_bound, ff_hi_bound = ff_stats["equivalence_bounds_pp"]
+    for key in ("P1", "P2"):
+        row = full_frame_report["primary"][key]
+        lo90, hi90 = row["ci90_pp"]
+        expected_dec = (
+            ("正向差異" if row["mean_pp"] > 0 else "負向差異")
+            if row["q"] <= ff_stats["q_threshold"]
+            else ("實務等效" if ff_lo_bound < lo90 <= hi90 < ff_hi_bound else "未定")
+        )
+        if row["decision"] != expected_dec:
+            raise ValueError(f"Full-frame {key} decision disagrees with frozen rule")
+    ff_p1 = full_frame_report["primary"]["P1"]
+    ff_p2 = full_frame_report["primary"]["P2"]
+    define("FullFrameTests", len(ff_stats["bh_family"]))
+    define("FullFrameRandom", ff_stats["rng_seed"])
+    define("FullFrameNet", f"{ff_p1['mean_pp']:+.2f}")
+    define("FullFrameNetCI", _fmt_ci(ff_p1["ci95_pp"]).strip("$"))
+    define("FullFrameNetCINinety", _fmt_ci(ff_p1["ci90_pp"]).strip("$"))
+    define("FullFrameNetQ", _fmt_q(ff_p1["q"]))
+    define("FullFrameInter", f"{ff_p2['mean_pp']:+.2f}")
+    define("FullFrameInterCI", _fmt_ci(ff_p2["ci95_pp"]).strip("$"))
+    define("FullFrameInterCINinety", _fmt_ci(ff_p2["ci90_pp"]).strip("$"))
+    define("FullFrameInterQ", _fmt_q(ff_p2["q"]))
+    define("FullFrameBaseDiff", f"{full_frame_report['descriptive']['G′ − G']['mean_pp']:+.2f}")
+    define("FullFrameRegDiff", f"{full_frame_report['descriptive']['R′ − R']['mean_pp']:+.2f}")
+    ff_abs = full_frame_report["absolute_mr_percent"]
+    define("FullFrameGMR", f"{ff_abs['G']['mean']:.2f}")
+    define("FullFrameRMR", f"{ff_abs['R']['mean']:.2f}")
+    define("FullFrameGPrimeMR", f"{ff_abs['G_prime']['mean']:.2f}")
+    define("FullFrameRPrimeMR", f"{ff_abs['R_prime']['mean']:.2f}")
+    ff_tv = full_frame_report["teacher_validation_mr"]
+    define("FullFrameTeacherVal", f"{100 * ff_tv['full_frame']:.2f}")
+    define("CenterCropTeacherVal", f"{100 * ff_tv['center_crop']:.2f}")
     return "\n".join(lines) + "\n"
 
 
@@ -593,45 +660,173 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
 # Paired evidence and descriptive target scores
 # =============================================================================
 def build_mechanism_main_table(s1, s2, sources):
-    first, _ = _index_s1(s1)
+    first, a = _index_s1(s1)
+    _, b = _index_s2(s2)
     effects = paper_effects(s1, s2)
     lines = [
-        r"\begin{table*}[t]",
-        r"\centering\small",
-        r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrr@{}}",
+        r"\begin{table*}[t]", r"\centering\small", r"\setlength{\tabcolsep}{3pt}",
+        r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrrrr@{}}",
         r"\toprule",
-        r"Student & Paired contrast & CUB & Cars & Aircraft \\",
+        r" & & \multicolumn{2}{c}{Test MR (\%)} & \multicolumn{2}{c}{Pairing and net (pp)} & "
+        r"\multicolumn{2}{c}{Donor (pp)} & \multicolumn{2}{c}{Class mean (pp)} \\",
+        r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(l){9-10}",
+        r"Student & Dataset & $G$ & $R$ & $R-V$ & $R-G$ & $R-D$ & $D-G$ & $M-G$ & $M-R$ \\",
         r"\midrule",
     ]
-    for prefix, name in [("", "MNv3-L"), ("Swin", "Swin-T")]:
+    for prefix, student in [("", "MNv3-L"), ("Swin", "Swin-T")]:
         if prefix:
             lines.append(r"\midrule")
-        for suffix, label in [("Pair", "RegKL $-$ VFixed"), ("Net", "RegKL $-$ $G$"),
-                              ("Local", "RegKL $-$ Donor"), ("Borrow", "Donor $-$ $G$"),
-                              ("Prior", "ClassMean $-$ $G$"), ("Gap", "ClassMean $-$ RegKL")]:
-            if prefix and suffix in ("Prior", "Gap"):
+        for ds, key in (("cub", "Cub"), ("cars", "Cars"), ("aircraft", "Air")):
+            cells = [student if ds == "cub" else "", _DATASET_NAMES[ds]]
+            if prefix and ds == "cars":
+                lines.append(" & ".join(cells + ["--"] * 8) + r" \\")
                 continue
-            cells = [name if suffix == "Pair" else "", label]
-            for ds in ("Cub", "Cars", "Air"):
-                if prefix and ds == "Cars":
+            if prefix or ds == "cars":
+                group, view = ("5a", "raw") if prefix else ("5b", "recal")
+                scores = [b[group, ds, arm, view]["mean"]["macro_recall_pct"] for arm in ("G_modern", "RegKL")]
+            else:
+                scores = [a[group, ds, arm, "recal"]["macro_recall_pct"] for group, arm in
+                          (("modern_ft_mnv3l_mech", "G_modern"), ("modern_ft_mnv3l_bnfix", "region_uniform_val_recal"))]
+            cells.extend(f"{m:.2f}" for m in scores)
+            if abs(scores[1] - scores[0] - effects[prefix + key + "Net"][0]) > 1e-9:
+                raise ValueError("Net gain and unrounded arm means disagree")
+            for suffix in ("Pair", "Net", "Local", "Borrow", "Prior", "Gap"):
+                if prefix and suffix in ("Prior", "Gap"):
                     cells.append("--")
                     continue
-                m, _, _, supported, q, source = effects[prefix + ds + suffix]
-                rule = "B" if q is not None else {"primary": "P", "secondary": "S"}[first[source]["tier"]]
-                mark = r"\bullet" if supported else r"\circ"
-                cells.append(rf"${m:+.2f}\;\mathrm{{{rule}}}{mark}$")
+                m, _, _, supported, q, source = effects[prefix + key + suffix]
+                if q is None:
+                    tier = {"primary": "P", "secondary": "S"}[first[source]["tier"]]
+                    mark = r"\blacksquare" if supported else r"\square"
+                else:
+                    tier = "B"
+                    mark = r"\bullet" if supported else r"\circ"
+                cells.append(rf"${m:+.2f}\,{{}}^{{\mathrm{{{tier}}}{mark}}}$")
             lines.append(" & ".join(cells) + r" \\")
     lines.extend([
         r"\bottomrule", r"\end{tabular*}",
-        r"\caption{Paired test macro recall differences (pp) over $\NumSeeds$ seeds. "
-        r"Stage~1 uses prespecified per-contrast intervals without multiplicity adjustment. "
-        r"P marks primary contrasts and S the secondary RegKL $-$ $G$ contrasts. B uses Stage~2 BH across $\CoreSize$ contrasts. "
-        r"Filled symbols indicate support under that rule, open symbols an unresolved difference, "
-        r"and dashes an untested setting. The separate $\PriorTests$-test permutation BH family is "
-        r"reported in Table~\ref{tab:prior}. The Cars ClassMean advantage over RegKL is unresolved "
-        r"($\CarsGapQ$). See Table~S1 for intervals and the supplement for arm means.}",
+        r"\caption{Absolute macro recall and paired differences over $\NumSeeds$ seeds. "
+        r"$G$ uses center-crop distillation, $R$ aligned targets, $V$ a fixed mismatch, $D$ a donor and $M$ ClassMean. "
+        r"Squares denote unadjusted Stage~1 intervals (P primary, S secondary), circles Stage~2 BH (B, $\CoreSize$ tests). "
+        r"Filled symbols indicate support, open symbols an unresolved contrast and dashes an untested setting. "
+        r"Contrasts use unrounded values. Cars $M-R$ reverses the archived $R-M$ (B106, $\CarsGapQ$). "
+        r"See Table~S1 for intervals and Table~\ref{tab:prior} for the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
     ])
+    return "\n".join(lines)
+
+
+def robustness_table(data, s1, s2, prior):
+    seeds = data["seeds"]
+    if data["roots"] != [20270113, 20270114] or data["n_boot"] != s2["statistics"]["n_boot"]:
+        raise ValueError("Unexpected diagnostic streams")
+    records = data["rows"]
+    if len(records) != 32 or sum(k.startswith("P") for k in records) != 6:
+        raise ValueError("Incomplete sensitivity panel")
+    lines = [r"\begin{table}[!ht]", r"\centering\footnotesize",
+             r"\caption{Descriptive sensitivity of every Table~1 and class-prior contrast (pp). "
+             r"Seed columns are paired differences. LOO gives the range of means after omitting one seed pair. "
+             r"The last columns give marginal 95\% intervals with the indicated bootstrap roots. "
+             r"These intervals do not replace any formal decision.}",
+             r"\label{tab:robustness}", r"\setlength{\tabcolsep}{1.5pt}", r"\renewcommand{\arraystretch}{1.08}",
+             r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrrcc@{}}", r"\toprule",
+             "ID & Data & " + " & ".join(map(str, seeds)) + " & LOO & " +
+             " & ".join(map(str, data["roots"])) + r" \\", r"\midrule"]
+    names = {"RegKL": "R", "VFixed": "V", "Donor": "D", "ClassMean": "M"}
+    previous = None
+    for key, row in records.items():
+        i = int(key[1:]) - 1
+        if key.startswith("I"):
+            c = s1["contrasts"][i]
+            paired = c["per_seed"]["macro_recall_pp"]
+            order = c["per_seed"]["seed_ids"]
+        else:
+            c = (prior["primary"] if key.startswith("P") else s2["contrasts"])[i]
+            order = c["seed_ids"]
+            paired = [c["per_seed_pp"][str(s)] for s in order]
+        if key == "B106":
+            paired = [-x for x in paired]
+        if (order != seeds or row["dataset"] != c["dataset"] or paired != row["paired_pp"]
+                or len(row["intervals"]) != 2):
+            raise ValueError(f"Incorrect seed mapping for {key}")
+        group = "Permutation" if key.startswith("P") else row["student"]
+        if group != previous:
+            if previous:
+                lines.append(r"\midrule")
+            lines.append(r"\rowcolor{rowtint}\multicolumn{10}{@{}l}{\textbf{" + group + r"}} \\")
+            previous = group
+        label = row["contrast"]
+        for arm, short in names.items():
+            label = label.replace(arm, short)
+        label = label.replace(" - ", "$-$")
+        cells = [key + " " + label, _DATASET_NAMES[row["dataset"]]]
+        cells.extend(f"${x:+.2f}$" for x in paired)
+        cells.append(_fmt_ci(row["loo_pp"]))
+        cells.extend(rf"$[{lo:+.3f},{hi:+.3f}]$" for lo, hi in row["intervals"])
+        lines.append(" & ".join(cells) + r" \\")
+    lines.extend([r"\bottomrule", r"\end{tabular*}", r"\end{table}", _source_comments([ROBUSTNESS]), ""])
+    return "\n".join(lines)
+
+
+def timing_table(data, bench):
+    def times(group, arm, ds, epochs):
+        runs = [r for r in data["training"] if
+                (r["group"], r["arm"], r["dataset"], r["epochs"]) == (group, arm, ds, epochs)]
+        if len(runs) != 5 or len({r["seed"] for r in runs}) != 5:
+            raise ValueError(f"Incomplete timing for {group}, {arm}, {ds}")
+        return f"{median(r['train_seconds'] for r in runs):,.1f}"
+
+    lines = [r"\begin{table}[!ht]", r"\centering\small",
+             r"\caption{Recorded wall times. Blank cells lack a separately timed observation for the stated scope. "
+             r"Cache extraction is shared by students. Training is the median across seeds of summed epoch training "
+             r"seconds, excluding validation. GPU and CPU columns give architecture benchmarks in ms per image.}",
+             r"\label{tab:timings}", r"\setlength{\tabcolsep}{3pt}",
+             r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrrr@{}}", r"\toprule",
+             r"Student & Data & Recipe & Cache (s) & Calibration (s) & Train (s) & GPU & CPU \\", r"\midrule",
+             r"\multicolumn{8}{@{}l}{\textbf{Shared DINOv2-B/14 feature extraction, training and validation images}} \\"]
+    for ds in ("cub", "aircraft", "cars"):
+        cache = data["extraction_seconds"].get(ds)
+        seconds = f"{cache['train'] + cache['val']:,.1f}" if cache else ""
+        lines.append(rf"All & {_DATASET_NAMES[ds]} & Teacher & {seconds} & & & & \\")
+    lines.append(r"\midrule\multicolumn{8}{@{}l}{\textbf{Native calibration, $\NumEpochs$ epochs}} \\")
+    recipes = [
+        ("$G$", "modern_ft_mnv3l_mech", "G_modern"),
+        ("RegKL", "modern_ft_mnv3l_bnfix", "region_uniform_val_recal"),
+        ("VFixed", "modern_ft_mnv3l_mech", "region_uniform_vfixed"),
+        ("Donor", "modern_ft_mnv3l_mech", "region_uniform_donor"),
+        ("ClassMean", "W3", "ClassMean"), ("$G$+LS", "W3", "G_modern_ls"),
+        ("RegSDD", "modern_ft_mnv3l_mech", "region_sdd"),
+        ("Train-BN", "W4", "train_update"),
+        ("Replay$_{\\mathrm{bn}}$", "modern_ft_mnv3l_bnfix", "crop_replay_crop_bn_batch"),
+        ("PreciseBN", "modern_ft_mnv3l_bnfix", "crop_replay_val_recal"),
+    ]
+    for ds in ("cub", "aircraft"):
+        if ds == "aircraft":
+            lines.append(r"\midrule")
+        for name, group, arm in recipes:
+            lines.append(rf"MNv3-L & {_DATASET_NAMES[ds]} & {name} & & & {times(group, arm, ds, 60)} & & \\")
+        lines.append(rf"MNv3-L & {_DATASET_NAMES[ds]} & Perm, Flat & & & & & \\")
+        lines.append(rf"Swin-T & {_DATASET_NAMES[ds]} & All tested arms & & & & & \\")
+    lines.append(r"\midrule MNv3-L & Cars & All tested arms & & & & & \\")
+    lines.append(r"\midrule\multicolumn{8}{@{}l}{\textbf{Frozen BN, 20 epochs and separate random-weight inference benchmarks (Table~S5)}} \\")
+    for name, group, arm, backbone, recipe in [
+        ("MNv3-S", "tenview_dinov2_mnv3s", "B_a1", "mobilenet_v3_small", "10 views"),
+        ("ResNet-18", "tenview_dinov2_rn18", "B_a1", "resnet18", "10 views"),
+        ("MNv3-L", "p1_equal_macs_sv", "sv_mnv3l", "mobilenet_v3_large", "Single view"),
+        ("EffB0", "p1_equal_macs_sv", "sv_effb0", "efficientnet_b0", "Single view"),
+    ]:
+        m, = (item for item in bench["models"] if item["backbone"] == backbone)
+        values = [f"{m[device]['timings_ms']['end_to_end']['median']:.2f}" for device in ("gpu", "cpu")]
+        lines.append(rf"{name} & CUB & {recipe} & & & {times(group, arm, 'cub', 20)} & " +
+                     " & ".join(values) + r" \\")
+    pool = data["cars_pool"]
+    swin = data["swin_pool"]
+    lines.extend([r"\bottomrule", r"\end{tabular*}", r"\end{table}",
+                  rf"\newcommand{{\CarsPoolSeconds}}{{{pool['wall_seconds']:,.1f}}}",
+                  rf"\newcommand{{\CarsPoolJobs}}{{{pool['jobs']}}}",
+                  rf"\newcommand{{\SwinPoolSeconds}}{{{swin['wall_seconds']:,}}}",
+                  rf"\newcommand{{\SwinPoolJobs}}{{{swin['jobs']}}}",
+                  _source_comments([TIMING, BENCHMARK_W5]), ""])
     return "\n".join(lines)
 
 
@@ -1518,10 +1713,13 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     outputs = {
+        "tab_robustness.tex": robustness_table(read_json(root / ROBUSTNESS), s1, s2, read_json(root / PRIOR_REPORT)),
+        "tab_timings.tex": timing_table(read_json(root / TIMING), bench),
         "paper_numbers.tex": paper_numbers(s1, s2, read_json(root / PRIOR_CONFIG), read_json(root / PRIOR_FREEZE), read_json(root / PRIOR_REPORT),
                                            read_json(root / CARS_SENSITIVITY), read_json(root / PRIOR_CARS_SENSITIVITY), decomp_ca,
                                            {d: read_json(root / f) for d, f in SWAP_CONFIGS.items()},
-                                           teachers["dinov2_cub"]),
+                                           teachers["dinov2_cub"],
+                                           read_json(root / FULL_FRAME_FREEZE), read_json(root / FULL_FRAME_REPORT)),
         "tab_teacher_summary.tex": build_teacher_summary_table(
             teachers, decomp_cars,
             [TEACHER_DINOV2_CUB, TEACHER_DINOV2_AIR, TEACHER_VIT_CUB, TEACHER_VIT_AIR, DECOMP_CARS],
