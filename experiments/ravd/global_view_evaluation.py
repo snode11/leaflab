@@ -11,14 +11,16 @@ import torch
 from analysis.ravd_replay.analysis_test import _load_authorized_test_prediction
 from . import evaluate, freeze, single_stats, students, train
 from .data.dataset import _ImageRows, file_sha256, make_loader
-from .global_teacher_view import ARMS, PLAN, analyze, check, read
+from .global_teacher_view import ARMS, PLANS, analyze, check, plan_for, read
 from .global_view_development import controls, variant
 
-FROZEN = "experiments/ravd/global_view/frozen.json"
+FROZEN = {"aircraft": "experiments/ravd/global_view/frozen.json",
+          "cub": "experiments/ravd/global_view/cub/frozen.json"}
 
 
-def authorize(commit, work, stage1):
+def authorize(commit, work, stage1, dataset="aircraft"):
     """Require an exact checkout of the pushed freeze and its local checkpoint receipts."""
+    plan = plan_for(dataset)
     repo = Path(__file__).resolve().parents[2]
 
     def git(*args):
@@ -28,15 +30,15 @@ def authorize(commit, work, stage1):
     check(git("rev-parse", "origin/main").decode().strip() == commit, "unconfirmed main")
     check(not git("diff", "HEAD", "--", "experiments/ravd", "analysis/ravd_replay", "tools/gpu_pool.py"),
           "modified evaluation sources")
-    raw = git("show", f"{commit}:{FROZEN}")
-    check(raw == (repo / FROZEN).read_bytes() == (work / "frozen.json").read_bytes(), "freeze mismatch")
+    raw = git("show", f"{commit}:{FROZEN[dataset]}")
+    check(raw == (repo / FROZEN[dataset]).read_bytes() == (work / "frozen.json").read_bytes(), "freeze mismatch")
     frozen = json.loads(raw)
-    check(frozen["plan"] == PLAN, "analysis plan mismatch")
+    check(frozen["plan"] == plan, "analysis plan mismatch")
     receipt = read(work / "verification_inputs.json")
     check(file_sha256(work / "frozen.json") == receipt["freeze"] and file_sha256(stage1) == receipt["stage1"],
           "input records differ from the freeze")
     source = read(stage1)
-    configs, seeds = controls(source)
+    configs, seeds = controls(source, dataset)
     check(seeds == frozen["seeds"] and len(frozen["pairs"]) == len(configs), "pair count")
     check({(p["arm"], p["seed"]) for p in frozen["pairs"]} == set(configs), "pair identity")
     for row in frozen["pairs"]:
@@ -62,10 +64,10 @@ def infer(args, frozen, receipt, source, configs):
     device = torch.device("cuda:0")
     check(torch.cuda.get_device_name(device) == "NVIDIA L40", "L40 required")
     train.apply_determinism(device)
-    spec = source["preregistration"]["record"]["datasets"]["aircraft"]
+    spec = source["preregistration"]["record"]["datasets"][args.dataset]
     check(file_sha256(args.manifest) == spec["manifest_sha256"], "official manifest mismatch")
     manifest = read(args.manifest)
-    check(manifest["schema"] == "ravd_split_manifest_v1" and manifest["dataset"] == "aircraft", "dataset")
+    check(manifest["schema"] == "ravd_split_manifest_v1" and manifest["dataset"] == args.dataset, "dataset")
     rows = [(i, r) for i, r in enumerate(manifest["records"]) if r["split"] == "test"]
     check(freeze.test_ids_sha256(r["image_id"] for _, r in rows) == spec["test_ids_sha256"], "official ID order")
     data = _ImageRows(manifest, args.images, rows, input_resolution=cfg["input_resolution"])
@@ -102,15 +104,16 @@ def summarize(args, frozen, receipt, source, configs):
               and record["prediction_sha256"] == file_sha256(file), name)
         runs[arm + "_prime"][seed] = single_stats.load_predictions(file)
         runs[arm][seed], _ = _load_authorized_test_prediction(
-            Path(directories[name]), run_name=name, dataset="aircraft", frozen_digest=receipt["stage1"],
+            Path(directories[name]), run_name=name, dataset=args.dataset, frozen_digest=receipt["stage1"],
             prereg_digest=reg["sha256"], expected_ckpt_sha256=checkpoints[name],
-            expected_test_ids_sha256=reg["record"]["datasets"]["aircraft"]["test_ids_sha256"])
-    result = analyze(runs, frozen)
+            expected_test_ids_sha256=reg["record"]["datasets"][args.dataset]["test_ids_sha256"])
+    result = analyze(runs, frozen, args.dataset)
     evaluate.write_json(args.work / "results.json", {"freeze_commit": args.commit, **result})
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", choices=PLANS, default="aircraft")
     parser.add_argument("commit")
     parser.add_argument("work", type=Path)
     parser.add_argument("stage1", type=Path)
@@ -121,7 +124,7 @@ def main():
     job.add_argument("--workers", type=int, default=4)
     actions.add_parser("summarize").add_argument("run_dirs", type=Path)
     args = parser.parse_args()
-    authorized = authorize(args.commit, args.work, args.stage1)
+    authorized = authorize(args.commit, args.work, args.stage1, args.dataset)
     (infer if args.action == "infer" else summarize)(args, *authorized)
 
 
