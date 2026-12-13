@@ -17,8 +17,8 @@ import numpy as np
 import torch
 
 from . import bn_recal, single_flip, single_rrc, single_training, students, teacher
-from .data.dataset import (RAVDDataset, epoch_order, file_sha256, make_loader, order_sha256,
-                           student_input_resolution)
+from .data.dataset import (RAVDDataset, epoch_order, file_sha256, global_teacher_source, make_loader,
+                           order_sha256, student_input_resolution)
 from .evaluate import atomic_output, evaluate_model, write_json, write_predictions
 from .objectives import FERKD_COUNTS, build_objective, validate_method
 
@@ -82,7 +82,7 @@ def validate_config(config: dict | str | Path) -> dict:
         raise ValueError("config must be a JSON object")
     optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", WALL_CLOCK_LIMIT, "recipe",
                 "lr_scheduler", "bn_mode", "crop_bn_mode", "val_bn_recal", "selection_source", "development_only",
-                *single_training.TARGET_FILES}
+                "global_teacher_source", *single_training.TARGET_FILES}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
         raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
@@ -90,6 +90,12 @@ def validate_config(config: dict | str | Path) -> dict:
         raise ValueError("development_only must be Boolean")
     if config["dataset"] == "cars" and config.get("development_only") is not True:
         raise ValueError("Stanford Cars training requires development_only=True")
+    teacher_source = global_teacher_source(config)
+    if teacher_source != "center_crop":
+        if "online_rrc" in config["method_params"]:
+            raise ValueError("global_teacher_source='full_frame' cannot be combined with online_rrc")
+        if config["method_params"].get("global_target", "formal_raw") != "formal_raw":
+            raise ValueError("global_teacher_source='full_frame' requires uncalibrated formal_raw global targets")
     resolution = student_input_resolution(config)
     method = config["method"]
     if method in single_training.METHODS:

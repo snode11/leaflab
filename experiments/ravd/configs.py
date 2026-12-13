@@ -94,7 +94,7 @@ def base_config(paths: dict, dataset: str, backbone: str, seed: int, run_name: s
         **_SINGLE_VIEW_DEFAULTS.get(backbone, {}),
         **({"development_only": True} if dataset == "cars" else {}),
     }
-    unknown = overrides.keys() - common.keys() - {"view_target_logits_path"}
+    unknown = overrides.keys() - common.keys() - {"view_target_logits_path", "global_teacher_source"}
     if unknown:
         raise ValueError(f"unknown base_config overrides: {sorted(unknown)}")
     return {
