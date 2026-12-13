@@ -203,3 +203,37 @@ def test_validation_rejects_invalid_source_bad_boxes_and_incompatible_options(tm
     })
     with pytest.raises(ValueError, match="grid_boxes"):
         RAVDDataset(bad_grid_cfg, "train")
+
+
+@pytest.mark.parametrize("method", ["A", "region_uniform"])
+def test_default_matches_direct_head_training(tmp_path, method, monkeypatch):
+    """Compare targets and one epoch to direct train_global head evaluation."""
+    from experiments.ravd.data import dataset
+
+    g, _ = _make_dev_setup(tmp_path)
+    cfg = _config(tmp_path, g, method)
+
+    def direct(config, dataset_name, image_ids, labels, W, b):
+        arrays, meta = teacher.load_cache(config["teacher_global_cache"], expected_image_ids=image_ids)
+        assert (meta["dataset"], meta["split"], meta["labels"]) == (dataset_name, "train", labels)
+        return torch.from_numpy(teacher.head_logits(arrays["features"], W, b).astype(np.float32))
+
+    def snapshot(root):
+        data = (RAVDDataset(cfg, "train") if method == "A" else training.SingleImageTrainingData(cfg))
+        other = data.t_views if method == "A" else data.targets
+        record = train.run_training(cfg, num_workers=0, device="cpu", run_root=root,
+                                    student_factory=lambda num_classes, **kwargs: SpatialStudent(num_classes))
+        assert record["status"] == "completed"
+        path = root / cfg["run_name"]
+        row, = json.loads((path / "history.json").read_text())
+        metrics = {k: v for k, v in row.items() if not k.endswith("_seconds")}
+        state = torch.load(path / "selected.pt", map_location="cpu", weights_only=True)["model_state_dict"]
+        with np.load(path / "val_predictions_selected.npz") as pred:
+            outputs = {**dict(pred), **{k: v.numpy() for k, v in state.items()},
+                       "t_glob": data.t_glob.numpy(), "other": other.numpy()}
+        return metrics, {k: (v.shape, v.dtype, v.tobytes()) for k, v in outputs.items()}
+
+    actual = snapshot(tmp_path / "default")
+    monkeypatch.setattr(dataset, "_global_teacher_logits", direct)
+    monkeypatch.setattr(training, "_global_teacher_logits", direct)
+    assert actual == snapshot(tmp_path / "direct")
