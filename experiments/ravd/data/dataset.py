@@ -96,6 +96,20 @@ class _ImageRows(Dataset):
                 "image_id": row["image_id"]}
 
 
+GLOBAL_TEACHER_SOURCES = ("center_crop", "full_frame")
+
+
+def global_teacher_source(config: dict) -> str:
+    source = config.get("global_teacher_source", "center_crop")
+    if not isinstance(source, str) or source not in GLOBAL_TEACHER_SOURCES:
+        raise ValueError(f"global_teacher_source must be one of {GLOBAL_TEACHER_SOURCES}")
+    return source
+
+
+def _teacher_logits_from_features(features, W, b):
+    return torch.from_numpy(teacher.head_logits(features, W, b).astype(np.float32))
+
+
 def _teacher_logits(path, dataset, image_ids, labels, W, b, leading_shape):
     arrays, meta = teacher.load_cache(path, expected_image_ids=image_ids)
     if meta["split"] != "train" or meta["dataset"] != dataset or meta["labels"] != labels:
@@ -103,7 +117,41 @@ def _teacher_logits(path, dataset, image_ids, labels, W, b, leading_shape):
     features = arrays["features"]
     if features.shape[:-1] != leading_shape:
         raise ValueError(f"expected teacher features with leading shape {leading_shape}")
-    return torch.from_numpy(teacher.head_logits(features, W, b).astype(np.float32))
+    return _teacher_logits_from_features(features, W, b)
+
+
+def _check_full_frame_view_boxes(meta, count):
+    sizes = meta.get("oriented_sizes")
+    boxes_list = meta.get("view_boxes")
+    if (not isinstance(sizes, list) or not isinstance(boxes_list, list)
+            or len(sizes) != count or len(boxes_list) != count):
+        raise ValueError("teacher view cache must provide aligned oriented_sizes and view_boxes")
+    for size, boxes in zip(sizes, boxes_list):
+        if len(size) != 2:
+            raise ValueError("invalid oriented_sizes entry in teacher view cache")
+        w, h = int(size[0]), int(size[1])
+        if not boxes or [int(x) for x in boxes[0]] != [0, 0, w, h]:
+            raise ValueError("teacher view cache view_boxes[0] does not match full frame [0, 0, w, h]")
+        expected = [list(box) for box in views.grid_boxes(w, h)]
+        if [[int(x) for x in box] for box in boxes] != expected:
+            raise ValueError("teacher view cache view_boxes differ from views.grid_boxes")
+
+
+def _global_teacher_logits(config, dataset, image_ids, labels, W, b):
+    source = global_teacher_source(config)
+    if source == "center_crop":
+        return _teacher_logits(config["teacher_global_cache"], dataset, image_ids, labels, W, b, (len(image_ids),))
+    arrays, meta = teacher.load_cache(config["teacher_view_cache"], expected_image_ids=image_ids)
+    if meta["split"] != "train" or meta["dataset"] != dataset or meta["labels"] != labels:
+        raise ValueError("teacher view cache split, dataset or labels differ from the training manifest")
+    features = arrays["features"]
+    if features.shape[:-1] != (len(image_ids), N_VIEWS):
+        raise ValueError(f"expected teacher view features with leading shape {(len(image_ids), N_VIEWS)}")
+    _check_full_frame_view_boxes(meta, len(image_ids))
+    _, global_meta = teacher.load_cache(config["teacher_global_cache"], expected_image_ids=image_ids)
+    if global_meta["split"] != "train" or global_meta["dataset"] != dataset or global_meta["labels"] != labels:
+        raise ValueError("teacher global cache split, dataset or labels differ from the training manifest")
+    return _teacher_logits_from_features(features[:, 0], W, b)
 
 
 def _view_target_logits(path, image_ids, num_classes):
@@ -153,7 +201,7 @@ class RAVDDataset(_ImageRows):
             raise ValueError("formal head class count differs from the manifest")
         labels = [row["label"] for _, row in self.rows]
         args = (config["dataset"], self.image_ids, labels, W, b)
-        self.t_glob = _teacher_logits(config["teacher_global_cache"], *args, (len(self),))
+        self.t_glob = _global_teacher_logits(config, *args)
         if "view_target_logits_path" in config:
             self.t_views = _view_target_logits(config["view_target_logits_path"], self.image_ids, self.num_classes)
         else:

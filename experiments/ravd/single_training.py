@@ -13,8 +13,8 @@ import numpy as np
 import torch
 
 from . import perms, single_diag, single_region, single_step3 as step3, single_v4 as v4, students, teacher, views
-from .data.dataset import (_ImageRows, _read_manifest, _teacher_logits, _view_target_logits,
-                           epoch_order, file_sha256, make_loader)
+from .data.dataset import (_ImageRows, _global_teacher_logits, _read_manifest, _view_target_logits,
+                           epoch_order, file_sha256, global_teacher_source, make_loader)
 from .evaluate import write_json
 from .losses import N_LOCAL
 from .objectives import build_objective
@@ -222,8 +222,8 @@ class SingleImageTrainingData(_ImageRows):
         labels = [row["label"] for _, row in rows]
         teacher_dir = Path(config["formal_head_path"]).parent
         with np.load(config["formal_head_path"], allow_pickle=False) as head:
-            self.t_glob = _teacher_logits(config["teacher_global_cache"], config["dataset"],
-                                          self.image_ids, labels, head["W"], head["b"], (len(self),))
+            self.t_glob = _global_teacher_logits(config, config["dataset"],
+                                                 self.image_ids, labels, head["W"], head["b"])
         global_target = config.get("method_params", {}).get("global_target", "formal_raw")
         if self.method == "region_uniform" and global_target != "formal_raw":
             self.t_glob = single_diag.calibrated_global(config, self, global_target)
@@ -628,6 +628,8 @@ def calibrate(base_path, method, targets_path, out, device, workers, *, score_ty
     single_diag.validate_options(method, rule)
     if base_config["method_params"].get("global_target", "formal_raw") != "formal_raw":
         raise ValueError("calibration requires the raw development G target")
+    if global_teacher_source(base_config) != "center_crop":
+        raise ValueError("calibration requires the center_crop global teacher source")
     modern = base_config.get("recipe") == single_flip.MODERN
     if modern and (method not in ("crop_replay", "region_uniform", "region_sdd")
                    or "online_rrc" in base_config["method_params"]):
