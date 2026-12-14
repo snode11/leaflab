@@ -7,7 +7,7 @@
 - `snode11/leaflab-ijcai27` 的 `gcal-followup` 分支起點為 `b10fc72f27d02fd3939b61a5dd89138bde99d7b8`。PLAN 提交 `7b93ac7136ed8b130693272e38877dce84670fe8` 已在訓練前推送並核對。
 - 本機倉庫為 `/Users/eason/Desktop/学习/FYP/leaflab-ijcai27`。以下遠端路徑均相對於 chern 的 `/home/ET/chenhan/fyp-ravd/`。
 - 執行倉庫為 `run/gcal_7b93ac7/source/`，即時狀態在其下的 `outputs/ravd/gcal/queue_status.json`。本機僅保留啟動快照。
-- STAGE1_RECORD 為 `run/analysis_v1_full_20261209/frozen_analysis_v1.json`。D1 採用 `preregistration.record.jobs`，20 份原生設定的 config_sha256 全部吻合。
+- STAGE1_RECORD 為 `run/analysis_v1_full_20261209/frozen_analysis_v1.json`。D1 採用 `preregistration.record.jobs`，20 份原生設定的內容雜湊全部吻合。
 - NATIVE_RUN_ROOT 的 G 為 `run/single-image-e4-mech/work/runs/`，R 為 `runs/diag/diag_R4/`。
 - 教師目錄為 `runs/teacher/aircraft/` 和 `runs/teacher/cub/`。DATA_ROOT 分別為 `data/provisional/aircraft/` 和 `data/cub/`。
 - MANIFEST 位於 `manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/` 下的 `provisional/aircraft.json` 和 `cub.json`。
@@ -50,7 +50,7 @@ Aircraft s101 smoke 第 1 個 epoch 的總 loss 為 4.596942226，耗時 38.4692
 ## 預設決定與偏離
 
 - D2 原生 G 的 history 和 selected.pt 齊全。10 個原生 R 目錄都缺 config.json、history.json、selected.pt，設定由 D1 取得。明天只重用授權的 R 預測。
-- D3 全部使用與原生 G 相同的 L40。D5 預檢的 10 組 input_sha256 均與原生 G 相同。D4、D6、D7 的備援條件均未觸發。
+- D3 全部使用與原生 G 相同的 L40。D5 預檢的 10 組輸入檔案雜湊均與原生 G 相同。D4、D6、D7 的備援條件均未觸發。
 - D8 本機原倉庫的 origin 指向其他專案，故獨立複製指定倉庫。原生 output_dir 指向舊 run 根目錄，訓練 CLI 無輸出覆寫參數，故由啟動器呼叫既有 `train.run_training(run_root=..., epoch_callback=...)`，隔離輸出並逐 epoch 寫 log。每個程序只看見所分配的實體卡，內部使用 cuda:0。未改訓練程式、既有證據或論文。
 - `timing.json` 中 10 個原生 G 的 train_seconds 為 1,002.86–1,183.29 秒，僅計訓練部分，未用作整體耗時估計。
 
