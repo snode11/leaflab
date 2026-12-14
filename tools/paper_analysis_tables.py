@@ -6,6 +6,7 @@ from decimal import Decimal, ROUND_CEILING
 import json
 import math
 import os
+import re
 from pathlib import Path
 from statistics import mean, median, stdev
 import shutil
@@ -50,10 +51,16 @@ SWAP_CONFIGS = {
 EVIDENCE_INPUTS = Path("paper/ijcai2027/evidence/inputs")
 ROBUSTNESS = EVIDENCE_INPUTS / "robustness.json"
 TIMING = EVIDENCE_INPUTS / "timing.json"
+EQUIVALENCE = EVIDENCE_INPUTS / "equivalence.json"
+GCAL_FREEZE = EVIDENCE_INPUTS / "gcal_freeze.json"
+GCAL_REPORT = EVIDENCE_INPUTS / "gcal_report.json"
 
 REQUIRED_INPUTS = (
     ROBUSTNESS,
+    EQUIVALENCE,
     TIMING,
+    GCAL_FREEZE,
+    GCAL_REPORT,
     CARS_SENSITIVITY,
     PRIOR_CARS_SENSITIVITY,
     *SWAP_CONFIGS.values(),
@@ -85,6 +92,10 @@ TABLE_NAMES = (
     "tab_supp_contrasts.tex",
     "tab_robustness.tex",
     "tab_timings.tex",
+    "tab_recipe_swap.tex",
+    "tab_arm_means.tex",
+    "tab_mismatch.tex",
+    "tab_gcal.tex",
 )
 
 
@@ -127,8 +138,11 @@ def _index_s2(s2: dict) -> tuple[dict, dict]:
     return s2c, s2a
 
 
-def paper_effects(s1: dict, s2: dict) -> dict:
-    """Return signed MR differences for prose and plots in the same orientation."""
+def paper_effects(s1: dict, s2: dict, seeds: dict | None = None) -> dict:
+    """Return signed MR differences for prose and plots in the same orientation.
+
+    When ``seeds`` is a dict, it receives (positive seeds, paired seeds) for each name.
+    """
     first, _ = _index_s1(s1)
     second, _ = _index_s2(s2)
     effects = {}
@@ -149,6 +163,9 @@ def paper_effects(s1: dict, s2: dict) -> dict:
             mean_pp, lo, hi = -mean_pp, -hi, -lo
             source += " (reversed)"
         effects[name] = (mean_pp, lo, hi, decision, row.get("q_bh"), source)
+        if seeds is not None:
+            positive = row["negative_seeds"] if reverse else row["positive_seeds"]
+            seeds[name] = (positive, row["n_seeds"])
 
     for ds, prefix in (("cub", "Cub"), ("aircraft", "Air"), ("cars", "Cars")):
         for suffix, key, left, right in [
@@ -466,6 +483,422 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
     return "\n".join(lines) + "\n"
 
 
+def gcal_numbers(freeze, report):
+    """Numerical commands for the calibrated center-crop baseline check (Gc arm)."""
+    plan = freeze["plan"]
+    seeds = plan["seeds"]
+    stats = plan["statistics"]
+    if (report["seeds"] != seeds or freeze["seeds"] != seeds or seeds != [101, 211, 307, 401, 503]
+            or report["statistics"] != stats or stats["bh_family"] != ["P1", "P2", "P3", "P4"]
+            or report["jobs"] != dict(training=10, inference=10, retries=0, failed=0, nan=0)
+            or set(report["datasets"]) != set(plan["datasets"]) or len(freeze["pairs"]) != 10):
+        raise ValueError("Gc report disagrees with frozen specification")
+    lines = [_source_comments([GCAL_FREEZE, GCAL_REPORT])]
+
+    def define(key, value):
+        lines.append(rf"\newcommand{{\Gcal{key}}}{{{value}}}")
+
+    define("Tests", len(stats["bh_family"]))
+    define("Random", stats["rng_seed"])
+    lower, upper = stats["equivalence_bounds_pp"]
+    for dataset, label in (("aircraft", "Aircraft"), ("cub", "Cub")):
+        data = report["datasets"][dataset]
+        epochs = {p["seed"]: p["epoch"] for p in freeze["pairs"] if p["dataset"] == dataset}
+        primary = {k: arms for k, (d, *arms) in plan["primary"].items() if d == dataset}
+        if (sorted(epochs) != seeds or [epochs[s] for s in seeds] != data["selected_epochs"]
+                or set(data["primary"]) != set(primary)):
+            raise ValueError(f"Gc {dataset} pair or contrast mismatch")
+        for arm in ("G", "R", "Gc"):
+            define(label + arm + "MR", f"{data['absolute_mr_percent'][arm]['mean']:.2f}")
+        for key, arms in primary.items():
+            row = data["primary"][key]
+            prefix = label + {("R", "Gc"): "Net", ("Gc", "G"): "Calibration"}[tuple(arms)]
+            lo, hi = row["ci90_pp"]
+            if row["q"] <= stats["q_threshold"]:
+                decision = "正向差異" if row["mean_pp"] > 0 else "負向差異"
+            else:
+                decision = "實務等效" if lower < lo <= hi < upper else "未定"
+            if row["decision"] != decision:
+                raise ValueError(f"Gc {key} decision disagrees with frozen rule")
+            define(prefix, f"{row['mean_pp']:+.2f}")
+            define(prefix + "CI", _fmt_ci(row["ci95_pp"]).strip("$"))
+            define(prefix + "CINinety", _fmt_ci(row["ci90_pp"]).strip("$"))
+            define(prefix + "Q", _fmt_q(row["q"]))
+            if row["wins"] + row["losses"] + row["tied_seeds"] != len(seeds):
+                raise ValueError(f"Gc {key} seed counts disagree with the paired seeds")
+            define(prefix + "Wins", row["wins"])
+    return "\n".join(lines) + "\n"
+
+
+def _seed_summary(diffs: dict) -> tuple[float, int]:
+    """Mean paired difference and the number of seeds with a positive difference."""
+    return mean(diffs.values()), sum(d > 0 for d in diffs.values())
+
+
+def _with_seeds(value: float, positive: int) -> str:
+    return rf"${value:+.2f}_{{\,{positive}}}$"
+
+
+def recipe_swap(s1, s2):
+    """Descriptive paired differences from G under the native and swapped regional recipes."""
+    def scores(jobs, group, ds, arm):
+        return {j["seed"]: j["test_states"][j["selection_source"]]["macro_recall_pct"]
+                for j in jobs if j["group"] == group and j["dataset"] == ds and j["arm"] == arm}
+
+    effects = paper_effects(s1, s2)
+    second, _ = _index_s2(s2)
+    native_jobs, swap_jobs = s2["stage1_reference_jobs"], s2["jobs"]
+    rows = {}
+    for ds, key in (("cub", "Cub"), ("aircraft", "Air")):
+        base = scores(native_jobs, "Stage1", ds, "G_modern")
+        tau, = {float(re.search(r"_t(\d+p\d+)_", j["run_name"])[1].replace("p", "."))
+                for j in swap_jobs if j["group"] == "W2" and j["dataset"] == ds}
+        for recipe, jobs, group in (("native", native_jobs, "Stage1"), ("swap", swap_jobs, "W2")):
+            arm = {name: scores(jobs, group, ds, name) for name in ("RegKL", "VFixed", "Donor")}
+            if not base or any(a.keys() != base.keys() for a in arm.values()):
+                raise ValueError(f"{ds} {recipe} arms need the paired seeds of G")
+            rows[ds, recipe] = {
+                "R-G": {s: arm["RegKL"][s] - base[s] for s in base},
+                "V-G": {s: arm["VFixed"][s] - base[s] for s in base},
+                "D-G": {s: arm["Donor"][s] - base[s] for s in base},
+                "R-D": {s: arm["RegKL"][s] - arm["Donor"][s] for s in base},
+            }
+        rows[ds, "swap_tau"] = tau
+        for contrast, suffix in (("R-G", "Net"), ("V-G", "Mismatch"), ("D-G", "Borrow"), ("R-D", "Local")):
+            if abs(_seed_summary(rows[ds, "native"][contrast])[0] - effects[key + suffix][0]) > 1e-6:
+                raise ValueError(f"{ds} native {contrast} disagrees with Stage 1")
+        swap_local = second["W2", ds, "RegKL", "Donor", "paired"]["mean_pp"]
+        if abs(_seed_summary(rows[ds, "swap"]["R-D"])[0] - swap_local) > 1e-6:
+            raise ValueError(f"{ds} swapped RegKL - Donor disagrees with Stage 2")
+    if abs(_seed_summary(rows["aircraft", "swap"]["R-G"])[0] - aircraft_swap(s2)[1]) > 1e-9:
+        raise ValueError("Aircraft swapped RegKL - G disagrees with the sensitivity mean")
+    return rows
+
+
+def review_numbers(s1, s2):
+    """Numerical commands for the recipe swap, calibration, crop replay and seed-count statements."""
+    first, _ = _index_s1(s1)
+    second, _ = _index_s2(s2)
+    rows = recipe_swap(s1, s2)
+    lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT])]
+
+    def define(key, value):
+        lines.append(rf"\newcommand{{\{key}}}{{{value}}}")
+
+    for ds, key in (("cub", "Cub"), ("aircraft", "Air")):
+        m, pos = _seed_summary(rows[ds, "swap"]["D-G"])
+        define(key + "SwapBorrow", f"{m:+.2f}")
+        define(key + "SwapBorrowPos", pos)
+        m, pos = _seed_summary(rows[ds, "swap"]["V-G"])
+        define(key + "SwapMismatch", f"{m:+.2f}")
+    define("CubSwapNet", f"{_seed_summary(rows['cub', 'swap']['R-G'])[0]:+.2f}")
+    for name, aircraft, cub in (("CommonLowTau", "swap", "native"), ("CommonHighTau", "native", "swap")):
+        air_d, cub_d = rows["aircraft", aircraft]["D-G"], rows["cub", cub]["D-G"]
+        m, pos = _seed_summary({s: air_d[s] - cub_d[s] for s in air_d})
+        define(name + "Interaction", f"{m:+.2f}")
+        define(name + "InteractionPos", pos)
+
+    calibration = {
+        "GcalTwentyAirCal": ("p4_d1_aircraft_dinov2_G_cal_vs_G", "inconclusive"),
+        "GcalTwentyAirGap": ("p4_d1_aircraft_dinov2_G_cal_vs_region_uniform", "confirmed"),
+        "GcalTwentyAirBoth": ("p4_d1_aircraft_dinov2_region_uniform_cal_vs_G_cal", "confirmed"),
+        "GcalTwentyCubBoth": ("p4_d1_cub_dinov2_region_uniform_cal_vs_G_cal", "inconclusive"),
+        "GcalTwentyVitAirCal": ("p4_d1_aircraft_vitb16_G_cal_vs_G", "confirmed"),
+        "GcalTwentyVitAirGap": ("p4_d1_aircraft_vitb16_G_cal_vs_region_uniform", "confirmed"),
+        "MobileCubPrecise": ("p2_mnv3l_cub_val_recal_crop_replay_vs_region_uniform", "confirmed"),
+        "MobileAirPrecise": ("p2_mnv3l_aircraft_val_recal_crop_replay_vs_region_uniform", "confirmed"),
+    }
+    for name, (source, verdict) in calibration.items():
+        row = first[source]
+        if row["verdict"] != verdict or row["confidence"] != .95:
+            raise ValueError(f"{source} no longer matches the reported decision")
+        define(name, f"{row['mean_pp']:+.2f}")
+        define(name + "CI", _fmt_ci(row["interval_pp"]).strip("$"))
+    replay = {
+        "SwinCubReplay": ("5a", "cub", "crop_replay", "RegKL"),
+        "SwinAirReplay": ("5a", "aircraft", "crop_replay", "RegKL"),
+        "CarsPrecise": ("5b", "cars", "crop_replay_recal", "RegKL"),
+    }
+    for name, (group, ds, left, right) in replay.items():
+        row = second[group, ds, left, right, "paired"]
+        define(name, f"{row['mean_pp']:+.2f}")
+        define(name + "Q", _fmt_q(row["q_bh"]))
+
+    seeds = {}
+    paper_effects(s1, s2, seeds)
+    for name in ("CubMismatch", "CubBorrow", "AirBorrow", "BorrowInteraction"):
+        define(name + "Pos", seeds[name][0])
+    return "\n".join(lines) + "\n"
+
+
+def build_recipe_swap_table(s1, s2, decomp_ca, sources):
+    rows = recipe_swap(s1, s2)
+    taus = {("cub", "native"): f"{decomp_ca['cub']['tau']['mean']:.3f}",
+            ("cub", "swap"): f"{rows['cub', 'swap_tau']:.2f}",
+            ("aircraft", "native"): f"{decomp_ca['aircraft']['tau']['mean']:.3f}",
+            ("aircraft", "swap"): f"{rows['aircraft', 'swap_tau']:.2f}"}
+    columns = [("cub", "native"), ("cub", "swap"), ("aircraft", "native"), ("aircraft", "swap")]
+    lines = [
+        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{3pt}",
+        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}",
+        r"\toprule",
+        r" & \multicolumn{2}{c}{CUB} & \multicolumn{2}{c}{Aircraft} \\",
+        r"\cmidrule(lr){2-3}\cmidrule(l){4-5}",
+        r"MNv3-L & Native & Swapped & Native & Swapped \\",
+        r"\midrule",
+        "Local $\\tau$ & " + " & ".join(taus[c] for c in columns) + r" \\",
+        r"$\lambda$ & $\CubNativeLambda$ & $\CubSwapLambda$ & $\AirNativeLambda$ & $\AirSwapLambda$ \\",
+        r"\midrule",
+    ]
+    for contrast, label in (("R-G", "$R-G$"), ("V-G", "$V-G$"), ("D-G", "$D-G$"), ("R-D", "$R-D$")):
+        cells = [_with_seeds(*_seed_summary(rows[c][contrast])) for c in columns]
+        lines.append(" & ".join([label, *cells]) + r" \\")
+    lines.extend([
+        r"\bottomrule", r"\end{tabular*}",
+        r"\caption{Native and swapped regional recipes for MNv3-L. A swap uses the other dataset's local "
+        r"temperature and recalibrates $\lambda$ by the same gradient rule. $G$ is shared. Entries are mean "
+        r"paired differences in test macro recall (pp) with the number of seeds out of $\NumSeeds$ that favor "
+        r"the left arm as a subscript. Native entries repeat Table~\ref{tab:mechanism-main}. Swapped entries are "
+        r"descriptive except CUB $R-D$ (B001, $\CubSwapLocalQ$).}",
+        r"\label{tab:recipe-swap}", r"\end{table}", _source_comments(sources), "",
+    ])
+    return "\n".join(lines)
+
+
+def build_arm_means_table(s1, s2, decomp_ca, decomp_cars, sources):
+    _, s1a = _index_s1(s1)
+    _, s2a = _index_s2(s2)
+    dec = {"cub": decomp_ca["cub"], "aircraft": decomp_ca["aircraft"], "cars": decomp_cars["cars"]}
+
+    def first(group, ds, arm, state="recal"):
+        return s1a[group, ds, arm, state]["macro_recall_pct"]
+
+    def second(group, ds, arm, view):
+        return s2a[group, ds, arm, view]["mean"]["macro_recall_pct"]
+
+    mech, bnfix = "modern_ft_mnv3l_mech", "modern_ft_mnv3l_bnfix"
+    mobile = [
+        ("$G$", [first(mech, "cub", "G_modern"), first(mech, "aircraft", "G_modern"), second("5b", "cars", "G_modern", "recal")]),
+        ("$G$+LS", [second("W3", "cub", "G_modern_ls", "recal"), second("W3", "aircraft", "G_modern_ls", "recal"), second("5b", "cars", "G_modern_ls", "recal")]),
+        (r"\vf{}", [first(mech, "cub", "region_uniform_vfixed"), first(mech, "aircraft", "region_uniform_vfixed"), second("5b", "cars", "VFixed", "recal")]),
+        (r"\don{}", [first(mech, "cub", "region_uniform_donor"), first(mech, "aircraft", "region_uniform_donor"), second("5b", "cars", "Donor", "recal")]),
+        (r"\cmn{}", [second("W3", "cub", "ClassMean", "recal"), second("W3", "aircraft", "ClassMean", "recal"), second("5b", "cars", "ClassMean", "recal")]),
+        (r"\reg{}", [first(bnfix, "cub", "region_uniform_val_recal"), first(bnfix, "aircraft", "region_uniform_val_recal"), second("5b", "cars", "RegKL", "recal")]),
+        (r"\textsc{Replay}$_{\mathrm{bn}}$", [first(bnfix, "cub", "crop_replay_crop_bn_batch", "raw"), first(bnfix, "aircraft", "crop_replay_crop_bn_batch", "raw"), second("5b", "cars", "crop_replay_bn", "raw")]),
+        ("PreciseBN", [first(bnfix, "cub", "crop_replay_val_recal"), first(bnfix, "aircraft", "crop_replay_val_recal"), second("5b", "cars", "crop_replay_recal", "recal")]),
+    ]
+    swin = [
+        (label, [second("5a", "cub", arm, "raw"), second("5a", "aircraft", arm, "raw"), None])
+        for label, arm in (("$G$", "G_modern"), (r"\vf{}", "VFixed"), (r"\don{}", "Donor"),
+                           (r"\reg{}", "RegKL"), (r"\textsc{Replay}", "crop_replay"))
+    ]
+    order = ("cub", "aircraft", "cars")
+    top1 = [100 * float(dec[ds]["true_top1"]["mean"]) for ds in order]
+    taus = [float(dec[ds]["tau"]["mean"]) for ds in order]
+    lines = [
+        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrr@{}}",
+        r"\toprule", r" & & CUB & Aircraft & Cars \\", r"\midrule",
+        r"Teacher & Region top-1 (\%) & " + " & ".join(f"{v:.1f}" for v in top1) + r" \\",
+        r" & Local $\tau$ & " + " & ".join(f"{v:.3f}" for v in taus) + r" \\",
+        r"\midrule",
+    ]
+    for student, block in (("MNv3-L", mobile), ("Swin-T", swin)):
+        if student == "Swin-T":
+            lines.append(r"\midrule")
+        best = [max(r[i] for _, r in block if r[i] is not None) if any(r[i] is not None for _, r in block) else None
+                for i in range(3)]
+        for i, (label, values) in enumerate(block):
+            cells = [student if i == 0 else "", label]
+            for v, top in zip(values, best):
+                cells.append("--" if v is None else (rf"\textbf{{{v:.2f}}}" if v == top else f"{v:.2f}"))
+            lines.append(" & ".join(cells) + r" \\")
+    lines.extend([
+        r"\bottomrule", r"\end{tabular*}",
+        r"\caption{Regional teacher and mean test macro recall (\%) over $\NumSeeds$ seeds. The teacher rows give "
+        r"the top-1 accuracy of single DINOv2 regional targets on training images and the fitted local temperature "
+        r"(Supplementary Table~S4). Bold marks the highest arm for each student and dataset, and dashes denote "
+        r"untested settings. Paired contrasts in Table~\ref{tab:mechanism-main} and Table~S1 carry the conclusions.}",
+        r"\label{tab:arm-means}", r"\end{table}", _source_comments(sources), "",
+    ])
+    return "\n".join(lines)
+
+
+def _stage2_key(c: dict) -> tuple:
+    return c["group"], c["dataset"], c["left"], c["right"], c["kind"]
+
+
+def by_adjust(s2: dict) -> dict:
+    """Benjamini-Yekutieli q values for the frozen Stage 2 family, after recomputing its BH q values."""
+    family = [c for c in s2["contrasts"] if c["bh_family"] == "stage2_core"]
+    m = len(family)
+    if m != 95:
+        raise ValueError("Stage 2 family needs 95 tests")
+    harmonic = sum(1 / i for i in range(1, m + 1))
+    order = sorted(range(m), key=lambda i: family[i]["p_two_sided"])
+    bh, by = [1.0] * m, [1.0] * m
+    run_bh = run_by = 1.0
+    for rank in range(m, 0, -1):
+        i = order[rank - 1]
+        p = family[i]["p_two_sided"]
+        run_bh = min(run_bh, m * p / rank)
+        run_by = min(run_by, m * harmonic * p / rank)
+        bh[i], by[i] = run_bh, min(run_by, 1.0)
+    for c, q in zip(family, bh):
+        if abs(q - c["q_bh"]) > 1e-12 or (q <= .05) != c["reject_bh_005"]:
+            raise ValueError(f"Recomputed BH disagrees with the archived q for {_stage2_key(c)}")
+    return {_stage2_key(c): q for c, q in zip(family, by)}
+
+
+TABLE1_LABELS = {"RegKL - VFixed": "Pair", "RegKL - G": "Net", "RegKL - Donor": "Local",
+                 "Donor - G": "Borrow", "ClassMean - G": "Prior", "ClassMean - RegKL": "Gap"}
+DATASET_KEYS = {"cub": "Cub", "aircraft": "Air", "cars": "Cars"}
+
+
+def review_numbers_extra(s1, s2, equivalence):
+    """Commands for the BY sensitivity, the post hoc equivalence check and the label-smoothing contrasts."""
+    second, _ = _index_s2(s2)
+    effects = paper_effects(s1, s2)
+    lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, EQUIVALENCE])]
+
+    def define(key, value):
+        lines.append(rf"\newcommand{{\{key}}}{{{value}}}")
+
+    by = by_adjust(s2)
+    family = [c for c in s2["contrasts"] if c["bh_family"] == "stage2_core"]
+    define("BhRejections", sum(c["reject_bh_005"] for c in family))
+    define("ByRejections", sum(by[_stage2_key(c)] <= .05 for c in family))
+    lost = []
+    for name, (_, _, _, supported, q, source) in effects.items():
+        if q is None or not supported or name not in {
+                (s + d + t) for s in ("", "Swin") for d in DATASET_KEYS.values() for t in TABLE1_LABELS.values()}:
+            continue
+        key = tuple(source.replace(" (reversed)", "").split(" "))
+        if by[key] > .05:
+            lost.append(name)
+    if sorted(lost) != ["CarsPair", "SwinAirPair", "SwinCubBorrow", "SwinCubNet"]:
+        raise ValueError(f"Unexpected Table 1 cells lost under BY: {lost}")
+    for name in ("CubPrior", "AirPrior", "CarsPrior"):
+        _, _, _, supported, q, source = effects[name]
+        if not supported or by[tuple(source.split(" "))] > .05:
+            raise ValueError(f"{name} should remain supported under BY")
+
+    if equivalence["margin_pp"] != 0.5 or equivalence["rng_root"] != s2["statistics"]["rng_seed"]:
+        raise ValueError("Equivalence extract uses other settings")
+    unresolved = 0
+    for row in equivalence["rows"].values():
+        name = ("Swin" if row["student"] == "Swin-T" else "") + DATASET_KEYS[row["dataset"]] + TABLE1_LABELS[row["contrast"]]
+        mean_pp, lo, hi, supported, _, _ = effects[name]
+        if max(abs(mean_pp - row["mean_pp"]), abs(lo - row["ci95_pp"][0]), abs(hi - row["ci95_pp"][1])) > 2e-6:
+            raise ValueError(f"Equivalence extract disagrees with the report for {name}")
+        if row["equivalent"]:
+            raise ValueError(f"{name} now meets the equivalence margin; revise the text")
+        unresolved += not supported
+        if name == "CubNet":
+            define("CubNetCINinety", _fmt_ci(row["ci90_pp"]).strip("$"))
+    define("TableOneUnresolved", unresolved)
+
+    for name, key, reverse in (
+        ("CubLsReg", ("W3", "cub", "G_modern_ls", "Stage1/RegKL", "paired"), False),
+        ("AirLsReg", ("W3", "aircraft", "G_modern_ls", "Stage1/RegKL", "paired"), False),
+        ("CarsLsReg", ("5b", "cars", "RegKL", "G_modern_ls", "paired"), True),
+    ):
+        row = second[key]
+        define(name, f"{-row['mean_pp'] if reverse else row['mean_pp']:+.2f}")
+        define(name + "Q", _fmt_q(row["q_bh"]))
+        define(name + "Pos", row["negative_seeds"] if reverse else row["positive_seeds"])
+    return "\n".join(lines) + "\n"
+
+
+def _cell(mean_pp: float, positive: int, supported: bool) -> str:
+    value = rf"\mathbf{{{mean_pp:+.2f}}}" if supported else f"{mean_pp:+.2f}"
+    return rf"${value}_{{\,{positive}}}$"
+
+
+def build_mismatch_table(s1, s2, sources):
+    first, _ = _index_s1(s1)
+    seeds = {}
+    effects = paper_effects(s1, s2, seeds)
+    lines = [
+        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrcr@{}}",
+        r"\toprule", r"Student & Dataset & $V-G$ & 95\% interval & Test \\", r"\midrule",
+    ]
+    for prefix, student, datasets in (("", "MNv3-L", ("Cub", "Air", "Cars")), ("Swin", "Swin-T", ("Cub", "Air"))):
+        if prefix:
+            lines.append(r"\midrule")
+        for i, key in enumerate(datasets):
+            name = prefix + key + "Mismatch"
+            mean_pp, lo, hi, supported, q, source = effects[name]
+            positive, paired = seeds[name]
+            if paired != 5:
+                raise ValueError("Mismatch rows expect five paired seeds")
+            test = ({"primary": "Stage~1 P", "secondary": "Stage~1 S"}[first[source]["tier"]]
+                    if q is None else rf"${_fmt_q(q)}$")
+            name_ds = {"Cub": "CUB", "Air": "Aircraft", "Cars": "Cars"}[key]
+            lines.append(" & ".join([student if i == 0 else "", name_ds, _cell(mean_pp, positive, supported),
+                                     _fmt_ci([lo, hi]), test]) + r" \\")
+    lines.extend([
+        r"\bottomrule", r"\end{tabular*}",
+        r"\caption{Mismatch effect $V-G$ in test macro recall (pp). Below zero, the pairing advantage $R-V$ "
+        r"overstates the net gain $R-G$; above zero, it understates it. Bold marks support under the stated "
+        r"rule (Stage~1 interval or Stage~2 BH, $\CoreSize$ tests) and subscripts count seeds with $V>G$.}",
+        r"\label{tab:mismatch}", r"\end{table}", _source_comments(sources), "",
+    ])
+    return "\n".join(lines)
+
+
+def build_gcal_table(s1, s2, freeze, report, sources):
+    first, _ = _index_s1(s1)
+    seeds = {}
+    effects = paper_effects(s1, s2, seeds)
+    gcal_numbers(freeze, report)  # validates the follow-up against its frozen plan
+    q_max = freeze["plan"]["statistics"]["q_threshold"]
+
+    def stage1(name, reverse=False):
+        row = first[name]
+        values = row["per_seed"]["macro_recall_pp"]
+        mean_pp = -row["mean_pp"] if reverse else row["mean_pp"]
+        positive = sum((v < 0) if reverse else (v > 0) for v in values)
+        if len(values) != 5:
+            raise ValueError(f"{name} needs five paired seeds")
+        return _cell(mean_pp, positive, row["verdict"] == "confirmed")
+
+    def follow_up(dataset, arms):
+        data = report["datasets"][dataset]
+        key, = [k for k, (d, *a) in freeze["plan"]["primary"].items() if d == dataset and tuple(a) == arms]
+        row = data["primary"][key]
+        return _cell(row["mean_pp"], row["wins"], row["q"] <= q_max)
+
+    lines = [
+        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{3pt}",
+        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrr@{}}",
+        r"\toprule", r"Setting & Dataset & $R-G$ & $G_{\mathrm{cal}}-G$ & $R-G_{\mathrm{cal}}$ \\", r"\midrule",
+    ]
+    for i, (ds, key) in enumerate((("cub", "Cub"), ("aircraft", "Air"))):
+        mean_pp, _, _, supported, _, _ = effects[key + "Net"]
+        lines.append(" & ".join([r"Main, DINOv2" if i == 0 else "", _DATASET_NAMES[ds],
+                                 _cell(mean_pp, seeds[key + "Net"][0], supported),
+                                 follow_up(ds, ("Gc", "G")), follow_up(ds, ("R", "Gc"))]) + r" \\")
+    for teacher, label in (("dinov2", "20 ep., DINOv2"), ("vitb16", "20 ep., ViT-B/16")):
+        lines.append(r"\midrule")
+        for i, ds in enumerate(("cub", "aircraft")):
+            base = f"p4_d1_{ds}_{teacher}_"
+            lines.append(" & ".join([label if i == 0 else "", _DATASET_NAMES[ds],
+                                     stage1(base + "region_uniform_vs_G"), stage1(base + "G_cal_vs_G"),
+                                     stage1(base + "G_cal_vs_region_uniform", reverse=True)]) + r" \\")
+    lines.extend([
+        r"\bottomrule", r"\end{tabular*}",
+        r"\caption{Calibrating the global target with MNv3-L. $G_{\mathrm{cal}}$ uses out-of-fold temperatures "
+        r"and $R$ is \reg{} with its uncalibrated global term. Main rows use the 60-epoch recipe; $G_{\mathrm{cal}}$ "
+        r"contrasts there form a separate $\GcalTests$-test BH family designed after the main test results. The "
+        r"20-epoch rows use frozen BN and Stage~1 intervals. Bold marks support and subscripts count seeds favoring "
+        r"the left arm (pp, $\NumSeeds$ seeds).}",
+        r"\label{tab:gcal}", r"\end{table}", _source_comments(sources), "",
+    ])
+    return "\n".join(lines)
+
+
 def _upper_bound(pairs) -> str:
     """Round the largest absolute difference in unrounded percentage points upward."""
     gaps = (abs(Decimal(str(a)) - Decimal(str(b))) for a, b in pairs)
@@ -662,7 +1095,8 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
 def build_mechanism_main_table(s1, s2, sources):
     first, a = _index_s1(s1)
     _, b = _index_s2(s2)
-    effects = paper_effects(s1, s2)
+    seed_counts = {}
+    effects = paper_effects(s1, s2, seed_counts)
     lines = [
         r"\begin{table*}[t]", r"\centering\small", r"\setlength{\tabcolsep}{3pt}",
         r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrrrr@{}}",
@@ -676,7 +1110,7 @@ def build_mechanism_main_table(s1, s2, sources):
     for prefix, student in [("", "MNv3-L"), ("Swin", "Swin-T")]:
         if prefix:
             lines.append(r"\midrule")
-        for ds, key in (("cub", "Cub"), ("cars", "Cars"), ("aircraft", "Air")):
+        for ds, key in (("cub", "Cub"), ("aircraft", "Air"), ("cars", "Cars")):
             cells = [student if ds == "cub" else "", _DATASET_NAMES[ds]]
             if prefix and ds == "cars":
                 lines.append(" & ".join(cells + ["--"] * 8) + r" \\")
@@ -695,13 +1129,16 @@ def build_mechanism_main_table(s1, s2, sources):
                     cells.append("--")
                     continue
                 m, _, _, supported, q, source = effects[prefix + key + suffix]
+                positive, paired = seed_counts[prefix + key + suffix]
+                if paired != 5:
+                    raise ValueError("Table 1 cells expect five paired seeds")
                 if q is None:
                     tier = {"primary": "P", "secondary": "S"}[first[source]["tier"]]
                     mark = r"\blacksquare" if supported else r"\square"
                 else:
                     tier = "B"
                     mark = r"\bullet" if supported else r"\circ"
-                cells.append(rf"${m:+.2f}\,{{}}^{{\mathrm{{{tier}}}{mark}}}$")
+                cells.append(rf"${m:+.2f}\,{{}}^{{\mathrm{{{tier}}}{mark}}}_{{{positive}}}$")
             lines.append(" & ".join(cells) + r" \\")
     lines.extend([
         r"\bottomrule", r"\end{tabular*}",
@@ -709,6 +1146,7 @@ def build_mechanism_main_table(s1, s2, sources):
         r"$G$ uses center-crop distillation, $R$ aligned targets, $V$ a fixed mismatch, $D$ a donor and $M$ ClassMean. "
         r"Squares denote unadjusted Stage~1 intervals (P primary, S secondary), circles Stage~2 BH (B, $\CoreSize$ tests). "
         r"Filled symbols indicate support, open symbols an unresolved contrast and dashes an untested setting. "
+        r"Subscripts count the seeds favoring the left arm. "
         r"Contrasts use unrounded values. Cars $M-R$ reverses the archived $R-M$ (B106, $\CarsGapQ$). "
         r"See Table~S1 for intervals and Table~\ref{tab:prior} for the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
@@ -1108,7 +1546,7 @@ _DATASET_NAMES = {
 }
 
 
-def _contrast_row(label: str, c: dict, *, reverse: bool = False) -> str:
+def _contrast_row(label: str, c: dict, *, reverse: bool = False, by: float | None = None) -> str:
     """Reverse both endpoints with the mean, preserving the original two-sided test."""
     if "verdict" in c:
         lo, hi = c["interval_pp"]
@@ -1120,6 +1558,8 @@ def _contrast_row(label: str, c: dict, *, reverse: bool = False) -> str:
         if c["bh_family"] == "stage2_core":
             star = "^*" if c["reject_bh_005"] else ""
             evidence = rf"${_fmt_q(c['q_bh'])}{star}$"
+            if by is not None:
+                evidence += rf"\,/\,${_fmt_q(by)[1:].lstrip('=')}$"
         else:
             evidence = rf"$p={c['p_two_sided']:.6f}$"
     m = c["mean_pp"]
@@ -1459,6 +1899,7 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
                                eff_dev: dict, cars_val: dict) -> str:
     s1c, s1a = _index_s1(s1)
     s2c, _ = _index_s2(s2)
+    by_q = by_adjust(s2)
     pair = ("cub", "aircraft")
     g = r"$G_{\mathrm{mod}}$"
     ls = rf"({g}+LS)"
@@ -1477,7 +1918,7 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
         if key in shown_second:
             raise ValueError(f"Duplicate report contrast: {key}")
         shown_second.add(key)
-        return _contrast_row(label, s2c[key], reverse=reverse)
+        return _contrast_row(label, s2c[key], reverse=reverse, by=by_q.get(key))
 
     def descriptive(label, ds, n, value, bounds=None):
         level, ci, source = "--", "--", "descriptive"
@@ -1736,6 +2177,15 @@ def build_all(root: Path, stage: Path) -> list[Path]:
             eff_dev=read_json(root / EFFB0_DEV_CONTRASTS), cars_val=read_json(root / CARS_VAL_SUMMARY),
         ),
     }
+    outputs["tab_recipe_swap.tex"] = build_recipe_swap_table(s1, s2, decomp_ca, [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR])
+    outputs["tab_arm_means.tex"] = build_arm_means_table(s1, s2, decomp_ca, decomp_cars,
+                                                         [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS])
+    outputs["tab_mismatch.tex"] = build_mismatch_table(s1, s2, [STAGE1_REPORT, STAGE2_REPORT])
+    outputs["tab_gcal.tex"] = build_gcal_table(s1, s2, read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT),
+                                               [STAGE1_REPORT, STAGE2_REPORT, GCAL_FREEZE, GCAL_REPORT])
+    outputs["paper_numbers.tex"] += review_numbers_extra(s1, s2, read_json(root / EQUIVALENCE))
+    outputs["paper_numbers.tex"] += review_numbers(s1, s2)
+    outputs["paper_numbers.tex"] += gcal_numbers(read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT))
     written = []
     for name in GENERATED_NAMES:
         target = out_dir / name
