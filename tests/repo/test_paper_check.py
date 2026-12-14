@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools/paper_check.py"
 PAPER = ROOT / "paper/ijcai2027"
 HAS_TEX = all(shutil.which(tool) for tool in ("pdflatex", "bibtex", "pdftotext"))
+HAS_PAPER = (PAPER / "main.tex").is_file()
 
 
 @pytest.fixture(scope="module")
@@ -220,7 +221,7 @@ def synthetic_paper(root, paragraphs, extra=""):
     return root
 
 
-@pytest.mark.skipif(not HAS_TEX, reason="needs pdflatex, bibtex and pdftotext")
+@pytest.mark.skipif(not (HAS_TEX and HAS_PAPER), reason="needs local paper/ijcai2027 checkout and TeX Live")
 def test_build_detects_overlong_body_and_leaks(check, tmp_path, capsys):
     paper = synthetic_paper(tmp_path / "paper", 70,
                             extra="Code at \\url{https://github.com/jroe/project} "
@@ -239,7 +240,7 @@ def test_build_detects_overlong_body_and_leaks(check, tmp_path, capsys):
     assert report["question_marks"]
 
 
-@pytest.mark.skipif(not HAS_TEX, reason="needs pdflatex, bibtex and pdftotext")
+@pytest.mark.skipif(not (HAS_TEX and HAS_PAPER), reason="needs local paper/ijcai2027 checkout and TeX Live")
 def test_build_passes_short_anonymous_paper(check, tmp_path, capsys):
     paper = synthetic_paper(tmp_path / "paper", 3)
     status = check.main(["--paper-dir", str(paper), "--no-git-terms",
@@ -249,7 +250,7 @@ def test_build_passes_short_anonymous_paper(check, tmp_path, capsys):
     assert "Page limit: OK" in out and "Anonymity: OK" in out
 
 
-@pytest.mark.skipif(not HAS_TEX, reason="needs pdflatex, bibtex and pdftotext")
+@pytest.mark.skipif(not (HAS_TEX and HAS_PAPER), reason="needs local paper/ijcai2027 checkout and TeX Live")
 def test_repository_paper_builds(check, tmp_path, capsys):
     status = check.main(["--outdir", str(tmp_path / "build"), "--json"])
     report = check.json.loads(capsys.readouterr().out)

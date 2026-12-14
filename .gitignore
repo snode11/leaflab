@@ -2,6 +2,9 @@
 *.swp
 *.swo
 *.tmp
+# Paper manuscripts and research docs live in separate private Git repositories.
+/paper/
+/docs/
 # Keep reviewed compact evidence explicitly; working outputs are ignored below.
 # Use this directory only for disposable local logs.
 .local-logs/
@@ -159,8 +162,6 @@ htmlcov/
 /output/**/*.log
 /output/**/*.out
 /output/**/*.toc
-/docs/finishing/**/documentation.diff
-/docs/current/*.pdf
 
 # Additional model/array/archive formats and common duplicate download stores.
 *.gguf
