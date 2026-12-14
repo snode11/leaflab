@@ -1,0 +1,210 @@
+{
+  "plan": {
+    "dataset": "cub",
+    "student": "mobilenet_v3_large",
+    "recipe": "modern_ft",
+    "selection": "Maximum recalibrated validation macro recall, earliest epoch on ties.",
+    "primary": {
+      "P1": "R′ − G′",
+      "P2": "(R′ − G′) − (R − G)"
+    },
+    "baseline": "Reuse the official Stage 1 G_modern and region_uniform recal test predictions.",
+    "descriptive_only": [
+      "G′ − G",
+      "R′ − R",
+      "G MR",
+      "R MR",
+      "G′ MR",
+      "R′ MR"
+    ],
+    "statistics": {
+      "script": "experiments/ravd/single_stats.py",
+      "n_boot": 20000,
+      "rng_seed": 20270116,
+      "draws": "Pass rng_seed directly to bootstrap. Resample photos within true classes and paired training seeds with replacement. Share each draw across all four arms.",
+      "metric": "macro recall, differences in percentage points",
+      "intervals": "linear percentiles [2.5, 97.5] and [5, 95]",
+      "p": "(1 + count(abs(draw - observed) >= abs(observed))) / (n_boot + 1)",
+      "ties": "Report exact zero contrasts and equality at the centered two-sided p boundary separately.",
+      "bh_family": [
+        "P1",
+        "P2"
+      ],
+      "q_threshold": 0.05,
+      "equivalence_bounds_pp": [
+        -0.5,
+        0.5
+      ],
+      "decision": "q <= 0.05 gives difference by mean sign. Otherwise require both 90% endpoints strictly inside the bounds for practical equivalence. All other cases are unresolved."
+    },
+    "interpretation": [
+      "P1 有正向差異：在全圖全域教師下，CUB 上的區域項有淨收益。必須同時報告 G′ − G。CUB 兩種視圖的教師驗證 MR 幾乎相同（0.898 vs 0.899），所以不是靠較弱的基線得來；但未擬合溫度，不能說成最強全域基線上的收益。",
+      "P1 未定：不能宣稱 CUB 在全圖視圖下有淨收益；論文維持原寫法。",
+      "P1 實務等效或負向：照實報告。",
+      "只有 P2 有差異時，才能說淨收益的大小隨視圖改變；P2 未定時不得這樣說。"
+    ],
+    "disclosure": "看過原研究與 Aircraft 全圖檢驗的測試結果後設計的後續檢驗。未重新擬合教師頭或溫度。"
+  },
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503
+  ],
+  "teacher_validation_mr": {
+    "train_rows": 4994,
+    "val_rows": 1000,
+    "center_crop": 0.899,
+    "full_frame": 0.898
+  },
+  "pairs": [
+    {
+      "arm": "G",
+      "seed": 101,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+      "center_crop": {
+        "epoch": 35,
+        "val_mr": 0.817
+      },
+      "full_frame": {
+        "epoch": 35,
+        "val_mr": 0.812
+      }
+    },
+    {
+      "arm": "G",
+      "seed": 211,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+      "center_crop": {
+        "epoch": 50,
+        "val_mr": 0.816
+      },
+      "full_frame": {
+        "epoch": 45,
+        "val_mr": 0.807
+      }
+    },
+    {
+      "arm": "G",
+      "seed": 307,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+      "center_crop": {
+        "epoch": 50,
+        "val_mr": 0.821
+      },
+      "full_frame": {
+        "epoch": 51,
+        "val_mr": 0.817
+      }
+    },
+    {
+      "arm": "G",
+      "seed": 401,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+      "center_crop": {
+        "epoch": 44,
+        "val_mr": 0.807
+      },
+      "full_frame": {
+        "epoch": 45,
+        "val_mr": 0.807
+      }
+    },
+    {
+      "arm": "G",
+      "seed": 503,
+      "run_name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503",
+      "center_crop": {
+        "epoch": 48,
+        "val_mr": 0.804
+      },
+      "full_frame": {
+        "epoch": 56,
+        "val_mr": 0.8
+      }
+    },
+    {
+      "arm": "R",
+      "seed": 101,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+      "center_crop": {
+        "epoch": 47,
+        "val_mr": 0.818
+      },
+      "full_frame": {
+        "epoch": 40,
+        "val_mr": 0.815
+      }
+    },
+    {
+      "arm": "R",
+      "seed": 211,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+      "center_crop": {
+        "epoch": 58,
+        "val_mr": 0.819
+      },
+      "full_frame": {
+        "epoch": 43,
+        "val_mr": 0.813
+      }
+    },
+    {
+      "arm": "R",
+      "seed": 307,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+      "center_crop": {
+        "epoch": 38,
+        "val_mr": 0.817
+      },
+      "full_frame": {
+        "epoch": 43,
+        "val_mr": 0.815
+      }
+    },
+    {
+      "arm": "R",
+      "seed": 401,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+      "center_crop": {
+        "epoch": 44,
+        "val_mr": 0.82
+      },
+      "full_frame": {
+        "epoch": 46,
+        "val_mr": 0.822
+      }
+    },
+    {
+      "arm": "R",
+      "seed": 503,
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503",
+      "center_crop": {
+        "epoch": 30,
+        "val_mr": 0.812
+      },
+      "full_frame": {
+        "epoch": 29,
+        "val_mr": 0.816
+      }
+    }
+  ],
+  "config_diff": {
+    "global_teacher_source": {
+      "default": "center_crop",
+      "explicit": "full_frame"
+    }
+  },
+  "region_coefficient": 0.4535218419587258,
+  "source_commits": {
+    "training": "2cf88125bb4c6e0ed7a0954bdc4b0fbad49af178",
+    "stage1_evaluation": "1bf7bfdfe2064f7e8ee9c28f96a82a5a91b52036",
+    "G": null,
+    "R": null
+  },
+  "head": {
+    "development": "Stage 1 CUB formal_head.npz fitted on the sealed development training rows.",
+    "evaluation": "Stage 1 formal training head provenance only. Evaluate frozen students without a teacher."
+  }
+}
