@@ -54,6 +54,9 @@ TIMING = EVIDENCE_INPUTS / "timing.json"
 EQUIVALENCE = EVIDENCE_INPUTS / "equivalence.json"
 GCAL_FREEZE = EVIDENCE_INPUTS / "gcal_freeze.json"
 GCAL_REPORT = EVIDENCE_INPUTS / "gcal_report.json"
+FULL_FRAME_CUB_FREEZE = EVIDENCE_INPUTS / "full_frame_cub_freeze.json"
+FULL_FRAME_CUB_REPORT = EVIDENCE_INPUTS / "full_frame_cub_report.json"
+STAGE1_MULTIPLICITY = EVIDENCE_INPUTS / "stage1_multiplicity.json"
 
 REQUIRED_INPUTS = (
     ROBUSTNESS,
@@ -61,6 +64,9 @@ REQUIRED_INPUTS = (
     TIMING,
     GCAL_FREEZE,
     GCAL_REPORT,
+    FULL_FRAME_CUB_FREEZE,
+    FULL_FRAME_CUB_REPORT,
+    STAGE1_MULTIPLICITY,
     CARS_SENSITIVITY,
     PRIOR_CARS_SENSITIVITY,
     *SWAP_CONFIGS.values(),
@@ -94,7 +100,6 @@ TABLE_NAMES = (
     "tab_timings.tex",
     "tab_recipe_swap.tex",
     "tab_arm_means.tex",
-    "tab_mismatch.tex",
     "tab_gcal.tex",
 )
 
@@ -312,6 +317,15 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
         raise ValueError("Unexpected within-recipe or cross-recipe comparison")
     define("CubSwapDelta", f"{delta['mean_pp']:+.2f}")
     define("CubSwapDeltaP", f"p={delta['p_two_sided']:.6f}")
+    # CUB with out-of-fold regional targets: paired contrasts and their change from the full-split head.
+    for ref, key in (("VFixed", "OofCubPair"), ("Donor", "OofCubLocal")):
+        row = second_rows["Tail A", "cub", "RegKL", ref, "paired"]
+        change = second_rows["Tail A", "cub", "RegKL", ref, "difference_of_differences"]
+        if row["bh_family"] != "stage2_core" or change["bh_family"] is not None:
+            raise ValueError("Unexpected out-of-fold comparison family")
+        define(key, f"{row['mean_pp']:+.2f}")
+        define(key + "Q", _fmt_q(row["q_bh"]))
+        define(key + "ChangeP", f"p={change['p_two_sided']:.2f}")
     air = _index_s1(s1)[0]["p3_aircraft_P2_region_uniform_vs_donor"]
     if min(air["per_seed"]["macro_recall_pp"]) <= 0 or air["verdict"] != "inconclusive":
         raise ValueError("Aircraft donor description requires positive seeds and an unresolved interval")
@@ -403,6 +417,7 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
             raise ValueError(f"ClassMean coefficient mismatch for {ds}")
         coefficient, = {j["coef_a"] for j in records}
         define(name + "Weight", f"{coefficient:.6f}")
+        define(name + "WeightShort", f"{coefficient:.3f}")
     expected_runs = {j["run_name"] for j in freeze["jobs"] + freeze["anchors"]}
     if (prior["missing"] or prior["statistics"] != freeze["statistics"]
             or {j["run_name"] for j in prior["jobs"]} != expected_runs
@@ -527,6 +542,127 @@ def gcal_numbers(freeze, report):
             if row["wins"] + row["losses"] + row["tied_seeds"] != len(seeds):
                 raise ValueError(f"Gc {key} seed counts disagree with the paired seeds")
             define(prefix + "Wins", row["wins"])
+    return "\n".join(lines) + "\n"
+
+
+def full_frame_cub_numbers(freeze, report):
+    """Numerical commands for the CUB full-frame global teacher check."""
+    plan = freeze["plan"]
+    stats = plan["statistics"]
+    seeds = freeze["seeds"]
+    if (plan["dataset"] != "cub" or report["seeds"] != seeds or seeds != [101, 211, 307, 401, 503]
+            or stats["bh_family"] != ["P1", "P2"] or len(freeze["pairs"]) != 2 * len(seeds)):
+        raise ValueError("CUB full-frame report disagrees with frozen specification")
+    absolute = {arm: report["absolute_mr_percent"][arm]["mean"] for arm in ("G", "R", "G_prime", "R_prime")}
+    net = absolute["R_prime"] - absolute["G_prime"]
+    observed = {"P1": net, "P2": net - (absolute["R"] - absolute["G"])}
+    rows = report["primary"]
+    ranked = sorted(stats["bh_family"], key=lambda k: rows[k]["p"])
+    m, running = len(ranked), 1.0
+    bh = {}
+    for rank in range(m, 0, -1):
+        key = ranked[rank - 1]
+        running = min(running, rows[key]["p"] * m / rank)
+        bh[key] = running
+    lower, upper = stats["equivalence_bounds_pp"]
+    for key in stats["bh_family"]:
+        row = rows[key]
+        lo, hi = row["ci90_pp"]
+        if row["q"] <= stats["q_threshold"]:
+            decision = "正向差異" if row["mean_pp"] > 0 else "負向差異"
+        else:
+            decision = "實務等效" if lower < lo <= hi < upper else "未定"
+        if (row["decision"] != decision or abs(row["mean_pp"] - observed[key]) > 1e-9
+                or abs(row["q"] - bh[key]) > 1e-12
+                or row["wins"] + row["tied_seeds"] > len(seeds) or len(row["per_seed_pp"]) != len(seeds)):
+            raise ValueError(f"CUB full-frame {key} disagrees with frozen rule")
+    lines = [_source_comments([FULL_FRAME_CUB_FREEZE, FULL_FRAME_CUB_REPORT])]
+
+    def define(key, value):
+        lines.append(rf"\newcommand{{\FullFrameCub{key}}}{{{value}}}")
+
+    define("Random", stats["rng_seed"])
+    for key, label in (("P1", "Net"), ("P2", "Inter")):
+        row = rows[key]
+        define(label, f"{row['mean_pp']:+.2f}")
+        define(label + "CI", _fmt_ci(row["ci95_pp"]).strip("$"))
+        define(label + "CINinety", _fmt_ci(row["ci90_pp"]).strip("$"))
+        define(label + "Q", _fmt_q(row["q"]))
+        define(label + "Wins", row["wins"])
+    define("BaseDiff", f"{report['descriptive']['G′ − G']['mean_pp']:+.2f}")
+    define("RegDiff", f"{report['descriptive']['R′ − R']['mean_pp']:+.2f}")
+    define("GMR", f"{absolute['G']:.2f}")
+    define("RMR", f"{absolute['R']:.2f}")
+    define("GPrimeMR", f"{absolute['G_prime']:.2f}")
+    define("RPrimeMR", f"{absolute['R_prime']:.2f}")
+    tv = freeze["teacher_validation_mr"]
+    define("TeacherVal", f"{100 * tv['full_frame']:.1f}")
+    define("CenterTeacherVal", f"{100 * tv['center_crop']:.1f}")
+    return "\n".join(lines) + "\n"
+
+
+def stage1_holm_lost(s1, mult):
+    """Validate the Stage 1 multiplicity sensitivity analysis and return the contrasts Holm does not retain."""
+    settings = mult["settings"]
+    rows = mult["contrasts"]
+    primary = {c["name"]: c for c in s1["contrasts"] if c["tier"] == "primary"}
+    if (settings["family"]["tier"] != "primary" or settings["n_boot"] != s1["statistics"]["n_boot"]
+            or settings["root_seed"] != s1["statistics"]["rng_seed"]
+            or settings["dataset_rng_seeds"] != s1["statistics"]["dataset_rng_seeds"]
+            or settings["archive_check"]["status"] != "passed"
+            or sorted(r["name"] for r in rows) != sorted(primary)):
+        raise ValueError("Stage 1 multiplicity analysis disagrees with the Stage 1 report")
+    alpha = settings["alpha"]
+    m = len(rows)
+    ranked = sorted(rows, key=lambda r: r["p_two_sided"])
+    holm, running = {}, 0.0
+    for rank, r in enumerate(ranked):
+        running = max(running, min(1.0, (m - rank) * r["p_two_sided"]))
+        holm[r["name"]] = running
+    bh, running = {}, 1.0
+    for rank in range(m, 0, -1):
+        r = ranked[rank - 1]
+        running = min(running, r["p_two_sided"] * m / rank)
+        bh[r["name"]] = running
+    for r in rows:
+        ref = primary[r["name"]]
+        claim = r["verdict"] in ("confirmed", "opposite")
+        if (r["verdict"] != ref["verdict"] or abs(r["mean_pp"] - ref["mean_pp"]) > 1e-9
+                or any(abs(a - b) > 1e-9 for a, b in zip(r["interval95_pp"], ref["interval_pp"]))
+                or abs(r["p_holm"] - holm[r["name"]]) > 1e-12 or abs(r["q_bh"] - bh[r["name"]]) > 1e-12
+                or r["verdict_survives_holm"] != ((r["p_holm"] <= alpha) if claim else None)
+                or r["verdict_survives_bh"] != ((r["q_bh"] <= alpha) if claim else None)
+                or not r["tie_robust"]):
+            raise ValueError(f"Stage 1 multiplicity record disagrees: {r['id']}")
+    return {r["name"] for r in rows if r["verdict_survives_holm"] is False}
+
+
+def stage1_multiplicity_numbers(s1, mult):
+    """Numerical commands for Holm and BH sensitivity of the Stage 1 primary interval decisions."""
+    lost = stage1_holm_lost(s1, mult)
+    rows = mult["contrasts"]
+    claims = [r for r in rows if r["verdict"] in ("confirmed", "opposite")]
+    lost_bh = [r for r in claims if not r["verdict_survives_bh"]]
+    summary = mult["summary"]
+    if (summary["n_contrasts"] != len(rows) or summary["n_nonnull_verdicts"] != len(claims)
+            or summary["n_retained_holm"] != len(claims) - len(lost)
+            or summary["n_retained_bh"] != len(claims) - len(lost_bh)
+            or sorted(summary["lost_holm"]) != sorted(r["id"] for r in rows if r["name"] in lost)):
+        raise ValueError("Stage 1 multiplicity summary disagrees with its records")
+    # The text names the lost contrasts as crop replay against RegKL on CUB, outside the target substitutions.
+    if any(r["pillar"] != "P2_bn_mismatch" or r["dataset"] != "cub"
+           or "crop_bn_batch_vs_region_uniform" not in r["name"] for r in rows if r["name"] in lost):
+        raise ValueError("Holm-lost Stage 1 contrasts differ from the description in the paper")
+    lines = [_source_comments([STAGE1_REPORT, STAGE1_MULTIPLICITY])]
+
+    def define(key, value):
+        lines.append(rf"\newcommand{{\StageOne{key}}}{{{value}}}")
+
+    define("Family", len(rows))
+    define("Claims", len(claims))
+    define("HolmKept", len(claims) - len(lost))
+    define("BhKept", len(claims) - len(lost_bh))
+    define("Alpha", mult["settings"]["alpha"])
     return "\n".join(lines) + "\n"
 
 
@@ -701,6 +837,7 @@ def build_arm_means_table(s1, s2, decomp_ca, decomp_cars, sources):
         r"\toprule", r" & & CUB & Aircraft & Cars \\", r"\midrule",
         r"Teacher & Region top-1 (\%) & " + " & ".join(f"{v:.1f}" for v in top1) + r" \\",
         r" & Local $\tau$ & " + " & ".join(f"{v:.3f}" for v in taus) + r" \\",
+        r" & MNv3-L $\lambda$ & $\CubWeightShort$ & $\AirWeightShort$ & $\CarsWeightShort$ \\",
         r"\midrule",
     ]
     for student, block in (("MNv3-L", mobile), ("Swin-T", swin)):
@@ -716,8 +853,8 @@ def build_arm_means_table(s1, s2, decomp_ca, decomp_cars, sources):
     lines.extend([
         r"\bottomrule", r"\end{tabular*}",
         r"\caption{Regional teacher and mean test macro recall (\%) over $\NumSeeds$ seeds. The teacher rows give "
-        r"the top-1 accuracy of single DINOv2 regional targets on training images and the fitted local temperature "
-        r"(Supplementary Table~S4). Bold marks the highest arm for each student and dataset, and dashes denote "
+        r"the top-1 accuracy of single DINOv2 regional targets on training images, the fitted local temperature "
+        r"(Supplementary Table~S4) and the gradient-calibrated MNv3-L regional coefficient. Bold marks the highest arm for each student and dataset, and dashes denote "
         r"untested settings. Paired contrasts in Table~\ref{tab:mechanism-main} and Table~S1 carry the conclusions.}",
         r"\label{tab:arm-means}", r"\end{table}", _source_comments(sources), "",
     ])
@@ -750,7 +887,7 @@ def by_adjust(s2: dict) -> dict:
     return {_stage2_key(c): q for c, q in zip(family, by)}
 
 
-TABLE1_LABELS = {"RegKL - VFixed": "Pair", "RegKL - G": "Net", "RegKL - Donor": "Local",
+TABLE1_LABELS = {"RegKL - VFixed": "Pair", "VFixed - G": "Mismatch", "RegKL - G": "Net", "RegKL - Donor": "Local",
                  "Donor - G": "Borrow", "ClassMean - G": "Prior", "ClassMean - RegKL": "Gap"}
 DATASET_KEYS = {"cub": "Cub", "aircraft": "Air", "cars": "Cars"}
 
@@ -776,7 +913,7 @@ def review_numbers_extra(s1, s2, equivalence):
         key = tuple(source.replace(" (reversed)", "").split(" "))
         if by[key] > .05:
             lost.append(name)
-    if sorted(lost) != ["CarsPair", "SwinAirPair", "SwinCubBorrow", "SwinCubNet"]:
+    if sorted(lost) != ["CarsPair", "SwinAirMismatch", "SwinAirPair", "SwinCubBorrow", "SwinCubNet"]:
         raise ValueError(f"Unexpected Table 1 cells lost under BY: {lost}")
     for name in ("CubPrior", "AirPrior", "CarsPrior"):
         _, _, _, supported, q, source = effects[name]
@@ -813,39 +950,6 @@ def review_numbers_extra(s1, s2, equivalence):
 def _cell(mean_pp: float, positive: int, supported: bool) -> str:
     value = rf"\mathbf{{{mean_pp:+.2f}}}" if supported else f"{mean_pp:+.2f}"
     return rf"${value}_{{\,{positive}}}$"
-
-
-def build_mismatch_table(s1, s2, sources):
-    first, _ = _index_s1(s1)
-    seeds = {}
-    effects = paper_effects(s1, s2, seeds)
-    lines = [
-        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{4pt}",
-        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrcr@{}}",
-        r"\toprule", r"Student & Dataset & $V-G$ & 95\% interval & Test \\", r"\midrule",
-    ]
-    for prefix, student, datasets in (("", "MNv3-L", ("Cub", "Air", "Cars")), ("Swin", "Swin-T", ("Cub", "Air"))):
-        if prefix:
-            lines.append(r"\midrule")
-        for i, key in enumerate(datasets):
-            name = prefix + key + "Mismatch"
-            mean_pp, lo, hi, supported, q, source = effects[name]
-            positive, paired = seeds[name]
-            if paired != 5:
-                raise ValueError("Mismatch rows expect five paired seeds")
-            test = ({"primary": "Stage~1 P", "secondary": "Stage~1 S"}[first[source]["tier"]]
-                    if q is None else rf"${_fmt_q(q)}$")
-            name_ds = {"Cub": "CUB", "Air": "Aircraft", "Cars": "Cars"}[key]
-            lines.append(" & ".join([student if i == 0 else "", name_ds, _cell(mean_pp, positive, supported),
-                                     _fmt_ci([lo, hi]), test]) + r" \\")
-    lines.extend([
-        r"\bottomrule", r"\end{tabular*}",
-        r"\caption{Mismatch effect $V-G$ in test macro recall (pp). Below zero, the pairing advantage $R-V$ "
-        r"overstates the net gain $R-G$; above zero, it understates it. Bold marks support under the stated "
-        r"rule (Stage~1 interval or Stage~2 BH, $\CoreSize$ tests) and subscripts count seeds with $V>G$.}",
-        r"\label{tab:mismatch}", r"\end{table}", _source_comments(sources), "",
-    ])
-    return "\n".join(lines)
 
 
 def build_gcal_table(s1, s2, freeze, report, sources):
@@ -1092,29 +1196,42 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
 # =============================================================================
 # Paired evidence and descriptive target scores
 # =============================================================================
+CHIP_SATURATION_PP = 2.5  # |effect| at which the shading of a supported cell saturates
+CHIP_TINT = (14, 50)      # percent of gainblue/lossred at zero and at saturation
+
+
+def _chip(mean_pp: float, supported: bool) -> str:
+    """Shaded value for a supported contrast, gray value otherwise (macros defined in main.tex)."""
+    text = f"{mean_pp:+.2f}".replace("-", "$-$")
+    if not supported:
+        return rf"\nochip{{{text}}}"
+    lo, hi = CHIP_TINT
+    tint = round(lo + (hi - lo) * min(abs(mean_pp), CHIP_SATURATION_PP) / CHIP_SATURATION_PP)
+    return rf"\chip{{{'gainblue' if mean_pp > 0 else 'lossred'}!{tint}}}{{{text}}}"
+
+
 def build_mechanism_main_table(s1, s2, sources):
-    first, a = _index_s1(s1)
+    _, a = _index_s1(s1)
     _, b = _index_s2(s2)
     seed_counts = {}
     effects = paper_effects(s1, s2, seed_counts)
     lines = [
-        r"\begin{table*}[t]", r"\centering\small", r"\setlength{\tabcolsep}{3pt}",
-        r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrrrr@{}}",
+        r"\begin{table*}[t]", r"\centering\small", r"\setlength{\tabcolsep}{0pt}",
+        r"\renewcommand{\arraystretch}{1.18}",
+        r"\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll*{9}{c}@{}}",
         r"\toprule",
-        r" & & \multicolumn{2}{c}{Test MR (\%)} & \multicolumn{2}{c}{Pairing and net (pp)} & "
+        r" & & \multicolumn{2}{c}{Test MR (\%)} & \multicolumn{3}{c}{Reference choice (pp)} & "
         r"\multicolumn{2}{c}{Donor (pp)} & \multicolumn{2}{c}{Class mean (pp)} \\",
-        r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(l){9-10}",
-        r"Student & Dataset & $G$ & $R$ & $R-V$ & $R-G$ & $R-D$ & $D-G$ & $M-G$ & $M-R$ \\",
+        r"\cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}",
+        r"Student & Dataset & $G$ & $R$ & $R-V$ & $V-G$ & $R-G$ & $R-D$ & $D-G$ & $M-G$ & $M-R$ \\",
         r"\midrule",
     ]
-    for prefix, student in [("", "MNv3-L"), ("Swin", "Swin-T")]:
+    for prefix, student, datasets in (("", "MNv3-L", ("cub", "aircraft", "cars")), ("Swin", "Swin-T", ("cub", "aircraft"))):
         if prefix:
             lines.append(r"\midrule")
-        for ds, key in (("cub", "Cub"), ("aircraft", "Air"), ("cars", "Cars")):
+        for ds in datasets:
+            key = {"cub": "Cub", "aircraft": "Air", "cars": "Cars"}[ds]
             cells = [student if ds == "cub" else "", _DATASET_NAMES[ds]]
-            if prefix and ds == "cars":
-                lines.append(" & ".join(cells + ["--"] * 8) + r" \\")
-                continue
             if prefix or ds == "cars":
                 group, view = ("5a", "raw") if prefix else ("5b", "recal")
                 scores = [b[group, ds, arm, view]["mean"]["macro_recall_pct"] for arm in ("G_modern", "RegKL")]
@@ -1124,42 +1241,38 @@ def build_mechanism_main_table(s1, s2, sources):
             cells.extend(f"{m:.2f}" for m in scores)
             if abs(scores[1] - scores[0] - effects[prefix + key + "Net"][0]) > 1e-9:
                 raise ValueError("Net gain and unrounded arm means disagree")
-            for suffix in ("Pair", "Net", "Local", "Borrow", "Prior", "Gap"):
+            pair, mismatch, net = (effects[prefix + key + s][0] for s in ("Pair", "Mismatch", "Net"))
+            if abs(pair + mismatch - net) > 1e-9:
+                raise ValueError("R-G must equal (R-V) + (V-G)")
+            for suffix in ("Pair", "Mismatch", "Net", "Local", "Borrow", "Prior", "Gap"):
                 if prefix and suffix in ("Prior", "Gap"):
-                    cells.append("--")
+                    cells.append(r"\nochip{--}")
                     continue
-                m, _, _, supported, q, source = effects[prefix + key + suffix]
-                positive, paired = seed_counts[prefix + key + suffix]
-                if paired != 5:
+                m, _, _, supported, _, _ = effects[prefix + key + suffix]
+                if seed_counts[prefix + key + suffix][1] != 5:
                     raise ValueError("Table 1 cells expect five paired seeds")
-                if q is None:
-                    tier = {"primary": "P", "secondary": "S"}[first[source]["tier"]]
-                    mark = r"\blacksquare" if supported else r"\square"
-                else:
-                    tier = "B"
-                    mark = r"\bullet" if supported else r"\circ"
-                cells.append(rf"${m:+.2f}\,{{}}^{{\mathrm{{{tier}}}{mark}}}_{{{positive}}}$")
+                cells.append(_chip(m, supported))
             lines.append(" & ".join(cells) + r" \\")
     lines.extend([
         r"\bottomrule", r"\end{tabular*}",
         r"\caption{Absolute macro recall and paired differences over $\NumSeeds$ seeds. "
-        r"$G$ uses center-crop distillation, $R$ aligned targets, $V$ a fixed mismatch, $D$ a donor and $M$ ClassMean. "
-        r"Squares denote unadjusted Stage~1 intervals (P primary, S secondary), circles Stage~2 BH (B, $\CoreSize$ tests). "
-        r"Filled symbols indicate support, open symbols an unresolved contrast and dashes an untested setting. "
-        r"Subscripts count the seeds favoring the left arm. "
+        r"$G$ uses center-crop distillation, $R$ aligned targets, $V$ a fixed mismatch, $D$ a donor and $M$ ClassMean, "
+        r"so that $R-G=(R-V)+(V-G)$. "
+        r"Shaded values meet the support rule (Stage~1 interval for MNv3-L on CUB and Aircraft, "
+        r"Stage~2 BH with $\CoreSize$ tests otherwise), blue for gains and red for losses, darker for larger effects. "
+        r"Gray values are unresolved and dashes mark untested settings. "
         r"Contrasts use unrounded values. Cars $M-R$ reverses the archived $R-M$ (B106, $\CarsGapQ$). "
-        r"See Table~S1 for intervals and Table~\ref{tab:prior} for the separate permutation family.}",
+        r"Table~S1 gives intervals, seed counts and test tiers, and Figure~\ref{fig:prior} the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
-
 
 def robustness_table(data, s1, s2, prior):
     seeds = data["seeds"]
     if data["roots"] != [20270113, 20270114] or data["n_boot"] != s2["statistics"]["n_boot"]:
         raise ValueError("Unexpected diagnostic streams")
     records = data["rows"]
-    if len(records) != 32 or sum(k.startswith("P") for k in records) != 6:
+    if len(records) != 37 or sum(k.startswith("P") for k in records) != 6:
         raise ValueError("Incomplete sensitivity panel")
     lines = [r"\begin{table}[!ht]", r"\centering\footnotesize",
              r"\caption{Descriptive sensitivity of every Table~1 and class-prior contrast (pp). "
@@ -1896,7 +2009,7 @@ def _supp_contrast_panels(g: str, ls: str, replay: str) -> list:
 
 
 def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
-                               eff_dev: dict, cars_val: dict) -> str:
+                               eff_dev: dict, cars_val: dict, holm_lost: set) -> str:
     s1c, s1a = _index_s1(s1)
     s2c, _ = _index_s2(s2)
     by_q = by_adjust(s2)
@@ -1911,7 +2024,12 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
         if key in shown_first:
             raise ValueError(f"Duplicate report contrast: {key}")
         shown_first.add(key)
-        return _contrast_row(label, s1c[key], reverse=reverse)
+        row = _contrast_row(label, s1c[key], reverse=reverse)
+        if key in holm_lost:
+            row = row.replace(" & confirmed \\\\", r" & confirmed$^\dagger$ \\", 1)
+            if r"$^\dagger$" not in row:
+                raise ValueError(f"Holm marker not applied: {key}")
+        return row
 
     def second(label, group, ds, left, right, kind="paired", *, reverse=False):
         key = (group, ds, left, right, kind)
@@ -1993,7 +2111,8 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
     ], r"Raw and recal denote the original and recalibrated BN states. PreciseBN and eval-BN raw "
        r"select epochs separately. The paired $t$ intervals use the five paired seed differences "
        r"with four degrees of freedom. RRC denotes random resized cropping. Cars validation uses "
-       r"the same selected epoch for both states.", first=True)
+       r"the same selected epoch for both states. $\dagger$: confirmed by the interval rule but not "
+       r"retained by Holm correction across the Stage~1 primary contrasts.", first=True)
 
     regional, regularizers, interactions = [], [], []
     comparisons = [
@@ -2047,7 +2166,7 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
     for arm in ("VFixed", "Donor"):
         label = f"RegKL $-$ {arm}"
         oof.append(second(label, "Tail A", "cub", "RegKL", arm))
-        oof.append(second(f"({label}), OOF $-$ formal", "Tail A", "cub",
+        oof.append(second(f"({label}), OOF $-$ full-split head", "Tail A", "cub",
                           "RegKL", arm, "difference_of_differences"))
     n_swap, delta = aircraft_swap(s2)
     swap_vs_g = descriptive(f"RegKL after swap $-$ {g}", "aircraft", n_swap, delta)
@@ -2175,17 +2294,20 @@ def build_all(root: Path, stage: Path) -> list[Path]:
         "tab_supp_contrasts.tex": build_supp_contrasts_table(
             s1, s2, [STAGE1_REPORT, STAGE2_REPORT, EFFB0_DEV_CONTRASTS, CARS_VAL_SUMMARY],
             eff_dev=read_json(root / EFFB0_DEV_CONTRASTS), cars_val=read_json(root / CARS_VAL_SUMMARY),
+            holm_lost=stage1_holm_lost(s1, read_json(root / STAGE1_MULTIPLICITY)),
         ),
     }
     outputs["tab_recipe_swap.tex"] = build_recipe_swap_table(s1, s2, decomp_ca, [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR])
     outputs["tab_arm_means.tex"] = build_arm_means_table(s1, s2, decomp_ca, decomp_cars,
                                                          [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS])
-    outputs["tab_mismatch.tex"] = build_mismatch_table(s1, s2, [STAGE1_REPORT, STAGE2_REPORT])
     outputs["tab_gcal.tex"] = build_gcal_table(s1, s2, read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT),
                                                [STAGE1_REPORT, STAGE2_REPORT, GCAL_FREEZE, GCAL_REPORT])
     outputs["paper_numbers.tex"] += review_numbers_extra(s1, s2, read_json(root / EQUIVALENCE))
     outputs["paper_numbers.tex"] += review_numbers(s1, s2)
     outputs["paper_numbers.tex"] += gcal_numbers(read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT))
+    outputs["paper_numbers.tex"] += full_frame_cub_numbers(read_json(root / FULL_FRAME_CUB_FREEZE),
+                                                            read_json(root / FULL_FRAME_CUB_REPORT))
+    outputs["paper_numbers.tex"] += stage1_multiplicity_numbers(s1, read_json(root / STAGE1_MULTIPLICITY))
     written = []
     for name in GENERATED_NAMES:
         target = out_dir / name
