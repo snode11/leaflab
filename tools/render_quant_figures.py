@@ -23,7 +23,7 @@ from pathlib import Path
 import matplotlib as mpl
 from matplotlib import colors as mcolors
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrowPatch, Patch, Rectangle
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch, Polygon, Rectangle
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
@@ -231,102 +231,471 @@ def make_legend_patch(
 
 
 # ==============================================================================
-# FIGURE 2: Crop-Replay BN States (Single-column 3.3 in, 2 panels: CUB | Aircraft)
+# FIGURE 2: Crop-Replay BN States (Single-column 3.31 in, LP-FT + Student mechanism + table)
 # ==============================================================================
+def _fig2_rbox(
+    ax: plt.Axes,
+    x0: float,
+    y0: float,
+    w: float,
+    h: float,
+    *,
+    fc: str = "white",
+    ec: str = INK,
+    lw: float = 0.6,
+    r: float = 0.55,
+    ls: str | tuple = "-",
+    zorder: float = 3,
+) -> FancyBboxPatch:
+    p = FancyBboxPatch(
+        (x0, y0),
+        w,
+        h,
+        boxstyle=f"round,pad=0,rounding_size={r}",
+        fc=fc,
+        ec=ec,
+        lw=lw,
+        ls=ls,
+        zorder=zorder,
+    )
+    ax.add_patch(p)
+    return p
+
+
+def _fig2_bn_pill(
+    ax: plt.Axes,
+    x_center: float,
+    y_center: float,
+    w: float,
+    h: float,
+    frac_whole: float,
+    *,
+    whole_c: str,
+    crop_c: str,
+    crop_ec: str,
+    outline: str = INK,
+    lw: float = 0.7,
+    zorder: float = 5,
+) -> None:
+    x0, y0 = x_center - w / 2.0, y_center - h / 2.0
+    clip_box = FancyBboxPatch(
+        (x0, y0),
+        w,
+        h,
+        boxstyle="round,pad=0,rounding_size=0.62",
+        fc="none",
+        ec="none",
+        zorder=zorder,
+    )
+    ax.add_patch(clip_box)
+
+    if frac_whole > 0.0:
+        rw = Rectangle((x0, y0), w * frac_whole, h, fc=whole_c, ec="none", zorder=zorder)
+        ax.add_patch(rw)
+        rw.set_clip_path(clip_box)
+
+    if frac_whole < 1.0:
+        rc = Rectangle(
+            (x0 + w * frac_whole, y0),
+            w * (1.0 - frac_whole),
+            h,
+            fc=crop_c,
+            ec=crop_ec,
+            lw=0.0,
+            hatch="////",
+            zorder=zorder,
+        )
+        ax.add_patch(rc)
+        rc.set_clip_path(clip_box)
+        if 0.0 < frac_whole < 1.0:
+            ax.plot(
+                [x0 + w * frac_whole, x0 + w * frac_whole],
+                [y0, y0 + h],
+                color="white",
+                lw=0.65,
+                zorder=zorder + 0.3,
+            )
+
+    border = FancyBboxPatch(
+        (x0, y0),
+        w,
+        h,
+        boxstyle="round,pad=0,rounding_size=0.62",
+        fc="none",
+        ec=outline,
+        lw=lw,
+        zorder=zorder + 0.5,
+    )
+    ax.add_patch(border)
+
+
+def _fig2_arrow(
+    ax: plt.Axes,
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+    *,
+    color: str,
+    ls: str | tuple = "-",
+    lw: float = 0.68,
+    scale: float = 4.8,
+    zorder: float = 2.6,
+) -> None:
+    ax.add_patch(
+        FancyArrowPatch(
+            (x0, y0),
+            (x1, y1),
+            arrowstyle="-|>",
+            mutation_scale=scale,
+            color=color,
+            lw=lw,
+            ls=ls,
+            shrinkA=0.0,
+            shrinkB=0.0,
+            zorder=zorder,
+        )
+    )
+
+
+def _fig2_whole_icon(ax: plt.Axes, x_center: float, y_center: float, whole_c: str, s: float = 2.55) -> None:
+    x0, y0 = x_center - s / 2.0, y_center - s / 2.0
+    _fig2_rbox(ax, x0, y0, s, s, fc=whole_c, ec="#0F172A", lw=0.45, r=0.32, zorder=3)
+    pad = 0.38
+    ax.add_patch(
+        Rectangle(
+            (x0 + pad, y0 + pad),
+            s - 2 * pad,
+            s - 2 * pad,
+            fc="none",
+            ec="white",
+            lw=0.35,
+            alpha=0.68,
+            zorder=3.5,
+        )
+    )
+
+
+def _fig2_crops_icon(ax: plt.Axes, x_left: float, y_center: float, crop_c: str, crop_ec: str) -> float:
+    cell, step = 0.80, 0.96
+    grid_w = 2 * step + cell
+    y_top = y_center + grid_w / 2.0
+    for i in range(3):
+        for j in range(3):
+            ax.add_patch(
+                Rectangle(
+                    (x_left + step * i, y_top - cell - step * j),
+                    cell,
+                    cell,
+                    fc=crop_c,
+                    ec=crop_ec,
+                    lw=0.28,
+                    zorder=3,
+                )
+            )
+    return x_left + grid_w / 2.0
+
+
 def render_fig2_replay_bn(data: dict) -> None:
     s2_arms = data["s2_arms"]
     effects = data["effects"]
 
-    fig = plt.figure(figsize=(3.3, 1.31))
-    gs = fig.add_gridspec(
-        1, 2, left=0.128, right=0.992, top=0.855, bottom=0.255, wspace=0.08
-    )
+    ink = "#0F172A"
+    sub = "#475569"
+    grey = "#78828E"
+    frozen_fill = "#F1F5F9"
+    frozen_edge = "#94A3B8"
+    whole_c = "#2B5B94"
+    crop_c = "#F5A94C"
+    crop_ec = "#B86B11"
+    lblue = "#DCEBFA"
+    red_c = "#F49795"
+    cell_edge = "#94A3B8"
 
-    xs = np.array([0.0, 0.98, 2.08, 3.06])
-    bw = 0.56
-    x_labels = ["$G$", "Train-BN\n(saved)", "Train-BN\n(recal.)", "Replay$_{\\mathrm{bn}}$"]
-
-    arm_keys = [
-        ("Stage1", "G_modern", "recal", False),
-        ("W4", "train_update", "raw", True),
-        ("W4", "train_update", "recal", False),
-        ("Stage1", "Replay_bn", "raw", False),
-    ]
-
-    for idx, (ds, title, eff_key) in enumerate(
-        (("cub", "CUB", "CubRecal"), ("aircraft", "Aircraft", "AirRecal"))
+    rows = []
+    for ds_key, label, eff_key in (
+        ("cub", "CUB", "CubRecal"),
+        ("aircraft", "Aircraft", "AirRecal"),
     ):
-        ax = fig.add_subplot(gs[idx])
-        apply_frame(ax, ygrid=True, zero_line=False)
-        fill_hex, edge_hex = DS_COLORS[ds]
-
-        means: list[float] = []
-        his: list[float] = []
-        for xi, (grp, arm, view, is_saved) in zip(xs, arm_keys, strict=True):
-            summary = s2_arms[grp, ds, arm, view]
-            m = float(summary["mean"]["macro_recall_pct"])
-            lo, hi = (float(v) for v in summary["ci95"]["macro_recall_pct"])
-            draw_grouped_bar(
-                ax,
-                float(xi),
-                m,
-                lo,
-                hi,
-                width=bw,
-                fill_hex=fill_hex,
-                edge_hex=edge_hex,
-                supported=True,
-                hatch="////" if is_saved else None,
-                white_fill=is_saved,
-            )
-            means.append(m)
-            his.append(hi)
-            ax.text(
-                float(xi),
-                hi + 0.32,
-                f"{m:.1f}",
-                fontsize=6.5,
-                color=INK,
-                ha="center",
-                va="bottom",
-                zorder=6,
-            )
-
-        # Thin bracket above Train-BN (saved) and Train-BN (recal.) showing paired shift
-        diff_mean = float(effects[eff_key][0])
-        y_top_pair = max(his[1], his[2]) + 2.45
-        tick_h = 0.55
-        ax.plot(
-            [xs[1], xs[1], xs[2], xs[2]],
-            [y_top_pair - tick_h, y_top_pair, y_top_pair, y_top_pair - tick_h],
-            color=INK,
-            linewidth=0.55,
-            zorder=6,
+        g = float(s2_arms["Stage1", ds_key, "G_modern", "recal"]["mean"]["macro_recall_pct"])
+        s = float(s2_arms["W4", ds_key, "train_update", "raw"]["mean"]["macro_recall_pct"])
+        r = float(s2_arms["W4", ds_key, "train_update", "recal"]["mean"]["macro_recall_pct"])
+        rep = float(s2_arms["Stage1", ds_key, "Replay_bn", "raw"]["mean"]["macro_recall_pct"])
+        diff_mean, diff_lo, diff_hi, supported, _, _ = effects[eff_key]
+        rows.append(
+            {
+                "label": label,
+                "G": g,
+                "saved": s,
+                "recal": r,
+                "replay_bn": rep,
+                "recal_diff": float(diff_mean),
+                "recal_lo": float(diff_lo),
+                "recal_hi": float(diff_hi),
+                "recal_supported": bool(supported),
+            }
         )
+
+    col_w, fig_h = 3.31, 1.23
+    h_units = fig_h / col_w * 100.0
+    x0 = 14.2
+    cw = (99.5 - x0) / 4.0
+    cxs = [x0 + cw * (i + 0.5) for i in range(4)]
+    rail_x = x0 - 1.35
+
+    with mpl.rc_context({"hatch.linewidth": 0.45}):
+        fig = plt.figure(figsize=(col_w, fig_h))
+        ax = fig.add_axes([0, 0, 1, 1])
+        ax.set_xlim(0, 100)
+        ax.set_ylim(0, h_units)
+        ax.axis("off")
+
+        fs_head = 6.80
+        fs_subhead = 5.70
+        fs_num = 6.80
+
+        y_title1 = h_units - 0.35
+        y_title2 = h_units - 2.85
+        y_buf = h_units - 6.95
+        y_cnn = y_buf - 5.05
+        y_img = y_cnn - 4.90
+        y_sub = y_img - 2.50
+        t_top = y_sub - 1.75
+        row_h = 5.05
+
+        headers = [
+            ("(a) $G$", "(single pass)"),
+            ("(b) Train-BN", "(saved)"),
+            ("(c) Train-BN", "(recal.)"),
+            ("(d) Replay$_{\\mathrm{bn}}$", "(whole buffer)"),
+        ]
+        for x, (h1, h2) in zip(cxs, headers):
+            ax.text(x, y_title1, h1, ha="center", va="top", fontsize=fs_head, fontweight="bold", color=ink)
+            ax.text(x, y_title2, h2, ha="center", va="top", fontsize=fs_subhead, color=sub)
+
+        # Top-left domain legend card
+        leg_w, leg_h = 12.3, 4.15
+        leg_x0 = rail_x - leg_w
+        leg_y0 = y_title2 - 1.30
+        _fig2_rbox(ax, leg_x0, leg_y0, leg_w, leg_h, fc="#F8FAFC", ec="#CBD5E1", lw=0.45, r=0.58, zorder=2)
+        kx = leg_x0 + 0.85
+        ky1, ky2 = leg_y0 + 3.00, leg_y0 + 1.12
+        ax.add_patch(Rectangle((kx, ky1 - 0.70), 1.40, 1.40, fc=whole_c, ec=ink, lw=0.38, zorder=4))
+        ax.text(kx + 1.98, ky1, "whole", ha="left", va="center", fontsize=5.20, color=ink)
+        ax.add_patch(Rectangle((kx, ky2 - 0.70), 1.40, 1.40, fc=crop_c, ec=crop_ec, lw=0.38, hatch="////", zorder=4))
+        ax.text(kx + 1.98, ky2, "9 crops", ha="left", va="center", fontsize=5.20, color=ink)
+
+        # Left margin labels with explicit two-line vertical spacing (avoids STIX hat collision)
+        ax.text(rail_x, y_buf + 0.95, "Eval BN", ha="right", va="center", fontsize=5.55, color=ink)
+        ax.text(rail_x, y_buf - 1.45, "$\\hat{\\mu},\\hat{\\sigma}$", ha="right", va="center", fontsize=5.55, color=ink)
+        ax.text(rail_x, y_cnn + 0.85, "Student", ha="right", va="center", fontsize=5.6, color=ink)
+        ax.text(rail_x, y_cnn - 1.05, "$\\theta, h$", ha="right", va="center", fontsize=5.6, color=ink)
+        ax.text(rail_x, y_img, "Passes", ha="right", va="center", fontsize=5.7, color=ink)
+
+        subs = [
+            "1 whole pass",
+            "1 whole + 9 crops",
+            "recal. on whole",
+            "1 whole + 9 crops",
+        ]
+
+        wb, wt, ch = 13.6, 9.6, 2.85
+        for i, cx in enumerate(cxs):
+            frozen = i == 2
+            ec = frozen_edge if frozen else "#334155"
+            fc_cnn = frozen_fill if frozen else "#EEF2F6"
+            ls_cnn: str | tuple = (0, (2.3, 1.4)) if frozen else "-"
+
+            y_bot = y_cnn - ch / 2.0
+            y_top = y_cnn + ch / 2.0
+            trap = Polygon(
+                [
+                    (cx - wb / 2.0, y_bot),
+                    (cx + wb / 2.0, y_bot),
+                    (cx + wt / 2.0, y_top),
+                    (cx - wt / 2.0, y_top),
+                ],
+                closed=True,
+                facecolor=fc_cnn,
+                edgecolor=ec,
+                linewidth=0.68,
+                linestyle=ls_cnn,
+                zorder=3,
+            )
+            ax.add_patch(trap)
+            ax.text(
+                cx,
+                y_cnn - 0.05,
+                "frozen $\\theta$" if frozen else "MNv3-L $\\theta$",
+                ha="center",
+                va="center",
+                fontsize=5.2,
+                color=grey if frozen else ink,
+                zorder=4,
+            )
+
+            s = 2.32
+            y_in_start = y_img + s / 2.0 + 0.18
+            y_in_end = y_bot - 0.12
+            if i in (0, 2):
+                _fig2_whole_icon(ax, cx, y_img, whole_c, s)
+                _fig2_arrow(ax, cx, y_in_start, cx, y_in_end, color=whole_c, lw=0.72, scale=4.8)
+            else:
+                xw = cx - 2.8
+                _fig2_whole_icon(ax, xw, y_img, whole_c, s)
+                xc_mid = _fig2_crops_icon(ax, cx + 0.45, y_img, crop_c, crop_ec)
+                _fig2_arrow(ax, xw, y_in_start, cx - 1.7, y_in_end, color=whole_c, lw=0.68, scale=4.6)
+                _fig2_arrow(ax, xc_mid, y_in_start, cx + 1.7, y_in_end, color=crop_ec, lw=0.68, scale=4.6)
+
+            y_buf_bot = y_buf - 1.0 - 0.15
+            if i == 0:
+                _fig2_arrow(ax, cx, y_top + 0.12, cx, y_buf_bot, color=whole_c, lw=0.72, scale=4.6)
+            elif i == 1:
+                _fig2_arrow(ax, cx - 1.8, y_top + 0.12, cx - 3.6, y_buf_bot, color=whole_c, lw=0.68, scale=4.4)
+                _fig2_arrow(ax, cx + 1.8, y_top + 0.12, cx + 1.8, y_buf_bot, color=crop_ec, lw=0.68, scale=4.4)
+            elif i == 2:
+                _fig2_arrow(ax, cx, y_top + 0.12, cx, y_buf_bot, color=whole_c, lw=0.78, scale=4.8)
+            else:
+                _fig2_arrow(ax, cx - 2.1, y_top + 0.12, cx - 2.1, y_buf_bot, color=whole_c, lw=0.72, scale=4.6)
+                x_blk = cx + 1.55
+                y_mid_blk = 0.5 * (y_top + y_buf_bot) + 0.18
+                ax.plot(
+                    [x_blk, x_blk],
+                    [y_top + 0.14, y_mid_blk],
+                    color=crop_ec,
+                    lw=0.65,
+                    ls=(0, (1.6, 1.0)),
+                    zorder=3,
+                )
+                d_x = 0.56
+                ax.plot(
+                    [x_blk - d_x, x_blk + d_x],
+                    [y_mid_blk - d_x, y_mid_blk + d_x],
+                    color="#C0392B",
+                    lw=0.85,
+                    zorder=5,
+                )
+                ax.plot(
+                    [x_blk - d_x, x_blk + d_x],
+                    [y_mid_blk + d_x, y_mid_blk - d_x],
+                    color="#C0392B",
+                    lw=0.85,
+                    zorder=5,
+                )
+                ax.text(
+                    x_blk + 0.85,
+                    y_mid_blk - 0.04,
+                    "no save",
+                    ha="left",
+                    va="center",
+                    fontsize=4.7,
+                    color=crop_ec,
+                )
+
+            ax.text(
+                cx,
+                y_sub,
+                subs[i],
+                ha="center",
+                va="center",
+                fontsize=5.45,
+                color=whole_c if i == 2 else ink,
+            )
+
+        bh = 1.85
+        _fig2_bn_pill(ax, cxs[0], y_buf, 12.2, bh, 1.0, whole_c=whole_c, crop_c=crop_c, crop_ec=crop_ec)
+        _fig2_bn_pill(ax, cxs[1], y_buf, 12.2, bh, 0.11, whole_c=whole_c, crop_c=crop_c, crop_ec=crop_ec)
+        _fig2_bn_pill(
+            ax, cxs[2], y_buf, 12.2, bh, 1.0, whole_c=whole_c, crop_c=crop_c, crop_ec=crop_ec, outline=ink, lw=0.95
+        )
+        _fig2_bn_pill(ax, cxs[3], y_buf, 12.2, bh, 1.0, whole_c=whole_c, crop_c=crop_c, crop_ec=crop_ec)
+
+        w_xa, w_xb = cxs[1] + wb / 2.0 - 0.5, cxs[2] - wb / 2.0 + 0.5
+        _fig2_arrow(ax, w_xa, y_cnn, w_xb, y_cnn, color=grey, lw=0.72, ls=(0, (2.6, 1.6)), scale=5.0, zorder=6)
         ax.text(
-            0.5 * (xs[1] + xs[2]),
-            y_top_pair + 0.22,
-            fmt_signed(diff_mean, 2),
-            fontsize=6.6,
-            color=INK,
+            0.5 * (w_xa + w_xb),
+            y_cnn + 0.82,
+            "copy $\\theta$",
             ha="center",
             va="bottom",
+            fontsize=5.15,
+            color=grey,
             zorder=6,
         )
 
-        ax.set_title(title, fontsize=7.5, fontweight="normal", pad=3.2, color=INK)
-        ax.set_xticks(xs)
-        ax.set_xticklabels(x_labels, fontsize=6.5, linespacing=0.92)
-        ax.tick_params(axis="x", pad=1.6)
-        ax.set_xlim(-0.54, 3.60)
-        ax.set_ylim(68.0, 88.6)
-        ax.set_yticks([70, 75, 80, 85])
-        if idx == 0:
-            ax.set_ylabel("Test MR (%)", fontsize=7.5, labelpad=2.0)
-        else:
-            ax.set_yticklabels([])
+        x_border_bc = x0 + 2 * cw
+        for k, d in enumerate(rows):
+            y1 = t_top - k * row_h
+            y0 = y1 - row_h
+            ym = 0.5 * (y0 + y1)
+            ax.text(rail_x, ym, d["label"], ha="right", va="center", fontsize=fs_head, fontweight="bold", color=ink)
 
-    save_pdf(fig, "fig_replay_bn.pdf")
+            vals = [d["G"], d["saved"], d["recal"], d["replay_bn"]]
+            for j, v in enumerate(vals):
+                x = x0 + j * cw
+                fill = "white" if j == 0 else (red_c if v < d["G"] else lblue)
+                ax.add_patch(Rectangle((x, y0), cw, row_h, fc=fill, ec=cell_edge, lw=0.55, zorder=1))
+                dx = -1.95 if j == 1 else (1.95 if j == 2 else 0.0)
+                ax.text(
+                    x + cw / 2.0 + dx,
+                    ym,
+                    f"{v:.2f}%",
+                    ha="center",
+                    va="center",
+                    fontsize=fs_num,
+                    color=ink,
+                    zorder=2,
+                )
+
+            diff_str = fmt_signed(d["recal_diff"], 2)
+            ci_str = f"[{fmt_signed(d['recal_lo'], 2)}, {fmt_signed(d['recal_hi'], 2)}]"
+            pw, ph = 10.6, 4.15
+            is_sup = d["recal_supported"]
+            pill = FancyBboxPatch(
+                (x_border_bc - pw / 2.0, ym - ph / 2.0),
+                pw,
+                ph,
+                boxstyle="round,pad=0,rounding_size=0.75",
+                fc="white",
+                ec=whole_c if is_sup else cell_edge,
+                lw=0.7 if is_sup else 0.5,
+                zorder=4,
+            )
+            ax.add_patch(pill)
+            ax.text(
+                x_border_bc,
+                ym - 1.02,
+                ci_str,
+                ha="center",
+                va="center",
+                fontsize=4.15,
+                color=whole_c if is_sup else sub,
+                zorder=5,
+            )
+            ax.text(
+                x_border_bc,
+                ym + 0.86,
+                f"$\\rightarrow\\!${diff_str}",
+                ha="center",
+                va="center",
+                fontsize=4.95,
+                fontweight="bold" if is_sup else "normal",
+                color=whole_c if is_sup else sub,
+                zorder=5,
+            )
+
+        yb = t_top - 2 * row_h
+        ax.text(
+            x0 + 2 * cw,
+            yb - 0.95,
+            "Test MR (%, 5 seeds; red/blue: below/above $G$; pill: paired recal. shift, pp, 95% CI)",
+            ha="center",
+            va="top",
+            fontsize=5.30,
+            color=sub,
+        )
+
+        save_pdf(fig, "fig_replay_bn.pdf")
 
 
 # ==============================================================================

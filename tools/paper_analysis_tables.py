@@ -52,6 +52,8 @@ EVIDENCE_INPUTS = Path("paper/ijcai2027/evidence/inputs")
 ROBUSTNESS = EVIDENCE_INPUTS / "robustness.json"
 TIMING = EVIDENCE_INPUTS / "timing.json"
 EQUIVALENCE = EVIDENCE_INPUTS / "equivalence.json"
+REGIONAL_LOSS = EVIDENCE_INPUTS / "regional_loss.json"
+COMPARISONS = EVIDENCE_INPUTS.parent / "comparisons.json"
 GCAL_FREEZE = EVIDENCE_INPUTS / "gcal_freeze.json"
 GCAL_REPORT = EVIDENCE_INPUTS / "gcal_report.json"
 FULL_FRAME_CUB_FREEZE = EVIDENCE_INPUTS / "full_frame_cub_freeze.json"
@@ -60,6 +62,8 @@ STAGE1_MULTIPLICITY = EVIDENCE_INPUTS / "stage1_multiplicity.json"
 
 REQUIRED_INPUTS = (
     ROBUSTNESS,
+    REGIONAL_LOSS,
+    COMPARISONS,
     EQUIVALENCE,
     TIMING,
     GCAL_FREEZE,
@@ -101,6 +105,8 @@ TABLE_NAMES = (
     "tab_recipe_swap.tex",
     "tab_arm_means.tex",
     "tab_gcal.tex",
+    "tab_family_roadmap.tex",
+    "tab_regional_loss.tex",
 )
 
 
@@ -2251,6 +2257,121 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
     return "\n\n".join([bn, mechanism, interventions, boundary, *extra, _source_comments(sources)]) + "\n"
 
 
+# =============================================================================
+# SUPPLEMENTARY: test-family overview and logged regional loss
+# =============================================================================
+_STAGE1_RULE = r"Prespecified 95\% interval rule, directional or two-sided, no correction"
+
+
+def build_family_roadmap_table(comparisons: list, sources: list[Path]) -> str:
+    def count(family: str, tier: str | None = None) -> int:
+        n = sum(1 for c in comparisons if c["family_id"] == family and (tier is None or c.get("tier") == tier))
+        if n == 0:
+            raise ValueError(f"no comparisons in family {family!r} tier {tier!r}")
+        return n
+
+    cars_s, cars_a = count("cars_without_S_bh"), count("cars_without_A_bh")
+    if cars_s != cars_a:
+        raise ValueError("the two Cars cohorts must share one family size")
+    followup = r"Separate BH family; equivalence if the 90\% interval lies inside $\pm\MarginPP$\,pp"
+    rows = [
+        ("Stage~1 primary", count("stage1_interval", "primary"),
+         _STAGE1_RULE + "; Holm and BH as sensitivity", "Development results"),
+        ("Stage~1 secondary", count("stage1_interval", "secondary"), _STAGE1_RULE, "Development results"),
+        ("Stage~1 reported", count("stage1_interval", "reported"), _STAGE1_RULE, "Development results"),
+        ("Stage~1 interactions", count("stage1_interval", "interaction"), _STAGE1_RULE, "Development results"),
+        ("Stage~2 core", count("stage2_core"),
+         r"Two-sided bootstrap $p$, BH at $q\le\FdrLevel$; BY as sensitivity", "Stage~1 results"),
+        ("Stage~2 exploratory", count("stage2_exploratory"), r"Unadjusted two-sided $p$, descriptive",
+         "Stage~1 results"),
+        ("Class-prior primary", count("prior_bh"), followup, "Initial Stage~2 results, including ClassMean"),
+        ("Class-prior descriptive", count("prior_descriptive"), "Descriptive",
+         "Initial Stage~2 results, including ClassMean"),
+        ("Full frame, Aircraft", r"\FullFrameTests", followup, "Stage~1 results"),
+        ("Full frame, CUB", r"\FullFrameTests", followup, "Stage~1 and Aircraft full-frame results"),
+        (r"$G_{\mathrm{cal}}$, CUB and Aircraft", r"\GcalTests", followup,
+         "Stage~1 results, including 20-epoch calibration"),
+        ("Cars cohorts $S$ and $A$", f"{cars_s}+{cars_a}",
+         f"BH within the {cars_s} Cars comparisons of each cohort, descriptive",
+         "Full-split results; reuses existing predictions"),
+        ("Cars supplementary", count("cars_supplementary"), "Descriptive",
+         "Full-split results; reuses existing predictions"),
+    ]
+    lines = [
+        r"\begin{table}[!ht]",
+        r"\centering\small",
+        r"\renewcommand{\arraystretch}{1.05}",
+        r"\begin{tabular}{@{}p{0.2\linewidth}r p{0.37\linewidth} p{0.29\linewidth}@{}}",
+        r"\toprule",
+        r"Family & Tests & Decision rule & Results visible at specification \\",
+        r"\midrule",
+    ]
+    lines += [f"{name} & {n} & {rule} & {seen} \\\\" for name, n, rule, seen in rows]
+    lines += [
+        r"\bottomrule",
+        r"\end{tabular}",
+        (
+            r"\caption{Test families. Each family is corrected only within itself. The last column gives "
+            r"the results that were visible when the family was specified, as recorded in the evidence "
+            r"package; the follow-up families were frozen before their new test predictions.}"
+        ),
+        r"\label{tab:family-roadmap}",
+        r"\end{table}",
+        _source_comments(sources),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+_LOSS_ARMS = ("RegKL", "VFixed", "Donor", "ClassMean")
+_LOSS_DATASETS = (("cub", "CUB"), ("aircraft", "Aircraft"))
+
+
+def build_regional_loss_table(data: dict, sources: list[Path]) -> str:
+    lines = [
+        r"\begin{table}[!ht]",
+        r"\centering\small",
+        r"\begin{tabular}{llrrr}",
+        r"\toprule",
+        r"Dataset & Arm & Epoch 1 & Selected epoch & $\lambda\times$ selected \\",
+        r"\midrule",
+    ]
+    largest_sd = 0.0
+    for k, (ds, label) in enumerate(_LOSS_DATASETS):
+        block = data["datasets"][ds]
+        coef = float(block["coef_a"])
+        if k:
+            lines.append(r"\midrule")
+        for j, arm in enumerate(_LOSS_ARMS):
+            runs = block["arms"][arm]
+            if len(runs) != 5:
+                raise ValueError(f"{ds} {arm}: expected five seeds")
+            first = [float(r["local_epoch1"]) for r in runs]
+            chosen = [float(r["local_selected"]) for r in runs]
+            largest_sd = max(largest_sd, stdev(first), stdev(chosen))
+            lines.append(
+                f"{label if j == 0 else ''} & {arm} & ${mean(first):.3f}$ & ${mean(chosen):.3f}$ "
+                f"& ${coef * mean(chosen):.3f}$ \\\\"
+            )
+    lines += [
+        r"\bottomrule",
+        r"\end{tabular}",
+        (
+            r"\caption{Logged regional term of MNv3-L, $\frac{T^2}{9}\sum_j\mathrm{KL}(r_j\Vert s_T(z_j))$ "
+            r"before multiplication by $\lambda$, averaged over the training minibatches of an epoch and "
+            r"over $\NumSeeds$ seeds. The selected epoch is the checkpoint each run used for testing. "
+            r"All arms of a dataset share $\lambda$ ($\CubWeight$ on CUB, $\AirWeight$ on Aircraft). "
+            f"Seed standard deviations are at most ${largest_sd:.3f}$. "
+            r"The permutation and flattening arms and the Cars runs are not included.}"
+        ),
+        r"\label{tab:regional-loss}",
+        r"\end{table}",
+        _source_comments(sources),
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def build_all(root: Path, stage: Path) -> list[Path]:
     for rel in REQUIRED_INPUTS:
         p = root / rel
@@ -2302,6 +2423,8 @@ def build_all(root: Path, stage: Path) -> list[Path]:
                                                          [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS])
     outputs["tab_gcal.tex"] = build_gcal_table(s1, s2, read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT),
                                                [STAGE1_REPORT, STAGE2_REPORT, GCAL_FREEZE, GCAL_REPORT])
+    outputs["tab_family_roadmap.tex"] = build_family_roadmap_table(read_json(root / COMPARISONS), [COMPARISONS])
+    outputs["tab_regional_loss.tex"] = build_regional_loss_table(read_json(root / REGIONAL_LOSS), [REGIONAL_LOSS])
     outputs["paper_numbers.tex"] += review_numbers_extra(s1, s2, read_json(root / EQUIVALENCE))
     outputs["paper_numbers.tex"] += review_numbers(s1, s2)
     outputs["paper_numbers.tex"] += gcal_numbers(read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT))
