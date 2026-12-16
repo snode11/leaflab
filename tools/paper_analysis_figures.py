@@ -44,33 +44,11 @@ def save(ax, name):
 
 
 def framework():
-    ax = canvas(154)
-    band(ax, 0, 19)
-    label(ax, 5, 9, "Which teacher target reaches student region j?", bold=True)
-    label(ax, 499, 9, "Same student, grid and regional weight", MUTED, align="right")
-    for i, (arm, grid, note, color) in enumerate([
-        ("RegKL", "abcdefghi", "Same image and site", BLUE),
-        ("VFixed", "bcdefghia", "Sites reassigned", RUST),
-        ("Donor", "ABCDEFGHI", "Same class, new image", TEAL),
-        ("ClassMean", "mmmmmmmmm", "One class average", INK),
-    ]):
-        x = 63 + i * 126
-        label(ax, x, 30, arm, color, True, "center")
-        for j, target in enumerate(grid):
-            cx, cy = x + (j % 3 - 1) * 21, 47 + (j // 3) * 16
-            focus = j == 4
-            ax.add_patch(Rectangle((cx-10, cy-7.5), 20, 15, color=color,
-                                   alpha=1 if focus else .10, lw=0))
-            label(ax, cx, cy, target, "white" if focus else color, focus, "center")
-        label(ax, x, 97, note, align="center")
-    band(ax, 109, 45, "#F0F6F4")
-    label(ax, 5, 120, "Inside ClassMean", TEAL, True)
-    label(ax, 111, 120, "Hold the probability of the true class fixed at every site.")
-    label(ax, 5, 134, "ClassMeanPerm", TEAL, True)
-    label(ax, 111, 134, "Reassign the remaining values to different wrong classes.")
-    label(ax, 5, 148, "ClassMeanFlat", TEAL, True)
-    label(ax, 111, 148, "Divide the remaining probability equally among wrong classes.")
-    save(ax, FIGURE_NAMES[0])
+    if __package__:
+        from . import render_fig1_framework
+    else:
+        import render_fig1_framework
+    render_fig1_framework.main()
 
 
 def axis(ax, x, y, end, ticks, scale):
@@ -190,11 +168,20 @@ def swap(s2):
     save(ax, FIGURE_NAMES[4])
 
 
+def quant_figures():
+    if __package__:
+        from . import render_quant_figures
+    else:
+        import render_quant_figures
+    render_quant_figures.main()
+
+
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     s2 = tables.read_json(tables.REPO / tables.STAGE2_REPORT)
     data = tables.paper_effects(tables.read_json(tables.REPO / tables.STAGE1_REPORT), s2)
     framework()
+    quant_figures()
     pairing(data)
     mechanism(data)
     bn(data)
