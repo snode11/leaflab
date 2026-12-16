@@ -3,8 +3,8 @@
 *.swo
 *.tmp
 # Paper manuscripts and research docs live in separate private Git repositories.
-/paper/
-/docs/
+/paper
+/docs
 # Keep reviewed compact evidence explicitly; working outputs are ignored below.
 # Use this directory only for disposable local logs.
 .local-logs/
