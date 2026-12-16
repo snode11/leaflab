@@ -85,13 +85,29 @@ def _summary(values):
             "wins": sum(v > 0 for v in values), "tied_seeds": sum(v == 0 for v in values)}
 
 
-def _primary(values, draws, unit):
-    # The class sizes and seed count fix the rational grid of every resampled MR.
-    # Represent draws in grid units so roundoff cannot split exact ties.
-    scaled = draws / float(unit)
-    check(np.isfinite(scaled).all() and np.max(np.abs(scaled)) < 2**50, "unrepresentable MR grid")
-    ticks = np.rint(scaled).astype(np.int64)
-    check(np.max(np.abs(scaled - ticks)) < 1e-5, "off-grid bootstrap draw")
+def _exact_draws(data, effects, n_boot, rng_seed):
+    """Bootstrap draws of seed-summed paired MR differences as exact integers on the MR grid.
+
+    Each photograph carries the integer weight lcm(class sizes) / (its class size), so every
+    draw is an exact integer sum. One grid unit is 100 / (seeds x classes x lcm) pp. Rounding
+    floating-point draws onto this grid fails when the lcm is large (CUB test classes give about
+    7e9), because float64 roundoff then exceeds a fraction of a unit.
+    """
+    _, inverse, sizes = np.unique(data.labels, return_inverse=True, return_counts=True)
+    denominator = lcm(*map(int, sizes))
+    n_seeds = len(data.seeds)
+    # |effect| <= 2 per photograph, so |draw| <= 2 * seeds * classes * lcm.
+    check(2 * n_seeds * len(sizes) * denominator < 2**62, "MR grid exceeds int64")
+    weights = (denominator // sizes)[inverse].astype(np.int64)
+    hits = {k: np.asarray(data.correct[k], dtype=np.int64) * weights for k in ARMS}
+    matrix = np.stack([sum(sign * hits[k] for k, sign in effect) for effect in effects])
+    blocks = [((photos.astype(np.int64) @ matrix.transpose(0, 2, 1)) * seeds.astype(np.int64)).sum(2)
+              for seeds, photos in stats.resample_counts(data.labels, n_seeds, n_boot, rng_seed)]
+    return np.concatenate(blocks, axis=1), Fraction(100, n_seeds * len(sizes) * denominator)
+
+
+def _primary(values, ticks, unit):
+    check(ticks.dtype.kind == "i", "bootstrap draws must be exact grid integers")
     point = sum(values) / len(values) / unit
     check(point.denominator == 1, "off-grid observed MR")
     dist = np.abs(ticks - int(point))
@@ -114,8 +130,12 @@ def analyze(runs, frozen, dataset="aircraft"):
     a, b = ("R_prime", "G_prime"), ("R", "G")
     draws = stats.bootstrap(data, [a, b], n_boot=spec["n_boot"], rng_seed=spec["rng_seed"])
     d1, d0 = (draws[p]["seeds_resampled"] for p in (a, b))
-    sizes = np.unique(data.labels, return_counts=True)[1]
-    unit = Fraction(100, len(data.seeds) * len(sizes) * lcm(*map(int, sizes)))
+    p1_effect = ((a[0], 1), (a[1], -1))
+    ticks, unit = _exact_draws(data, [p1_effect, p1_effect + ((b[0], -1), (b[1], 1))],
+                               spec["n_boot"], spec["rng_seed"])
+    # The exact draws must be the registered single_stats draws up to float64 roundoff.
+    for exact, approximate in zip(ticks, (d1, d1 - d0), strict=True):
+        check(np.max(np.abs(exact * float(unit) - approximate)) < 1e-9, "exact draws differ from bootstrap")
     scores = {k: [100 * data.metrics[k][s].macro_recall for s in data.seeds] for k in ARMS}
 
     def diff(left, right):
@@ -123,7 +143,7 @@ def analyze(runs, frozen, dataset="aircraft"):
 
     p1 = diff(scores["R_prime"], scores["G_prime"])
     p2 = diff(p1, diff(scores["R"], scores["G"]))
-    primary = {"P1": _primary(p1, d1, unit), "P2": _primary(p2, d1 - d0, unit)}
+    primary = {"P1": _primary(p1, ticks[0], unit), "P2": _primary(p2, ticks[1], unit)}
     q_values = false_discovery_control([v["p"] for v in primary.values()], method="bh")
     for row, q in zip(primary.values(), q_values, strict=True):
         row.update(q=float(q), decision=decision(row["mean_pp"], row["ci90_pp"], q))
