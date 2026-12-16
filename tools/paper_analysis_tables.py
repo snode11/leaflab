@@ -2323,8 +2323,8 @@ def build_family_roadmap_table(comparisons: list, sources: list[Path]) -> str:
     return "\n".join(lines)
 
 
-_LOSS_ARMS = ("RegKL", "VFixed", "Donor", "ClassMean")
-_LOSS_DATASETS = (("cub", "CUB"), ("aircraft", "Aircraft"))
+_LOSS_ARMS = ("RegKL", "VFixed", "Donor", "ClassMean", "Perm", "Flat")
+_LOSS_DATASETS = (("cub", "CUB"), ("aircraft", "Aircraft"), ("cars", "Cars"))
 
 
 def build_regional_loss_table(data: dict, sources: list[Path]) -> str:
@@ -2360,9 +2360,9 @@ def build_regional_loss_table(data: dict, sources: list[Path]) -> str:
             r"\caption{Logged regional term of MNv3-L, $\frac{T^2}{9}\sum_j\mathrm{KL}(r_j\Vert s_T(z_j))$ "
             r"before multiplication by $\lambda$, averaged over the training minibatches of an epoch and "
             r"over $\NumSeeds$ seeds. The selected epoch is the checkpoint each run used for testing. "
-            r"All arms of a dataset share $\lambda$ ($\CubWeight$ on CUB, $\AirWeight$ on Aircraft). "
-            f"Seed standard deviations are at most ${largest_sd:.3f}$. "
-            r"The permutation and flattening arms and the Cars runs are not included.}"
+            r"All arms of a dataset share $\lambda$ ($\CubWeight$ on CUB, $\AirWeight$ on Aircraft and "
+            r"$\CarsWeight$ on Cars). Perm and Flat denote \textsc{ClassMeanPerm} and \textsc{ClassMeanFlat}. "
+            f"Seed standard deviations are at most ${largest_sd:.3f}$.}}"
         ),
         r"\label{tab:regional-loss}",
         r"\end{table}",

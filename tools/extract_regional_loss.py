@@ -1,8 +1,11 @@
 """Extract the logged regional loss of the main MNv3-L target substitutions.
 
-Reads the archived per-epoch training histories of the CUB and Aircraft runs that
-enter the main comparisons (RegKL, VFixed, Donor, ClassMean) and writes
+Reads the archived per-epoch training histories of the MNv3-L runs that enter the
+main comparisons and the class-prior study (RegKL, VFixed, Donor, ClassMean, Perm and
+Flat on CUB, Aircraft and Cars) and writes
 paper/ijcai2027/evidence/inputs/regional_loss.json for the table generators.
+Each selected epoch is checked against the archived Stage 1, Stage 2 and class-prior
+reports.
 
 The logged ``loss_components.local`` value is the regional term of the training
 objective, T^2 times the mean KL over images and the nine grid sites, before it is
@@ -22,10 +25,17 @@ REPO = Path(__file__).resolve().parents[1]
 RETURNS = Path("outputs/ravd/returns")
 OUT = Path("paper/ijcai2027/evidence/inputs/regional_loss.json")
 MODELS = Path("paper/ijcai2027/evidence/models.csv")
+REPORTS = tuple(
+    Path("paper/ijcai2027/evidence/inputs") / name
+    for name in ("stage1_report.json", "stage2_report.json", "prior_report.json")
+)
+FETCHED = "20261216_区域损失训练记录/runs"
 
 SEEDS = (101, 211, 307, 401, 503)
-DATASETS = ("cub", "aircraft")
-ARMS = {
+DATASETS = ("cub", "aircraft", "cars")
+ARM_NAMES = ("RegKL", "VFixed", "Donor", "ClassMean", "Perm", "Flat")
+_MAIN_SUFFIX = {"RegKL": "", "VFixed": "_vfixed", "Donor": "_donor", "ClassMean": "_class_mean"}
+_CUB_AIR = {
     "RegKL": ("20261208_E4_BN修正重跑/runs", "bnfix_val_recal_{ds}_dinov2_mnv3l_region_uniform_s{seed}"),
     "VFixed": ("20261209_E4机制对照结果/runs", "e4_mech_val_recal_{ds}_dinov2_mnv3l_region_uniform_vfixed_s{seed}"),
     "Donor": ("20261209_E4机制对照结果/runs", "e4_mech_val_recal_{ds}_dinov2_mnv3l_region_uniform_donor_s{seed}"),
@@ -34,6 +44,15 @@ ARMS = {
         "w3_reg_baselines_{ds}_dinov2_mnv3l_region_uniform_class_mean_s{seed}",
     ),
 }
+
+
+def run_source(ds: str, arm: str) -> tuple[str, str]:
+    """Return the archive folder and run-name pattern of one dataset and arm."""
+    if arm in ("Perm", "Flat"):
+        return FETCHED, f"prior_{{ds}}_class_mean_{arm.lower()}_s{{seed}}"
+    if ds == "cars":
+        return FETCHED, f"w8_cars_dinov2_mnv3l_region_uniform{_MAIN_SUFFIX[arm]}_s{{seed}}"
+    return _CUB_AIR[arm]
 EPOCHS = 60
 
 
@@ -48,13 +67,34 @@ def _evidence_runs(root: Path) -> set[str]:
         return {row["run_name"] for row in csv.DictReader(stream) if row["selected_view"] == "1"}
 
 
+def _archived_epochs(root: Path) -> dict[str, set[int]]:
+    found: dict[str, set[int]] = {}
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            name = node.get("run_name") or node.get("run")
+            if name and node.get("selected_epoch") is not None:
+                found.setdefault(name, set()).add(int(node["selected_epoch"]))
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    for report in REPORTS:
+        walk(_read(root / report))
+    return found
+
+
 def extract(root: Path) -> dict:
     evidence_runs = _evidence_runs(root)
+    archived = _archived_epochs(root)
     datasets: dict[str, dict] = {}
     for ds in DATASETS:
         coef = None
         arms: dict[str, list] = {}
-        for arm, (folder, pattern) in ARMS.items():
+        for arm in ARM_NAMES:
+            folder, pattern = run_source(ds, arm)
             records = []
             for seed in SEEDS:
                 name = pattern.format(ds=ds, seed=seed)
@@ -73,6 +113,8 @@ def extract(root: Path) -> dict:
                 elif float(config["coef_a"]) != coef:
                     raise ValueError(f"{name}: regional coefficient differs within {ds}")
                 selected = int(record["selected_epoch"])
+                if archived.get(name) != {selected}:
+                    raise ValueError(f"{name}: selected epoch {selected} disagrees with the archived reports")
                 local = [float(e["loss_components"]["local"]) for e in history]
                 records.append({
                     "run_name": name,
@@ -88,12 +130,13 @@ def extract(root: Path) -> dict:
     return {
         "description": (
             "Logged regional loss term (T^2 times mean KL over images and nine sites, before the "
-            "regional coefficient) from per-epoch training histories, MNv3-L main target substitutions."
+            "regional coefficient) from per-epoch training histories, MNv3-L target substitutions and "
+            "class-prior controls."
         ),
         "student": "mobilenet_v3_large",
         "teacher": "dinov2",
         "epochs": EPOCHS,
-        "sources": sorted({f"{RETURNS.as_posix()}/{folder}" for folder, _ in ARMS.values()}),
+        "sources": sorted({f"{RETURNS.as_posix()}/{run_source(ds, arm)[0]}" for ds in DATASETS for arm in ARM_NAMES}),
         "datasets": datasets,
     }
 
