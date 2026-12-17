@@ -87,6 +87,19 @@ def load_square_image(path: Path, size: int = 360, brighten: float = 1.04) -> np
     return np.asarray(im)
 
 
+def load_portrait_image(path: Path, height: int = 360, aspect: float = 0.75,
+                        brighten: float = 1.04) -> np.ndarray:
+    """Central portrait crop (width/height = aspect), so the receiver has a longer side."""
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    cw = min(w, round(h * aspect))
+    im = im.crop(((w - cw) // 2, 0, (w - cw) // 2 + cw, h))
+    im = im.resize((round(height * aspect), height), Image.Resampling.LANCZOS)
+    if brighten != 1.0:
+        im = ImageEnhance.Brightness(im).enhance(brighten)
+    return np.asarray(im)
+
+
 def draw_image_in_box(ax, img: np.ndarray, x: float, y: float, size: float, *, ec="#475569", lw=0.7, zorder=3):
     ax.imshow(img, extent=(x, x + size, y + size, y), interpolation="lanczos", zorder=zorder)
     ax.add_patch(Rectangle((x, y), size, size, facecolor="none", edgecolor=ec, linewidth=lw, zorder=zorder + 2))
@@ -105,14 +118,24 @@ def draw_panel_a(ax, bird_own: np.ndarray, height_pt: float):
     draw_panel_shell(ax, px, py, pw, ph, "(a) Fixed Teacher–Student Budget")
 
     ix, iy, isz = 7.5, 22.5, 39.0
-    draw_image_in_box(ax, bird_own, ix, iy, isz, ec="#475569", lw=0.75, zorder=3)
+    # Receiver at its own aspect ratio inside the isz x isz slot (views.grid_boxes and
+    # views.teacher_center_crop define the geometry drawn here).
+    rows, cols = bird_own.shape[:2]
+    ih = isz
+    iw = isz * cols / rows
+    ox = ix + (isz - iw) / 2
+    ax.imshow(bird_own, extent=(ox, ox + iw, iy + ih, iy), interpolation="lanczos", zorder=3)
+    ax.add_patch(Rectangle((ox, iy), iw, ih, facecolor="none", edgecolor="#475569", linewidth=0.75, zorder=5))
     for frac in (0.25, 0.50, 0.75):
-        ax.plot([ix + isz * frac, ix + isz * frac], [iy, iy + isz], color="white", lw=0.45, alpha=0.65, zorder=4)
-        ax.plot([ix, ix + isz], [iy + isz * frac, iy + isz * frac], color="white", lw=0.45, alpha=0.65, zorder=4)
-    ax.add_patch(Rectangle((ix + 0.25 * isz, iy + 0.02 * isz), 0.50 * isz, 0.48 * isz,
-                           facecolor="none", edgecolor="#60A5FA", linewidth=1.2, zorder=5))
-    ax.add_patch(Rectangle((ix + 0.16 * isz, iy + 0.16 * isz), 0.68 * isz, 0.68 * isz,
-                           facecolor="none", edgecolor="#FDE047", linewidth=0.8, linestyle="--", zorder=5))
+        ax.plot([ox + iw * frac, ox + iw * frac], [iy, iy + ih], color="white", lw=0.45, alpha=0.65, zorder=4)
+        ax.plot([ox, ox + iw], [iy + ih * frac, iy + ih * frac], color="white", lw=0.45, alpha=0.65, zorder=4)
+    # One grid crop R_j: half the width and height, top-left origin (1/4, 0).
+    ax.add_patch(Rectangle((ox + 0.25 * iw, iy), 0.50 * iw, 0.50 * ih,
+                           facecolor="none", edgecolor="#60A5FA", linewidth=1.2, zorder=6))
+    # Global teacher view: the short side spans the crop; the ends of the long side are dropped.
+    side = min(iw, ih)
+    ax.add_patch(Rectangle((ox + (iw - side) / 2, iy + (ih - side) / 2), side, side,
+                           facecolor="none", edgecolor="#FDE047", linewidth=0.9, linestyle="--", zorder=6))
     ax.text(ix + isz / 2, iy + isz + 5.8, r"Receiver image $x$", fontsize=7.0, color=SUB, ha="center", va="center")
     ax.text(ix + isz / 2, iy + isz + 12.6, r"9 crops $R_j$ ($\frac{1}{2}\!\times\!\frac{1}{2}$)",
             fontsize=6.5, color=MUTED, ha="center", va="center")
@@ -130,8 +153,8 @@ def draw_panel_a(ax, bird_own: np.ndarray, height_pt: float):
     ax.text((tx0 + tx1) / 2, (ty0 + ty1) / 2 + 8.0, "DINOv2-B", fontsize=6.4,
             color=SUB, ha="center", va="center", zorder=4)
 
-    arrow(ax, ix + isz + 1.0, iy + 12.0, tx0 - 1.0, iy + 12.0, color=BLUE, lw=0.85, scale=6.0)
-    arrow(ax, ix + isz + 1.0, iy + 27.5, tx0 - 1.0, iy + 27.5, color="#64748B", lw=0.8, scale=6.0)
+    arrow(ax, ox + iw + 1.0, iy + 12.0, tx0 - 1.0, iy + 12.0, color=BLUE, lw=0.85, scale=6.0)
+    arrow(ax, ox + iw + 1.0, iy + 27.5, tx0 - 1.0, iy + 27.5, color="#64748B", lw=0.8, scale=6.0)
 
     qx, qy, qw, qh = 99.5, 21.0, 66.0, 21.5
     rbox(ax, qx, qy, qw, qh, fc=BLUE_BG, ec=BLUE_BD, lw=0.8, r=2.6, zorder=3)
@@ -389,13 +412,14 @@ def build_figure() -> plt.Figure:
     height_in = height_pt / 72.0
 
     bird_own = load_square_image(ASSETS / "bird_example.jpg", size=360)
+    bird_receiver = load_portrait_image(ASSETS / "bird_example.jpg", height=360)
     bird_donor = load_square_image(ASSETS / "bird_donor.jpg", size=360, brighten=1.06)
 
     fig = plt.figure(figsize=(width_in, height_in))
     ax = fig.add_axes((0, 0, 1, 1), xlim=(0, 504.0), ylim=(height_pt, 0))
     ax.set_axis_off()
 
-    draw_panel_a(ax, bird_own, height_pt)
+    draw_panel_a(ax, bird_receiver, height_pt)
     draw_panel_b(ax, bird_own, bird_donor, height_pt)
     draw_panel_c(ax, height_pt)
     return fig
