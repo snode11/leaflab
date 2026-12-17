@@ -463,6 +463,11 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
     if config["lr_scheduler"]["eta_min"] != 1e-6:
         raise ValueError("Unexpected cosine learning-rate minimum")
     define("MinLearningRate", r"10^{-6}")
+    if (config["lr_head"], config["lr_encoder"], config["weight_decay"]) != (1e-3, 1e-4, 1e-4):
+        raise ValueError("Unexpected learning rates or weight decay")
+    define("LrHead", r"10^{-3}")
+    define("LrEncoder", r"10^{-4}")
+    define("WeightDecay", r"10^{-4}")
     lines.append(_source_comments([TRAINING_SETTINGS]))
     short = settings["short"]
     define("ShortEpochs", short["epochs"])
@@ -781,6 +786,8 @@ def review_numbers(s1, s2):
         "GcalTwentyVitAirGap": ("p4_d1_aircraft_vitb16_G_cal_vs_region_uniform", "confirmed"),
         "MobileCubPrecise": ("p2_mnv3l_cub_val_recal_crop_replay_vs_region_uniform", "confirmed"),
         "MobileAirPrecise": ("p2_mnv3l_aircraft_val_recal_crop_replay_vs_region_uniform", "confirmed"),
+        "EffCubNet": ("p2_effb0_cub_region_uniform_vs_G_modern_recal", "confirmed"),
+        "EffAirNet": ("p2_effb0_aircraft_region_uniform_vs_G_modern_recal", "confirmed"),
     }
     for name, (source, verdict) in calibration.items():
         row = first[source]
@@ -2228,7 +2235,7 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
         ("Swin-T with original calibration", swin),
         ("Swin-T cross-dataset differences", swin_int),
     ], r"The swap recalibrates the regional weight $\lambda$ with the new $\tau$. Parentheses mark "
-       r"a change in a paired difference. OOF replaces regional targets on CUB. Each comparison uses "
+       r"a change in a paired difference. OOF replaces regional targets on CUB and recalibrates $\lambda$ by the same rule. Each comparison uses "
        r"only the available common seeds. The BH family is unchanged across panels.")
 
     efficiency = []
