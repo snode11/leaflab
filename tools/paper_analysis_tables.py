@@ -37,8 +37,6 @@ TEST_TABLES_DIR = Path("paper/ijcai2027/tables/generated_test")
 PRIOR_FREEZE = RETURNS / "20261212_类别先验置换对照/frozen.json"
 PRIOR_REPORT = PRIOR_FREEZE.parent / "results.json"
 PRIOR_CONFIG = PRIOR_FREEZE.parent / "configs/prior_cub_class_mean_perm_s101.json"
-FULL_FRAME_FREEZE = RETURNS / "20261213_全域教師視圖對照/frozen.json"
-FULL_FRAME_REPORT = FULL_FRAME_FREEZE.parent / "results.json"
 
 PRIOR_CARS_SENSITIVITY = RETURNS / "20261213_类别先验置换_Cars去重敏感性/results.json"
 CARS_SENSITIVITY = RETURNS / "20261211_Cars_去重敏感性/results.json"
@@ -54,6 +52,8 @@ TIMING = EVIDENCE_INPUTS / "timing.json"
 EQUIVALENCE = EVIDENCE_INPUTS / "equivalence.json"
 REGIONAL_LOSS = EVIDENCE_INPUTS / "regional_loss.json"
 COMPARISONS = EVIDENCE_INPUTS.parent / "comparisons.json"
+FULL_FRAME_FREEZE = EVIDENCE_INPUTS / "full_frame_freeze.json"
+FULL_FRAME_REPORT = EVIDENCE_INPUTS / "full_frame_report.json"
 GCAL_FREEZE = EVIDENCE_INPUTS / "gcal_freeze.json"
 GCAL_REPORT = EVIDENCE_INPUTS / "gcal_report.json"
 FULL_FRAME_CUB_FREEZE = EVIDENCE_INPUTS / "full_frame_cub_freeze.json"
@@ -61,9 +61,13 @@ FULL_FRAME_CUB_REPORT = EVIDENCE_INPUTS / "full_frame_cub_report.json"
 STAGE1_MULTIPLICITY = EVIDENCE_INPUTS / "stage1_multiplicity.json"
 
 TRAINING_SETTINGS = EVIDENCE_INPUTS / "training_settings.json"
+SEED_T = EVIDENCE_INPUTS / "seed_t.json"
+STAGE1_ALL = EVIDENCE_INPUTS / "stage1_multiplicity_all.json"
 
 REQUIRED_INPUTS = (
     TRAINING_SETTINGS,
+    SEED_T,
+    STAGE1_ALL,
     ROBUSTNESS,
     REGIONAL_LOSS,
     COMPARISONS,
@@ -138,7 +142,7 @@ def _fmt_ci(bounds: list[float]) -> str:
 
 
 def _source_comments(sources: list[Path]) -> str:
-    return "\n".join(f"% Source: {p.as_posix()}" for p in sources)
+    return "\n".join(f"% Source: {p.name}" for p in sources)
 
 
 def _index_s1(s1: dict) -> tuple[dict, dict]:
@@ -509,9 +513,9 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
         row = full_frame_report["primary"][key]
         lo90, hi90 = row["ci90_pp"]
         expected_dec = (
-            ("正向差異" if row["mean_pp"] > 0 else "負向差異")
+            ("positive difference" if row["mean_pp"] > 0 else "negative difference")
             if row["q"] <= ff_stats["q_threshold"]
-            else ("實務等效" if ff_lo_bound < lo90 <= hi90 < ff_hi_bound else "未定")
+            else ("practically equivalent" if ff_lo_bound < lo90 <= hi90 < ff_hi_bound else "unresolved")
         )
         if row["decision"] != expected_dec:
             raise ValueError(f"Full-frame {key} decision disagrees with frozen rule")
@@ -572,9 +576,9 @@ def gcal_numbers(freeze, report):
             prefix = label + {("R", "Gc"): "Net", ("Gc", "G"): "Calibration"}[tuple(arms)]
             lo, hi = row["ci90_pp"]
             if row["q"] <= stats["q_threshold"]:
-                decision = "正向差異" if row["mean_pp"] > 0 else "負向差異"
+                decision = "positive difference" if row["mean_pp"] > 0 else "negative difference"
             else:
-                decision = "實務等效" if lower < lo <= hi < upper else "未定"
+                decision = "practically equivalent" if lower < lo <= hi < upper else "unresolved"
             if row["decision"] != decision:
                 raise ValueError(f"Gc {key} decision disagrees with frozen rule")
             define(prefix, f"{row['mean_pp']:+.2f}")
@@ -611,9 +615,9 @@ def full_frame_cub_numbers(freeze, report):
         row = rows[key]
         lo, hi = row["ci90_pp"]
         if row["q"] <= stats["q_threshold"]:
-            decision = "正向差異" if row["mean_pp"] > 0 else "負向差異"
+            decision = "positive difference" if row["mean_pp"] > 0 else "negative difference"
         else:
-            decision = "實務等效" if lower < lo <= hi < upper else "未定"
+            decision = "practically equivalent" if lower < lo <= hi < upper else "unresolved"
         if (row["decision"] != decision or abs(row["mean_pp"] - observed[key]) > 1e-9
                 or abs(row["q"] - bh[key]) > 1e-12
                 or row["wins"] + row["tied_seeds"] > len(seeds) or len(row["per_seed_pp"]) != len(seeds)):
@@ -705,6 +709,95 @@ def stage1_multiplicity_numbers(s1, mult):
     define("HolmKept", len(claims) - len(lost))
     define("BhKept", len(claims) - len(lost_bh))
     define("Alpha", mult["settings"]["alpha"])
+    return "\n".join(lines) + "\n"
+
+
+def _adjust(p: list[float], method: str) -> list[float]:
+    """Holm, BH or BY adjusted p values in input order."""
+    m = len(p)
+    order = sorted(range(m), key=lambda i: (p[i], i))
+    out = [1.0] * m
+    if method == "holm":
+        running = 0.0
+        for rank, i in enumerate(order):
+            running = max(running, min(1.0, (m - rank) * p[i]))
+            out[i] = running
+        return out
+    scale = m * (sum(1 / i for i in range(1, m + 1)) if method == "by" else 1.0)
+    running = 1.0
+    for rank in range(m, 0, -1):
+        i = order[rank - 1]
+        running = min(running, scale * p[i] / rank)
+        out[i] = running
+    return out
+
+
+def sensitivity_numbers(s1: dict, s2: dict, prior: dict, seed_t: dict, s1_all: dict) -> str:
+    """Commands for the class-prior BY and Holm checks, the paired-t check, the full Stage 1
+    adjustment and the Stage 1 seed sets outside the main training seeds."""
+    lines = [_source_comments([PRIOR_REPORT, SEED_T, STAGE1_ALL, STAGE1_REPORT])]
+
+    def define(key, value):
+        lines.append(rf"\newcommand{{\{key}}}{{{value}}}")
+
+    alpha = s2["statistics"]["bh_alpha"]
+    rows = prior["primary"]
+    p = [r["p_two_sided"] for r in rows]
+    if any(abs(q - r["q_bh"]) > 1e-12 for q, r in zip(_adjust(p, "bh"), rows)):
+        raise ValueError("Recomputed class-prior BH disagrees with the archive")
+    kept = {m: [(r["dataset"], r["left"]) for r, q in zip(rows, _adjust(p, m)) if q <= alpha]
+            for m in ("bh", "by", "holm")}
+    if kept["by"] or kept["holm"] != [("cub", "ClassMeanPerm")]:
+        raise ValueError(f"Class-prior BY or Holm survivors differ from the description: {kept}")
+    define("PriorBhKept", len(kept["bh"]))
+    define("PriorByKept", len(kept["by"]))
+    define("PriorHolmKept", len(kept["holm"]))
+
+    effects = paper_effects(s1, s2)
+    table1 = {(s + d + t) for s in ("", "Swin") for d in DATASET_KEYS.values() for t in TABLE1_LABELS.values()}
+    summary = seed_t["summary"]
+    second = summary["stage2_core"]
+    family = [c for c in s2["contrasts"] if c["bh_family"] == "stage2_core"]
+    if (seed_t["settings"]["degrees_of_freedom"] != 4 or second["n"] != len(family)
+            or second["bootstrap_rejections"] != sum(c["reject_bh_005"] for c in family)):
+        raise ValueError("Paired-t extract does not match the Stage 2 family")
+    names = {r["id"]: r["name"] for r in seed_t["contrasts"]}
+    lost_sources = {names[k] for k in second["lost_under_t"]}
+    lost_cells = sorted(n for n, e in effects.items() if n in table1 and e[3] and e[5] in lost_sources)
+    first_lost = {names[k] for k in summary["stage1_interval"]["lost_under_t"]}
+    if lost_cells != ["CarsPair", "SwinCubBorrow", "SwinCubNet"] or any(
+            effects[n][5] in first_lost for n in table1 if n in effects):
+        raise ValueError(f"Table 1 cells lost under the paired t check differ from the description: {lost_cells}")
+    define("TBhRejections", second["t_rejections"])
+    define("TBhKept", second["bootstrap_retained_under_t"])
+    define("TTableLost", len(lost_cells))
+    define("TStageOneKept", summary["stage1_interval"]["retained_under_t"])
+    define("TStageOneClaims", summary["stage1_interval"]["bootstrap_claims"])
+    define("TPriorKept", summary["prior_bh"]["bootstrap_retained_under_t"])
+
+    full = s1_all["summary"]
+    if full["n_contrasts"] != len(s1["contrasts"]) or s1_all["settings"]["family"]["tier"] != "all":
+        raise ValueError("The full Stage 1 adjustment must cover every Stage 1 contrast")
+    by_id = {r["id"]: r for r in s1_all["contrasts"]}
+    lost = {m: sorted(n for n in table1 if n in effects and effects[n][3] and any(
+        by_id[k]["name"] == effects[n][5] for k in full[f"lost_{m}"])) for m in ("holm", "bh")}
+    if lost != {"holm": ["AirBorrow"], "bh": []}:
+        raise ValueError(f"Table 1 cells lost under the full Stage 1 adjustment differ: {lost}")
+    define("StageOneAllClaims", full["n_nonnull_verdicts"])
+    define("StageOneAllHolmKept", full["n_retained_holm"])
+    define("StageOneAllBhKept", full["n_retained_bh"])
+
+    sets: dict[tuple, int] = {}
+    for c in s1["contrasts"]:
+        seeds = tuple(c["per_seed"]["seed_ids"])
+        sets[seeds] = sets.get(seeds, 0) + 1
+    main = tuple(s2["contrasts"][0]["seed_ids"])
+    other = sorted((s for s in sets if s != main), key=lambda s: s[0])
+    if len(other) != 2 or other[0][:3] != (17, 29, 43):
+        raise ValueError(f"Unexpected Stage 1 seed sets: {sorted(sets)}")
+    for key, seeds in zip(("DevSeed", "VFourSeed"), other):
+        define(key + "s", ", ".join(map(str, seeds)))
+        define(key + "Tests", sets[seeds])
     return "\n".join(lines) + "\n"
 
 
@@ -2541,6 +2634,8 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     outputs["paper_numbers.tex"] += full_frame_cub_numbers(read_json(root / FULL_FRAME_CUB_FREEZE),
                                                             read_json(root / FULL_FRAME_CUB_REPORT))
     outputs["paper_numbers.tex"] += stage1_multiplicity_numbers(s1, read_json(root / STAGE1_MULTIPLICITY))
+    outputs["paper_numbers.tex"] += sensitivity_numbers(s1, s2, read_json(root / PRIOR_REPORT),
+                                                        read_json(root / SEED_T), read_json(root / STAGE1_ALL))
     written = []
     for name in GENERATED_NAMES:
         target = out_dir / name
