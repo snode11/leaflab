@@ -235,6 +235,33 @@ def _draw_3x3_overlay(ax, x, y, size, *, focus_rc=(0, 1), focus_color=BLUE, dim_
                            facecolor="none", edgecolor=focus_color, linewidth=1.6, zorder=6))
 
 
+def _draw_crop_overlay(ax, x, y, size, *, focus, focus_color, dim_other=0.24):
+    """3x3 site lines over the image, with one true grid crop R_j highlighted.
+
+    focus = (left, top) of the crop as fractions of the side; every R_j spans 1/2 x 1/2
+    (views.grid_boxes: origins 0, 1/4, 1/2, extent 1/2). Outside the crop is dimmed.
+    """
+    fx, fy = x + focus[0] * size, y + focus[1] * size
+    half = size / 2.0
+    for rx, ry, rw, rh in (
+        (x, y, size, fy - y),                              # above
+        (x, fy + half, size, y + size - fy - half),        # below
+        (x, fy, fx - x, half),                             # left
+        (fx + half, fy, x + size - fx - half, half),       # right
+    ):
+        if rw > 0 and rh > 0:
+            ax.add_patch(Rectangle((rx, ry), rw, rh, facecolor="white", edgecolor="none",
+                                   alpha=dim_other, zorder=4))
+    cell = size / 3.0
+    for k in (1, 2):
+        ax.plot([x + k * cell] * 2, [y, y + size], color="white", lw=0.55, alpha=0.88, zorder=5)
+        ax.plot([x, x + size], [y + k * cell] * 2, color="white", lw=0.55, alpha=0.88, zorder=5)
+    ax.add_patch(Rectangle((x, y), size, size, facecolor="none", edgecolor="white", linewidth=0.55,
+                           alpha=0.88, zorder=5))
+    ax.add_patch(Rectangle((fx, fy), half, half, facecolor="none", edgecolor=focus_color,
+                           linewidth=1.6, zorder=6))
+
+
 def draw_panel_b(ax, bird_own: np.ndarray, bird_donor: np.ndarray, height_pt: float):
     px, py, pw, ph = 175.0, 2.0, 210.0, height_pt - 4.0
     draw_panel_shell(ax, px, py, pw, ph, r"(b) Controlled Regional Target Substitutions ($r_j$)")
@@ -277,8 +304,9 @@ def draw_panel_b(ax, bird_own: np.ndarray, bird_donor: np.ndarray, height_pt: fl
             _draw_3x3_overlay(ax, ix, iy, isz, focus_rc=(0, 1), focus_color=col, dim_other=0.25)
         elif i == 1:
             draw_image_in_box(ax, bird_own, ix, iy, isz, ec=col, lw=0.8, zorder=3)
-            _draw_3x3_overlay(ax, ix, iy, isz, focus_rc=(0, 1), focus_color=col, dim_other=0.28)
-            ax.add_patch(Rectangle((ix + 2 * cell, iy + 2 * cell), cell, cell,
+            # Target site j: crop at (1/4, 0); its deranged source R_pi(j): crop at (1/2, 1/2).
+            _draw_crop_overlay(ax, ix, iy, isz, focus=(0.25, 0.0), focus_color=col, dim_other=0.28)
+            ax.add_patch(Rectangle((ix + isz / 2, iy + isz / 2), isz / 2, isz / 2,
                                    facecolor="none", edgecolor="#FDE047", linewidth=1.1, linestyle="--", zorder=6))
             arrow(ax, ix + 2.5 * cell, iy + 2.35 * cell, ix + 1.55 * cell, iy + 0.62 * cell,
                   color="white", lw=1.4, rad=-0.28, scale=6.0, zorder=7)
