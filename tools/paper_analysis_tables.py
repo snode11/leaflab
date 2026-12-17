@@ -107,6 +107,7 @@ TABLE_NAMES = (
     "tab_gcal.tex",
     "tab_family_roadmap.tex",
     "tab_regional_loss.tex",
+    "tab_prior.tex",
 )
 
 
@@ -1268,7 +1269,7 @@ def build_mechanism_main_table(s1, s2, sources):
         r"Stage~2 BH with $\CoreSize$ tests otherwise), blue for gains and red for losses, darker for larger effects. "
         r"Gray values are unresolved and dashes mark untested settings. "
         r"Contrasts use unrounded values. Cars $M-R$ is the sign-reversed $R-M$ contrast of Stage~2 ($\CarsGapQ$). "
-        r"Table~S1 gives intervals, seed counts and test tiers, and Figure~\ref{fig:prior} the separate permutation family.}",
+        r"Table~S1 gives intervals, seed counts and test tiers, and Table~\ref{tab:prior} the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
@@ -2372,6 +2373,71 @@ def build_regional_loss_table(data: dict, sources: list[Path]) -> str:
     return "\n".join(lines)
 
 
+_PRIOR_DATASETS = (("cub", "W3"), ("aircraft", "W3"), ("cars", "5b"))
+_PRIOR_CONTRASTS = (("ClassMean", "ClassMeanPerm"), ("ClassMeanPerm", "ClassMeanFlat"))
+
+
+def _signed(value: float, bold: bool = False) -> str:
+    text = f"{value:+.2f}".replace("-", "$-$")
+    return rf"\textbf{{\boldmath {text}}}" if bold else text
+
+
+def build_prior_table(s2, prior, sources):
+    """Class-prior study: arm means and the six primary contrasts of the separate BH family."""
+    _, s2a = _index_s2(s2)
+    primary = {(r["dataset"], r["left"], r["right"]): r for r in prior["primary"]}
+    if len(primary) != len(_PRIOR_DATASETS) * len(_PRIOR_CONTRASTS):
+        raise ValueError("Unexpected class-prior primary family")
+    scores = {}
+    for job in prior["jobs"]:
+        if job["arm"] in ("ClassMeanPerm", "ClassMeanFlat"):
+            scores.setdefault((job["dataset"], job["arm"]), {})[job["seed"]] = 100 * float(job["macro_recall"])
+    means = {}
+    for ds, group in _PRIOR_DATASETS:
+        summary = s2a[group, ds, "ClassMean", "recal"]
+        seeds = summary["seed_ids"]
+        means[ds, "ClassMean"] = summary["mean"]["macro_recall_pct"]
+        for arm in ("ClassMeanPerm", "ClassMeanFlat"):
+            if sorted(scores[ds, arm]) != sorted(seeds):
+                raise ValueError(f"{ds} {arm}: seeds differ from ClassMean")
+            means[ds, arm] = mean(scores[ds, arm].values())
+        for left, right in _PRIOR_CONTRASTS:
+            row = primary[ds, left, right]
+            if sorted(row["seed_ids"]) != sorted(seeds):
+                raise ValueError(f"{ds} {left}-{right}: unexpected paired seeds")
+            if abs(means[ds, left] - means[ds, right] - row["mean_pp"]) > 1e-9:
+                raise ValueError(f"{ds} {left}-{right}: arm means disagree with the paired contrast")
+            if row["decision"] not in ("difference", "unresolved"):
+                raise ValueError(f"{ds} {left}-{right}: caption assumes no equivalence, got {row['decision']}")
+
+    order = [ds for ds, _ in _PRIOR_DATASETS]
+    lines = [
+        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}",
+        r"\toprule", r" & CUB & Aircraft & Cars \\", r"\midrule",
+    ]
+    for label, arm in ((r"\cmn{}", "ClassMean"), (r"\textsc{ClassMeanPerm}", "ClassMeanPerm"),
+                       (r"\textsc{ClassMeanFlat}", "ClassMeanFlat")):
+        lines.append(rf"{label} & " + " & ".join(f"{means[ds, arm]:.2f}" for ds in order) + r" \\")
+    lines.append(r"\midrule")
+    for (left, right), name, formula in zip(_PRIOR_CONTRASTS, ("Identity", "Shape"),
+                                            (r"\cmn{} $-$ Perm", r"Perm $-$ Flat")):
+        rows = [primary[ds, left, right] for ds in order]
+        lines.append(rf"{name} & "
+                     + " & ".join(_signed(r["mean_pp"], r["decision"] == "difference") for r in rows) + r" \\")
+        lines.append(rf"{{\scriptsize {formula}}} & "
+                     + " & ".join(r"{\scriptsize [" + ", ".join(_signed(v) for v in r["ci95_pp"]) + "]}"
+                                  for r in rows) + r" \\")
+    lines += [
+        r"\bottomrule", r"\end{tabular*}",
+        r"\caption{Class-prior study, MNv3-L, $\NumSeeds$ seeds. Top: test macro recall (\%); all arms keep the "
+        r"true-class probability of \cmn{}. Bottom: paired differences (pp), bootstrap $95\%$ intervals; "
+        r"bold: $q\le\FdrLevel$ in the $\PriorTests$-test BH family, otherwise unresolved.}",
+        r"\label{tab:prior}", r"\end{table}", _source_comments(sources), "",
+    ]
+    return "\n".join(lines)
+
+
 def build_all(root: Path, stage: Path) -> list[Path]:
     for rel in REQUIRED_INPUTS:
         p = root / rel
@@ -2425,6 +2491,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
                                                [STAGE1_REPORT, STAGE2_REPORT, GCAL_FREEZE, GCAL_REPORT])
     outputs["tab_family_roadmap.tex"] = build_family_roadmap_table(read_json(root / COMPARISONS), [COMPARISONS])
     outputs["tab_regional_loss.tex"] = build_regional_loss_table(read_json(root / REGIONAL_LOSS), [REGIONAL_LOSS])
+    outputs["tab_prior.tex"] = build_prior_table(s2, read_json(root / PRIOR_REPORT), [STAGE2_REPORT, PRIOR_REPORT])
     outputs["paper_numbers.tex"] += review_numbers_extra(s1, s2, read_json(root / EQUIVALENCE))
     outputs["paper_numbers.tex"] += review_numbers(s1, s2)
     outputs["paper_numbers.tex"] += gcal_numbers(read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT))
