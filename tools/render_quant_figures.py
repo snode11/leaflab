@@ -1,20 +1,23 @@
-"""Render RAVD Figures 2-5 (v3) in IJCAI small-multiple grouped bar-chart style.
+"""Render RAVD Figures 2-5 at their typeset widths in the IJCAI reference-paper style.
 
-Visual grammar aligned with IJCAI-25/26 reference papers (Graph-Contrastive Fig. 2,
-AriGraph Fig. 3/4, POLO Fig. 6/7, TSCNet Fig. 2/8, HyperXRec Fig. 5, Robot-BT Fig. 3):
-  - Exact typeset figure widths: single-column 3.3 in, double-column 7.0 in.
-  - Times serif typography at final 1:1 scale: ticks 7.0 pt, axis labels/titles 7.5 pt,
-    regular weight throughout (no bold titles, sub-captions, or callouts).
-  - Four-sided 0.6 pt closed frames, light horizontal y-gridlines, thin solid y = 0 line.
-  - Soft pastel fills with darker same-hue 0.6 pt edges; diagonal hatching ('////') for
-    the secondary factor instead of a second color palette.
-  - Global support encoding (Figs. 3 and 5): solid fill + solid border for statistically
-    supported contrasts; 35% fill opacity + dashed border for unresolved contrasts.
-  - Fig. 4 is a cell grid grouped by shared local temperature: shading encodes the mean
-    paired difference, a dashed inner border marks unresolved or descriptive cells, and a
-    solid frame marks each dataset's native recipe.
-  - Dataset palette: CUB (#F2A7A0 / #B5524A), Aircraft (#9DC3E6 / #3E6FA8),
-    Cars (#A9D8B8 / #3D8A5A).
+Shared visual grammar:
+  - Exact typeset figure widths: single-column 3.3 in, double-column 7.0 in, drawn at 1:1 scale.
+  - Times serif typography: ticks and cell text 7.0 pt, titles and headers 7.5 pt, regular weight
+    except the Fig. 4 temperature headers and own-recipe dataset names.
+  - Axis-based panels use four-sided 0.6 pt closed frames, light horizontal y-gridlines and a thin
+    solid y = 0 line; pastel fills with darker same-hue 0.6 pt edges; diagonal hatching for a
+    secondary factor.
+  - Fig. 3 is an axis-free equation chain, (R-V) + (V-G) = R-G = (R-D) + (D-G) with M-G set apart:
+    each tile gives the mean paired difference and its 95% interval; supported contrasts use the
+    Table 1 shading (gainblue/lossred tint scaled by |effect|), unresolved ones are white with a
+    dashed border and gray text.
+  - Fig. 4 is an absolute-recall grid grouped by shared local temperature (rows R, V, D): each
+    cell gives macro recall and the gain over G, filled with the same Table 1 tint scale (one
+    colorbar); a dashed inner border marks unresolved or descriptive cells, a solid frame and a
+    bold dataset name mark each dataset's own recipe, and the Aircraft-minus-CUB difference in
+    D-G at that temperature is printed under each panel.
+  - Fig. 5 support encoding: solid fill + solid border for supported contrasts; 35% fill opacity +
+    dashed border for unresolved contrasts.
   - All numbers loaded dynamically via load_all_data() and paper_numbers.tex.
 """
 from __future__ import annotations
@@ -38,12 +41,6 @@ if str(EVIDENCE) not in sys.path:
     sys.path.insert(0, str(EVIDENCE))
 import generate_tables as gt  # noqa: E402
 
-# Fixed dataset palette (fill, 0.6pt edge)
-DS_COLORS: dict[str, tuple[str, str]] = {
-    "cub": ("#F2A7A0", "#B5524A"),
-    "aircraft": ("#9DC3E6", "#3E6FA8"),
-    "cars": ("#A9D8B8", "#3D8A5A"),
-}
 
 # Contrast-type palette for Figure 5 (explicitly documented in Fig. 5 legend)
 PRIOR_COLORS: dict[str, tuple[str, str]] = {
@@ -702,130 +699,119 @@ def render_fig2_replay_bn(data: dict) -> None:
 
 
 # ==============================================================================
-# FIGURE 3: Full-Width 6-Panel Small Multiples (Double-column 7.0 in)
+# FIGURE 3: Equation chain of paired contrasts (Double-column 7.0 in, 1:1 scale)
 # ==============================================================================
+# Table 1 chip shading (main.tex: gainblue, lossred, unres; paper_analysis_tables._chip)
+GAIN_RGB = (29, 95, 167)
+LOSS_RGB = (192, 57, 43)
+UNRES_HEX = "#8C949C"
+LABEL_MUTED = "#6B7280"
+CHIP_SATURATION_PP = 2.5
+CHIP_TINT = (14, 50)
+
+
+def chip_fill(mean_pp: float) -> tuple[float, float, float]:
+    """Fill of a supported contrast: the Table 1 tint of gainblue/lossred over white."""
+    lo, hi = CHIP_TINT
+    t = (lo + (hi - lo) * min(abs(mean_pp), CHIP_SATURATION_PP) / CHIP_SATURATION_PP) / 100.0
+    rgb = GAIN_RGB if mean_pp > 0 else LOSS_RGB
+    return tuple(1.0 - t + t * c / 255.0 for c in rgb)
+
+
+def fmt_interval(lo: float, hi: float) -> str:
+    return f"[{lo:.2f}, {hi:.2f}]".replace("-", "\u2212")
+
+
 def render_fig3_mechanism_ci(data: dict) -> None:
+    """Tiles laid out as (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
+
+    Each tile gives the 5-seed mean paired difference and its 95% interval. Supported
+    contrasts are filled with the Table 1 tint; unresolved ones are white with a dashed
+    border and gray text; a dash marks a configuration that was not run.
+    """
     effects = data["effects"]
-
-    fig = plt.figure(figsize=(7.0, 1.38))
-    # 6 panels in 1 row with a wider separation between (a) [0..2] and (b) [3..5]
-    # Use a 7-column GridSpec where column 3 is an empty spacer column.
-    gs = fig.add_gridspec(
-        1,
-        7,
-        left=0.056,
-        right=0.996,
-        top=0.735,
-        bottom=0.255,
-        width_ratios=[1.0, 1.0, 1.0, 0.22, 1.0, 1.0, 1.0],
-        wspace=0.10,
-    )
-
-    panels = [
-        (0, "Pair", "$R - V$"),
-        (1, "Mismatch", "$V - G$"),
-        (2, "Net", "$R - G$"),
-        (4, "Local", "$R - D$"),
-        (5, "Borrow", "$D - G$"),
-        (6, "Prior", "$M - G$"),
+    rows = [  # (effect-key prefix, student, dataset)
+        ("Cub", "MNv3-L", "CUB"),
+        ("Air", "MNv3-L", "Aircraft"),
+        ("Cars", "MNv3-L", "Cars"),
+        ("SwinCub", "Swin-T", "CUB"),
+        ("SwinAir", "Swin-T", "Aircraft"),
     ]
-
-    # Fixed 5-configuration order: MNv3-L (CUB, Air, Cars), Swin-T (CUB, Air)
-    configs = [
-        ("Cub", "cub", False),
-        ("Air", "aircraft", False),
-        ("Cars", "cars", False),
-        ("SwinCub", "cub", True),
-        ("SwinAir", "aircraft", True),
+    cols = [  # (effect-key suffix, symbol, name)
+        ("Pair", "$R - V$", "pairing advantage"),
+        ("Mismatch", "$V - G$", "mismatch effect"),
+        ("Net", "$R - G$", "net gain"),
+        ("Local", "$R - D$", "substitution cost"),
+        ("Borrow", "$D - G$", "donor effect"),
+        ("Prior", "$M - G$", "class-mean effect"),
     ]
-    xs = np.array([0.0, 0.72, 1.44, 2.44, 3.16])
-    bw = 0.56
+    ops = ["+", "=", "=", "+"]
 
-    axes_list: list[plt.Axes] = []
-    for p_idx, (col_i, suf, title) in enumerate(panels):
-        ax = fig.add_subplot(gs[0, col_i])
-        apply_frame(ax, ygrid=True, zero_line=True)
-        axes_list.append(ax)
+    W, H = 7.0, 1.22
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, W)
+    ax.set_ylim(0, H)
+    ax.axis("off")
 
-        for xi, (pref, ds, is_swin) in zip(xs, configs, strict=True):
+    x0, tw, op_w, gap_prior = 0.62, 0.92, 0.15, 0.17
+    rh, top = 0.165, 0.985
+    xs: list[float] = []
+    x = x0
+    for j in range(len(cols)):
+        if j == 5:
+            x += gap_prior
+        xs.append(x)
+        x += tw + (op_w if j < len(ops) else 0.0)
+    x_end = xs[-1] + tw
+
+    def y_mid(i: int) -> float:
+        return top - (i + 0.5) * rh
+
+    for j, (suf, sym, name) in enumerate(cols):
+        cx = xs[j] + tw / 2
+        ax.text(cx, top + 0.165, sym, ha="center", va="center", fontsize=7.5, color=INK)
+        ax.text(cx, top + 0.06, name, ha="center", va="center", fontsize=6.5, color=LABEL_MUTED)
+        if j < len(ops):
+            for i in range(len(rows)):
+                ax.text(xs[j] + tw + op_w / 2, y_mid(i), ops[j], ha="center", va="center",
+                        fontsize=7.5, color=LABEL_MUTED)
+        for i, (pref, _, _) in enumerate(rows):
+            yb = top - (i + 1) * rh
             key = pref + suf
-            if key not in effects:
-                continue  # Leave untested configuration (Swin-T M-G) blank
-            m, lo, hi, sup, _, _ = effects[key]
-            fill_hex, edge_hex = DS_COLORS[ds]
-            draw_grouped_bar(
-                ax,
-                float(xi),
-                float(m),
-                float(lo),
-                float(hi),
-                width=bw,
-                fill_hex=fill_hex,
-                edge_hex=edge_hex,
-                supported=bool(sup),
-                hatch="////" if is_swin else None,
-            )
+            if key not in effects:  # Swin-T was not trained with class averages
+                ax.text(cx, yb + rh / 2, "\u2013", ha="center", va="center", fontsize=7.0,
+                        color=LABEL_MUTED)
+                continue
+            m, lo, hi, sup = effects[key][:4]
+            ax.add_patch(FancyBboxPatch(
+                (xs[j] + 0.01, yb + 0.015), tw - 0.02, rh - 0.030,
+                boxstyle="round,pad=0,rounding_size=0.03",
+                fc=chip_fill(float(m)) if sup else "white",
+                ec="none" if sup else UNRES_HEX, lw=0.5,
+                ls="-" if sup else DASH_PATTERN,
+            ))
+            c = INK if sup else UNRES_HEX
+            ax.text(xs[j] + 0.37, yb + rh / 2, fmt_signed(float(m)), ha="right", va="center",
+                    fontsize=7.0, color=c)
+            ax.text(xs[j] + 0.39, yb + rh / 2, fmt_interval(float(lo), float(hi)), ha="left",
+                    va="center", fontsize=5.4, color=c)
 
-        ax.set_title(title, fontsize=7.5, fontweight="normal", pad=2.8, color=INK)
-        ax.set_xlim(-0.52, 3.68)
-        ax.set_ylim(-3.35, 3.40)
-        ax.set_yticks([-3, -2, -1, 0, 1, 2, 3])
-        if p_idx == 0:
-            ax.set_ylabel("Paired diff. (pp)", fontsize=7.5, labelpad=2.0)
-        else:
-            ax.set_yticklabels([])
+    # Frame the net-gain column shared by both decompositions
+    ax.add_patch(Rectangle((xs[2] - 0.005, top - len(rows) * rh + 0.004), tw + 0.01,
+                           len(rows) * rh - 0.008, fc="none", ec=FRAME, lw=0.6))
 
-        # Clean student-cluster x-labels + subtle ticks at each of the 5 bar slots
-        ax.set_xticks([0.72, 2.80])
-        ax.set_xticklabels(["MNv3-L", "Swin-T"], fontsize=6.8)
-        ax.set_xticks(xs, minor=True)
-        ax.tick_params(axis="x", which="minor", length=1.5, width=0.45, color=FRAME)
-        ax.tick_params(axis="x", which="major", length=0.0, pad=2.8)
+    for i, (_, _, ds) in enumerate(rows):
+        ax.text(0.17, y_mid(i), ds, ha="left", va="center", fontsize=7.0, color=INK)
+    for st, idx in (("MNv3-L", (0, 1, 2)), ("Swin-T", (3, 4))):
+        ax.text(0.07, 0.5 * (y_mid(idx[0]) + y_mid(idx[-1])), st, ha="center", va="center",
+                fontsize=6.5, rotation=90, color=INK)
+    ax.plot([0.02, x_end], [top - 3 * rh] * 2, color="#BDBDBD", lw=0.4, zorder=0)
 
-    # Regular-weight subfigure labels centered below groups (a) [0..2] and (b) [3..5]
-    x_a = 0.5 * (axes_list[0].get_position().x0 + axes_list[2].get_position().x1)
-    x_b = 0.5 * (axes_list[3].get_position().x0 + axes_list[5].get_position().x1)
-    fig.text(
-        x_a,
-        0.035,
-        "(a) Reference decomposition",
-        fontsize=7.5,
-        fontweight="normal",
-        color=INK,
-        ha="center",
-        va="bottom",
-    )
-    fig.text(
-        x_b,
-        0.035,
-        "(b) Target substitutions",
-        fontsize=7.5,
-        fontweight="normal",
-        color=INK,
-        ha="center",
-        va="bottom",
-    )
-
-    # Single-row frameless legend at top
-    leg_handles = [
-        make_legend_patch(*DS_COLORS["cub"], "CUB"),
-        make_legend_patch(*DS_COLORS["aircraft"], "Aircraft"),
-        make_legend_patch(*DS_COLORS["cars"], "Cars"),
-        make_legend_patch("#FFFFFF", "#4B5563", "Swin-T", hatch="////", white_fill=True),
-        make_legend_patch("#CBD5E1", "#4B5563", "Unresolved", supported=False),
-    ]
-    fig.legend(
-        handles=leg_handles,
-        loc="upper center",
-        bbox_to_anchor=(0.525, 1.00),
-        ncol=5,
-        frameon=False,
-        fontsize=7.0,
-        handlelength=1.25,
-        handleheight=0.8,
-        handletextpad=0.35,
-        columnspacing=1.35,
-    )
+    ax.text(0.5 * (xs[0] + xs[2] + tw), 0.005, "(a) Reference decomposition", ha="center",
+            va="bottom", fontsize=7.5, color=INK)
+    ax.text(0.5 * (xs[2] + xs[5] + tw), 0.005, "(b) Target substitutions", ha="center",
+            va="bottom", fontsize=7.5, color=INK)
 
     save_pdf(fig, "fig_mechanism_ci.pdf")
 
@@ -833,12 +819,6 @@ def render_fig3_mechanism_ci(data: dict) -> None:
 # ==============================================================================
 # FIGURE 4: Native vs. Swapped Regional Recipes (Single-column 3.375 in, cell grid)
 # ==============================================================================
-SWAP_CMAP = mcolors.LinearSegmentedColormap.from_list(
-    "swap_gray_blue", ["#F4F4F2", "#E3E7EB", "#B7C6D3", "#7F9AB1", "#4F6F8C"]
-)
-SWAP_MUTED = "#6B7280"
-
-
 def _arm_recall_means(jobs: list, group: str, ds: str) -> dict[str, float]:
     """Mean test macro recall (%) per arm, read at each job's selected state."""
     out: dict[str, list[float]] = {}
@@ -851,31 +831,28 @@ def _arm_recall_means(jobs: list, group: str, ds: str) -> dict[str, float]:
 
 
 def render_fig4_recipe_swap(data: dict) -> None:
-    """Cell grid grouped by shared local temperature.
+    """Absolute recall grid grouped by shared local temperature.
 
-    Each panel holds one temperature and two dataset columns (one native recipe,
-    one swapped). Cells give the mean paired difference; differences from G also
-    give the arm's absolute macro recall. Shading encodes the difference on one
-    scale for both panels. Cells without a supported inference (unresolved native
-    contrasts, descriptive swapped contrasts) get a dashed inner border, matching
-    the unresolved encoding of Figures 3 and 5.
+    Each panel holds one temperature and two dataset columns: the dataset whose own recipe
+    uses that temperature (framed, bold name) and the other dataset with the swapped recipe.
+    Rows are the arms R, V and D; each cell gives the arm's absolute macro recall and, below
+    it, the mean paired difference from G. Fill encodes that difference with the Table 1
+    gainblue/lossred tint on one scale for both panels; a dashed inner border marks cells
+    without a supported inference (unresolved native contrasts, descriptive swapped ones).
+    Under each panel: the Aircraft-minus-CUB difference in D-G at that temperature.
     """
     swap_rows = data["swap_rows"]
     effects = data["effects"]
     s2 = data["s2"]
-    s2_contrasts = data["s2_contrasts"]
     macros = data["macros"]
-    fdr = float(macros["FdrLevel"])
 
-    rows = [  # (swap_rows key, effects suffix, label, arm vs G or None, Stage 2 arms)
-        ("R-G", "Net", "$R-G$", "RegKL", None),
-        ("V-G", "Mismatch", "$V-G$", "VFixed", None),
-        ("D-G", "Borrow", "$D-G$", "Donor", None),
-        ("R-D", "Local", "$R-D$", None, ("RegKL", "Donor")),
+    arms = [  # (swap_rows key, effects suffix, label)
+        ("R-G", "Net", "RegKL"),
+        ("V-G", "Mismatch", "VFixed"),
+        ("D-G", "Borrow", "Donor"),
     ]
     pref = {"cub": "Cub", "aircraft": "Air"}
     name = {"cub": "CUB", "aircraft": "Aircraft"}
-    lam_key = {"native": "NativeLambda", "swap": "SwapLambda"}
     tau = {
         (ds, "native"): float(data["decomp_ca"][ds]["tau"]["mean"]) for ds in pref
     } | {(ds, "swap"): float(swap_rows[ds, "swap_tau"]) for ds in pref}
@@ -883,97 +860,81 @@ def render_fig4_recipe_swap(data: dict) -> None:
         ds: _arm_recall_means(s2["stage1_reference_jobs"], "Stage1", ds)["G_modern"]
         for ds in pref
     }
-
-    # Panels pair the two columns that share a local temperature.
-    panels = [
-        (("cub", "native"), ("aircraft", "swap")),
-        (("cub", "swap"), ("aircraft", "native")),
+    panels = [  # columns that share a local temperature, with the donor-gap macro prefix
+        ((("cub", "native"), ("aircraft", "swap")), "CommonLowTauInteraction"),
+        ((("cub", "swap"), ("aircraft", "native")), "CommonHighTauInteraction"),
     ]
-    for cols in panels:
+    for cols, _ in panels:
         if len({f"{tau[c]:.2f}" for c in cols}) != 1:
             raise ValueError(f"Recipe-swap panel columns do not share a temperature: {cols}")
 
-    cells: dict[tuple[str, str, str], tuple[float, bool]] = {}
-    for ds in pref:
-        for recipe in ("native", "swap"):
-            for key, suf, _, _, s2_arms in rows:
-                mean = float(np.mean(list(swap_rows[ds, recipe][key].values())))
-                if recipe == "native":
-                    supported = bool(effects[pref[ds] + suf][3])
-                else:
-                    entry = s2_contrasts.get(("W2", ds, *s2_arms, "paired")) if s2_arms else None
-                    q = None if entry is None else entry.get("q_bh")
-                    supported = q is not None and float(q) <= fdr
-                cells[ds, recipe, key] = (mean, supported)
+    def cell(ds: str, recipe: str, key: str, suf: str) -> tuple[float, bool]:
+        mean = float(np.mean(list(swap_rows[ds, recipe][key].values())))
+        supported = recipe == "native" and bool(effects[pref[ds] + suf][3])
+        return mean, supported
 
-    vmax = float(np.ceil(max(abs(m) for m, _ in cells.values()) * 2.0) / 2.0)
-    norm = mcolors.Normalize(vmin=-vmax, vmax=vmax)
-
-    row_h, gap_r = 0.18, 0.22  # inches per row; gap before R-D in row units
-    n_units = len(rows) + gap_r
-    grid_h = row_h * n_units
-    x_label, panel_w, panel_gap, bottom = 0.32, 1.30, 0.06, 0.02
-    head = {"lam": 0.025, "name": 0.135, "rule": 0.255, "tau": 0.27}  # inches above the grid
-    fig_w, fig_h = 3.375, bottom + grid_h + head["tau"] + 0.11
+    # Layout in inches (single column, 1:1 scale)
+    fig_w = 3.375
+    x_label, panel_w, panel_gap = 0.50, 1.20, 0.10
+    cell_h, bottom_note, head = 0.22, 0.13, 0.34
+    grid_h = cell_h * len(arms)
+    fig_h = bottom_note + grid_h + head + 0.01
     fig = plt.figure(figsize=(fig_w, fig_h))
-    y_of = [0.0, 1.0, 2.0, 3.0 + gap_r]
 
-    def above(inches: float) -> float:
-        return -inches / row_h
+    def above(inches: float) -> float:  # data y for a height above the grid top
+        return -inches / cell_h
 
-    for k, cols in enumerate(panels):
+    for k, (cols, gap_key) in enumerate(panels):
         x0 = x_label + k * (panel_w + panel_gap)
-        ax = fig.add_axes((x0 / fig_w, bottom / fig_h, panel_w / fig_w, grid_h / fig_h))
+        ax = fig.add_axes((x0 / fig_w, bottom_note / fig_h, panel_w / fig_w, grid_h / fig_h))
         ax.set_xlim(0, 2)
-        ax.set_ylim(n_units, 0)
+        ax.set_ylim(len(arms), 0)
         ax.axis("off")
         for j, (ds, recipe) in enumerate(cols):
-            native = recipe == "native"
-            for i, (key, _, label, arm, _) in enumerate(rows):
-                mean, supported = cells[ds, recipe, key]
-                y = y_of[i]
-                shade = norm(mean)
-                ax.add_patch(Rectangle((j, y), 1, 1, fc=SWAP_CMAP(shade), ec="white", lw=1.2))
+            own = recipe == "native"
+            for i, (key, suf, label) in enumerate(arms):
+                mean, supported = cell(ds, recipe, key, suf)
+                ax.add_patch(Rectangle((j, i), 1, 1, fc=chip_fill(mean), ec="white", lw=1.5))
                 if not supported:
-                    ax.add_patch(Rectangle(
-                        (j + 0.035, y + 0.10), 0.93, 0.80, fill=False,
-                        ec=SWAP_MUTED, lw=0.5, ls=DASH_PATTERN,
-                    ))
-                dark = shade > 0.72
-                fg = "white" if dark else INK
-                sub = "white" if dark else SWAP_MUTED
-                if arm is None:
-                    ax.text(j + 0.5, y + 0.53, fmt_signed(mean), ha="center", va="center",
-                            fontsize=7.0, color=fg)
-                else:
-                    ax.text(j + 0.50, y + 0.53, fmt_signed(mean), ha="right", va="center",
-                            fontsize=7.0, color=fg)
-                    ax.text(j + 0.57, y + 0.55, f"{g_abs[ds] + mean:.2f}", ha="left",
-                            va="center", fontsize=6.0, color=sub)
+                    ax.add_patch(Rectangle((j + 0.05, i + 0.09), 0.90, 0.82, fill=False,
+                                           ec=UNRES_HEX, lw=0.5, ls=DASH_PATTERN))
+                ax.text(j + 0.5, i + 0.42, f"{g_abs[ds] + mean:.2f}", ha="center", va="center",
+                        fontsize=7.5, color=INK)
+                ax.text(j + 0.5, i + 0.76, fmt_signed(mean), ha="center", va="center",
+                        fontsize=5.6, color=LABEL_MUTED)
                 if k == 0 and j == 0:
-                    ax.text(-0.06, y + 0.5, label, ha="right", va="center", fontsize=7.0)
-            if native:
-                ax.add_patch(Rectangle((j + 0.012, 0.02), 0.976, n_units - 0.04,
-                                       fill=False, ec=FRAME, lw=0.8, zorder=5))
-            lam = float(macros[pref[ds] + lam_key[recipe]])
-            ax.text(j + 0.5, above(head["lam"]),
-                    f"{'native' if native else 'swapped'}, $\\lambda$ = {lam:.2f}",
-                    ha="center", va="bottom", fontsize=6.0, color=SWAP_MUTED)
-            ax.text(j + 0.5, above(head["name"]), name[ds], ha="center", va="bottom",
-                    fontsize=7.0, color=INK if native else SWAP_MUTED)
-        ax.text(1.0, above(head["tau"]), f"$\\tau \\approx$ {tau[cols[0]]:.2f}",
-                ha="center", va="bottom", fontsize=7.0, color=INK)
-        ax.plot([0.04, 1.96], [above(head["rule"])] * 2, color=FRAME, lw=0.5, clip_on=False)
+                    ax.text(-0.06, i + 0.5, label, ha="right", va="center", fontsize=7.0,
+                            color=INK)
+            if own:
+                ax.add_patch(Rectangle((j + 0.02, 0.02), 0.96, len(arms) - 0.04, fill=False,
+                                       ec=FRAME, lw=0.9, zorder=5))
+            ax.text(j + 0.5, above(0.13), name[ds], ha="center", va="bottom", fontsize=7.0,
+                    weight="bold" if own else "normal", color=INK if own else LABEL_MUTED)
+            ax.text(j + 0.5, above(0.04),
+                    f"{'own' if own else 'swapped'} · $G$ {g_abs[ds]:.2f}",
+                    ha="center", va="baseline", fontsize=5.4, color=LABEL_MUTED, style="italic")
+        ax.text(1.0, above(0.235), f"$\\tau \\approx$ {tau[cols[0]]:.2f}", ha="center",
+                va="bottom", fontsize=7.5, weight="bold", color=INK)
+        gap = macros[gap_key].replace("-", "−")
+        n_pos = macros[gap_key + "Pos"]
+        ax.text(1.0, len(arms) + 0.12,
+                f"Aircraft − CUB: {gap} pp ({n_pos}/{macros['NumSeeds']})",
+                ha="center", va="top", fontsize=5.8, color=INK)
 
-    cb_x = x_label + 2 * panel_w + panel_gap + 0.09
-    cax = fig.add_axes((cb_x / fig_w, (bottom + 0.06) / fig_h, 0.055 / fig_w, (grid_h - 0.12) / fig_h))
-    cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=SWAP_CMAP), cax=cax)
+    # Colorbar on the same Table 1 tint scale
+    vmax = CHIP_SATURATION_PP
+    grid = np.linspace(-vmax, vmax, 257)
+    cmap = mcolors.ListedColormap([chip_fill(v if v else 1e-9) for v in grid])
+    norm = mcolors.Normalize(vmin=-vmax, vmax=vmax)
+    cb_x = x_label + 2 * panel_w + panel_gap + 0.10
+    cax = fig.add_axes((cb_x / fig_w, (bottom_note + 0.04) / fig_h, 0.055 / fig_w,
+                        (grid_h - 0.08) / fig_h))
+    cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
     cb.outline.set_visible(False)
-    ticks = [-int(vmax), 0, int(vmax)]
-    cb.set_ticks(ticks)
-    cb.set_ticklabels([fmt_signed(t, 0) if t else "0" for t in ticks])
-    cb.ax.tick_params(labelsize=6.0, length=1.8, width=0.4, pad=1.2)
-    cax.text(0.5, 1.06, "pp", transform=cax.transAxes, ha="center", va="bottom", fontsize=6.0)
+    cb.set_ticks([-2, -1, 0, 1, 2])
+    cb.set_ticklabels(["−2", "−1", "0", "+1", "+2"])
+    cb.ax.tick_params(labelsize=5.4, length=1.8, width=0.4, pad=1.2)
+    cb.set_label("gain over $G$ (pp)", fontsize=6.0, labelpad=2.0)
 
     save_pdf(fig, "fig_recipe_swap.pdf")
 
