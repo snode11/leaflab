@@ -1267,7 +1267,7 @@ def build_mechanism_main_table(s1, s2, sources):
         r"Shaded values meet the support rule (Stage~1 interval for MNv3-L on CUB and Aircraft, "
         r"Stage~2 BH with $\CoreSize$ tests otherwise), blue for gains and red for losses, darker for larger effects. "
         r"Gray values are unresolved and dashes mark untested settings. "
-        r"Contrasts use unrounded values. Cars $M-R$ reverses the archived $R-M$ (B106, $\CarsGapQ$). "
+        r"Contrasts use unrounded values. Cars $M-R$ is the sign-reversed $R-M$ contrast of Stage~2 ($\CarsGapQ$). "
         r"Table~S1 gives intervals, seed counts and test tiers, and Figure~\ref{fig:prior} the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
     ])
