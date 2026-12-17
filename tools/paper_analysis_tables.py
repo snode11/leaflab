@@ -60,7 +60,10 @@ FULL_FRAME_CUB_FREEZE = EVIDENCE_INPUTS / "full_frame_cub_freeze.json"
 FULL_FRAME_CUB_REPORT = EVIDENCE_INPUTS / "full_frame_cub_report.json"
 STAGE1_MULTIPLICITY = EVIDENCE_INPUTS / "stage1_multiplicity.json"
 
+TRAINING_SETTINGS = EVIDENCE_INPUTS / "training_settings.json"
+
 REQUIRED_INPUTS = (
+    TRAINING_SETTINGS,
     ROBUSTNESS,
     REGIONAL_LOSS,
     COMPARISONS,
@@ -300,7 +303,7 @@ def prior_cars_rows(sensitivity, prior, cars):
 
 
 def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps, teacher,
-                  full_frame_freeze, full_frame_report):
+                  full_frame_freeze, full_frame_report, settings):
     lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, PRIOR_CONFIG, PRIOR_FREEZE, PRIOR_REPORT])]
 
     def define(key, value):
@@ -457,6 +460,33 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
     define("KdWeight", config["method_params"]["kd_weight"])
     define("ScaleFactor", config["method_params"]["scale_multiplier"])
     define("MobileRes", config["input_resolution"])
+    if config["lr_scheduler"]["eta_min"] != 1e-6:
+        raise ValueError("Unexpected cosine learning-rate minimum")
+    define("MinLearningRate", r"10^{-6}")
+    lines.append(_source_comments([TRAINING_SETTINGS]))
+    short = settings["short"]
+    define("ShortEpochs", short["epochs"])
+    define("LargeFrozenBlocks", short["trainable_stages"]["mobilenet_v3_large"])
+    define("EffFrozenBlocks", short["trainable_stages"]["efficientnet_b0"])
+    define("LabelSmoothing", settings["G_modern_ls"]["label_smoothing"])
+    define("CalibrationSeed", settings["calibration"]["seed"])
+    define("CalibrationBatches", settings["calibration"]["batches"])
+    define("TeacherFolds", settings["teacher"]["folds"])
+    grid = settings["teacher"]["lambda_grid"]
+    if grid != [10.0 ** i for i in range(-6, 1)]:
+        raise ValueError("Expected consecutive powers of ten for the teacher penalty")
+    define("TeacherPenaltyGrid", r"\{10^{-6},10^{-5},\ldots,1\}")
+    for ds, key in (("cub", "Cub"), ("aircraft", "Air")):
+        define(key + "SddLambda", f"{settings['region_sdd'][ds]['coef_a']:.4f}")
+        for teacher_id in ("dinov2", "vitb16"):
+            pair = settings["region_uniform_cal"][f"diag_D1_{ds}_{teacher_id}"]
+            if pair["coef_a"] != pair["reference_coef_a"]:
+                raise ValueError(f"Global calibration changed the regional weight for {ds}, {teacher_id}")
+    # students.py: _overview_head and ViewStudent. teacher.py: TeacherSpec input sizes.
+    define("HeadWidth", 128)
+    define("SmallFrozenBlocks", 8)
+    define("DinoInput", 448)
+    define("VitInput", 224)
     swin_res, = {j["input_resolution"] for j in s2["jobs"] if j["group"] == "5a"}
     define("SwinRes", swin_res)
 
@@ -746,6 +776,7 @@ def review_numbers(s1, s2):
         "GcalTwentyAirGap": ("p4_d1_aircraft_dinov2_G_cal_vs_region_uniform", "confirmed"),
         "GcalTwentyAirBoth": ("p4_d1_aircraft_dinov2_region_uniform_cal_vs_G_cal", "confirmed"),
         "GcalTwentyCubBoth": ("p4_d1_cub_dinov2_region_uniform_cal_vs_G_cal", "inconclusive"),
+        "GcalTwentyVitAirBoth": ("p4_d1_aircraft_vitb16_region_uniform_cal_vs_G_cal", "inconclusive"),
         "GcalTwentyVitAirCal": ("p4_d1_aircraft_vitb16_G_cal_vs_G", "confirmed"),
         "GcalTwentyVitAirGap": ("p4_d1_aircraft_vitb16_G_cal_vs_region_uniform", "confirmed"),
         "MobileCubPrecise": ("p2_mnv3l_cub_val_recal_crop_replay_vs_region_uniform", "confirmed"),
@@ -982,29 +1013,33 @@ def build_gcal_table(s1, s2, freeze, report, sources):
         return _cell(row["mean_pp"], row["wins"], row["q"] <= q_max)
 
     lines = [
-        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{3pt}",
-        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrr@{}}",
-        r"\toprule", r"Setting & Dataset & $R-G$ & $G_{\mathrm{cal}}-G$ & $R-G_{\mathrm{cal}}$ \\", r"\midrule",
+        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{1.5pt}",
+        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrr@{}}",
+        r"\toprule", r"Epochs, teacher & Data & $R\!-\!G$ & $G_{\rm cal}\!-\!G$ & "
+        r"$R\!-\!G_{\rm cal}$ & $R_{\rm cal}\!-\!G_{\rm cal}$ \\", r"\midrule",
     ]
     for i, (ds, key) in enumerate((("cub", "Cub"), ("aircraft", "Air"))):
         mean_pp, _, _, supported, _, _ = effects[key + "Net"]
-        lines.append(" & ".join([r"Main, DINOv2" if i == 0 else "", _DATASET_NAMES[ds],
+        lines.append(" & ".join([r"\NumEpochs, DINOv2" if i == 0 else "", _DATASET_NAMES[ds],
                                  _cell(mean_pp, seeds[key + "Net"][0], supported),
-                                 follow_up(ds, ("Gc", "G")), follow_up(ds, ("R", "Gc"))]) + r" \\")
-    for teacher, label in (("dinov2", "20 ep., DINOv2"), ("vitb16", "20 ep., ViT-B/16")):
+                                 follow_up(ds, ("Gc", "G")), follow_up(ds, ("R", "Gc")), "--"]) + r" \\")
+    for teacher, label in (("dinov2", r"\ShortEpochs, DINOv2"), ("vitb16", r"\ShortEpochs, ViT-B/16")):
         lines.append(r"\midrule")
         for i, ds in enumerate(("cub", "aircraft")):
             base = f"p4_d1_{ds}_{teacher}_"
             lines.append(" & ".join([label if i == 0 else "", _DATASET_NAMES[ds],
                                      stage1(base + "region_uniform_vs_G"), stage1(base + "G_cal_vs_G"),
-                                     stage1(base + "G_cal_vs_region_uniform", reverse=True)]) + r" \\")
+                                     stage1(base + "G_cal_vs_region_uniform", reverse=True),
+                                     stage1(base + "region_uniform_cal_vs_G_cal")]) + r" \\")
     lines.extend([
         r"\bottomrule", r"\end{tabular*}",
-        r"\caption{Calibrating the global target with MNv3-L. $G_{\mathrm{cal}}$ uses out-of-fold temperatures "
-        r"and $R$ is \reg{} with its uncalibrated global term. Main rows use the 60-epoch recipe; $G_{\mathrm{cal}}$ "
-        r"contrasts there form a separate $\GcalTests$-test BH family designed after the main test results. The "
-        r"20-epoch rows use frozen BN and Stage~1 intervals. Bold marks support and subscripts count seeds favoring "
-        r"the left arm (pp, $\NumSeeds$ seeds).}",
+        r"\caption{MNv3-L differences (pp). $G_{\rm cal}$ and $R_{\rm cal}$ apply the same out-of-fold "
+        r"temperature to the global target of $G$ and \reg{} ($R$), respectively. $R_{\rm cal}$ keeps $R$'s "
+        r"$\lambda$ and was untested (--) at \NumEpochs{} epochs. The \NumEpochs-epoch $G_{\rm cal}$ contrasts "
+        r"form a separate $\GcalTests$-test BH family designed after the main tests. "
+        r"The \ShortEpochs-epoch runs use Stage~1 intervals, freeze BN statistics "
+        r"and the first \LargeFrozenBlocks{} blocks, keep partial batches and omit flips and learning-rate decay. "
+        r"Bold marks support. Subscripts count seeds favoring the left arm out of $\NumSeeds$.}",
         r"\label{tab:gcal}", r"\end{table}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
@@ -2466,7 +2501,8 @@ def build_all(root: Path, stage: Path) -> list[Path]:
                                            read_json(root / CARS_SENSITIVITY), read_json(root / PRIOR_CARS_SENSITIVITY), decomp_ca,
                                            {d: read_json(root / f) for d, f in SWAP_CONFIGS.items()},
                                            teachers["dinov2_cub"],
-                                           read_json(root / FULL_FRAME_FREEZE), read_json(root / FULL_FRAME_REPORT)),
+                                           read_json(root / FULL_FRAME_FREEZE), read_json(root / FULL_FRAME_REPORT),
+                                           read_json(root / TRAINING_SETTINGS)),
         "tab_teacher_summary.tex": build_teacher_summary_table(
             teachers, decomp_cars,
             [TEACHER_DINOV2_CUB, TEACHER_DINOV2_AIR, TEACHER_VIT_CUB, TEACHER_VIT_AIR, DECOMP_CARS],
