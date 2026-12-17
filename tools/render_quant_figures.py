@@ -8,8 +8,11 @@ AriGraph Fig. 3/4, POLO Fig. 6/7, TSCNet Fig. 2/8, HyperXRec Fig. 5, Robot-BT Fi
   - Four-sided 0.6 pt closed frames, light horizontal y-gridlines, thin solid y = 0 line.
   - Soft pastel fills with darker same-hue 0.6 pt edges; diagonal hatching ('////') for
     the secondary factor instead of a second color palette.
-  - Global support encoding (Figs. 3-5): solid fill + solid border for statistically
+  - Global support encoding (Figs. 3 and 5): solid fill + solid border for statistically
     supported contrasts; 35% fill opacity + dashed border for unresolved contrasts.
+  - Fig. 4 is a cell grid grouped by shared local temperature: shading encodes the mean
+    paired difference, a dashed inner border marks unresolved or descriptive cells, and a
+    solid frame marks each dataset's native recipe.
   - Dataset palette: CUB (#F2A7A0 / #B5524A), Aircraft (#9DC3E6 / #3E6FA8),
     Cars (#A9D8B8 / #3D8A5A).
   - All numbers loaded dynamically via load_all_data() and paper_numbers.tex.
@@ -828,142 +831,149 @@ def render_fig3_mechanism_ci(data: dict) -> None:
 
 
 # ==============================================================================
-# FIGURE 4: Native vs. Swapped Regional Recipes (Single-column 3.3 in)
+# FIGURE 4: Native vs. Swapped Regional Recipes (Single-column 3.375 in, cell grid)
 # ==============================================================================
+SWAP_CMAP = mcolors.LinearSegmentedColormap.from_list(
+    "swap_gray_blue", ["#F4F4F2", "#E3E7EB", "#B7C6D3", "#7F9AB1", "#4F6F8C"]
+)
+SWAP_MUTED = "#6B7280"
+
+
+def _arm_recall_means(jobs: list, group: str, ds: str) -> dict[str, float]:
+    """Mean test macro recall (%) per arm, read at each job's selected state."""
+    out: dict[str, list[float]] = {}
+    for j in jobs:
+        if j["group"] == group and j["dataset"] == ds:
+            out.setdefault(j["arm"], []).append(
+                float(j["test_states"][j["selection_source"]]["macro_recall_pct"])
+            )
+    return {arm: float(np.mean(v)) for arm, v in out.items()}
+
+
 def render_fig4_recipe_swap(data: dict) -> None:
+    """Cell grid grouped by shared local temperature.
+
+    Each panel holds one temperature and two dataset columns (one native recipe,
+    one swapped). Cells give the mean paired difference; differences from G also
+    give the arm's absolute macro recall. Shading encodes the difference on one
+    scale for both panels. Cells without a supported inference (unresolved native
+    contrasts, descriptive swapped contrasts) get a dashed inner border, matching
+    the unresolved encoding of Figures 3 and 5.
+    """
     swap_rows = data["swap_rows"]
-    decomp_ca = data["decomp_ca"]
     effects = data["effects"]
+    s2 = data["s2"]
     s2_contrasts = data["s2_contrasts"]
     macros = data["macros"]
+    fdr = float(macros["FdrLevel"])
 
-    lam_info = {
-        ("cub", "native"): float(macros["CubNativeLambda"]),
-        ("cub", "swap"): float(macros["CubSwapLambda"]),
-        ("aircraft", "native"): float(macros["AirNativeLambda"]),
-        ("aircraft", "swap"): float(macros["AirSwapLambda"]),
-    }
-    tau_info = {
-        ("cub", "native"): float(decomp_ca["cub"]["tau"]["mean"]),
-        ("cub", "swap"): float(swap_rows["cub", "swap_tau"]),
-        ("aircraft", "native"): float(decomp_ca["aircraft"]["tau"]["mean"]),
-        ("aircraft", "swap"): float(swap_rows["aircraft", "swap_tau"]),
-    }
-
-    fig = plt.figure(figsize=(3.3, 1.32))
-    gs = fig.add_gridspec(
-        1, 2, left=0.128, right=0.992, top=0.735, bottom=0.255, wspace=0.09
-    )
-
-    c_specs = [
-        ("R-G", "Net", "RegKL", "G_modern", "$R-G$"),
-        ("V-G", "Mismatch", "VFixed", "G_modern", "$V-G$"),
-        ("D-G", "Borrow", "Donor", "G_modern", "$D-G$"),
-        ("R-D", "Local", "RegKL", "Donor", "$R-D$"),
+    rows = [  # (swap_rows key, effects suffix, label, arm vs G or None, Stage 2 arms)
+        ("R-G", "Net", "$R-G$", "RegKL", None),
+        ("V-G", "Mismatch", "$V-G$", "VFixed", None),
+        ("D-G", "Borrow", "$D-G$", "Donor", None),
+        ("R-D", "Local", "$R-D$", None, ("RegKL", "Donor")),
     ]
-    xc = np.arange(len(c_specs), dtype=float)
-    bw = 0.34
-    off = 0.19
+    pref = {"cub": "Cub", "aircraft": "Air"}
+    name = {"cub": "CUB", "aircraft": "Aircraft"}
+    lam_key = {"native": "NativeLambda", "swap": "SwapLambda"}
+    tau = {
+        (ds, "native"): float(data["decomp_ca"][ds]["tau"]["mean"]) for ds in pref
+    } | {(ds, "swap"): float(swap_rows[ds, "swap_tau"]) for ds in pref}
+    g_abs = {
+        ds: _arm_recall_means(s2["stage1_reference_jobs"], "Stage1", ds)["G_modern"]
+        for ds in pref
+    }
 
-    for idx, (ds, pref, sub_lbl) in enumerate(
-        (("cub", "Cub", "(a) CUB"), ("aircraft", "Air", "(b) Aircraft"))
-    ):
-        ax = fig.add_subplot(gs[idx])
-        apply_frame(ax, ygrid=True, zero_line=True)
-        fill_hex, edge_hex = DS_COLORS[ds]
-
-        t_nat, t_swp = tau_info[ds, "native"], tau_info[ds, "swap"]
-        l_nat, l_swp = lam_info[ds, "native"], lam_info[ds, "swap"]
-        ax.set_title(
-            f"$\\tau$ {t_nat:.2f}$\\rightarrow${t_swp:.2f}, "
-            f"$\\lambda$ {l_nat:.2f}$\\rightarrow${l_swp:.2f}",
-            fontsize=6.8,
-            fontweight="normal",
-            pad=2.8,
-            color=INK,
-        )
-
-        for ci, (ck, suf, left_arm, right_arm, _) in enumerate(c_specs):
-            # Native bar (from Stage 1 paired bootstrap effects)
-            m_nat, lo_nat, hi_nat, sup_nat, _, _ = effects[pref + suf]
-            draw_grouped_bar(
-                ax,
-                float(xc[ci] - off),
-                float(m_nat),
-                float(lo_nat),
-                float(hi_nat),
-                width=bw,
-                fill_hex=fill_hex,
-                edge_hex=edge_hex,
-                supported=bool(sup_nat),
-            )
-
-            # Swapped bar: use precomputed 95% CI from s2_contrasts if present, else 5-seed min-max
-            swp_seeds = list(swap_rows[ds, "swap"][ck].values())
-            m_swp = float(np.mean(swp_seeds))
-            s2_key = ("W2", ds, left_arm, right_arm, "paired")
-            if s2_key in s2_contrasts and s2_contrasts[s2_key].get("ci95_pp") is not None:
-                c_entry = s2_contrasts[s2_key]
-                lo_swp, hi_swp = (float(v) for v in c_entry["ci95_pp"])
-                q_bh = c_entry.get("q_bh")
-                sup_swp = bool(q_bh is not None and float(q_bh) <= float(macros["FdrLevel"]))
-            else:
-                lo_swp, hi_swp = float(min(swp_seeds)), float(max(swp_seeds))
-                sup_swp = False
-
-            draw_grouped_bar(
-                ax,
-                float(xc[ci] + off),
-                m_swp,
-                lo_swp,
-                hi_swp,
-                width=bw,
-                fill_hex=fill_hex,
-                edge_hex=edge_hex,
-                supported=sup_swp,
-                hatch="////",
-                white_fill=True,
-            )
-
-        ax.set_xticks(xc)
-        ax.set_xticklabels([c[4] for c in c_specs], fontsize=6.7)
-        ax.set_xlim(-0.56, 3.56)
-        ax.set_ylim(-3.25, 3.40)
-        ax.set_yticks([-2, 0, 2])
-        if idx == 0:
-            ax.set_ylabel("Paired diff. (pp)", fontsize=7.5, labelpad=2.0)
-        else:
-            ax.set_yticklabels([])
-
-        pos = ax.get_position()
-        fig.text(
-            0.5 * (pos.x0 + pos.x1),
-            0.03,
-            sub_lbl,
-            fontsize=7.5,
-            fontweight="normal",
-            color=INK,
-            ha="center",
-            va="bottom",
-        )
-
-    leg_handles = [
-        make_legend_patch("#CBD5E1", "#4B5563", "Native"),
-        make_legend_patch("#FFFFFF", "#4B5563", "Swapped", hatch="////", white_fill=True),
-        make_legend_patch("#CBD5E1", "#4B5563", "Unresolved", supported=False),
+    # Panels pair the two columns that share a local temperature.
+    panels = [
+        (("cub", "native"), ("aircraft", "swap")),
+        (("cub", "swap"), ("aircraft", "native")),
     ]
-    fig.legend(
-        handles=leg_handles,
-        loc="upper center",
-        bbox_to_anchor=(0.54, 1.01),
-        ncol=3,
-        frameon=False,
-        fontsize=6.9,
-        handlelength=1.25,
-        handleheight=0.78,
-        handletextpad=0.32,
-        columnspacing=0.95,
-    )
+    for cols in panels:
+        if len({f"{tau[c]:.2f}" for c in cols}) != 1:
+            raise ValueError(f"Recipe-swap panel columns do not share a temperature: {cols}")
+
+    cells: dict[tuple[str, str, str], tuple[float, bool]] = {}
+    for ds in pref:
+        for recipe in ("native", "swap"):
+            for key, suf, _, _, s2_arms in rows:
+                mean = float(np.mean(list(swap_rows[ds, recipe][key].values())))
+                if recipe == "native":
+                    supported = bool(effects[pref[ds] + suf][3])
+                else:
+                    entry = s2_contrasts.get(("W2", ds, *s2_arms, "paired")) if s2_arms else None
+                    q = None if entry is None else entry.get("q_bh")
+                    supported = q is not None and float(q) <= fdr
+                cells[ds, recipe, key] = (mean, supported)
+
+    vmax = float(np.ceil(max(abs(m) for m, _ in cells.values()) * 2.0) / 2.0)
+    norm = mcolors.Normalize(vmin=-vmax, vmax=vmax)
+
+    row_h, gap_r = 0.18, 0.22  # inches per row; gap before R-D in row units
+    n_units = len(rows) + gap_r
+    grid_h = row_h * n_units
+    x_label, panel_w, panel_gap, bottom = 0.32, 1.30, 0.06, 0.02
+    head = {"lam": 0.025, "name": 0.135, "rule": 0.255, "tau": 0.27}  # inches above the grid
+    fig_w, fig_h = 3.375, bottom + grid_h + head["tau"] + 0.11
+    fig = plt.figure(figsize=(fig_w, fig_h))
+    y_of = [0.0, 1.0, 2.0, 3.0 + gap_r]
+
+    def above(inches: float) -> float:
+        return -inches / row_h
+
+    for k, cols in enumerate(panels):
+        x0 = x_label + k * (panel_w + panel_gap)
+        ax = fig.add_axes((x0 / fig_w, bottom / fig_h, panel_w / fig_w, grid_h / fig_h))
+        ax.set_xlim(0, 2)
+        ax.set_ylim(n_units, 0)
+        ax.axis("off")
+        for j, (ds, recipe) in enumerate(cols):
+            native = recipe == "native"
+            for i, (key, _, label, arm, _) in enumerate(rows):
+                mean, supported = cells[ds, recipe, key]
+                y = y_of[i]
+                shade = norm(mean)
+                ax.add_patch(Rectangle((j, y), 1, 1, fc=SWAP_CMAP(shade), ec="white", lw=1.2))
+                if not supported:
+                    ax.add_patch(Rectangle(
+                        (j + 0.035, y + 0.10), 0.93, 0.80, fill=False,
+                        ec=SWAP_MUTED, lw=0.5, ls=DASH_PATTERN,
+                    ))
+                dark = shade > 0.72
+                fg = "white" if dark else INK
+                sub = "white" if dark else SWAP_MUTED
+                if arm is None:
+                    ax.text(j + 0.5, y + 0.53, fmt_signed(mean), ha="center", va="center",
+                            fontsize=7.0, color=fg)
+                else:
+                    ax.text(j + 0.50, y + 0.53, fmt_signed(mean), ha="right", va="center",
+                            fontsize=7.0, color=fg)
+                    ax.text(j + 0.57, y + 0.55, f"{g_abs[ds] + mean:.2f}", ha="left",
+                            va="center", fontsize=6.0, color=sub)
+                if k == 0 and j == 0:
+                    ax.text(-0.06, y + 0.5, label, ha="right", va="center", fontsize=7.0)
+            if native:
+                ax.add_patch(Rectangle((j + 0.012, 0.02), 0.976, n_units - 0.04,
+                                       fill=False, ec=FRAME, lw=0.8, zorder=5))
+            lam = float(macros[pref[ds] + lam_key[recipe]])
+            ax.text(j + 0.5, above(head["lam"]),
+                    f"{'native' if native else 'swapped'}, $\\lambda$ = {lam:.2f}",
+                    ha="center", va="bottom", fontsize=6.0, color=SWAP_MUTED)
+            ax.text(j + 0.5, above(head["name"]), name[ds], ha="center", va="bottom",
+                    fontsize=7.0, color=INK if native else SWAP_MUTED)
+        ax.text(1.0, above(head["tau"]), f"$\\tau \\approx$ {tau[cols[0]]:.2f}",
+                ha="center", va="bottom", fontsize=7.0, color=INK)
+        ax.plot([0.04, 1.96], [above(head["rule"])] * 2, color=FRAME, lw=0.5, clip_on=False)
+
+    cb_x = x_label + 2 * panel_w + panel_gap + 0.09
+    cax = fig.add_axes((cb_x / fig_w, (bottom + 0.06) / fig_h, 0.055 / fig_w, (grid_h - 0.12) / fig_h))
+    cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=SWAP_CMAP), cax=cax)
+    cb.outline.set_visible(False)
+    ticks = [-int(vmax), 0, int(vmax)]
+    cb.set_ticks(ticks)
+    cb.set_ticklabels([fmt_signed(t, 0) if t else "0" for t in ticks])
+    cb.ax.tick_params(labelsize=6.0, length=1.8, width=0.4, pad=1.2)
+    cax.text(0.5, 1.06, "pp", transform=cax.transAxes, ha="center", va="bottom", fontsize=6.0)
 
     save_pdf(fig, "fig_recipe_swap.pdf")
 
