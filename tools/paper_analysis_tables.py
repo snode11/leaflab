@@ -108,10 +108,10 @@ TABLE_NAMES = (
     "tab_supp_contrasts.tex",
     "tab_robustness.tex",
     "tab_timings.tex",
-    "tab_recipe_swap.tex",
     "tab_arm_means.tex",
     "tab_gcal.tex",
     "tab_family_roadmap.tex",
+    "tab_training_coefficients.tex",
     "tab_regional_loss.tex",
     "tab_prior.tex",
 )
@@ -446,6 +446,8 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
         if not all(j["bit_equal"] and j["coef_a"].hex() == j["source_coef_a"].hex() for j in records):
             raise ValueError(f"ClassMean coefficient mismatch for {ds}")
         coefficient, = {j["coef_a"] for j in records}
+        if coefficient != settings["modern_coef_a"]["mobilenet_v3_large"][ds]["regional"]:
+            raise ValueError(f"Native and class-prior coefficients differ for {ds}")
         define(name + "Weight", f"{coefficient:.3f}")
         define(name + "WeightShort", f"{coefficient:.3f}")
     expected_runs = {j["run_name"] for j in freeze["jobs"] + freeze["anchors"]}
@@ -502,11 +504,21 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
         raise ValueError("Expected consecutive powers of ten for the teacher penalty")
     define("TeacherPenaltyGrid", r"\{10^{-6},10^{-5},\ldots,1\}")
     for ds, key in (("cub", "Cub"), ("aircraft", "Air")):
+        if settings["modern_coef_a"]["mobilenet_v3_large"][ds]["swap"] != swaps[ds]["coef_a"]:
+            raise ValueError(f"Temperature swap coefficient mismatch for {ds}")
         define(key + "SddLambda", f"{settings['region_sdd'][ds]['coef_a']:.3f}")
         for teacher_id in ("dinov2", "vitb16"):
             pair = settings["region_uniform_cal"][f"diag_D1_{ds}_{teacher_id}"]
             if pair["coef_a"] != pair["reference_coef_a"]:
                 raise ValueError(f"Global calibration changed the regional weight for {ds}, {teacher_id}")
+    for teacher_id, label in (("dinov2", "Dino"), ("vitb16", "Vit")):
+        penalties = settings["teacher"]["selected_l2"][teacher_id]
+        for ds, key in (("cub", "Cub"), ("aircraft", "Air"), ("cars", "Cars")):
+            if ds == "cars" and teacher_id == "vitb16":
+                continue
+            exponent = grid.index(penalties[ds]) - 6
+            define(label + key + "Penalty", rf"10^{{{exponent}}}")
+    define("CubOofLambda", f"{settings['modern_coef_a']['mobilenet_v3_large']['cub']['oof']:.3f}")
     # students.py: _overview_head and ViewStudent. teacher.py: TeacherSpec input sizes.
     define("HeadWidth", 128)
     define("SmallFrozenBlocks", 8)
@@ -822,10 +834,6 @@ def _seed_summary(diffs: dict) -> tuple[float, int]:
     return mean(diffs.values()), sum(d > 0 for d in diffs.values())
 
 
-def _with_seeds(value: float, positive: int) -> str:
-    return rf"${value:+.2f}_{{\,{positive}}}$"
-
-
 def recipe_swap(s1, s2):
     """Descriptive paired differences from G under the native and swapped regional recipes."""
     def scores(jobs, group, ds, arm):
@@ -921,37 +929,25 @@ def review_numbers(s1, s2):
     return "\n".join(lines) + "\n"
 
 
-def build_recipe_swap_table(s1, s2, decomp_ca, sources):
-    rows = recipe_swap(s1, s2)
-    taus = {("cub", "native"): f"{decomp_ca['cub']['tau']['mean']:.3f}",
-            ("cub", "swap"): f"{rows['cub', 'swap_tau']:.2f}",
-            ("aircraft", "native"): f"{decomp_ca['aircraft']['tau']['mean']:.3f}",
-            ("aircraft", "swap"): f"{rows['aircraft', 'swap_tau']:.2f}"}
-    columns = [("cub", "native"), ("cub", "swap"), ("aircraft", "native"), ("aircraft", "swap")]
+def build_training_coefficients(settings):
     lines = [
-        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{3pt}",
-        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}",
-        r"\toprule",
-        r" & \multicolumn{2}{c}{CUB} & \multicolumn{2}{c}{Aircraft} \\",
-        r"\cmidrule(lr){2-3}\cmidrule(l){4-5}",
-        r"MNv3-L & Native & Swapped & Native & Swapped \\",
-        r"\midrule",
-        "Local $\\tau$ & " + " & ".join(taus[c] for c in columns) + r" \\",
-        r"$\lambda$ & $\CubNativeLambda$ & $\CubSwapLambda$ & $\AirNativeLambda$ & $\AirSwapLambda$ \\",
-        r"\midrule",
+        _source_comments([TRAINING_SETTINGS]),
+        r"\begin{table}[!ht]", r"\centering\small", r"\begin{tabular}{@{}lccc@{}}", r"\toprule",
+        r"Student & CUB & Aircraft & Cars \\", r"\midrule",
     ]
-    for contrast, label in (("R-G", "$R-G$"), ("V-G", "$V-G$"), ("D-G", "$D-G$"), ("R-D", "$R-D$")):
-        cells = [_with_seeds(*_seed_summary(rows[c][contrast])) for c in columns]
-        lines.append(" & ".join([label, *cells]) + r" \\")
-    lines.extend([
-        r"\bottomrule", r"\end{tabular*}",
-        r"\caption{Native and swapped regional recipes for MNv3-L. A swap uses the other dataset's local "
-        r"temperature and recalibrates $\lambda$ by the same gradient rule. $G$ is shared. Entries are mean "
-        r"paired differences in test macro recall (pp) with the number of seeds out of $\NumSeeds$ that favor "
-        r"the left arm as a subscript. Native entries repeat Table~\ref{tab:mechanism-main}. Swapped entries are "
-        r"descriptive except CUB $R-D$ (B001, $\CubSwapLocalQ$).}",
-        r"\label{tab:recipe-swap}", r"\end{table}", _source_comments(sources), "",
-    ])
+    for model, label in (("mobilenet_v3_large", "MNv3-L"), ("efficientnet_b0", "EffB0"), ("swin_t", "Swin-T")):
+        weights = settings["modern_coef_a"][model]
+        cells = [label]
+        for ds in ("cub", "aircraft", "cars"):
+            if ds == "cars" and model != "mobilenet_v3_large":
+                cells.append("---")
+                continue
+            regional, replay = weights[ds]["regional"], weights[ds]["crop_replay"]
+            if not all(math.isfinite(x) and x > 0 for x in (regional, replay)):
+                raise ValueError(f"Invalid coefficient for {model} on {ds}")
+            cells.append(f"{regional:.3f} / {replay:.3f}")
+        lines.append(" & ".join(cells) + r" \\")
+    lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
     return "\n".join(lines)
 
 
@@ -2646,7 +2642,9 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     out_dir = stage / TEST_TABLES_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    settings = read_json(root / TRAINING_SETTINGS)
     outputs = {
+        "tab_training_coefficients.tex": build_training_coefficients(settings),
         "tab_robustness.tex": robustness_table(read_json(root / ROBUSTNESS), s1, s2, read_json(root / PRIOR_REPORT)),
         "tab_timings.tex": timing_table(read_json(root / TIMING), bench),
         "paper_numbers.tex": paper_numbers(s1, s2, read_json(root / PRIOR_CONFIG), read_json(root / PRIOR_FREEZE), read_json(root / PRIOR_REPORT),
@@ -2654,7 +2652,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
                                            {d: read_json(root / f) for d, f in SWAP_CONFIGS.items()},
                                            teachers["dinov2_cub"], teachers["dinov2_air"],
                                            read_json(root / FULL_FRAME_FREEZE), read_json(root / FULL_FRAME_REPORT),
-                                           read_json(root / TRAINING_SETTINGS)),
+                                           settings),
         "tab_teacher_summary.tex": build_teacher_summary_table(
             teachers, decomp_cars,
             [TEACHER_DINOV2_CUB, TEACHER_DINOV2_AIR, TEACHER_VIT_CUB, TEACHER_VIT_AIR, DECOMP_CARS],
@@ -2672,7 +2670,6 @@ def build_all(root: Path, stage: Path) -> list[Path]:
             holm_lost=stage1_holm_lost(s1, read_json(root / STAGE1_MULTIPLICITY)),
         ),
     }
-    outputs["tab_recipe_swap.tex"] = build_recipe_swap_table(s1, s2, decomp_ca, [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR])
     outputs["tab_arm_means.tex"] = build_arm_means_table(s1, s2, decomp_ca, decomp_cars,
                                                          [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS])
     outputs["tab_gcal.tex"] = build_gcal_table(s1, s2, read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT),

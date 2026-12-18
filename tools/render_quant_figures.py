@@ -4,9 +4,6 @@ Shared visual grammar:
   - Main figures use a 3.375 in column or a 7.0 in text block.
   - Times serif typography: ticks and cell text 7.0 pt, titles and headers 7.5 pt, regular weight
     except the Fig. 4 temperature headers and own-recipe dataset names.
-  - Axis-based panels use four-sided 0.6 pt closed frames, light horizontal y-gridlines and a thin
-    solid y = 0 line; pastel fills with darker same-hue 0.6 pt edges; diagonal hatching for a
-    secondary factor.
   - Fig. 3 is an axis-free equation chain, (R-V) + (V-G) = R-G = (R-D) + (D-G) with M-G set apart:
     each tile gives the mean paired difference and its 95% interval; supported contrasts use the
     Table 1 shading (gainblue/lossred tint scaled by |effect|), unresolved ones are white with a
@@ -16,8 +13,6 @@ Shared visual grammar:
     colorbar); a dashed inner border marks unresolved or descriptive cells, a solid frame and a
     bold dataset name mark each dataset's own recipe, and the Aircraft-minus-CUB difference in
     D-G at that temperature is printed under each panel.
-  - Fig. 5 support encoding: solid fill + solid border for supported contrasts; 35% fill opacity +
-    dashed border for unresolved contrasts.
   - All numbers loaded dynamically via load_all_data() and paper_numbers.tex.
 """
 from __future__ import annotations
@@ -29,7 +24,7 @@ from pathlib import Path
 import matplotlib as mpl
 from matplotlib import colors as mcolors
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch, Polygon, Rectangle
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
 import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
@@ -42,17 +37,9 @@ if str(EVIDENCE) not in sys.path:
 import generate_tables as gt  # noqa: E402
 
 
-# Contrast-type palette for Figure 5 (explicitly documented in Fig. 5 legend)
-PRIOR_COLORS: dict[str, tuple[str, str]] = {
-    "Identity": ("#9DC3E6", "#3E6FA8"),
-    "Shape": ("#F2A7A0", "#B5524A"),
-}
-
 INK = "#1A1A1A"
 UNRES_HEX = "#5C646E"
 FRAME = "#262626"
-GRID = "#EAECEF"
-WHISKER = "#111111"
 DASH_PATTERN = (0, (2.4, 1.5))
 
 STYLE = {
@@ -84,27 +71,6 @@ def fmt_signed(v: float, decimals: int = 2) -> str:
     return s.replace("-", "\u2212")
 
 
-def apply_frame(ax: plt.Axes, *, ygrid: bool = True, zero_line: bool = False) -> None:
-    """Apply 4-sided 0.6pt closed frame, light horizontal grid, and optional y=0 line."""
-    for side in ("top", "right", "bottom", "left"):
-        ax.spines[side].set_visible(True)
-        ax.spines[side].set_color(FRAME)
-        ax.spines[side].set_linewidth(0.6)
-    ax.tick_params(
-        axis="both",
-        colors=INK,
-        width=0.55,
-        length=2.2,
-        pad=1.8,
-        direction="out",
-    )
-    if ygrid:
-        ax.grid(axis="y", color=GRID, linewidth=0.45, linestyle="-", zorder=0)
-    if zero_line:
-        ax.axhline(0.0, color=FRAME, linewidth=0.6, linestyle="-", zorder=2)
-    ax.set_axisbelow(True)
-
-
 def save_pdf(fig: plt.Figure, filename: str) -> None:
     """Export PDF preserving exact figsize MediaBox (no bbox_inches='tight')."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -122,7 +88,6 @@ def save_pdf(fig: plt.Figure, filename: str) -> None:
 def load_all_data() -> dict:
     s1 = gt.read_json(EVIDENCE / gt.STAGE1_REPORT)
     s2 = gt.read_json(EVIDENCE / gt.STAGE2_REPORT)
-    prior = gt.read_json(EVIDENCE / gt.PRIOR_REPORT)
     decomp_ca = gt.read_json(EVIDENCE / gt.DECOMP_CUB_AIR)
     seed_counts: dict[str, int] = {}
     effects = gt.paper_effects(s1, s2, seed_counts)
@@ -134,7 +99,6 @@ def load_all_data() -> dict:
     return {
         "s1": s1,
         "s2": s2,
-        "prior": prior,
         "decomp_ca": decomp_ca,
         "effects": effects,
         "by_losses": by_losses,
@@ -144,93 +108,6 @@ def load_all_data() -> dict:
         "s2_arms": s2_arms,
         "macros": macros,
     }
-
-
-def draw_grouped_bar(
-    ax: plt.Axes,
-    x: float,
-    height: float,
-    lo: float | None,
-    hi: float | None,
-    *,
-    width: float,
-    fill_hex: str,
-    edge_hex: str,
-    supported: bool = True,
-    hatch: str | None = None,
-    white_fill: bool = False,
-    zorder: int = 3,
-) -> None:
-    """Draw a grouped bar with 0.6pt border, optional '////' hatch, and 2pt-cap whisker."""
-    if white_fill:
-        fc = mcolors.to_rgba("#FFFFFF", 1.0)
-    else:
-        fc = mcolors.to_rgba(fill_hex, 1.0 if supported else 0.35)
-
-    hatch_color = mcolors.to_rgba(edge_hex, 1.0 if supported else 0.45)
-    border_color = mcolors.to_rgba(edge_hex, 1.0 if supported else 0.85)
-    border_ls = "-" if supported else DASH_PATTERN
-
-    # Layer 1: fill (and hatch if present) with zero outer stroke so PDF dashes stay clean
-    ax.bar(
-        x,
-        height,
-        width=width,
-        facecolor=fc,
-        edgecolor=hatch_color if hatch else "none",
-        linewidth=0.0,
-        hatch=hatch,
-        zorder=zorder,
-    )
-    # Layer 2: crisp 0.6pt solid or dashed rectangular border
-    ax.bar(
-        x,
-        height,
-        width=width,
-        facecolor="none",
-        edgecolor=border_color,
-        linewidth=0.6,
-        linestyle=border_ls,
-        zorder=zorder + 1,
-    )
-
-    if lo is not None and hi is not None:
-        err_lo = max(0.0, height - lo)
-        err_hi = max(0.0, hi - height)
-        ax.errorbar(
-            [x],
-            [height],
-            yerr=[[err_lo], [err_hi]],
-            fmt="none",
-            ecolor=WHISKER,
-            elinewidth=0.6,
-            capsize=2.0,
-            capthick=0.6,
-            zorder=zorder + 2,
-        )
-
-
-def make_legend_patch(
-    fill_hex: str,
-    edge_hex: str,
-    label: str,
-    *,
-    supported: bool = True,
-    hatch: str | None = None,
-    white_fill: bool = False,
-) -> Patch:
-    fc = mcolors.to_rgba("#FFFFFF", 1.0) if white_fill else mcolors.to_rgba(
-        fill_hex, 1.0 if supported else 0.35
-    )
-    ec = mcolors.to_rgba(edge_hex, 1.0 if supported else 0.80)
-    return Patch(
-        facecolor=fc,
-        edgecolor=ec,
-        linewidth=0.6,
-        linestyle="-" if supported else DASH_PATTERN,
-        hatch=hatch,
-        label=label,
-    )
 
 
 # ==============================================================================
@@ -971,156 +848,6 @@ def render_fig4_recipe_swap(data: dict) -> None:
     cb.set_label("gain over $G$ (pp)", fontsize=6.1, labelpad=1.0)
 
     save_pdf(fig, "fig_recipe_swap.pdf")
-
-
-# ==============================================================================
-# FIGURE 5: Class-Prior Identity & Shape (Single-column 3.3 in)
-# ==============================================================================
-def render_fig5_prior(data: dict) -> None:
-    primary = data["prior"]["primary"]
-    macros = data["macros"]
-    fdr = float(macros["FdrLevel"])
-    margin = float(macros["MarginPP"])
-
-    by_key: dict[tuple[str, str], dict] = {}
-    for row in primary:
-        kind = "Identity" if row["right"] == "ClassMeanPerm" else "Shape"
-        by_key[row["dataset"], kind] = row
-
-    fig = plt.figure(figsize=(3.3, 1.18))
-
-    # --- Top compact frameless schematic strip: ClassMean -> Perm -> Flat ---
-    ax_top = fig.add_axes([0.04, 0.775, 0.94, 0.215])
-    ax_top.set_xlim(0.0, 10.0)
-    ax_top.set_ylim(0.0, 1.35)
-    ax_top.axis("off")
-
-    def draw_mini_dist(x0: float, heights: list[float], name: str) -> None:
-        bw_s = 0.22
-        gap_s = 0.05
-        y0 = 0.14
-        for idx_b, h in enumerate(heights):
-            is_target = idx_b == 0
-            fc = "#262626" if is_target else "#B8C0CC"
-            ec = "#1A1A1A" if is_target else "#5B6472"
-            ax_top.add_patch(
-                Rectangle(
-                    (x0 + idx_b * (bw_s + gap_s), y0),
-                    bw_s,
-                    h,
-                    facecolor=fc,
-                    edgecolor=ec,
-                    linewidth=0.45,
-                )
-            )
-        span = 5 * bw_s + 4 * gap_s
-        ax_top.plot([x0 - 0.05, x0 + span + 0.05], [y0, y0], color=FRAME, linewidth=0.55)
-        ax_top.text(
-            x0 + 0.5 * bw_s,
-            0.0,
-            "$y$",
-            fontsize=6.2,
-            color=INK,
-            ha="center",
-            va="bottom",
-        )
-        ax_top.text(
-            x0 + 0.5 * span,
-            0.96,
-            name,
-            fontsize=6.6,
-            fontweight="normal",
-            color=INK,
-            ha="center",
-            va="bottom",
-        )
-
-    # Non-target mass conserved: 0.44 + 0.26 + 0.14 + 0.06 = 0.90 = 4 * 0.225
-    draw_mini_dist(0.25, [0.74, 0.44, 0.26, 0.14, 0.06], "ClassMean")
-    ax_top.add_patch(
-        FancyArrowPatch(
-            (1.75, 0.46),
-            (3.98, 0.46),
-            arrowstyle="-|>",
-            mutation_scale=5.5,
-            linewidth=0.55,
-            color=FRAME,
-        )
-    )
-    ax_top.text(2.86, 0.55, "permute $c\\neq y$", fontsize=6.1, color=INK, ha="center", va="bottom")
-
-    draw_mini_dist(4.15, [0.74, 0.14, 0.44, 0.06, 0.26], "Perm")
-    ax_top.add_patch(
-        FancyArrowPatch(
-            (5.65, 0.46),
-            (8.18, 0.46),
-            arrowstyle="-|>",
-            mutation_scale=5.5,
-            linewidth=0.55,
-            color=FRAME,
-        )
-    )
-    ax_top.text(6.92, 0.55, "flatten non-target", fontsize=6.1, color=INK, ha="center", va="bottom")
-
-    draw_mini_dist(8.35, [0.74, 0.225, 0.225, 0.225, 0.225], "Flat")
-
-    # --- Single-row frameless legend explicitly stating color = contrast type ---
-    leg_handles = [
-        make_legend_patch(*PRIOR_COLORS["Identity"], "Identity (ClassMean \u2212 Perm)"),
-        make_legend_patch(*PRIOR_COLORS["Shape"], "Shape (Perm \u2212 Flat)"),
-    ]
-    fig.legend(
-        handles=leg_handles,
-        loc="upper center",
-        bbox_to_anchor=(0.54, 0.775),
-        ncol=2,
-        frameon=False,
-        fontsize=6.6,
-        handlelength=1.15,
-        handleheight=0.75,
-        handletextpad=0.30,
-        columnspacing=0.80,
-    )
-
-    # --- Main grouped bar chart ---
-    ax = fig.add_axes([0.135, 0.155, 0.855, 0.475])
-    apply_frame(ax, ygrid=True, zero_line=True)
-
-    # Unlabeled very light gray +/-0.5 pp practical equivalence band
-    ax.axhspan(-margin, margin, facecolor="#ECEFF3", edgecolor="none", zorder=1)
-
-    datasets = [("cub", "CUB"), ("aircraft", "Aircraft"), ("cars", "Cars")]
-    xd = np.arange(len(datasets), dtype=float)
-    bw = 0.28
-    off = 0.165
-
-    for i, (ds, _) in enumerate(datasets):
-        for kind, dx in (("Identity", -off), ("Shape", +off)):
-            row = by_key[ds, kind]
-            m = float(row["mean_pp"])
-            lo95, hi95 = (float(v) for v in row["ci95_pp"])
-            sup = float(row["q_bh"]) <= fdr
-            fill_hex, edge_hex = PRIOR_COLORS[kind]
-            draw_grouped_bar(
-                ax,
-                float(xd[i] + dx),
-                m,
-                lo95,
-                hi95,
-                width=bw,
-                fill_hex=fill_hex,
-                edge_hex=edge_hex,
-                supported=sup,
-            )
-
-    ax.set_xticks(xd)
-    ax.set_xticklabels([d[1] for d in datasets], fontsize=7.0)
-    ax.set_xlim(-0.56, 2.56)
-    ax.set_ylim(-1.95, 2.05)
-    ax.set_yticks([-2, -1, 0, 1, 2])
-    ax.set_ylabel("Paired diff. (pp)", fontsize=7.5, labelpad=2.0)
-
-    save_pdf(fig, "fig_prior.pdf")
 
 
 def main() -> None:
