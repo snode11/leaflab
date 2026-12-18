@@ -8,6 +8,7 @@ from .students import SingleViewStudent
 
 
 REPLAY_METHODS = frozenset(("crop_replay", "crop_replay_vfixed"))
+G9 = "region_uniform_global"
 REGION_UNIFORM_VFIXED = "region_uniform_vfixed"
 REGION_UNIFORM_DONOR = "region_uniform_donor"
 REGION_UNIFORM_CLASS_MEAN = "region_uniform_class_mean"
@@ -20,6 +21,7 @@ CLASS_MEAN_KINDS = {
 }
 _IN_LOSS_VFIXED = frozenset(("region_vfixed", "crop_replay_vfixed"))
 MATCHED_METHOD = {
+    G9: "region_uniform",
     "region_vfixed": "region_uniform",
     "crop_replay_vfixed": "crop_replay",
     REGION_UNIFORM_VFIXED: "region_uniform",
@@ -29,7 +31,7 @@ MATCHED_METHOD = {
 
 AUXILIARY_METHODS = frozenset({
     "region_uniform", "region_vfixed", REGION_UNIFORM_VFIXED, REGION_UNIFORM_DONOR,
-    *CLASS_MEAN_KINDS, "patch_region", *REPLAY_METHODS, "whole_ensemble",
+    G9, *CLASS_MEAN_KINDS, "patch_region", *REPLAY_METHODS, "whole_ensemble",
 })
 
 
@@ -126,7 +128,7 @@ def replay_loss(model, batch, method="crop_replay", *, overview=None, hard=False
 def auxiliary_loss(model: SingleViewStudent, batch: dict, method: str, *, crop_bn_mode="frozen") -> tuple[dict, torch.Tensor]:
     """Return deployment logits and mean T² KL from fixed, temperature-calibrated probability targets.
 
-    Region methods read nine row-major region_targets. For patch_region these are supplied by
+    G9 broadcasts the global KD distribution. Other region methods read nine row-major targets. For patch_region these are supplied by
     the teacher patch-token head. Each distillation target already includes the KD temperature.
     """
     if method not in AUXILIARY_METHODS:
@@ -141,6 +143,10 @@ def auxiliary_loss(model: SingleViewStudent, batch: dict, method: str, *, crop_b
     else:
         out, features = model.forward_with_features(views)
         logits = model.overview_head(pool_regions(features, batch["region_boxes"]))
-        targets = batch["region_targets"]
+        if method == G9:
+            q = torch.softmax(batch["t_glob"].detach() / losses.TEMPERATURE, -1)
+            targets = q[:, None, :].expand(-1, losses.N_LOCAL, -1)
+        else:
+            targets = batch["region_targets"]
 
     return out, _target_kl(method, logits, targets, batch)
