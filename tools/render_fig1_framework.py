@@ -140,7 +140,7 @@ def draw_panel_a(ax, bird_own: np.ndarray, height_pt: float):
     ax.text(39.0, iy + isz + 14.1, r"9 crops $R_j$", fontsize=8.7, color=MUTED, ha="right", va="center")
     ax.text(40.0, iy + isz + 14.1, "(½ × ½)", fontsize=6.5, color=MUTED, ha="left", va="center")
 
-    tx0, tx1, ty0, ty1 = 56.0, 91.5, 22.0, 66.5
+    tx0, tx1, ty0, ty1 = 54.5, 92.0, 22.0, 66.5
     trap_t = Polygon(
         [(tx0, ty0), (tx1, ty0 + 5.0), (tx1, ty1 - 5.0), (tx0, ty1)],
         closed=True, facecolor="#E0ECFF", edgecolor="#6495ED", linewidth=0.8, zorder=3,
@@ -150,7 +150,7 @@ def draw_panel_a(ax, bird_own: np.ndarray, height_pt: float):
             color=BLUE, ha="center", va="center", zorder=4)
     ax.text((tx0 + tx1) / 2, (ty0 + ty1) / 2 + 0.2, "Teacher", fontsize=7.2, fontweight="bold",
             color=INK, ha="center", va="center", zorder=4)
-    ax.text((tx0 + tx1) / 2, (ty0 + ty1) / 2 + 8.0, "DINOv2-B", fontsize=6.4,
+    ax.text((tx0 + tx1) / 2, (ty0 + ty1) / 2 + 8.0, "DINOv2-B/14", fontsize=6.1,
             color=SUB, ha="center", va="center", zorder=4)
 
     arrow(ax, ox + iw + 1.0, iy + 12.0, tx0 - 1.0, iy + 12.0, color=BLUE, lw=0.85, scale=6.0)
@@ -324,15 +324,14 @@ def draw_panel_b(ax, bird_own: np.ndarray, bird_donor: np.ndarray, height_pt: fl
             for r in range(3):
                 for c in range(3):
                     cx0, cy0 = ix + c * cell, iy + r * cell
-                    is_focus = (r, c) == (0, 1)
                     ax.add_patch(Rectangle(
                         (cx0 + 0.7, cy0 + 0.7), cell - 1.4, cell - 1.4,
-                        facecolor=col if is_focus else "#C7D2FE",
+                        facecolor="#C7D2FE",
                         edgecolor="white", linewidth=0.5, zorder=4,
                     ))
                     ax.text(cx0 + cell / 2, cy0 + cell / 2, r"$m$",
-                            fontsize=6.6, fontweight="bold" if is_focus else "normal",
-                            color="white" if is_focus else col, ha="center", va="center", zorder=5)
+                            fontsize=6.6, fontweight="normal",
+                            color=col, ha="center", va="center", zorder=5)
 
         ax.text(cx + cw / 2, cy + 60.5, line1, fontsize=6.8, fontweight="bold",
                 color=INK, ha="center", va="center", zorder=4)
@@ -366,7 +365,7 @@ def draw_panel_b(ax, bird_own: np.ndarray, bird_donor: np.ndarray, height_pt: fl
     ax.text(dx + 95.5, dy + 38.1, "(subst. cost)", fontsize=6.1, color=BLUE, ha="left", va="center", zorder=3)
     ax.text(dx + 144.5, dy + 32.2, "+", fontsize=7.1, color=INK, ha="center", va="center", zorder=3)
     ax.text(dx + 150.0, dy + 31.2, r"$[M(D)\!-\!M(G)]$", fontsize=6.9, color=TEAL, ha="left", va="center", zorder=3)
-    ax.text(dx + 154.0, dy + 38.1, "(borrowed)", fontsize=6.1, color=TEAL, ha="left", va="center", zorder=3)
+    ax.text(dx + 172.0, dy + 38.1, "(donor effect)", fontsize=6.1, color=TEAL, ha="center", va="center", zorder=3)
 
 
 def draw_panel_c(ax, height_pt: float):

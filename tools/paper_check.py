@@ -423,6 +423,8 @@ def check_tracked_anonymity(paper_dir, terms):
         name = os.fsdecode(raw)
         path = paper_dir / name
         scan("path " + name, name)
+        if not path.exists():
+            continue
         if path.suffix.lower() == ".pdf":
             for field, value in pdf_metadata_fields(path):
                 scan(f"{name} {field}", value)

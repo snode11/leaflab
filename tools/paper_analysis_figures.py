@@ -16,8 +16,7 @@ else:
 
 RETURNS = tables.REPO / tables.RETURNS
 OUT_DIR = tables.REPO / "paper/ijcai2027/figures/generated_test"
-FIGURE_NAMES = ("fig_framework.pdf", "fig_pairing_net.pdf", "fig_mechanism_continuum.pdf",
-                "fig_bn_dynamics.pdf", "fig_swap.pdf")
+FIGURE_NAMES = ("fig_framework.pdf", "fig_bn_dynamics.pdf", "fig_swap.pdf")
 INK, BLUE, RUST, TEAL, MUTED = "#1A1A1A", "#1D5FA7", "#C0392B", "#036B62", "#5C646E"
 mpl.rcParams.update({"font.family": "serif", "font.size": 8.5, "pdf.fonttype": 42,
                      "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "DejaVu Serif"],
@@ -111,7 +110,7 @@ def bn(effects):
     for i, (ds, name) in enumerate([("Cub", "CUB"), ("Air", "Aircraft")]):
         label(ax, 4, 30+i*20, name)
         interval(ax, 162, 30+i*20, 47, effects[ds+"Recal"], BLUE, 498)
-    save(ax, FIGURE_NAMES[3])
+    save(ax, "fig_bn_dynamics.pdf")
 
 
 def _regional_coefficients(s2: dict, cars: dict) -> dict[tuple[str, str], float]:
@@ -166,7 +165,7 @@ def swap(s2):
         label(ax, 5, y, "CUB" if not i else "Aircraft")
         label(ax, 105, y, f"{decomp[ds]['tau']['mean']:.3f}   →   {tau:.2f}", BLUE)
         label(ax, 310, y, f"{coeff['native', ds]:.3f}   →   {coeff['W2', ds]:.3f}", RUST)
-    save(ax, FIGURE_NAMES[4])
+    save(ax, "fig_swap.pdf")
 
 
 def quant_figures():
@@ -183,8 +182,6 @@ def main():
     data = tables.paper_effects(tables.read_json(tables.REPO / tables.STAGE1_REPORT), s2)
     framework()
     quant_figures()
-    pairing(data)
-    mechanism(data)
     bn(data)
     swap(s2)
 

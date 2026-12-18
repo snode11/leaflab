@@ -40,7 +40,7 @@ class PaperAnalysisTablesTest(unittest.TestCase):
             self.assertEqual(target.read_text(encoding="utf-8"), "tampered\n")
 
     def test_interval_preserves_tiny_negative_sign(self):
-        self.assertEqual(pat._fmt_ci([-0.0009, 1.4731]), "$[-0.00, +1.47]$")
+        self.assertEqual(pat._fmt_ci([-0.0009, 1.4731]), "$[-0.001, +1.47]$")
         self.assertEqual(pat._fmt_ci([-1e-16, 1.4731]), "$[+0.00, +1.47]$")
 
 

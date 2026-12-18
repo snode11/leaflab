@@ -131,13 +131,19 @@ def _fmt_q(q: float) -> str:
     return "q<0.001" if q < 0.001 else f"q={q:#.2g}"
 
 
+def _fmt_bound(v: float) -> str:
+    if abs(v) < 1e-12:
+        return "+0.00"
+    if abs(v) < 0.005:
+        return f"{v:+.3f}"
+    return f"{v:+.2f}"
+
+
 def _fmt_ci(bounds: list[float]) -> str:
     lo, hi = bounds
     if not (math.isfinite(lo) and math.isfinite(hi) and lo <= hi):
         raise ValueError(f"invalid interval bounds: {bounds!r}")
-    lo_s = f"{lo:+.2f}" if abs(lo) >= 1e-12 else "+0.00"
-    hi_s = f"{hi:+.2f}" if abs(hi) >= 1e-12 else "+0.00"
-    return f"$[{lo_s}, {hi_s}]$"
+    return f"$[{_fmt_bound(lo)}, {_fmt_bound(hi)}]$"
 
 
 def _source_comments(sources: list[Path]) -> str:
@@ -1564,18 +1570,18 @@ def build_target_scores_table(
     t_air = float(decomp_ca["aircraft"]["tau"]["mean"])
 
     mn_rows = [
-        (r"$G_{\mathrm{mod}}$ (center-crop KD)", [_s1_mn("modern_ft_mnv3l_mech", "cub", "G_modern", "recal"), _s2_mn("5b", "cars", "G_modern", "recal"), _s1_mn("modern_ft_mnv3l_mech", "aircraft", "G_modern", "recal")], False),
-        (r"$G_{\mathrm{mod}}$+LS ($\epsilon{=}0.1$)", [_s2_mn("W3", "cub", "G_modern_ls", "recal"), _s2_mn("5b", "cars", "G_modern_ls", "recal"), _s2_mn("W3", "aircraft", "G_modern_ls", "recal")], False),
-        (r"\textsc{VFixed} (deranged grid)", [_s1_mn("modern_ft_mnv3l_mech", "cub", "region_uniform_vfixed", "recal"), _s2_mn("5b", "cars", "VFixed", "recal"), _s1_mn("modern_ft_mnv3l_mech", "aircraft", "region_uniform_vfixed", "recal")], False),
-        (r"\textsc{Donor} (same-class img)", [_s1_mn("modern_ft_mnv3l_mech", "cub", "region_uniform_donor", "recal"), _s2_mn("5b", "cars", "Donor", "recal"), _s1_mn("modern_ft_mnv3l_mech", "aircraft", "region_uniform_donor", "recal")], False),
-        (r"\textsc{ClassMean} (cross-fold)", [_s2_mn("W3", "cub", "ClassMean", "recal"), _s2_mn("5b", "cars", "ClassMean", "recal"), _s2_mn("W3", "aircraft", "ClassMean", "recal")], True),
-        (r"\textsc{RegKL} (true $3\times 3$ grid)", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "region_uniform_val_recal", "recal"), _s2_mn("5b", "cars", "RegKL", "recal"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "region_uniform_val_recal", "recal")], True),
+        (r"$G_{\mathrm{mod}}$ (center-crop KD)", [_s1_mn("modern_ft_mnv3l_mech", "cub", "G_modern", "recal"), _s1_mn("modern_ft_mnv3l_mech", "aircraft", "G_modern", "recal"), _s2_mn("5b", "cars", "G_modern", "recal")], False),
+        (r"$G_{\mathrm{mod}}$+LS ($\epsilon{=}0.1$)", [_s2_mn("W3", "cub", "G_modern_ls", "recal"), _s2_mn("W3", "aircraft", "G_modern_ls", "recal"), _s2_mn("5b", "cars", "G_modern_ls", "recal")], False),
+        (r"\textsc{VFixed} (deranged grid)", [_s1_mn("modern_ft_mnv3l_mech", "cub", "region_uniform_vfixed", "recal"), _s1_mn("modern_ft_mnv3l_mech", "aircraft", "region_uniform_vfixed", "recal"), _s2_mn("5b", "cars", "VFixed", "recal")], False),
+        (r"\textsc{Donor} (same-class img)", [_s1_mn("modern_ft_mnv3l_mech", "cub", "region_uniform_donor", "recal"), _s1_mn("modern_ft_mnv3l_mech", "aircraft", "region_uniform_donor", "recal"), _s2_mn("5b", "cars", "Donor", "recal")], False),
+        (r"\textsc{ClassMean} (cross-fold)", [_s2_mn("W3", "cub", "ClassMean", "recal"), _s2_mn("W3", "aircraft", "ClassMean", "recal"), _s2_mn("5b", "cars", "ClassMean", "recal")], True),
+        (r"\textsc{RegKL} (true $3\times 3$ grid)", [_s1_mn("modern_ft_mnv3l_bnfix", "cub", "region_uniform_val_recal", "recal"), _s1_mn("modern_ft_mnv3l_bnfix", "aircraft", "region_uniform_val_recal", "recal"), _s2_mn("5b", "cars", "RegKL", "recal")], True),
     ]
     sw_rows = [
-        (r"$G_{\mathrm{mod}}$ (center-crop KD)", [_s2_mn("5a", "cub", "G_modern", "raw"), None, _s2_mn("5a", "aircraft", "G_modern", "raw")], False),
-        (r"\textsc{VFixed} (deranged grid)", [_s2_mn("5a", "cub", "VFixed", "raw"), None, _s2_mn("5a", "aircraft", "VFixed", "raw")], False),
-        (r"\textsc{Donor} (same-class img)", [_s2_mn("5a", "cub", "Donor", "raw"), None, _s2_mn("5a", "aircraft", "Donor", "raw")], False),
-        (r"\textsc{RegKL} (true $3\times 3$ grid)", [_s2_mn("5a", "cub", "RegKL", "raw"), None, _s2_mn("5a", "aircraft", "RegKL", "raw")], True),
+        (r"$G_{\mathrm{mod}}$ (center-crop KD)", [_s2_mn("5a", "cub", "G_modern", "raw"), _s2_mn("5a", "aircraft", "G_modern", "raw"), None], False),
+        (r"\textsc{VFixed} (deranged grid)", [_s2_mn("5a", "cub", "VFixed", "raw"), _s2_mn("5a", "aircraft", "VFixed", "raw"), None], False),
+        (r"\textsc{Donor} (same-class img)", [_s2_mn("5a", "cub", "Donor", "raw"), _s2_mn("5a", "aircraft", "Donor", "raw"), None], False),
+        (r"\textsc{RegKL} (true $3\times 3$ grid)", [_s2_mn("5a", "cub", "RegKL", "raw"), _s2_mn("5a", "aircraft", "RegKL", "raw"), None], True),
     ]
 
     blocks = [("MNv3-L", mn_rows), ("Swin-T", sw_rows)]
@@ -1600,8 +1606,8 @@ def build_target_scores_table(
         (
             rf"\multirow{{2}}{{*}}{{Backbone}} & \multirow{{2}}{{*}}{{Method (60-ep, DINOv2-B/14)}} & "
             rf"\multicolumn{{2}}{{c}}{{CUB ($\tau{{=}}{t_cub:.3f}$)}} & "
-            rf"\multicolumn{{2}}{{c}}{{Cars ($\tau{{=}}{t_cars:.3f}$)}} & "
-            rf"\multicolumn{{2}}{{c}}{{Aircraft ($\tau{{=}}{t_air:.3f}$)}} \\"
+            rf"\multicolumn{{2}}{{c}}{{Aircraft ($\tau{{=}}{t_air:.3f}$)}} & "
+            rf"\multicolumn{{2}}{{c}}{{Cars ($\tau{{=}}{t_cars:.3f}$)}} \\"
         ),
         r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}",
         r" &  & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ & MR$\uparrow$ & NLL$\downarrow$ \\",
@@ -1642,24 +1648,20 @@ def build_target_decomp_table(decomp_ca: dict, decomp_cars: dict, sources: list[
         r"\renewcommand{\arraystretch}{0.96}",
         r"\begin{tabular}{lrrr}",
         r"\toprule",
-        r"Regional target statistic & CUB & Cars & Aircraft \\",
+        r"Regional target statistic & CUB & Aircraft & Cars \\",
         r"\midrule",
-        f"Train images / classes & {_ic('cub')} & {_ic('cars')} & {_ic('aircraft')} \\\\",
-        f"Local calibration temp.\\ $\\tau$ & ${_v('cub','tau','mean'):.3f}$ & ${_v('cars','tau','mean'):.3f}$ & ${_v('aircraft','tau','mean'):.3f}$ \\\\",
-        f"Total regional KL (nats) & ${_v('cub','total','mean'):.4f}$ & ${_v('cars','total','mean'):.4f}$ & ${_v('aircraft','total','mean'):.4f}$ \\\\",
-        f"Image-level share of KL (\\%) & ${_v('cub','share_image_level','mean')*100:.1f}$ & ${_v('cars','share_image_level','mean')*100:.1f}$ & ${_v('aircraft','share_image_level','mean')*100:.1f}$ \\\\",
-        f"True-class share of pos.\\ KL (\\%) & ${_v('cub','share_true_in_positional','mean')*100:.1f}$ & ${_v('cars','share_true_in_positional','mean')*100:.1f}$ & ${_v('aircraft','share_true_in_positional','mean')*100:.1f}$ \\\\",
-        f"Single-region top-1 (\\%) & ${_v('cub','true_top1','mean')*100:.1f}$ & ${_v('cars','true_top1','mean')*100:.1f}$ & ${_v('aircraft','true_top1','mean')*100:.1f}$ \\\\",
-        f"Unweighted $\\mathrm{{L1}}_{{\\vf}}$ & ${_v('cub','l1_vfixed','mean'):.3f}$ & ${_v('cars','l1_vfixed','mean'):.3f}$ & ${_v('aircraft','l1_vfixed','mean'):.3f}$ \\\\",
-        f"Gradient-calibrated $\\lambda$ & ${_v('cub','coef_a'):.3f}$ & ${_v('cars','coef_a'):.3f}$ & ${_v('aircraft','coef_a'):.3f}$ \\\\",
-        f"Weighted $\\lambda\\cdot\\mathrm{{L1}}_{{\\vf}}$ & ${_v('cub','lambda_l1_vfixed'):.3f}$ & ${_v('cars','lambda_l1_vfixed'):.3f}$ & ${_v('aircraft','lambda_l1_vfixed'):.3f}$ \\\\",
+        f"Train images / classes & {_ic('cub')} & {_ic('aircraft')} & {_ic('cars')} \\\\",
+        f"Local calibration temp.\\ $\\tau$ & ${_v('cub','tau','mean'):.3f}$ & ${_v('aircraft','tau','mean'):.3f}$ & ${_v('cars','tau','mean'):.3f}$ \\\\",
+        f"Total regional KL (nats) & ${_v('cub','total','mean'):.4f}$ & ${_v('aircraft','total','mean'):.4f}$ & ${_v('cars','total','mean'):.4f}$ \\\\",
+        f"Image-level share of KL (\\%) & ${_v('cub','share_image_level','mean')*100:.1f}$ & ${_v('aircraft','share_image_level','mean')*100:.1f}$ & ${_v('cars','share_image_level','mean')*100:.1f}$ \\\\",
+        f"True-class share of pos.\\ KL (\\%) & ${_v('cub','share_true_in_positional','mean')*100:.1f}$ & ${_v('aircraft','share_true_in_positional','mean')*100:.1f}$ & ${_v('cars','share_true_in_positional','mean')*100:.1f}$ \\\\",
+        f"Single-region top-1 (\\%) & ${_v('cub','true_top1','mean')*100:.1f}$ & ${_v('aircraft','true_top1','mean')*100:.1f}$ & ${_v('cars','true_top1','mean')*100:.1f}$ \\\\",
+        f"Unweighted $\\mathrm{{L1}}_{{\\vf}}$ & ${_v('cub','l1_vfixed','mean'):.3f}$ & ${_v('aircraft','l1_vfixed','mean'):.3f}$ & ${_v('cars','l1_vfixed','mean'):.3f}$ \\\\",
+        f"Gradient-calibrated $\\lambda$ & ${_v('cub','coef_a'):.3f}$ & ${_v('aircraft','coef_a'):.3f}$ & ${_v('cars','coef_a'):.3f}$ \\\\",
+        f"Weighted $\\lambda\\cdot\\mathrm{{L1}}_{{\\vf}}$ & ${_v('cub','lambda_l1_vfixed'):.3f}$ & ${_v('aircraft','lambda_l1_vfixed'):.3f}$ & ${_v('cars','lambda_l1_vfixed'):.3f}$ \\\\",
         r"\bottomrule",
         r"\end{tabular}",
-        (
-            r"\caption{Training-set decomposition of DINOv2-B/14 regional targets $q_j$ across the three "
-            r"datasets (including Stanford Cars single-crop accuracy and local temperature $\tau_{\mathrm{loc}}$ "
-            r"referenced from Table~\ref{tab:teacher-summary}).}"
-        ),
+        r"\caption{Training-set decomposition of DINOv2-B/14 regional targets $q_j$ across the three datasets.}",
         r"\label{tab:target-decomp}",
         r"\end{table}",
         _source_comments(sources),
