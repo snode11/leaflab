@@ -9,7 +9,9 @@ temporary directory and reports:
 * anonymity: identity terms (repository authors, the GitHub owner and repository name, and
   any ``--term`` or terms file entries), e-mail addresses, code-hosting links, non-anonymous
   ``\\author`` blocks, acknowledgements, ``\\thanks`` and first-person self-references, in the
-  .tex sources and the PDF text, plus author or title fields in the PDF metadata;
+  .tex sources and the PDF text, plus author or title fields in the PDF metadata.
+  Tracked paths, text and PDF Info/XMP are checked for CJK, internal paths and identity
+  terms (requires pypdf for tracked PDFs);
 * unresolved items: ``\\inputsection`` files that do not exist yet, ``\\pending{}``
   placeholders, undefined citations and references in the LaTeX and BibTeX logs, and ``??``
   in the PDF text.
@@ -25,7 +27,9 @@ Usage::
     python tools/paper_check.py --term "Some University" --terms-file ~/.paper_terms
 """
 import argparse
+import codecs
 from dataclasses import asdict, dataclass, field
+import html
 import json
 import os
 from pathlib import Path
@@ -364,6 +368,76 @@ def pdf_metadata(pdf):
     return {str(k).lstrip("/"): str(v) for k, v in meta.items()}
 
 
+def pdf_metadata_fields(path):
+    """Decode all Info entries and the document XMP packet, including XML entities."""
+    try:
+        from pypdf import PdfReader
+    except ImportError as error:
+        raise CheckError("scanning tracked PDF Info and XMP requires pypdf") from error
+    try:
+        reader = PdfReader(path)
+        for key, value in (reader.metadata or {}).items():
+            yield f"Info{key}", str(value.get_object())
+        root = reader.trailer["/Root"]
+        if "/Metadata" in root:
+            data = root["/Metadata"].get_data()
+            encoding = "utf-8-sig"
+            if data.startswith((codecs.BOM_UTF32_BE, codecs.BOM_UTF32_LE)):
+                encoding = "utf-32"
+            elif data.startswith((codecs.BOM_UTF16_BE, codecs.BOM_UTF16_LE)):
+                encoding = "utf-16"
+            yield "XMP", html.unescape(data.decode(encoding))
+    except Exception as error:
+        raise CheckError(f"cannot scan metadata in {path}: {error}") from error
+
+
+def check_tracked_anonymity(paper_dir, terms):
+    """Check working copies of indexed files, including unused assets and TeX comments."""
+    paper_dir = Path(paper_dir).resolve()
+    try:
+        paths = subprocess.run(["git", "ls-files", "-z", "--", "."], cwd=paper_dir,
+                               check=True, capture_output=True).stdout.split(b"\0")
+    except subprocess.CalledProcessError as error:
+        if b"not a git repository" in error.stderr:
+            return []  # Standalone TeX builds have no index.
+        raise CheckError(f"cannot list tracked files: {error.stderr!r}") from error
+    except OSError as error:
+        raise CheckError(f"cannot list tracked files: {error}") from error
+
+    patterns = [
+        ("CJK", re.compile(r"[\u4e00-\u9fff]+")),
+        ("internal path", re.compile(r"outputs/ravd|/Users/")),
+        *(("identity term", re.compile(re.escape(term), re.IGNORECASE) if len(term) >= MIN_TERM_LENGTH
+           else _term_regex(term)) for term in sorted(terms)),
+    ]
+    findings = []
+
+    def scan(location, text):
+        for category, pattern in patterns:
+            for match in pattern.finditer(text):
+                line = line_of(text, match.start())
+                column = match.start() - text.rfind("\n", 0, match.start())
+                findings.append(Finding(category, f"{location}:{line}:{column}", match[0][:80]))
+
+    for raw in filter(None, paths):
+        name = os.fsdecode(raw)
+        path = paper_dir / name
+        scan("path " + name, name)
+        if path.suffix.lower() == ".pdf":
+            for field, value in pdf_metadata_fields(path):
+                scan(f"{name} {field}", value)
+        else:
+            try:
+                data = path.read_bytes()
+                if data.startswith((codecs.BOM_UTF16_BE, codecs.BOM_UTF16_LE)):
+                    scan(name, data.decode("utf-16"))
+                elif b"\0" not in data:
+                    scan(name, data.decode("utf-8-sig"))
+            except (OSError, UnicodeError) as error:
+                raise CheckError(f"cannot scan {name}: {error}") from error
+    return findings
+
+
 def check_pdf_metadata(info):
     findings = []
     for key in ("Author", "Title", "Subject", "Keywords"):
@@ -404,7 +478,8 @@ def find_question_marks(pages):
 
 def references_page(pages):
     for number, text in enumerate(pages, 1):
-        if any(line.strip() == "References" for line in text.splitlines()):
+        # PDF text extraction can join the margin line number to the heading.
+        if any(re.fullmatch(r"References(?:\s*\d+)?", line.strip()) for line in text.splitlines()):
             return number
     return 0
 
@@ -549,6 +624,10 @@ def main(argv=None):
         terms |= read_terms_file(args.terms_file)
     if not args.no_git_terms:
         terms |= git_identity_terms(args.paper_dir)
+    tracked_terms = {term.strip() for term in terms if term.strip()}
+    if not args.no_git_terms:
+        for entry in _git(args.paper_dir, "log", "--format=%an%x00%ae").splitlines():
+            tracked_terms.update(filter(None, entry.split("\x00")))
     terms = normalise_terms(terms)
 
     try:
@@ -566,6 +645,7 @@ def main(argv=None):
                                     args.body_limit, args.ref_limit)
                 if not args.outdir:
                     report.pdf = "(temporary build)"
+        report.anonymity.extend(check_tracked_anonymity(args.paper_dir, tracked_terms))
     except CheckError as error:
         print(f"paper_check: {error}", file=sys.stderr)
         return 2

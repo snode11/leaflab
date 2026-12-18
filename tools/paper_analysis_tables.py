@@ -22,11 +22,6 @@ EFFB0_DEV_CONTRASTS = RETURNS / "20261209_EffB0_E4/contrasts.json"
 CARS_VAL_SUMMARY = RETURNS / "W8_Cars_开发集/validation_summary.json"
 DECOMP_CUB_AIR = RETURNS / "20261209_E4区域目标表/decomposition.json"
 DECOMP_CARS = RETURNS / "W8_Cars_开发集/decomposition.json"
-TEACHER_DINOV2_CUB = RETURNS / "20261203_教师缓存_GPU/teacher/cub/teacher_report.json"
-TEACHER_DINOV2_AIR = RETURNS / "20261203_教师缓存_GPU/teacher/aircraft/teacher_report.json"
-TEACHER_VIT_CUB = RETURNS / "20261203_教师缓存_GPU/teacher_tv_vit_b16/cub/teacher_report.json"
-TEACHER_VIT_AIR = RETURNS / "20261203_教师缓存_GPU/teacher_tv_vit_b16/aircraft/teacher_report.json"
-
 # Public inputs used by tools/paper_tables.py.
 ANALYSIS_REPORT = STAGE1_REPORT
 BENCHMARK = BENCHMARK_W5
@@ -47,6 +42,10 @@ SWAP_CONFIGS = {
 }
 
 EVIDENCE_INPUTS = Path("paper/ijcai2027/evidence/inputs")
+TEACHER_DINOV2_CUB = EVIDENCE_INPUTS / "teacher_dinov2_cub.json"
+TEACHER_DINOV2_AIR = EVIDENCE_INPUTS / "teacher_dinov2_air.json"
+TEACHER_VIT_CUB = EVIDENCE_INPUTS / "teacher_vit_cub.json"
+TEACHER_VIT_AIR = EVIDENCE_INPUTS / "teacher_vit_air.json"
 ROBUSTNESS = EVIDENCE_INPUTS / "robustness.json"
 TIMING = EVIDENCE_INPUTS / "timing.json"
 EQUIVALENCE = EVIDENCE_INPUTS / "equivalence.json"
@@ -306,7 +305,18 @@ def prior_cars_rows(sensitivity, prior, cars):
     return lines
 
 
-def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps, teacher,
+def teacher_views(teacher, report):
+    """Read validation MR from the teacher export and verify both follow-up views."""
+    views = {"center_crop": teacher["val_global"]["macro_recall"],
+             "full_frame": teacher["val_view_macro_recall"][0]}
+    # The independent exports can differ in the final binary digit of a mean.
+    if any(f"{100 * report['teacher_validation_mr'][key]:.2f}" != f"{100 * value:.2f}"
+           for key, value in views.items()):
+        raise ValueError("Displayed teacher MR differs from the full-frame follow-up")
+    return views
+
+
+def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps, teacher, air_teacher,
                   full_frame_freeze, full_frame_report, settings):
     lines = [_source_comments([STAGE1_REPORT, STAGE2_REPORT, PRIOR_CONFIG, PRIOR_FREEZE, PRIOR_REPORT])]
 
@@ -350,8 +360,8 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
         job, = (j for j in s2["jobs"] if j["run_name"] == cfg["run_name"])
         if (job["group"], job["dataset"], job["arm"]) != ("W2", ds, "RegKL"):
             raise ValueError("Swap configuration does not match the reported contrast")
-        define(key + "NativeLambda", f"{native[ds]['coef_a']:.4f}")
-        define(key + "SwapLambda", f"{cfg['coef_a']:.4f}")
+        define(key + "NativeLambda", f"{native[ds]['coef_a']:.3f}")
+        define(key + "SwapLambda", f"{cfg['coef_a']:.3f}")
 
     # View zero is the overview. Two ideal half-size crops overlap in area
     # exactly when their grid indices differ by less than two on both axes.
@@ -430,7 +440,7 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
         if not all(j["bit_equal"] and j["coef_a"].hex() == j["source_coef_a"].hex() for j in records):
             raise ValueError(f"ClassMean coefficient mismatch for {ds}")
         coefficient, = {j["coef_a"] for j in records}
-        define(name + "Weight", f"{coefficient:.6f}")
+        define(name + "Weight", f"{coefficient:.3f}")
         define(name + "WeightShort", f"{coefficient:.3f}")
     expected_runs = {j["run_name"] for j in freeze["jobs"] + freeze["anchors"]}
     if (prior["missing"] or prior["statistics"] != freeze["statistics"]
@@ -486,7 +496,7 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
         raise ValueError("Expected consecutive powers of ten for the teacher penalty")
     define("TeacherPenaltyGrid", r"\{10^{-6},10^{-5},\ldots,1\}")
     for ds, key in (("cub", "Cub"), ("aircraft", "Air")):
-        define(key + "SddLambda", f"{settings['region_sdd'][ds]['coef_a']:.4f}")
+        define(key + "SddLambda", f"{settings['region_sdd'][ds]['coef_a']:.3f}")
         for teacher_id in ("dinov2", "vitb16"):
             pair = settings["region_uniform_cal"][f"diag_D1_{ds}_{teacher_id}"]
             if pair["coef_a"] != pair["reference_coef_a"]:
@@ -538,7 +548,7 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
     define("FullFrameRMR", f"{ff_abs['R']['mean']:.2f}")
     define("FullFrameGPrimeMR", f"{ff_abs['G_prime']['mean']:.2f}")
     define("FullFrameRPrimeMR", f"{ff_abs['R_prime']['mean']:.2f}")
-    ff_tv = full_frame_report["teacher_validation_mr"]
+    ff_tv = teacher_views(air_teacher, full_frame_report)
     define("FullFrameTeacherVal", f"{100 * ff_tv['full_frame']:.2f}")
     define("CenterCropTeacherVal", f"{100 * ff_tv['center_crop']:.2f}")
     return "\n".join(lines) + "\n"
@@ -591,7 +601,7 @@ def gcal_numbers(freeze, report):
     return "\n".join(lines) + "\n"
 
 
-def full_frame_cub_numbers(freeze, report):
+def full_frame_cub_numbers(freeze, report, teacher):
     """Numerical commands for the CUB full-frame global teacher check."""
     plan = freeze["plan"]
     stats = plan["statistics"]
@@ -641,9 +651,9 @@ def full_frame_cub_numbers(freeze, report):
     define("RMR", f"{absolute['R']:.2f}")
     define("GPrimeMR", f"{absolute['G_prime']:.2f}")
     define("RPrimeMR", f"{absolute['R_prime']:.2f}")
-    tv = freeze["teacher_validation_mr"]
-    define("TeacherVal", f"{100 * tv['full_frame']:.1f}")
-    define("CenterTeacherVal", f"{100 * tv['center_crop']:.1f}")
+    tv = teacher_views(teacher, freeze)
+    define("TeacherVal", f"{100 * tv['full_frame']:.2f}")
+    define("CenterTeacherVal", f"{100 * tv['center_crop']:.2f}")
     return "\n".join(lines) + "\n"
 
 
@@ -1030,6 +1040,21 @@ TABLE1_LABELS = {"RegKL - VFixed": "Pair", "VFixed - G": "Mismatch", "RegKL - G"
 DATASET_KEYS = {"cub": "Cub", "aircraft": "Air", "cars": "Cars"}
 
 
+def table1_by_losses(effects, by):
+    """BH-supported Table 1 contrasts not retained under BY."""
+    lost = []
+    for name, (_, _, _, supported, q, source) in effects.items():
+        if q is None or not supported or name not in {
+                (s + d + t) for s in ("", "Swin") for d in DATASET_KEYS.values() for t in TABLE1_LABELS.values()}:
+            continue
+        key = tuple(source.replace(" (reversed)", "").split(" "))
+        if by[key] > .05:
+            lost.append(name)
+    if sorted(lost) != ["CarsPair", "SwinAirMismatch", "SwinAirPair", "SwinCubBorrow", "SwinCubNet"]:
+        raise ValueError(f"Unexpected Table 1 cells lost under BY: {lost}")
+    return set(lost)
+
+
 def review_numbers_extra(s1, s2, equivalence):
     """Commands for the BY sensitivity, the post hoc equivalence check and the label-smoothing contrasts."""
     second, _ = _index_s2(s2)
@@ -1043,16 +1068,7 @@ def review_numbers_extra(s1, s2, equivalence):
     family = [c for c in s2["contrasts"] if c["bh_family"] == "stage2_core"]
     define("BhRejections", sum(c["reject_bh_005"] for c in family))
     define("ByRejections", sum(by[_stage2_key(c)] <= .05 for c in family))
-    lost = []
-    for name, (_, _, _, supported, q, source) in effects.items():
-        if q is None or not supported or name not in {
-                (s + d + t) for s in ("", "Swin") for d in DATASET_KEYS.values() for t in TABLE1_LABELS.values()}:
-            continue
-        key = tuple(source.replace(" (reversed)", "").split(" "))
-        if by[key] > .05:
-            lost.append(name)
-    if sorted(lost) != ["CarsPair", "SwinAirMismatch", "SwinAirPair", "SwinCubBorrow", "SwinCubNet"]:
-        raise ValueError(f"Unexpected Table 1 cells lost under BY: {lost}")
+    table1_by_losses(effects, by)
     for name in ("CubPrior", "AirPrior", "CarsPrior"):
         _, _, _, supported, q, source = effects[name]
         if not supported or by[tuple(source.split(" "))] > .05:
@@ -1214,17 +1230,17 @@ def build_teacher_summary_table(
     sources: list[Path],
 ) -> str:
     def _t_row(t: str, d: str, trep: dict) -> str:
-        vg = f"{trep['val_global']['macro_recall'] * 100:.1f}"
-        v0 = f"{trep['val_view_macro_recall'][0] * 100:.1f}"
-        v9 = f"{sum(trep['val_view_macro_recall'][1:]) / 9 * 100:.1f}"
-        tg = f"{trep['formal_raw_temperature']:.2f}"
+        vg = f"{trep['val_global']['macro_recall'] * 100:.2f}"
+        v0 = f"{trep['val_view_macro_recall'][0] * 100:.2f}"
+        v9 = f"{sum(trep['val_view_macro_recall'][1:]) / 9 * 100:.2f}"
+        tg = f"{trep['formal_raw_temperature']:.3f}"
         return f"{t} & {d} & {vg} & {v0} & {v9} & {tg} \\\\"
 
     cars_top1 = float(decomp_cars["cars"]["true_top1"]["mean"]) * 100.0
     cars_tau = float(decomp_cars["cars"]["tau"]["mean"])
 
     lines = [
-        r"\begin{table}[t]",
+        r"\begin{table}[!ht]",
         r"\centering\small",
         r"\setlength{\tabcolsep}{4.0pt}",
         r"\renewcommand{\arraystretch}{1.00}",
@@ -1305,7 +1321,7 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
         for dataset, recal in zip(paired_datasets, references, strict=True)
     )
     lines = [
-        r"\begin{table*}[t]",
+        r"\begin{table}[!ht]",
         r"\centering\small",
         r"\setlength{\tabcolsep}{6.0pt}",
         r"\renewcommand{\arraystretch}{0.98}",
@@ -1328,7 +1344,7 @@ def build_bn_dynamics_table(s1: dict, s2: dict, sources: list[Path]) -> str:
             r"\underline{underlined}.}"
         ),
         r"\label{tab:bn-dynamics}",
-        r"\end{table*}",
+        r"\end{table}",
         _source_comments(sources),
         "",
     ]
@@ -1357,6 +1373,7 @@ def build_mechanism_main_table(s1, s2, sources):
     _, b = _index_s2(s2)
     seed_counts = {}
     effects = paper_effects(s1, s2, seed_counts)
+    by_losses = table1_by_losses(effects, by_adjust(s2))
     lines = [
         r"\begin{table*}[t]", r"\centering\small", r"\setlength{\tabcolsep}{0pt}",
         r"\renewcommand{\arraystretch}{1.18}",
@@ -1393,7 +1410,8 @@ def build_mechanism_main_table(s1, s2, sources):
                 m, _, _, supported, _, _ = effects[prefix + key + suffix]
                 if seed_counts[prefix + key + suffix][1] != 5:
                     raise ValueError("Table 1 cells expect five paired seeds")
-                cells.append(_chip(m, supported))
+                marker = r"$^{\circ}$" if prefix + key + suffix in by_losses else ""
+                cells.append(_chip(m, supported) + marker)
             lines.append(" & ".join(cells) + r" \\")
     lines.extend([
         r"\bottomrule", r"\end{tabular*}",
@@ -1403,6 +1421,7 @@ def build_mechanism_main_table(s1, s2, sources):
         r"Shaded values meet the support rule (Stage~1 interval for MNv3-L on CUB and Aircraft, "
         r"Stage~2 BH with $\CoreSize$ tests otherwise), blue for gains and red for losses, darker for larger effects. "
         r"Gray values are unresolved and dashes mark untested settings. "
+        r"$^{\circ}$ BH-supported but not retained under BY. "
         r"Contrasts use unrounded values. Cars $M-R$ is the sign-reversed $R-M$ contrast of Stage~2 ($\CarsGapQ$). "
         r"Table~S1 gives intervals, seed counts and test tiers, and Table~\ref{tab:prior} the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
@@ -1451,7 +1470,8 @@ def robustness_table(data, s1, s2, prior):
         label = row["contrast"]
         for arm, short in names.items():
             label = label.replace(arm, short)
-        label = label.replace(" - ", "$-$")
+        if " - " in label:
+            label = "$" + label.replace(" - ", "-") + "$"
         cells = [key + " " + label, _DATASET_NAMES[row["dataset"]]]
         cells.extend(f"${x:+.2f}$" for x in paired)
         cells.append(_fmt_ci(row["loo_pp"]))
@@ -1571,10 +1591,10 @@ def build_target_scores_table(
                              [f"{r['macro_recall_pct']:.2f}", f"{r['nll']:.3f}"])
             scores.append(" & ".join(cells) + r" \\")
     lines = [
-        r"\begin{table*}[t]",
+        r"\begin{table}[!ht]",
         r"\centering\small",
         r"\setlength{\tabcolsep}{4pt}",
-        r"\renewcommand{\arraystretch}{0.98}",
+        r"\renewcommand{\arraystretch}{1.18}",
         r"\begin{tabular}{llcccccc}",
         r"\toprule",
         (
@@ -1595,7 +1615,7 @@ def build_target_scores_table(
             r"Dashes indicate untested settings. Table~S1 gives paired decisions.}"
         ),
         r"\label{tab:target-scores}",
-        r"\end{table*}",
+        r"\end{table}",
         _source_comments(sources),
         "",
     ]
@@ -1616,7 +1636,7 @@ def build_target_decomp_table(decomp_ca: dict, decomp_cars: dict, sources: list[
         return f"{int(dec[ds]['n_images']):,}/{int(dec[ds]['classes'])}".replace(",", "{,}")
 
     lines = [
-        r"\begin{table}[t]",
+        r"\begin{table}[!ht]",
         r"\centering\small",
         r"\setlength{\tabcolsep}{2.8pt}",
         r"\renewcommand{\arraystretch}{0.96}",
@@ -1630,9 +1650,9 @@ def build_target_decomp_table(decomp_ca: dict, decomp_cars: dict, sources: list[
         f"Image-level share of KL (\\%) & ${_v('cub','share_image_level','mean')*100:.1f}$ & ${_v('cars','share_image_level','mean')*100:.1f}$ & ${_v('aircraft','share_image_level','mean')*100:.1f}$ \\\\",
         f"True-class share of pos.\\ KL (\\%) & ${_v('cub','share_true_in_positional','mean')*100:.1f}$ & ${_v('cars','share_true_in_positional','mean')*100:.1f}$ & ${_v('aircraft','share_true_in_positional','mean')*100:.1f}$ \\\\",
         f"Single-region top-1 (\\%) & ${_v('cub','true_top1','mean')*100:.1f}$ & ${_v('cars','true_top1','mean')*100:.1f}$ & ${_v('aircraft','true_top1','mean')*100:.1f}$ \\\\",
-        f"Unweighted $\\mathrm{{L1}}_{{\\mathrm{{vfixed}}}}$ & ${_v('cub','l1_vfixed','mean'):.3f}$ & ${_v('cars','l1_vfixed','mean'):.3f}$ & ${_v('aircraft','l1_vfixed','mean'):.3f}$ \\\\",
+        f"Unweighted $\\mathrm{{L1}}_{{\\vf}}$ & ${_v('cub','l1_vfixed','mean'):.3f}$ & ${_v('cars','l1_vfixed','mean'):.3f}$ & ${_v('aircraft','l1_vfixed','mean'):.3f}$ \\\\",
         f"Gradient-calibrated $\\lambda$ & ${_v('cub','coef_a'):.3f}$ & ${_v('cars','coef_a'):.3f}$ & ${_v('aircraft','coef_a'):.3f}$ \\\\",
-        f"Weighted $\\lambda\\cdot\\mathrm{{L1}}_{{\\mathrm{{vfixed}}}}$ & ${_v('cub','lambda_l1_vfixed'):.3f}$ & ${_v('cars','lambda_l1_vfixed'):.3f}$ & ${_v('aircraft','lambda_l1_vfixed'):.3f}$ \\\\",
+        f"Weighted $\\lambda\\cdot\\mathrm{{L1}}_{{\\vf}}$ & ${_v('cub','lambda_l1_vfixed'):.3f}$ & ${_v('cars','lambda_l1_vfixed'):.3f}$ & ${_v('aircraft','lambda_l1_vfixed'):.3f}$ \\\\",
         r"\bottomrule",
         r"\end{tabular}",
         (
@@ -1702,7 +1722,7 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
     ratio_hi = gpu_vals[0] / gpu_vals[2]
 
     tab5 = "\n".join([
-        r"\begin{table}[t]",
+        r"\begin{table}[!ht]",
         r"\centering\small",
         r"\setlength{\tabcolsep}{2.4pt}",
         r"\renewcommand{\arraystretch}{0.93}",
@@ -1755,7 +1775,7 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
     vit_cal_reg = float(s1c["p4_d1_aircraft_vitb16_G_cal_vs_region_uniform"]["mean_pp"])
 
     tab6 = "\n".join([
-        r"\begin{table}[t]",
+        r"\begin{table}[!ht]",
         r"\centering\small",
         r"\setlength{\tabcolsep}{2.2pt}",
         r"\renewcommand{\arraystretch}{0.93}",
@@ -1771,9 +1791,9 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
         (
             r"\caption{20-epoch teacher-quality boundaries (pp; 5 seeds; \textbf{bold} $\dagger$: "
             r"confirmed by the prespecified 95\% interval; $^\ddagger$row~2 uses ResNet-18 for 10v). "
-            r"\textbf{PV$-$Gl}: 10v PerView$-$Global KD; \textbf{RelWt}: OOF reliability$-$uniform PerView; "
-            r"\textbf{Calib}: 1v OOF-calibrated$-$uncalibrated global KD; \textbf{Hard$-$Soft}: 1v hard vs.\ soft "
-            rf"crops. On Aircraft with ViT-B/16, PerView trails Global KD (${vit_rev:+.2f}^\dagger$\,pp). "
+            r"\textbf{PV$-$Gl}: 10v PerView$-$Global KD; \textbf{RelWt}: OOF-weighted PerView$-$uniform PerView; "
+            r"\textbf{Calib}: 1v OOF-calibrated$-$uncalibrated Global KD; \textbf{Hard$-$Soft}: 1v Hard replay vs.\ Soft replay. "
+            rf"On Aircraft with ViT-B/16, PerView trails Global KD (${vit_rev:+.2f}^\dagger$\,pp). "
             rf"In a separate comparison, center-crop OOF calibration adds $+{vit_cal:.2f}^\dagger$\,pp ($+{vit_cal_reg:.2f}^\dagger$ over uncalibrated \textsc{{RegKL}}).}}"
         ),
         r"\label{tab:teacher-boundary}",
@@ -1950,17 +1970,17 @@ def _supp_contrast_panels(g: str, ls: str, replay: str) -> list:
             }),
             ("Supervision of native crops", {
                 "p3_d2_cub_crop_replay_vs_overview":
-                    label(frozen, "Replay with crop targets $-$ replay with overview targets"),
+                    label(frozen, "Replay with crop targets $-$ Replay with overview targets"),
                 "p3_d2_aircraft_crop_replay_vs_overview":
-                    label(frozen, "Replay with crop targets $-$ replay with overview targets"),
+                    label(frozen, "Replay with crop targets $-$ Replay with overview targets"),
                 "p3_d2_cub_crop_replay_hard_vs_G":
-                    label(frozen, "Hard crop replay $-$ $G$"),
+                    label(frozen, "Hard replay $-$ $G$"),
                 "p3_d2_aircraft_crop_replay_hard_vs_G":
-                    label(frozen, "Hard crop replay $-$ $G$"),
+                    label(frozen, "Hard replay $-$ $G$"),
                 "p3_d2_cub_crop_replay_vs_G":
-                    label(frozen, "Soft crop replay $-$ $G$"),
+                    label(frozen, "Soft replay $-$ $G$"),
                 "p3_d2_aircraft_crop_replay_vs_G":
-                    label(frozen, "Soft crop replay $-$ $G$"),
+                    label(frozen, "Soft replay $-$ $G$"),
             }),
             ("Alignment of teacher targets with replayed crops", {
                 "p3_e1_cub_crop_replay_vs_vfixed":
@@ -1977,7 +1997,7 @@ def _supp_contrast_panels(g: str, ls: str, replay: str) -> list:
         ], r"Native replay crops the original image and resizes each crop to $352\times352$. Overview replay "
            r"crops the $352\times352$ whole-image input and resizes each crop to the indicated side length "
            r"in pixels. RegKL pools regions from shared whole-image features. Soft replay uses the "
-           r"corresponding teacher crop, hard replay uses the image label and VFixed replay permutes crop "
+           r"corresponding teacher crop, Hard replay uses the image label and VFixed replay permutes crop "
            r"targets within the image. $G$ denotes center-crop KD. Aircraft $-$ CUB subtracts the CUB "
            r"contrast from the Aircraft contrast."),
         ("Teacher calibration and crop supervision", [
@@ -2013,19 +2033,19 @@ def _supp_contrast_panels(g: str, ls: str, replay: str) -> list:
             }),
             ("Hard and soft crop labels with the supervised teacher", {
                 "p4_e2_cub_vitb16_hard_vs_G":
-                    label(vit, "Hard crop replay $-$ $G$"),
+                    label(vit, "Hard replay $-$ $G$"),
                 "p4_e2_aircraft_vitb16_hard_vs_G":
-                    label(vit, "Hard crop replay $-$ $G$"),
+                    label(vit, "Hard replay $-$ $G$"),
                 "p4_e2_cub_vitb16_soft_vs_G":
-                    label(vit, "Soft crop replay $-$ $G$"),
+                    label(vit, "Soft replay $-$ $G$"),
                 "p4_e2_aircraft_vitb16_soft_vs_G":
-                    label(vit, "Soft crop replay $-$ $G$"),
+                    label(vit, "Soft replay $-$ $G$"),
             }),
             ("Relative regional logits and regional loss weighting", {
                 "v4_reported_cub_mnv3l_strongest_aircraft":
-                    label(frozen, "Crop replay + relative-logit KD $-$ RegSDD"),
+                    label(frozen, "Relative-logit replay $-$ RegSDD"),
                 "v4_reported_aircraft_mnv3l_strongest_aircraft":
-                    label(frozen, "Crop replay + relative-logit KD $-$ RegSDD"),
+                    label(frozen, "Relative-logit replay $-$ RegSDD"),
             }),
         ], r"PerView weights reflect out-of-fold confidence in the true class. FerKD filters and "
            r"calibrates crop targets by teacher confidence. $G$ uses uncalibrated center-crop logits. Both "
@@ -2057,17 +2077,17 @@ def _supp_contrast_panels(g: str, ls: str, replay: str) -> list:
             }),
             ("Swin-T crop replay and regional controls", {
                 ("5a", "cub", "crop_replay", "Donor", "paired"):
-                    label(swin, "Crop replay $-$ Donor"),
+                    label(swin, "Replay $-$ Donor"),
                 ("5a", "aircraft", "crop_replay", "Donor", "paired"):
-                    label(swin, "Crop replay $-$ Donor"),
+                    label(swin, "Replay $-$ Donor"),
                 ("5a", "aircraft-cub", "crop_replay", "Donor", "interaction"):
-                    label(swin, "Crop replay $-$ Donor"),
+                    label(swin, "Replay $-$ Donor"),
                 ("5a", "cub", "crop_replay", "VFixed", "paired"):
-                    label(swin, "Crop replay $-$ VFixed"),
+                    label(swin, "Replay $-$ VFixed"),
                 ("5a", "aircraft", "crop_replay", "VFixed", "paired"):
-                    label(swin, "Crop replay $-$ VFixed"),
+                    label(swin, "Replay $-$ VFixed"),
                 ("5a", "aircraft-cub", "crop_replay", "VFixed", "interaction"):
-                    label(swin, "Crop replay $-$ VFixed"),
+                    label(swin, "Replay $-$ VFixed"),
                 ("5a", "cub", "Donor", "VFixed", "paired"):
                     label(swin, "Donor $-$ VFixed"),
                 ("5a", "aircraft", "Donor", "VFixed", "paired"):
@@ -2344,33 +2364,33 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
             for model, mid in [("MNv3-S", "mnv3s"), ("RN18", "rn18")]:
                 if mid == "rn18" and (ds != "cub" or tid != "dinov2"):
                     continue
-                for suffix, name in [("B_vs_A", "PerView $-$ Global"), ("Bw_vs_B", "Weighted $-$ PerView"),
+                for suffix, name in [("B_vs_A", "PerView $-$ Global KD"), ("Bw_vs_B", "OOF-weighted PerView $-$ PerView"),
                                      ("B_vs_Vfixed", "PerView $-$ VFixed")]:
                     if suffix != "B_vs_Vfixed" or tid == "dinov2":
                         ten_view.append(first(f"{teacher}, {model}, {name}", f"p4_tv_{ds}_{mid}_{tid}_{suffix}"))
             for suffix, name in [
                 ("G_cal_vs_G", r"$G_{\rm cal} - G$"),
                 ("region_uniform_vs_G", r"RegKL $-$ $G$"),
-                ("region_uniform_cal_vs_G_cal", r"RegKL$_{\rm cal}$ $-$ $G_{\rm cal}$"),
+                ("region_uniform_cal_vs_G_cal", r"$R_{\rm cal}$ $-$ $G_{\rm cal}$"),
             ]:
                 diagnostics.append(first(f"{teacher}, {name}", f"p4_d1_{ds}_{tid}_{suffix}"))
             if tid == "vitb16" and ds == "aircraft":
                 diagnostics.append(first(r"ViT-B/16, $G_{\rm cal}$ $-$ RegKL",
                                          "p4_d1_aircraft_vitb16_G_cal_vs_region_uniform"))
-            diagnostics.append(first(f"{teacher}, Hard $-$ Soft", f"p4_e2_{ds}_{tid}_hard_vs_soft"))
-    relative = [first(f"{student}, relative $-$ plain replay", f"v4_{prefix}_{ds}_{mid}_comparator")
+            diagnostics.append(first(f"{teacher}, Hard replay $-$ Soft replay", f"p4_e2_{ds}_{tid}_hard_vs_soft"))
+    relative = [first(f"{student}, Relative-logit replay $-$ plain replay", f"v4_{prefix}_{ds}_{mid}_comparator")
                 for student, prefix, mid in [("MNv3-L", "h1", "mnv3l"), ("EffB0", "reported", "effb0")]
                 for ds in pair]
-    relative.extend([first("MNv3-L, relative $-$ VFixed", "v4_h2_cub_mnv3l_fixed_mismatch"),
-                     first("MNv3-L, relative $-$ Donor", "v4_h2_cub_mnv3l_cross_image_donor")])
+    relative.extend([first("MNv3-L, Relative-logit replay $-$ VFixed", "v4_h2_cub_mnv3l_fixed_mismatch"),
+                     first("MNv3-L, Relative-logit replay $-$ Donor", "v4_h2_cub_mnv3l_cross_image_donor")])
     boundary = _supp_page("Deployment and teacher comparisons with frozen BN (20 epochs)", [
         ("CUB single-image versus ten-view students", efficiency),
         ("Ten-view students with each teacher", ten_view),
         ("Single-image MNv3-L with each teacher", diagnostics),
         ("Relative-logit controls", relative),
-    ], r"Weighted uses OOF reliability. RN18 denotes ResNet-18. The subscript cal marks calibration "
-       r"of the global center-crop target. Hard and Soft refer to the crop supervision. The 97.5\% relative "
-       r"versus plain contrasts on MNv3-L additionally require a mean improvement of at least 0.5\,pp.")
+    ], r"OOF-weighted PerView uses out-of-fold reliability. RN18 denotes ResNet-18. The subscript cal marks calibration "
+       r"of the global center-crop target. Hard replay and Soft replay refer to the crop supervision. The 97.5\% Relative-logit replay "
+       r"versus plain replay contrasts on MNv3-L additionally require a mean improvement of at least 0.5\,pp.")
 
     extra = []
     for title, panels, note in _supp_contrast_panels(g, ls, replay):
@@ -2420,9 +2440,9 @@ def build_family_roadmap_table(comparisons: list, sources: list[Path]) -> str:
          r"Two-sided bootstrap $p$, BH at $q\le\FdrLevel$; BY as sensitivity", "Stage~1 results"),
         ("Stage~2 exploratory", count("stage2_exploratory"), r"Unadjusted two-sided $p$, descriptive",
          "Stage~1 results"),
-        ("Class-prior primary", count("prior_bh"), followup, "Initial Stage~2 results, including ClassMean"),
+        ("Class-prior primary", count("prior_bh"), followup, r"Initial Stage~2 results, including \mbox{ClassMean}"),
         ("Class-prior descriptive", count("prior_descriptive"), "Descriptive",
-         "Initial Stage~2 results, including ClassMean"),
+         r"Initial Stage~2 results, including \mbox{ClassMean}"),
         ("Full frame, Aircraft", r"\FullFrameTests", followup, "Stage~1 results"),
         ("Full frame, CUB", r"\FullFrameTests", followup, "Stage~1 and Aircraft full-frame results"),
         (r"$G_{\mathrm{cal}}$, CUB and Aircraft", r"\GcalTests", followup,
@@ -2436,8 +2456,8 @@ def build_family_roadmap_table(comparisons: list, sources: list[Path]) -> str:
     lines = [
         r"\begin{table}[!ht]",
         r"\centering\small",
-        r"\renewcommand{\arraystretch}{1.05}",
-        r"\begin{tabular}{@{}p{0.2\linewidth}r p{0.37\linewidth} p{0.29\linewidth}@{}}",
+        r"\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.97}",
+        r"\begin{tabular}{@{}p{0.20\linewidth}r p{0.40\linewidth} p{0.315\linewidth}@{}}",
         r"\toprule",
         r"Family & Tests & Decision rule & Results visible at specification \\",
         r"\midrule",
@@ -2466,7 +2486,7 @@ _LOSS_DATASETS = (("cub", "CUB"), ("aircraft", "Aircraft"), ("cars", "Cars"))
 def build_regional_loss_table(data: dict, sources: list[Path]) -> str:
     lines = [
         r"\begin{table}[!ht]",
-        r"\centering\small",
+        r"\centering\small\renewcommand{\arraystretch}{0.95}",
         r"\begin{tabular}{llrrr}",
         r"\toprule",
         r"Dataset & Arm & Epoch 1 & Selected epoch & $\lambda\times$ selected \\",
@@ -2497,7 +2517,7 @@ def build_regional_loss_table(data: dict, sources: list[Path]) -> str:
             r"before multiplication by $\lambda$, averaged over the training minibatches of an epoch and "
             r"over $\NumSeeds$ seeds. The selected epoch is the checkpoint each run used for testing. "
             r"All arms of a dataset share $\lambda$ ($\CubWeight$ on CUB, $\AirWeight$ on Aircraft and "
-            r"$\CarsWeight$ on Cars). Perm and Flat denote \textsc{ClassMeanPerm} and \textsc{ClassMeanFlat}. "
+            r"$\CarsWeight$ on Cars). Perm permutes non-target probabilities and Flat equalizes them. "
             f"Seed standard deviations are at most ${largest_sd:.3f}$.}}"
         ),
         r"\label{tab:regional-loss}",
@@ -2573,6 +2593,36 @@ def build_prior_table(s2, prior, sources):
     return "\n".join(lines)
 
 
+# Arm names are typeset only after report keys and contrasts have been validated.
+_ARM_MACROS = {
+    "RegKL": "reg", "VFixed": "vf", "Donor": "don", "ClassMean": "cmn",
+    "ClassMeanPerm": "permarm", "Perm": "permarm",
+    "ClassMeanFlat": "flatarm", "Flat": "flatarm",
+    "PreciseBN": "precisebn", "Replay": "replayarm", "RegSDD": "regsdd",
+    "train-BN": "trainbn", "Train-BN": "trainbn", "eval-BN": "evalbn",
+    "Relative-logit replay": "relreplay", "Aligned crop replay": "alignedreplay",
+    "Hard replay": "hardreplay", "Soft replay": "softreplay",
+    "Native replay": "nativereplay", "Overview replay": "overviewreplay",
+    "overview replay": "overviewreplay", "plain replay": "plainreplay",
+    "PerView": "perview", "Global KD": "globalkd", "FerKD": "ferkdarm",
+}
+_ARM_NAME = re.compile(r"\b(?:" + "|".join(map(re.escape, _ARM_MACROS)) + r")\b")
+
+
+def format_arm_names(tex: str) -> str:
+    """Use the same TeX commands for static labels and report-derived arm names."""
+    def typeset(line):
+        if line.lstrip().startswith("%"):
+            return line
+        line = re.sub(r"\\text(?:sc|tt)\{([^{}]+)\}",
+                      lambda m: m[1] if m[1] in _ARM_MACROS else m[0], line)
+        line = line.replace(r"Replay$_{\mathrm{bn}}$", r"\replaybn{}")
+        line = line.replace(r"$G_{\mathrm{mod}}$", "$G$")
+        return _ARM_NAME.sub(lambda m: "\\" + _ARM_MACROS[m[0]] + "{}", line)
+
+    return "".join(typeset(line) for line in tex.splitlines(keepends=True))
+
+
 def build_all(root: Path, stage: Path) -> list[Path]:
     for rel in REQUIRED_INPUTS:
         p = root / rel
@@ -2600,7 +2650,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
         "paper_numbers.tex": paper_numbers(s1, s2, read_json(root / PRIOR_CONFIG), read_json(root / PRIOR_FREEZE), read_json(root / PRIOR_REPORT),
                                            read_json(root / CARS_SENSITIVITY), read_json(root / PRIOR_CARS_SENSITIVITY), decomp_ca,
                                            {d: read_json(root / f) for d, f in SWAP_CONFIGS.items()},
-                                           teachers["dinov2_cub"],
+                                           teachers["dinov2_cub"], teachers["dinov2_air"],
                                            read_json(root / FULL_FRAME_FREEZE), read_json(root / FULL_FRAME_REPORT),
                                            read_json(root / TRAINING_SETTINGS)),
         "tab_teacher_summary.tex": build_teacher_summary_table(
@@ -2632,14 +2682,14 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     outputs["paper_numbers.tex"] += review_numbers(s1, s2)
     outputs["paper_numbers.tex"] += gcal_numbers(read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT))
     outputs["paper_numbers.tex"] += full_frame_cub_numbers(read_json(root / FULL_FRAME_CUB_FREEZE),
-                                                            read_json(root / FULL_FRAME_CUB_REPORT))
+                                                            read_json(root / FULL_FRAME_CUB_REPORT), teachers["dinov2_cub"])
     outputs["paper_numbers.tex"] += stage1_multiplicity_numbers(s1, read_json(root / STAGE1_MULTIPLICITY))
     outputs["paper_numbers.tex"] += sensitivity_numbers(s1, s2, read_json(root / PRIOR_REPORT),
                                                         read_json(root / SEED_T), read_json(root / STAGE1_ALL))
     written = []
     for name in GENERATED_NAMES:
         target = out_dir / name
-        target.write_text(outputs[name], encoding="utf-8")
+        target.write_text(format_arm_names(outputs[name]), encoding="utf-8")
         written.append(TEST_TABLES_DIR / name)
     return written
 
