@@ -18,9 +18,10 @@ RETURNS = tables.REPO / tables.RETURNS
 OUT_DIR = tables.REPO / "paper/ijcai2027/figures/generated_test"
 FIGURE_NAMES = ("fig_framework.pdf", "fig_pairing_net.pdf", "fig_mechanism_continuum.pdf",
                 "fig_bn_dynamics.pdf", "fig_swap.pdf")
-INK, BLUE, RUST, TEAL, MUTED = "#142E42", "#155B99", "#AA4527", "#036B62", "#405A6D"
-mpl.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9.3, "pdf.fonttype": 42,
-                     "text.color": INK, "mathtext.fontset": "dejavusans"})
+INK, BLUE, RUST, TEAL, MUTED = "#1A1A1A", "#1D5FA7", "#C0392B", "#036B62", "#5C646E"
+mpl.rcParams.update({"font.family": "serif", "font.size": 8.5, "pdf.fonttype": 42,
+                     "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "DejaVu Serif"],
+                     "text.color": INK, "mathtext.fontset": "stix"})
 
 
 def canvas(height):
@@ -34,7 +35,7 @@ def label(ax, x, y, text, color=INK, bold=False, align="left"):
     ax.text(x, y, text, color=color, weight="bold" if bold else "normal", ha=align, va="center")
 
 
-def band(ax, y, height, color="#EDF3F7"):
+def band(ax, y, height, color="#F2F7FB"):
     ax.add_patch(Rectangle((0, y), 504, height, facecolor=color, edgecolor="none", zorder=-5))
 
 
@@ -54,7 +55,7 @@ def framework():
 def axis(ax, x, y, end, ticks, scale):
     for v in ticks:
         u = x + scale * v
-        ax.plot([u, u], [y, end], color="#8197A5" if v == 0 else "#DCE5EB", lw=.8, zorder=-1)
+        ax.plot([u, u], [y, end], color="#5C646E" if v == 0 else "#EAECEF", lw=.8, zorder=-1)
         label(ax, u, end + 10, str(v).replace("-", "−"), MUTED, align="center")
 
 
@@ -163,8 +164,8 @@ def swap(s2):
                 for j in s2["jobs"] if j["group"] == "W2" and j["dataset"] == ds}
         y = 31+20*i
         label(ax, 5, y, "CUB" if not i else "Aircraft")
-        label(ax, 105, y, f"{decomp[ds]['tau']['mean']:.3f}   →   {tau:.3f}", BLUE)
-        label(ax, 310, y, f"{coeff['native', ds]:.4f}   →   {coeff['W2', ds]:.4f}", RUST)
+        label(ax, 105, y, f"{decomp[ds]['tau']['mean']:.3f}   →   {tau:.2f}", BLUE)
+        label(ax, 310, y, f"{coeff['native', ds]:.3f}   →   {coeff['W2', ds]:.3f}", RUST)
     save(ax, FIGURE_NAMES[4])
 
 

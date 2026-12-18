@@ -1,7 +1,7 @@
 """Render RAVD Figures 2-5 at their typeset widths in the IJCAI reference-paper style.
 
 Shared visual grammar:
-  - Exact typeset figure widths: single-column 3.3 in, double-column 7.0 in, drawn at 1:1 scale.
+  - Main figures use a 3.375 in column or a 7.0 in text block.
   - Times serif typography: ticks and cell text 7.0 pt, titles and headers 7.5 pt, regular weight
     except the Fig. 4 temperature headers and own-recipe dataset names.
   - Axis-based panels use four-sided 0.6 pt closed frames, light horizontal y-gridlines and a thin
@@ -49,6 +49,7 @@ PRIOR_COLORS: dict[str, tuple[str, str]] = {
 }
 
 INK = "#1A1A1A"
+UNRES_HEX = "#5C646E"
 FRAME = "#262626"
 GRID = "#EAECEF"
 WHISKER = "#111111"
@@ -402,7 +403,7 @@ def render_fig2_replay_bn(data: dict) -> None:
 
     ink = "#0F172A"
     sub = "#475569"
-    grey = "#78828E"
+    grey = "#536170"
     frozen_fill = "#F1F5F9"
     frozen_edge = "#94A3B8"
     whole_c = "#2B5B94"
@@ -436,7 +437,7 @@ def render_fig2_replay_bn(data: dict) -> None:
             }
         )
 
-    col_w, fig_h = 3.31, 1.23
+    col_w, fig_h = 3.375, 1.325
     h_units = fig_h / col_w * 100.0
     x0 = 14.2
     cw = (99.5 - x0) / 4.0
@@ -450,47 +451,69 @@ def render_fig2_replay_bn(data: dict) -> None:
         ax.set_ylim(0, h_units)
         ax.axis("off")
 
-        fs_head = 6.80
-        fs_subhead = 5.70
+        fs_head = 7.0
+        fs_subhead = 6.1
         fs_num = 6.80
 
         y_title1 = h_units - 0.35
-        y_title2 = h_units - 2.85
-        y_buf = h_units - 6.95
-        y_cnn = y_buf - 5.05
-        y_img = y_cnn - 4.90
-        y_sub = y_img - 2.50
-        t_top = y_sub - 1.75
-        row_h = 5.05
+        y_title2 = h_units - 3.45
+        y_buf = h_units - 8.05
+        y_cnn = y_buf - 5.75
+        y_img = y_cnn - 5.15
+        y_sub = y_img - 2.85
+        t_top = y_sub - 2.05
+        row_h = 6.0
 
         headers = [
             ("(a) $G$", "(single pass)"),
             ("(b) Train-BN", "(saved)"),
             ("(c) Train-BN", "(recal.)"),
-            ("(d) Replay$_{\\mathrm{bn}}$", "(whole buffer)"),
+            (("(d) Replay", "bn"), "(whole buffer)"),
         ]
+        renderer = fig.canvas.get_renderer()
+        to_data = ax.transData.inverted()
+        pt = 100.0 / (col_w * 72.0)  # data units per point (axes span the full figure)
         for x, (h1, h2) in zip(cxs, headers):
-            ax.text(x, y_title1, h1, ha="center", va="top", fontsize=fs_head, fontweight="bold", color=ink)
+            if isinstance(h1, tuple):
+                # Mathtext would shrink the subscript to 70% of the title size (4.9 pt), so the
+                # subscript is set as separate text at the 6.1 pt minimum and the title keeps fs_head.
+                main, script = h1
+                t_main = ax.text(0, y_title1, main, ha="left", va="top", fontsize=fs_head,
+                                 fontweight="bold", color=ink)
+                (bx0, _), (bx1, _) = to_data.transform(t_main.get_window_extent(renderer).get_points())
+                probe = ax.text(0, 0, main, ha="left", va="baseline", fontsize=fs_head, fontweight="bold")
+                ascent = to_data.transform(probe.get_window_extent(renderer).get_points())[1][1]
+                probe.remove()
+                t_sub = ax.text(0, y_title1 - ascent - 0.22 * fs_head * pt, script, ha="left",
+                                va="baseline", fontsize=fs_subhead, fontweight="bold", color=ink)
+                (sx0, _), (sx1, _) = to_data.transform(t_sub.get_window_extent(renderer).get_points())
+                gap = 0.15 * pt
+                left = x - (bx1 - bx0 + gap + sx1 - sx0) / 2.0
+                t_main.set_x(left)
+                t_sub.set_x(left + bx1 - bx0 + gap)
+            else:
+                ax.text(x, y_title1, h1, ha="center", va="top", fontsize=fs_head, fontweight="bold",
+                        color=ink)
             ax.text(x, y_title2, h2, ha="center", va="top", fontsize=fs_subhead, color=sub)
 
         # Top-left domain legend card
-        leg_w, leg_h = 12.3, 4.15
+        leg_w, leg_h = 12.3, 5.6
         leg_x0 = rail_x - leg_w
-        leg_y0 = y_title2 - 1.30
+        leg_y0 = y_title2 - 2.40
         _fig2_rbox(ax, leg_x0, leg_y0, leg_w, leg_h, fc="#F8FAFC", ec="#CBD5E1", lw=0.45, r=0.58, zorder=2)
         kx = leg_x0 + 0.85
-        ky1, ky2 = leg_y0 + 3.00, leg_y0 + 1.12
+        ky1, ky2 = leg_y0 + 4.10, leg_y0 + 1.55
         ax.add_patch(Rectangle((kx, ky1 - 0.70), 1.40, 1.40, fc=whole_c, ec=ink, lw=0.38, zorder=4))
-        ax.text(kx + 1.98, ky1, "whole", ha="left", va="center", fontsize=5.20, color=ink)
+        ax.text(kx + 1.98, ky1, "whole", ha="left", va="center", fontsize=6.1, color=ink)
         ax.add_patch(Rectangle((kx, ky2 - 0.70), 1.40, 1.40, fc=crop_c, ec=crop_ec, lw=0.38, hatch="////", zorder=4))
-        ax.text(kx + 1.98, ky2, "9 crops", ha="left", va="center", fontsize=5.20, color=ink)
+        ax.text(kx + 1.98, ky2, "9 crops", ha="left", va="center", fontsize=6.1, color=ink)
 
         # Left margin labels with explicit two-line vertical spacing (avoids STIX hat collision)
-        ax.text(rail_x, y_buf + 0.95, "Eval BN", ha="right", va="center", fontsize=5.55, color=ink)
-        ax.text(rail_x, y_buf - 1.45, "$\\hat{\\mu},\\hat{\\sigma}$", ha="right", va="center", fontsize=5.55, color=ink)
-        ax.text(rail_x, y_cnn + 0.85, "Student", ha="right", va="center", fontsize=5.6, color=ink)
-        ax.text(rail_x, y_cnn - 1.05, "$\\theta, h$", ha="right", va="center", fontsize=5.6, color=ink)
-        ax.text(rail_x, y_img, "Passes", ha="right", va="center", fontsize=5.7, color=ink)
+        ax.text(rail_x, y_buf + 0.95, "Eval BN", ha="right", va="center", fontsize=6.1, color=ink)
+        ax.text(rail_x, y_buf - 1.45, "$\\hat{\\mu},\\hat{\\sigma}$", ha="right", va="center", fontsize=6.1, color=ink)
+        ax.text(rail_x, y_cnn + 0.85, "Student", ha="right", va="center", fontsize=6.1, color=ink)
+        ax.text(rail_x, y_cnn - 1.48, "$\\theta, h$", ha="right", va="center", fontsize=6.1, color=ink)
+        ax.text(rail_x, y_img, "Passes", ha="right", va="center", fontsize=6.1, color=ink)
 
         subs = [
             "1 whole pass",
@@ -499,7 +522,7 @@ def render_fig2_replay_bn(data: dict) -> None:
             "1 whole + 9 crops",
         ]
 
-        wb, wt, ch = 13.6, 9.6, 2.85
+        wb, wt, ch = 15.0, 11.8, 3.45
         for i, cx in enumerate(cxs):
             frozen = i == 2
             ec = frozen_edge if frozen else "#334155"
@@ -529,7 +552,7 @@ def render_fig2_replay_bn(data: dict) -> None:
                 "frozen $\\theta$" if frozen else "MNv3-L $\\theta$",
                 ha="center",
                 va="center",
-                fontsize=5.2,
+                fontsize=6.1,
                 color=grey if frozen else ink,
                 zorder=4,
             )
@@ -557,7 +580,7 @@ def render_fig2_replay_bn(data: dict) -> None:
                 _fig2_arrow(ax, cx, y_top + 0.12, cx, y_buf_bot, color=whole_c, lw=0.78, scale=4.8)
             else:
                 _fig2_arrow(ax, cx - 2.1, y_top + 0.12, cx - 2.1, y_buf_bot, color=whole_c, lw=0.72, scale=4.6)
-                x_blk = cx + 1.55
+                x_blk = cx + 1.15
                 y_mid_blk = 0.5 * (y_top + y_buf_bot) + 0.18
                 ax.plot(
                     [x_blk, x_blk],
@@ -583,13 +606,13 @@ def render_fig2_replay_bn(data: dict) -> None:
                     zorder=5,
                 )
                 ax.text(
-                    x_blk + 0.85,
+                    x_blk + 1.05,
                     y_mid_blk - 0.04,
                     "no save",
                     ha="left",
                     va="center",
-                    fontsize=4.7,
-                    color=crop_ec,
+                    fontsize=6.1,
+                    color="#92400E",
                 )
 
             ax.text(
@@ -598,7 +621,7 @@ def render_fig2_replay_bn(data: dict) -> None:
                 subs[i],
                 ha="center",
                 va="center",
-                fontsize=5.45,
+                fontsize=6.1,
                 color=whole_c if i == 2 else ink,
             )
 
@@ -618,7 +641,7 @@ def render_fig2_replay_bn(data: dict) -> None:
             "copy $\\theta$",
             ha="center",
             va="bottom",
-            fontsize=5.15,
+            fontsize=6.1,
             color=grey,
             zorder=6,
         )
@@ -635,7 +658,7 @@ def render_fig2_replay_bn(data: dict) -> None:
                 x = x0 + j * cw
                 fill = "white" if j == 0 else (red_c if v < d["G"] else lblue)
                 ax.add_patch(Rectangle((x, y0), cw, row_h, fc=fill, ec=cell_edge, lw=0.55, zorder=1))
-                dx = -1.95 if j == 1 else (1.95 if j == 2 else 0.0)
+                dx = -3.6 if j == 1 else (3.6 if j == 2 else 0.0)
                 ax.text(
                     x + cw / 2.0 + dx,
                     ym,
@@ -649,7 +672,7 @@ def render_fig2_replay_bn(data: dict) -> None:
 
             diff_str = fmt_signed(d["recal_diff"], 2)
             ci_str = f"[{fmt_signed(d['recal_lo'], 2)}, {fmt_signed(d['recal_hi'], 2)}]"
-            pw, ph = 10.6, 4.15
+            pw, ph = 15.9, 5.45
             is_sup = d["recal_supported"]
             pill = FancyBboxPatch(
                 (x_border_bc - pw / 2.0, ym - ph / 2.0),
@@ -657,30 +680,30 @@ def render_fig2_replay_bn(data: dict) -> None:
                 ph,
                 boxstyle="round,pad=0,rounding_size=0.75",
                 fc="white",
-                ec=whole_c if is_sup else cell_edge,
+                ec=whole_c if is_sup else UNRES_HEX,
                 lw=0.7 if is_sup else 0.5,
                 zorder=4,
             )
             ax.add_patch(pill)
             ax.text(
                 x_border_bc,
-                ym - 1.02,
+                ym - 1.25,
                 ci_str,
                 ha="center",
                 va="center",
-                fontsize=4.15,
-                color=whole_c if is_sup else sub,
+                fontsize=6.1,
+                color=whole_c if is_sup else UNRES_HEX,
                 zorder=5,
             )
             ax.text(
                 x_border_bc,
-                ym + 0.86,
+                ym + 1.15,
                 f"$\\rightarrow\\!${diff_str}",
                 ha="center",
                 va="center",
-                fontsize=4.95,
+                fontsize=6.1,
                 fontweight="bold" if is_sup else "normal",
-                color=whole_c if is_sup else sub,
+                color=whole_c if is_sup else UNRES_HEX,
                 zorder=5,
             )
 
@@ -691,7 +714,7 @@ def render_fig2_replay_bn(data: dict) -> None:
             "Test MR (%, 5 seeds; red/blue: below/above $G$; pill: paired recal. shift, pp, 95% CI)",
             ha="center",
             va="top",
-            fontsize=5.30,
+            fontsize=6.1,
             color=sub,
         )
 
@@ -704,8 +727,7 @@ def render_fig2_replay_bn(data: dict) -> None:
 # Table 1 chip shading (main.tex: gainblue, lossred, unres; paper_analysis_tables._chip)
 GAIN_RGB = (29, 95, 167)
 LOSS_RGB = (192, 57, 43)
-UNRES_HEX = "#8C949C"
-LABEL_MUTED = "#6B7280"
+LABEL_MUTED = "#303B49"
 CHIP_SATURATION_PP = 2.5
 CHIP_TINT = (14, 50)
 
@@ -747,7 +769,7 @@ def render_fig3_mechanism_ci(data: dict) -> None:
     ]
     ops = ["+", "=", "=", "+"]
 
-    W, H = 7.0, 1.22
+    W, H = 7.0, 1.16
     fig = plt.figure(figsize=(W, H))
     ax = fig.add_axes([0, 0, 1, 1])
     ax.set_xlim(0, W)
@@ -755,7 +777,7 @@ def render_fig3_mechanism_ci(data: dict) -> None:
     ax.axis("off")
 
     x0, tw, op_w, gap_prior = 0.62, 0.92, 0.15, 0.17
-    rh, top = 0.165, 0.985
+    rh, top = 0.154, 0.925
     xs: list[float] = []
     x = x0
     for j in range(len(cols)):
@@ -792,10 +814,10 @@ def render_fig3_mechanism_ci(data: dict) -> None:
                 ls="-" if sup else DASH_PATTERN,
             ))
             c = INK if sup else UNRES_HEX
-            ax.text(xs[j] + 0.37, yb + rh / 2, fmt_signed(float(m)), ha="right", va="center",
+            ax.text(xs[j] + 0.34, yb + rh / 2, fmt_signed(float(m)), ha="right", va="center",
                     fontsize=7.0, color=c)
-            ax.text(xs[j] + 0.39, yb + rh / 2, fmt_interval(float(lo), float(hi)), ha="left",
-                    va="center", fontsize=5.4, color=c)
+            ax.text(xs[j] + 0.37, yb + rh / 2, fmt_interval(float(lo), float(hi)), ha="left",
+                    va="center", fontsize=6.1, color=c)
 
     # Frame the net-gain column shared by both decompositions
     ax.add_patch(Rectangle((xs[2] - 0.005, top - len(rows) * rh + 0.004), tw + 0.01,
@@ -875,8 +897,8 @@ def render_fig4_recipe_swap(data: dict) -> None:
 
     # Layout in inches (single column, 1:1 scale)
     fig_w = 3.375
-    x_label, panel_w, panel_gap = 0.50, 1.20, 0.10
-    cell_h, bottom_note, head = 0.22, 0.13, 0.34
+    x_label, panel_w, panel_gap = 0.40, 1.26, 0.085
+    cell_h, bottom_note, head = 0.245, 0.135, 0.34
     grid_h = cell_h * len(arms)
     fig_h = bottom_note + grid_h + head + 0.01
     fig = plt.figure(figsize=(fig_w, fig_h))
@@ -898,10 +920,10 @@ def render_fig4_recipe_swap(data: dict) -> None:
                 if not supported:
                     ax.add_patch(Rectangle((j + 0.05, i + 0.09), 0.90, 0.82, fill=False,
                                            ec=UNRES_HEX, lw=0.5, ls=DASH_PATTERN))
-                ax.text(j + 0.5, i + 0.42, f"{g_abs[ds] + mean:.2f}", ha="center", va="center",
+                ax.text(j + 0.5, i + 0.36, f"{g_abs[ds] + mean:.2f}", ha="center", va="center",
                         fontsize=7.5, color=INK)
-                ax.text(j + 0.5, i + 0.76, fmt_signed(mean), ha="center", va="center",
-                        fontsize=5.6, color=LABEL_MUTED)
+                ax.text(j + 0.5, i + 0.71, fmt_signed(mean), ha="center", va="center",
+                        fontsize=6.1, color=LABEL_MUTED)
                 if k == 0 and j == 0:
                     ax.text(-0.06, i + 0.5, label, ha="right", va="center", fontsize=7.0,
                             color=INK)
@@ -912,29 +934,29 @@ def render_fig4_recipe_swap(data: dict) -> None:
                     weight="bold" if own else "normal", color=INK if own else LABEL_MUTED)
             ax.text(j + 0.5, above(0.04),
                     f"{'own' if own else 'swapped'} · $G$ {g_abs[ds]:.2f}",
-                    ha="center", va="baseline", fontsize=5.4, color=LABEL_MUTED, style="italic")
+                    ha="center", va="baseline", fontsize=6.1, color=LABEL_MUTED, style="italic")
         ax.text(1.0, above(0.235), f"$\\tau \\approx$ {tau[cols[0]]:.2f}", ha="center",
                 va="bottom", fontsize=7.5, weight="bold", color=INK)
         gap = macros[gap_key].replace("-", "−")
         n_pos = macros[gap_key + "Pos"]
         ax.text(1.0, len(arms) + 0.12,
                 f"Aircraft − CUB: {gap} pp ({n_pos}/{macros['NumSeeds']})",
-                ha="center", va="top", fontsize=5.8, color=INK)
+                ha="center", va="top", fontsize=6.1, color=INK)
 
     # Colorbar on the same Table 1 tint scale
     vmax = CHIP_SATURATION_PP
     grid = np.linspace(-vmax, vmax, 257)
     cmap = mcolors.ListedColormap([chip_fill(v if v else 1e-9) for v in grid])
     norm = mcolors.Normalize(vmin=-vmax, vmax=vmax)
-    cb_x = x_label + 2 * panel_w + panel_gap + 0.10
+    cb_x = x_label + 2 * panel_w + panel_gap + 0.065
     cax = fig.add_axes((cb_x / fig_w, (bottom_note + 0.04) / fig_h, 0.055 / fig_w,
                         (grid_h - 0.08) / fig_h))
     cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax)
     cb.outline.set_visible(False)
     cb.set_ticks([-2, -1, 0, 1, 2])
     cb.set_ticklabels(["−2", "−1", "0", "+1", "+2"])
-    cb.ax.tick_params(labelsize=5.4, length=1.8, width=0.4, pad=1.2)
-    cb.set_label("gain over $G$ (pp)", fontsize=6.0, labelpad=2.0)
+    cb.ax.tick_params(labelsize=6.1, length=1.8, width=0.4, pad=1.2)
+    cb.set_label("gain over $G$ (pp)", fontsize=6.1, labelpad=1.0)
 
     save_pdf(fig, "fig_recipe_swap.pdf")
 

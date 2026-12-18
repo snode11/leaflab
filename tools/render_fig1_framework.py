@@ -14,7 +14,7 @@ OUT_PDF = REPO / "paper/ijcai2027/figures/generated_test/fig_framework.pdf"
 
 INK = "#0F172A"
 SUB = "#334155"
-MUTED = "#64748B"
+MUTED = "#526177"
 BORDER = "#CBD5E1"
 PANEL_BG = "#F8FAFC"
 HEADER_BG = "#EEF2F6"
@@ -110,7 +110,7 @@ def draw_panel_shell(ax, x, y, w, h, title):
     rbox(ax, x + 0.4, y + 0.4, w - 0.8, 15.0, fc=HEADER_BG, ec="none", r=3.8, zorder=1)
     ax.add_patch(Rectangle((x + 0.4, y + 10.0), w - 0.8, 5.4, facecolor=HEADER_BG, edgecolor="none", zorder=1))
     ax.plot([x + 0.5, x + w - 0.5], [y + 15.5, y + 15.5], color=BORDER, lw=0.75, zorder=2)
-    ax.text(x + 5.8, y + 8.2, title, fontsize=8.2, fontweight="bold", color=INK, va="center", ha="left", zorder=3)
+    ax.text(x + 5.8, y + 8.2, title, fontsize=8.7, fontweight="bold", color=INK, va="center", ha="left", zorder=3)
 
 
 def draw_panel_a(ax, bird_own: np.ndarray, height_pt: float):
@@ -137,8 +137,8 @@ def draw_panel_a(ax, bird_own: np.ndarray, height_pt: float):
     ax.add_patch(Rectangle((ox + (iw - side) / 2, iy + (ih - side) / 2), side, side,
                            facecolor="none", edgecolor="#FDE047", linewidth=0.9, linestyle="--", zorder=6))
     ax.text(ix + isz / 2, iy + isz + 5.8, r"Receiver image $x$", fontsize=7.0, color=SUB, ha="center", va="center")
-    ax.text(ix + isz / 2, iy + isz + 12.6, r"9 crops $R_j$ ($\frac{1}{2}\!\times\!\frac{1}{2}$)",
-            fontsize=6.5, color=MUTED, ha="center", va="center")
+    ax.text(39.0, iy + isz + 14.1, r"9 crops $R_j$", fontsize=8.7, color=MUTED, ha="right", va="center")
+    ax.text(40.0, iy + isz + 14.1, "(½ × ½)", fontsize=6.5, color=MUTED, ha="left", va="center")
 
     tx0, tx1, ty0, ty1 = 56.0, 91.5, 22.0, 66.5
     trap_t = Polygon(
@@ -160,19 +160,19 @@ def draw_panel_a(ax, bird_own: np.ndarray, height_pt: float):
     rbox(ax, qx, qy, qw, qh, fc=BLUE_BG, ec=BLUE_BD, lw=0.8, r=2.6, zorder=3)
     ax.text(qx + qw / 2, qy + 6.5, r"9 crops (OOF $\tau$)", fontsize=6.6, fontweight="bold",
             color=BLUE, ha="center", va="center", zorder=4)
-    ax.text(qx + qw / 2, qy + 15.0, r"$q_j = s_T(t_j/\tau)$", fontsize=7.2, color=INK, ha="center", va="center", zorder=4)
+    ax.text(qx + qw / 2, qy + 15.0, r"$q_j = s_T(t_j/\tau)$", fontsize=8.7, color=INK, ha="center", va="center", zorder=4)
     arrow(ax, tx1 + 1.0, qy + qh / 2, qx - 1.0, qy + qh / 2, color=BLUE, lw=0.85, scale=6.0)
 
     gx, gy, gw, gh = 99.5, 46.5, 66.0, 20.5
     rbox(ax, gx, gy, gw, gh, fc="white", ec="#94A3B8", lw=0.75, r=2.6, zorder=3)
     ax.text(gx + gw / 2, gy + 6.2, "Center crop", fontsize=6.6, color=SUB, ha="center", va="center", zorder=4)
-    ax.text(gx + gw / 2, gy + 14.2, r"global $s_T(t^g)$", fontsize=7.1, color=INK, ha="center", va="center", zorder=4)
+    ax.text(gx + gw / 2, gy + 14.2, r"global $s_T(t^g)$", fontsize=8.7, color=INK, ha="center", va="center", zorder=4)
     arrow(ax, tx1 + 1.0, gy + gh / 2, gx - 1.0, gy + gh / 2, color="#64748B", lw=0.8, scale=6.0)
 
-    ax.plot([px + 7.0, gx + gw - 16.0], [82.5, 82.5], color="#E2E8F0", lw=0.7, ls="--", zorder=1)
+    ax.plot([px + 7.0, gx + gw - 16.0], [80.5, 80.5], color="#E2E8F0", lw=0.7, ls="--", zorder=1)
 
-    sx0, sx1, sy0, sy1 = 8.5, 47.5, 93.5, 131.5
-    arrow(ax, ix + isz / 2, iy + isz + 16.5, (sx0 + sx1) / 2, sy0 - 1.2, color=INK, lw=0.85, scale=6.2)
+    sx0, sx1, sy0, sy1 = 8.5, 47.5, 88.5, 126.5
+    arrow(ax, ix + isz / 2, iy + isz + 19.0, (sx0 + sx1) / 2, sy0 - 1.2, color=INK, lw=0.85, scale=6.2)
     trap_s = Polygon(
         [(sx0, sy0), (sx1, sy0 + 4.5), (sx1, sy1 - 4.5), (sx0, sy1)],
         closed=True, facecolor="#F1F5F9", edgecolor="#64748B", linewidth=0.85, zorder=3,
@@ -186,38 +186,38 @@ def draw_panel_a(ax, bird_own: np.ndarray, height_pt: float):
             color=SUB, ha="center", va="center", zorder=4)
     ax.text((sx0 + sx1) / 2, sy1 + 7.0, "MNv3-L / Swin-T", fontsize=6.5, color=MUTED, ha="center", va="center")
 
-    fx, fy, fsz = 55.0, 100.0, 24.0
+    fx, fy, fsz = 55.0, 96.0, 24.0
     rbox(ax, fx, fy, fsz, fsz, fc="white", ec="#64748B", lw=0.7, r=1.5, zorder=3)
     for k in range(1, 4):
         ax.plot([fx + fsz * k / 4, fx + fsz * k / 4], [fy, fy + fsz], color="#CBD5E1", lw=0.5, zorder=4)
         ax.plot([fx, fx + fsz], [fy + fsz * k / 4, fy + fsz * k / 4], color="#CBD5E1", lw=0.5, zorder=4)
     ax.add_patch(Rectangle((fx + fsz * 0.25, fy), fsz * 0.5, fsz * 0.5,
                            facecolor="#DBEAFE", edgecolor=BLUE, linewidth=0.8, zorder=5))
-    ax.text(fx + fsz / 2, fy - 5.2, r"Map $F_p$", fontsize=6.6, color=SUB, ha="center", va="center")
+    ax.text(fx + fsz / 2, fy - 5.2, r"Map $F_p$", fontsize=8.7, color=SUB, ha="center", va="center")
     ax.text(fx + fsz / 2, fy + fsz + 5.8, r"head $h$", fontsize=6.6, color=MUTED, ha="center", va="center")
     arrow(ax, sx1 + 1.0, (sy0 + sy1) / 2, fx - 1.2, fy + fsz / 2, color=SUB, lw=0.85, scale=6.0)
 
-    lgx, lgy, lgw, lgh = 89.5, 88.0, 76.0, 23.5
+    lgx, lgy, lgw, lgh = 89.5, 83.5, 76.0, 23.5
     rbox(ax, lgx, lgy, lgw, lgh, fc="white", ec="#94A3B8", lw=0.75, r=2.6, zorder=3)
     ax.text(lgx + lgw / 2, lgy + 7.0, r"Global $z$ (inference)", fontsize=6.8, fontweight="bold",
             color=INK, ha="center", va="center", zorder=4)
-    ax.text(lgx + lgw / 2, lgy + 16.2, r"$L_G(z, y, t^g)$ [all arms]", fontsize=6.65,
+    ax.text(lgx + lgw / 2, lgy + 16.2, r"$L_G(z, y, t^g)$ [all arms]", fontsize=8.75,
             color=SUB, ha="center", va="center", zorder=4)
     arrow(ax, fx + fsz + 1.0, fy + 6.0, lgx - 1.0, lgy + lgh / 2, color=SUB, lw=0.8, scale=5.8)
     link_x = gx + gw - 9.5
     arrow(ax, link_x, gy + gh + 0.6, link_x, lgy - 0.6, color="#64748B", lw=0.75, ls="--", scale=5.6)
 
-    lrx, lry, lrw, lrh = 89.5, 116.5, 76.0, 26.5
+    lrx, lry, lrw, lrh = 89.5, 109.5, 76.0, 32.5
     rbox(ax, lrx, lry, lrw, lrh, fc="#FFFBEB", ec="#D97706", lw=0.85, r=2.6, zorder=3)
-    ax.text(lrx + lrw / 2, lry + 7.2, r"9 pooled sites $z_j$", fontsize=6.85, fontweight="bold",
+    ax.text(lrx + lrw / 2, lry + 5.5, r"9 pooled sites $z_j$", fontsize=8.75, fontweight="bold",
             color=INK, ha="center", va="center", zorder=4)
-    ax.text(lrx + lrw / 2, lry + 18.2, r"$+\lambda\frac{T^2}{9}\sum_j \mathrm{KL}(r_j\Vert s_T(z_j))$",
-            fontsize=6.8, color=INK, ha="center", va="center", zorder=4)
+    ax.text(lrx + lrw / 2, lry + 20.5, r"$+\lambda\dfrac{T^2}{9}\sum_j \mathrm{KL}(r_j\Vert s_T(z_j))$",
+            fontsize=8.7, color=INK, ha="center", va="center", zorder=4)
     arrow(ax, fx + fsz + 1.0, fy + 18.0, lrx - 1.0, lry + lrh / 2, color=BLUE, lw=0.85, scale=5.8)
 
-    ax.text(px + pw / 2, height_pt - 10.5,
+    ax.text(px + pw / 2, height_pt - 9.0,
             r"Grid, $w_{jp}$, $L_G$ and $\lambda$ fixed; only $r_j$ varies.",
-            fontsize=6.65, color=SUB, style="italic", ha="center", va="center")
+            fontsize=8.75, color=SUB, style="italic", ha="center", va="center")
 
 
 def _draw_3x3_overlay(ax, x, y, size, *, focus_rc=(0, 1), focus_color=BLUE, dim_other=0.24):
@@ -267,21 +267,21 @@ def draw_panel_b(ax, bird_own: np.ndarray, bird_donor: np.ndarray, height_pt: fl
     draw_panel_shell(ax, px, py, pw, ph, r"(b) Controlled Regional Target Substitutions ($r_j$)")
 
     arrow(ax, 166.2, 31.8, 179.0, 31.8, color=BLUE, lw=0.95, scale=6.5, zorder=8)
-    arrow(ax, 179.0, 129.8, 166.2, 129.8, color="#D97706", lw=1.0, scale=6.5, zorder=8)
-    ax.text(172.5, 123.5, r"$r_j$", fontsize=7.4, fontweight="bold", color="#B45309", ha="center", va="center")
+    arrow(ax, 179.0, 124.0, 166.2, 124.0, color="#D97706", lw=1.0, scale=6.5, zorder=8)
+    ax.text(172.5, 117.5, r"$r_j$", fontsize=8.7, fontweight="bold", color="#92400E", ha="center", va="center")
 
     cards = [
         ("RegKL", r"$R$", r"$r_j = q_j$", BLUE, BLUE_BG, BLUE_BD, "Own image", "Aligned site",
          r"Img $\checkmark$  Pos $\checkmark$"),
         ("VFixed", r"$V$", r"$r_j = q_{\pi(j)}$", RED, RED_BG, RED_BD, "Own image", r"Deranged $\pi$",
          r"Img $\checkmark$  Pos $\times$"),
-        ("Donor", r"$D$", r"$r_j = q^{\mathrm{don}}_j$", TEAL, TEAL_BG, TEAL_BD, r"Donor $x'$", "Aligned site",
+        ("Donor", r"$D$", r"$r_j = q^{\mathrm{don}}_j$", TEAL, TEAL_BG, TEAL_BD, r"Donor $x$′", "Aligned site",
          r"Img $\times$  Pos $\checkmark$"),
         ("ClassMean", r"$M$", r"$r_j = \bar{q}_{y,-k}$", INDIGO, INDIGO_BG, INDIGO_BD, "Class pool", "All 9 equal",
          r"Img $\times$  Pos $\times$"),
     ]
 
-    cw, ch = 47.5, 99.0
+    cw, ch = 47.5, 87.0
     cy = 20.5
     xs = [px + 5.0 + i * (cw + 3.3) for i in range(4)]
 
@@ -293,10 +293,10 @@ def draw_panel_b(ax, bird_own: np.ndarray, bird_donor: np.ndarray, height_pt: fl
         header_fs = 6.65 if name == "ClassMean" else 7.05
         ax.text(cx + cw / 2, cy + 7.2, f"{name} ({sym})", fontsize=header_fs, fontweight="bold",
                 color=col, ha="center", va="center", zorder=4)
-        ax.text(cx + cw / 2, cy + 21.2, formula, fontsize=7.2, color=INK, ha="center", va="center", zorder=4)
+        ax.text(cx + cw / 2, cy + 21.2, formula, fontsize=8.7, color=INK, ha="center", va="center", zorder=4)
 
-        isz = 34.0
-        ix, iy = cx + (cw - isz) / 2, cy + 29.0
+        isz = 28.0
+        ix, iy = cx + (cw - isz) / 2, cy + 27.0
         cell = isz / 3.0
 
         if i == 0:
@@ -334,39 +334,39 @@ def draw_panel_b(ax, bird_own: np.ndarray, bird_donor: np.ndarray, height_pt: fl
                             fontsize=6.6, fontweight="bold" if is_focus else "normal",
                             color="white" if is_focus else col, ha="center", va="center", zorder=5)
 
-        ax.text(cx + cw / 2, cy + 70.5, line1, fontsize=6.8, fontweight="bold",
+        ax.text(cx + cw / 2, cy + 60.5, line1, fontsize=6.8, fontweight="bold",
                 color=INK, ha="center", va="center", zorder=4)
-        ax.text(cx + cw / 2, cy + 78.8, line2, fontsize=6.55,
+        ax.text(cx + cw / 2, cy + 68.0, line2, fontsize=6.55,
                 color=SUB, ha="center", va="center", zorder=4)
 
-        rbox(ax, cx + 2.6, cy + 85.2, cw - 5.2, 10.8, fc=bg, ec="none", r=2.0, zorder=3)
-        ax.text(cx + cw / 2, cy + 90.7, badge_txt, fontsize=6.1, fontweight="bold",
+        rbox(ax, cx + 2.6, cy + 73.0, cw - 5.2, 10.8, fc=bg, ec="none", r=2.0, zorder=3)
+        ax.text(cx + cw / 2, cy + 78.5, badge_txt, fontsize=6.1, fontweight="bold",
                 color=col, ha="center", va="center", zorder=4)
 
-    dx, dy, dw, dh = px + 5.0, 123.5, pw - 10.0, 44.0
+    dx, dy, dw, dh = px + 5.0, 110.0, pw - 10.0, 44.0
     rbox(ax, dx, dy, dw, dh, fc="white", ec=BORDER, lw=0.75, r=2.8, zorder=2)
     ax.text(dx + 5.5, dy + 7.2, "Paired Decompositions (shared seeds & test examples):",
             fontsize=6.8, fontweight="bold", color=SUB, ha="left", va="center", zorder=3)
 
     ax.text(dx + 5.5, dy + 17.8, "Ref.:", fontsize=6.8, fontweight="bold", color=BLUE, ha="left", va="center", zorder=3)
     ax.text(dx + 28.5, dy + 16.5, r"$M(R)\!-\!M(V)$", fontsize=6.9, color=BLUE, ha="left", va="center", zorder=3)
-    ax.text(dx + 30.0, dy + 23.4, "(pairing adv.)", fontsize=5.7, color=MUTED, ha="left", va="center", zorder=3)
+    ax.text(dx + 30.0, dy + 23.4, "(pairing adv.)", fontsize=6.1, color=MUTED, ha="left", va="center", zorder=3)
     ax.text(dx + 83.5, dy + 17.5, "=", fontsize=7.1, color=INK, ha="center", va="center", zorder=3)
     ax.text(dx + 90.5, dy + 16.5, r"$[M(R)\!-\!M(G)]$", fontsize=6.9, color=INK, ha="left", va="center", zorder=3)
-    ax.text(dx + 98.5, dy + 23.4, "(net gain)", fontsize=5.7, color=MUTED, ha="left", va="center", zorder=3)
+    ax.text(dx + 98.5, dy + 23.4, "(net gain)", fontsize=6.1, color=MUTED, ha="left", va="center", zorder=3)
     ax.text(dx + 144.5, dy + 17.5, r"$-$", fontsize=7.1, color=INK, ha="center", va="center", zorder=3)
     ax.text(dx + 150.0, dy + 16.5, r"$[M(V)\!-\!M(G)]$", fontsize=6.9, color=RED, ha="left", va="center", zorder=3)
-    ax.text(dx + 154.0, dy + 23.4, "(mismatch)", fontsize=5.7, color=RED, ha="left", va="center", zorder=3)
+    ax.text(dx + 154.0, dy + 23.4, "(mismatch)", fontsize=6.1, color=RED, ha="left", va="center", zorder=3)
 
     ax.text(dx + 5.5, dy + 32.5, "Img.:", fontsize=6.8, fontweight="bold", color=TEAL, ha="left", va="center", zorder=3)
     ax.text(dx + 28.5, dy + 31.2, r"$M(R)\!-\!M(G)$", fontsize=6.9, color=INK, ha="left", va="center", zorder=3)
-    ax.text(dx + 35.0, dy + 38.1, "(net gain)", fontsize=5.7, color=MUTED, ha="left", va="center", zorder=3)
+    ax.text(dx + 35.0, dy + 38.1, "(net gain)", fontsize=6.1, color=MUTED, ha="left", va="center", zorder=3)
     ax.text(dx + 83.5, dy + 32.2, "=", fontsize=7.1, color=INK, ha="center", va="center", zorder=3)
     ax.text(dx + 90.5, dy + 31.2, r"$[M(R)\!-\!M(D)]$", fontsize=6.9, color=BLUE, ha="left", va="center", zorder=3)
-    ax.text(dx + 95.5, dy + 38.1, "(subst. cost)", fontsize=5.7, color=BLUE, ha="left", va="center", zorder=3)
+    ax.text(dx + 95.5, dy + 38.1, "(subst. cost)", fontsize=6.1, color=BLUE, ha="left", va="center", zorder=3)
     ax.text(dx + 144.5, dy + 32.2, "+", fontsize=7.1, color=INK, ha="center", va="center", zorder=3)
     ax.text(dx + 150.0, dy + 31.2, r"$[M(D)\!-\!M(G)]$", fontsize=6.9, color=TEAL, ha="left", va="center", zorder=3)
-    ax.text(dx + 154.0, dy + 38.1, "(borrowed)", fontsize=5.7, color=TEAL, ha="left", va="center", zorder=3)
+    ax.text(dx + 154.0, dy + 38.1, "(borrowed)", fontsize=6.1, color=TEAL, ha="left", va="center", zorder=3)
 
 
 def draw_panel_c(ax, height_pt: float):
@@ -386,33 +386,34 @@ def draw_panel_c(ax, height_pt: float):
     tail_flat = [sum(tail_orig) / len(tail_orig)] * 5
 
     rows = [
-        ("ClassMean", r"$r[c]=m[c]$", tail_orig, nt_colors, 32.0),
-        ("Perm", r"$r[\sigma_y(c)]=m[c]$", tail_perm, colors_perm, 79.0),
-        ("Flat", r"$r[c]=\frac{1-m[y]}{C-1}$", tail_flat, ["#94A3B8"] * 5, 126.0),
+        ("ClassMean", r"$r[c]=m[c]$", tail_orig, nt_colors, 30.0),
+        ("Perm", r"$r[\sigma_y(c)]=m[c]$", tail_perm, colors_perm, 72.0),
+        ("Flat", r"$r[c]=\frac{1-m[y]}{C-1}$", tail_flat, ["#94A3B8"] * 5, 114.0),
     ]
 
     chart_x0 = px + 6.5
     chart_w = 78.5
     bar_w = 8.8
     gap = 2.6
-    max_h = 21.0
+    max_h = 18.0
 
     true_bar_cx = chart_x0 + 4.8 + bar_w / 2
-    ax.plot([true_bar_cx, true_bar_cx], [42.0, 162.0], color=INDIGO, lw=0.65, ls=":", alpha=0.55, zorder=1)
+    ax.plot([true_bar_cx, true_bar_cx], [42.0, 149.0], color=INDIGO, lw=0.65, ls=":", alpha=0.55, zorder=1)
 
     for title, eq, tail, cols, ry in rows:
-        rbox(ax, chart_x0, ry, chart_w, 40.5, fc="white", ec=BORDER, lw=0.7, r=2.4, zorder=2)
+        rbox(ax, chart_x0, ry, chart_w, 39.0, fc="white", ec=BORDER, lw=0.7, r=2.4, zorder=2)
         ax.text(chart_x0 + 3.8, ry + 6.8, title, fontsize=6.85, fontweight="bold",
                 color=INDIGO if title == "ClassMean" else INK, ha="left", va="center", zorder=4)
-        ax.text(chart_x0 + chart_w - 3.2, ry + 6.8, eq, fontsize=6.25, color=SUB, ha="right", va="center", zorder=4)
+        ax.text(chart_x0 + chart_w - 3.2, ry + (8.8 if title == "Flat" else 6.8), eq,
+                fontsize=6.75 if title == "ClassMean" else 8.7, color=SUB, ha="right", va="center", zorder=4)
 
-        base_y = ry + 34.2
+        base_y = ry + 32.2
         ax.plot([chart_x0 + 3.2, chart_x0 + chart_w - 3.2], [base_y, base_y], color="#94A3B8", lw=0.65, zorder=3)
 
         th = (true_mass / 0.46) * max_h
         bx0 = chart_x0 + 4.8
         ax.add_patch(Rectangle((bx0, base_y - th), bar_w, th, facecolor=INDIGO, edgecolor="none", zorder=4))
-        ax.text(bx0 + bar_w / 2, base_y + 3.4, r"$y$", fontsize=6.0, fontweight="bold",
+        ax.text(bx0 + bar_w / 2, base_y + 3.4, r"$y$", fontsize=6.1, fontweight="bold",
                 color=INDIGO, ha="center", va="center", zorder=4)
 
         sep_x = bx0 + bar_w + 2.8
@@ -422,21 +423,21 @@ def draw_panel_c(ax, height_pt: float):
             bh = (val / 0.46) * max_h
             bx = sep_x + 2.6 + k * (bar_w - 0.6 + gap - 0.7)
             ax.add_patch(Rectangle((bx, base_y - bh), bar_w - 0.8, bh, facecolor=bc, edgecolor="none", alpha=0.92, zorder=4))
-        ax.text(sep_x + 25.0, base_y + 3.4, r"non-target $c \neq y$", fontsize=5.5, color=MUTED, ha="center", va="center", zorder=4)
+        ax.text(sep_x + 25.0, base_y + 3.4, r"non-target $c \neq y$", fontsize=6.1, color=MUTED, ha="center", va="center", zorder=4)
 
     rx = chart_x0 + chart_w + 3.2
-    arrow(ax, rx + 3.0, 55.0, rx + 3.0, 93.0, color=TEAL, lw=0.9, style="<|-|>", scale=5.6, zorder=5)
-    ax.text(rx + 6.5, 74.0, "Identity", fontsize=6.7, fontweight="bold", color=TEAL, ha="left", va="center", rotation=90)
-    ax.text(rx + 13.8, 74.0, "(names)", fontsize=5.8, color=MUTED, ha="left", va="center", rotation=90)
+    arrow(ax, rx + 3.0, 51.0, rx + 3.0, 87.0, color=TEAL, lw=0.9, style="<|-|>", scale=5.6, zorder=5)
+    ax.text(rx + 6.5, 69.0, "Identity", fontsize=6.7, fontweight="bold", color=TEAL, ha="left", va="center", rotation=90)
+    ax.text(rx + 13.8, 69.0, "(names)", fontsize=6.1, color=MUTED, ha="left", va="center", rotation=90)
 
-    arrow(ax, rx + 3.0, 102.0, rx + 3.0, 140.0, color=RED, lw=0.9, style="<|-|>", scale=5.6, zorder=5)
-    ax.text(rx + 6.5, 121.0, "Shape", fontsize=6.7, fontweight="bold", color=RED, ha="left", va="center", rotation=90)
-    ax.text(rx + 13.8, 121.0, "(tail)", fontsize=5.8, color=MUTED, ha="left", va="center", rotation=90)
+    arrow(ax, rx + 3.0, 93.0, rx + 3.0, 129.0, color=RED, lw=0.9, style="<|-|>", scale=5.6, zorder=5)
+    ax.text(rx + 6.5, 111.0, "Shape", fontsize=6.7, fontweight="bold", color=RED, ha="left", va="center", rotation=90)
+    ax.text(rx + 13.8, 111.0, "(tail)", fontsize=6.1, color=MUTED, ha="left", va="center", rotation=90)
 
 
 def build_figure() -> plt.Figure:
     width_in = 7.00
-    height_pt = 173.0
+    height_pt = 159.0
     height_in = height_pt / 72.0
 
     bird_own = load_square_image(ASSETS / "bird_example.jpg", size=360)
