@@ -55,6 +55,8 @@ FULL_FRAME_FREEZE = EVIDENCE_INPUTS / "full_frame_freeze.json"
 FULL_FRAME_REPORT = EVIDENCE_INPUTS / "full_frame_report.json"
 GCAL_FREEZE = EVIDENCE_INPUTS / "gcal_freeze.json"
 GCAL_REPORT = EVIDENCE_INPUTS / "gcal_report.json"
+NINE_FREEZE = EVIDENCE_INPUTS / "nine_freeze.json"
+NINE_REPORT = EVIDENCE_INPUTS / "nine_report.json"
 FULL_FRAME_CUB_FREEZE = EVIDENCE_INPUTS / "full_frame_cub_freeze.json"
 FULL_FRAME_CUB_REPORT = EVIDENCE_INPUTS / "full_frame_cub_report.json"
 STAGE1_MULTIPLICITY = EVIDENCE_INPUTS / "stage1_multiplicity.json"
@@ -74,6 +76,8 @@ REQUIRED_INPUTS = (
     TIMING,
     GCAL_FREEZE,
     GCAL_REPORT,
+    NINE_FREEZE,
+    NINE_REPORT,
     FULL_FRAME_CUB_FREEZE,
     FULL_FRAME_CUB_REPORT,
     STAGE1_MULTIPLICITY,
@@ -114,6 +118,8 @@ TABLE_NAMES = (
     "tab_training_coefficients.tex",
     "tab_regional_loss.tex",
     "tab_prior.tex",
+    "tab_nine.tex",
+    "tab_nine_supp.tex",
 )
 
 
@@ -619,6 +625,93 @@ def gcal_numbers(freeze, report):
     return "\n".join(lines) + "\n"
 
 
+def nine_numbers(freeze: dict, report: dict) -> str:
+    """Numerical commands for the nine-site broadcast (G9) and symmetric calibration (Rcal) study."""
+    plan = freeze["plan"]
+    seeds = freeze["seeds"]
+    stats = plan["statistics"]
+    if (report["plan"] != plan or report["seeds"] != seeds or seeds != [101, 211, 307, 401, 503]
+            or stats["root"] != 20270319 or stats["n_boot"] != 20000
+            or report["jobs"] != dict(training=28, inference=25, repeats=3, retries=0, failed=0, nan=0)
+            or set(report["datasets"]) != set(plan["datasets"])):
+        raise ValueError("Nine-site report disagrees with frozen specification")
+    repeats = {r["dataset"]: r for r in freeze["runs"] if r["arm"] == "repeat"}
+    if (set(repeats) != set(plan["datasets"])
+            or any(r["status"] != "completed" or r.get("identical_epochs") != 60 or r["seed"] != 101
+                   for r in repeats.values())):
+        raise ValueError("Nine-site native R s101 reproduction checks failed")
+    lines = [_source_comments([NINE_FREEZE, NINE_REPORT])]
+
+    def define(key, value):
+        lines.append(rf"\newcommand{{\Nine{key}}}{{{value}}}")
+
+    fam_a = report["families"]["A"]
+    fam_b = report["families"]["B"]
+    if len(fam_a) != 12 or len(fam_b) != 2:
+        raise ValueError("Unexpected nine-site family sizes")
+    for fam_name, rows in (("A", fam_a), ("B", fam_b)):
+        if [[r["dataset"], r["left"], r["right"]] for r in rows] != plan["families"][fam_name]:
+            raise ValueError(f"Nine-site family {fam_name} contrast order disagrees with plan")
+        p_vals = [r["p"] for r in rows]
+        for r, bh_q, by_q, holm_p in zip(rows, _adjust(p_vals, "bh"), _adjust(p_vals, "by"),
+                                         _adjust(p_vals, "holm"), strict=True):
+            lo90, hi90 = r["ci90_pp"]
+            dec = (("positive" if r["mean_pp"] > 0 else "negative") if bh_q <= 0.05
+                   else ("equivalent" if -0.5 < lo90 <= hi90 < 0.5 else "unresolved"))
+            abs_mr = report["datasets"][r["dataset"]]["absolute_mr_percent"]
+            if (r["decision"] != dec or abs(r["q"] - bh_q) > 1e-12
+                    or abs(r["by"] - by_q) > 1e-12 or abs(r["holm"] - holm_p) > 1e-12
+                    or abs((abs_mr[r["left"]]["mean"] - abs_mr[r["right"]]["mean"]) - r["mean_pp"]) > 1e-9
+                    or r["wins"] + r["losses"] + r["tied_seeds"] != len(seeds)):
+                raise ValueError(f"Nine-site family {fam_name} row disagrees with frozen rule: {r}")
+
+    define("ATests", len(fam_a))
+    define("BTests", len(fam_b))
+    define("TotalTests", len(fam_a) + len(fam_b))
+    define("Random", stats["root"])
+    define("NewRuns", report["jobs"]["inference"])
+    define("TotalJobs", report["jobs"]["training"])
+    define("Repeats", report["jobs"]["repeats"])
+
+    ds_labels = {"cub": "Cub", "aircraft": "Air", "cars": "Cars"}
+    for ds, label in ds_labels.items():
+        rep = repeats[ds]
+        define(label + "RepeatEpoch", rep["epoch"])
+        define(label + "RepeatValMR", f"{100 * rep['val_mr']:.2f}")
+        abs_mr = report["datasets"][ds]["absolute_mr_percent"]
+        define(label + "GNineMR", f"{abs_mr['G9']['mean']:.2f}")
+        if "Rcal" in abs_mr:
+            define(label + "RcalMR", f"{abs_mr['Rcal']['mean']:.2f}")
+        desc = report["datasets"][ds]["descriptive"]
+        for key, suffix in (("Rcal - R", "RcalVsR"), ("Rcal - G", "RcalVsG")):
+            if key in desc:
+                define(label + suffix, f"{desc[key]['mean_pp']:+.2f}")
+                define(label + suffix + "Wins", desc[key]["wins"])
+
+    kind_map = {("G9", "G"): "Struct", ("R", "G9"): "Reg", ("M", "G9"): "Mean", ("D", "G9"): "Donor"}
+    for row in fam_a:
+        prefix = ds_labels[row["dataset"]] + kind_map[row["left"], row["right"]]
+        define(prefix, f"{row['mean_pp']:+.2f}")
+        define(prefix + "CI", _fmt_ci(row["ci95_pp"]).strip("$"))
+        define(prefix + "CINinety", _fmt_ci(row["ci90_pp"]).strip("$"))
+        define(prefix + "Q", _fmt_q(row["q"]))
+        define(prefix + "BYVal", f"{row['by']:#.2g}")
+        define(prefix + "HolmVal", f"{row['holm']:#.2g}")
+        define(prefix + "TPVal", f"{row['t_p']:#.2g}")
+        define(prefix + "Wins", row["wins"])
+        define(prefix + "Losses", row["losses"])
+
+    for row in fam_b:
+        prefix = ds_labels[row["dataset"]] + "Sym"
+        define(prefix, f"{row['mean_pp']:+.2f}")
+        define(prefix + "CI", _fmt_ci(row["ci95_pp"]).strip("$"))
+        define(prefix + "CINinety", _fmt_ci(row["ci90_pp"]).strip("$"))
+        define(prefix + "Q", _fmt_q(row["q"]))
+        define(prefix + "Wins", row["wins"])
+
+    return "\n".join(lines) + "\n"
+
+
 def full_frame_cub_numbers(freeze, report, teacher):
     """Numerical commands for the CUB full-frame global teacher check."""
     plan = freeze["plan"]
@@ -1108,12 +1201,14 @@ def _cell(mean_pp: float, positive: int, supported: bool) -> str:
     return rf"${value}_{{\,{positive}}}$"
 
 
-def build_gcal_table(s1, s2, freeze, report, sources):
+def build_gcal_table(s1, s2, freeze, report, nine_freeze, nine_report, sources):
     first, _ = _index_s1(s1)
     seeds = {}
     effects = paper_effects(s1, s2, seeds)
     gcal_numbers(freeze, report)  # validates the follow-up against its frozen plan
+    nine_numbers(nine_freeze, nine_report)  # validates Family B against its frozen plan
     q_max = freeze["plan"]["statistics"]["q_threshold"]
+    fam_b = {r["dataset"]: r for r in nine_report["families"]["B"]}
 
     def stage1(name, reverse=False):
         row = first[name]
@@ -1130,6 +1225,10 @@ def build_gcal_table(s1, s2, freeze, report, sources):
         row = data["primary"][key]
         return _cell(row["mean_pp"], row["wins"], row["q"] <= q_max)
 
+    def sym_cal(dataset):
+        row = fam_b[dataset]
+        return _cell(row["mean_pp"], row["wins"], row["decision"] == "positive")
+
     lines = [
         r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{1.5pt}",
         r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrr@{}}",
@@ -1140,7 +1239,8 @@ def build_gcal_table(s1, s2, freeze, report, sources):
         mean_pp, _, _, supported, _, _ = effects[key + "Net"]
         lines.append(" & ".join([r"\NumEpochs, DINOv2" if i == 0 else "", _DATASET_NAMES[ds],
                                  _cell(mean_pp, seeds[key + "Net"][0], supported),
-                                 follow_up(ds, ("Gc", "G")), follow_up(ds, ("R", "Gc")), "--"]) + r" \\")
+                                 follow_up(ds, ("Gc", "G")), follow_up(ds, ("R", "Gc")),
+                                 sym_cal(ds)]) + r" \\")
     for teacher, label in (("dinov2", r"\ShortEpochs, DINOv2"), ("vitb16", r"\ShortEpochs, ViT-B/16")):
         lines.append(r"\midrule")
         for i, ds in enumerate(("cub", "aircraft")):
@@ -1152,12 +1252,12 @@ def build_gcal_table(s1, s2, freeze, report, sources):
     lines.extend([
         r"\bottomrule", r"\end{tabular*}",
         r"\caption{MNv3-L differences (pp). $G_{\rm cal}$ and $R_{\rm cal}$ apply the same out-of-fold "
-        r"temperature to the global target of $G$ and \reg{} ($R$), respectively. $R_{\rm cal}$ keeps $R$'s "
-        r"$\lambda$ and was untested (--) at \NumEpochs{} epochs. The \NumEpochs-epoch $G_{\rm cal}$ contrasts "
-        r"form a separate $\GcalTests$-test BH family designed after the main tests. "
-        r"The \ShortEpochs-epoch runs use Stage~1 intervals, freeze BN statistics "
-        r"and the first \LargeFrozenBlocks{} blocks, keep partial batches and omit flips and learning-rate decay. "
-        r"Bold marks support. Subscripts count seeds favoring the left arm out of $\NumSeeds$.}",
+        r"temperature to the global target of $G$ and \reg{} ($R$), with $R$'s $\lambda$ unchanged. "
+        r"At \NumEpochs{} epochs, $G_{\rm cal}\!-\!G$ and $R\!-\!G_{\rm cal}$ form a $\GcalTests$-test BH family "
+        r"and $R_{\rm cal}\!-\!G_{\rm cal}$ a $\NineBTests$-test BH family, both designed after the main tests. "
+        r"The \ShortEpochs-epoch runs use Stage~1 intervals (frozen BN and first \LargeFrozenBlocks{} blocks, "
+        r"partial batches kept, no flips or LR decay). "
+        r"Bold: supported; subscripts: seeds favoring the left arm out of $\NumSeeds$.}",
         r"\label{tab:gcal}", r"\end{table}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
@@ -2445,6 +2545,14 @@ def build_family_roadmap_table(comparisons: list, sources: list[Path]) -> str:
         ("Full frame, CUB", r"\FullFrameTests", followup, "Stage~1 and Aircraft full-frame results"),
         (r"$G_{\mathrm{cal}}$, CUB and Aircraft", r"\GcalTests", followup,
          "Stage~1 results, including 20-epoch calibration"),
+        (r"Nine-site control (\globnine{}), Family~A", count("nine_a_bh"),
+         followup + r"; BY, Holm and paired $t$ as sensitivity",
+         r"Stage~1, Stage~2, class-prior and $G_{\mathrm{cal}}$ results"),
+        (r"Matched $R_{\mathrm{cal}}$, Family~B", count("nine_b_bh"),
+         followup + r"; BY, Holm and paired $t$ as sensitivity",
+         r"Stage~1, Stage~2, class-prior and $G_{\mathrm{cal}}$ results"),
+        (r"Matched $R_{\mathrm{cal}}$ descriptive", count("nine_descriptive"), "Descriptive",
+         r"Stage~1, Stage~2, class-prior and $G_{\mathrm{cal}}$ results"),
         ("Cars cohorts $S$ and $A$", f"{cars_s}+{cars_a}",
          f"BH within the {cars_s} Cars comparisons of each cohort, descriptive",
          "Full-split results; reuses existing predictions"),
@@ -2455,7 +2563,7 @@ def build_family_roadmap_table(comparisons: list, sources: list[Path]) -> str:
         r"\begin{table}[!ht]",
         r"\centering\small",
         r"\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.97}",
-        r"\begin{tabular}{@{}p{0.20\linewidth}r p{0.40\linewidth} p{0.315\linewidth}@{}}",
+        r"\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}r >{\raggedright\arraybackslash}p{0.39\linewidth} >{\raggedright\arraybackslash}p{0.305\linewidth}@{}}",
         r"\toprule",
         r"Family & Tests & Decision rule & Results visible at specification \\",
         r"\midrule",
@@ -2591,6 +2699,160 @@ def build_prior_table(s2, prior, sources):
     return "\n".join(lines)
 
 
+def build_nine_table(freeze: dict, report: dict, sources: list[Path]) -> str:
+    """Main-paper summary of the nine-site broadcast control (Family A, 12 BH tests)."""
+    nine_numbers(freeze, report)
+    order = ("cub", "aircraft", "cars")
+    fam_a = {(r["dataset"], r["left"], r["right"]): r for r in report["families"]["A"]}
+    by_lost = [(r["dataset"], r["left"], r["right"]) for r in report["families"]["A"]
+               if r["decision"] in ("positive", "negative") and r["by"] > 0.05]
+    if by_lost != [("cars", "G9", "G")]:
+        raise ValueError(f"Unexpected BY losses in Family A: {by_lost}")
+    g9_mr = [report["datasets"][ds]["absolute_mr_percent"]["G9"]["mean"] for ds in order]
+    lines = [
+        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{4pt}",
+        r"\renewcommand{\arraystretch}{1.15}",
+        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}",
+        r"\toprule", r" & CUB & Aircraft & Cars \\", r"\midrule",
+        r"\globnine{} MR (\%) & " + " & ".join(f"{v:.2f}" for v in g9_mr) + r" \\",
+        r"\midrule",
+    ]
+    contrasts = (
+        (("G9", "G"), r"$\globnine - G$"),
+        (("R", "G9"), r"$R - \globnine$"),
+        (("D", "G9"), r"$D - \globnine$"),
+        (("M", "G9"), r"$M - \globnine$"),
+    )
+    for (left, right), label in contrasts:
+        cells = [label]
+        for ds in order:
+            row = fam_a[ds, left, right]
+            supported = row["decision"] in ("positive", "negative")
+            marker = r"$^{\circ}$" if supported and row["by"] > 0.05 else ""
+            cells.append(_chip(row["mean_pp"], supported) + marker)
+        lines.append(" & ".join(cells) + r" \\")
+    lines.extend([
+        r"\bottomrule", r"\end{tabular*}",
+        r"\caption{Nine-site broadcast (\globnine{}), MNv3-L, $\NumSeeds$ seeds. "
+        r"Top: test macro recall (\%); \globnine{} broadcasts $s_T(t^g)$ to all nine sites at native $\lambda$. "
+        r"Bottom: paired differences (pp) in the $\NineATests$-test BH family ($q\le\FdrLevel$); "
+        r"shading and $^{\circ}$ (lost under BY) match Table~\ref{tab:mechanism-main} (details in Supplementary Table~S13).}",
+        r"\label{tab:nine}", r"\end{table}", _source_comments(sources), "",
+    ])
+    return "\n".join(lines)
+
+
+def build_nine_supp_table(freeze: dict, report: dict, sources: list[Path]) -> str:
+    """Complete supplementary table for Families A and B, descriptive contrasts and new arm scores."""
+    nine_numbers(freeze, report)
+    seeds = freeze["seeds"]
+    arm_tex = {"G9": r"\globnine{}", "G": "$G$", "R": "$R$", "M": "$M$", "D": "$D$",
+               "Rcal": r"$R_{\mathrm{cal}}$", "Gcal": r"$G_{\mathrm{cal}}$"}
+    dec_tex = {"positive": "Positive", "negative": "Negative", "equivalent": "Equivalent", "unresolved": "Unresolved"}
+
+    def fmt_p(val: float) -> str:
+        return f"${val:.5f}$"
+
+    lines = [
+        r"\begin{table}[!ht]",
+        r"\centering\footnotesize",
+        r"\caption{Complete statistics for the nine-site broadcast (\globnine{}) and matched global-calibration "
+        r"($R_{\mathrm{cal}}$) follow-up (MNv3-L, \NumEpochs{} epochs, DINOv2-B/14, $\NumSeeds$ paired seeds). "
+        r"Panel~A gives the $\NineATests$-test Family~A and $\NineBTests$-test Family~B bootstrap results "
+        r"($\Draws$ draws on the exact integer macro-recall grid, root seed $\NineRandom$), within-family BH, BY "
+        r"and Holm adjustments, unadjusted paired-$t$ two-sided $p$ values ($\mathrm{df}=4$) and frozen decisions "
+        r"($^{\circ}$: BH-supported but not retained under BY, Holm or paired $t$). "
+        r"Panel~B gives descriptive paired differences outside the two BH families. "
+        r"Panel~C gives mean validation and test macro recall (\%) and per-seed test macro recall / selected epoch "
+        r"for the $\NineNewRuns$ newly trained runs.}",
+        r"\label{tab:nine-supp}",
+        r"\setlength{\tabcolsep}{1.2pt}",
+        r"\renewcommand{\arraystretch}{1.05}",
+        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cllrcclrrrrl@{}}",
+        r"\toprule",
+        r"\multicolumn{12}{@{}l}{\textbf{A. Formal test families (BH within Family~A, 12 tests, and Family~B, 2 tests)}} \\",
+        r"Fam. & Dataset & Contrast & Mean & 95\% CI & 90\% CI & \multicolumn{1}{c}{$p$} & BH $q$ & BY & Holm & $t$ $p$ & Decision \\",
+        r"\midrule",
+    ]
+    for fam_key in ("A", "B"):
+        if fam_key == "B":
+            lines.append(r"\midrule")
+        for r in report["families"][fam_key]:
+            contrast = f"{arm_tex[r['left']]} $-$ {arm_tex[r['right']]}"
+            supported = r["decision"] in ("positive", "negative")
+            mark = r"$^{\circ}$" if supported and r["by"] > 0.05 else ""
+            lines.append(" & ".join([
+                fam_key,
+                _DATASET_NAMES[r["dataset"]],
+                contrast,
+                f"${r['mean_pp']:+.2f}$",
+                _fmt_ci(r["ci95_pp"]),
+                _fmt_ci(r["ci90_pp"]),
+                fmt_p(r["p"]),
+                fmt_p(r["q"]),
+                fmt_p(r["by"]),
+                fmt_p(r["holm"]),
+                fmt_p(r["t_p"]),
+                dec_tex[r["decision"]] + mark,
+            ]) + r" \\")
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular*}",
+        r"\par\medskip",
+        r"\setlength{\tabcolsep}{3pt}",
+        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrrr@{}}",
+        r"\toprule",
+        r"\multicolumn{9}{@{}l}{\textbf{B. Descriptive differences (pp; not tested)}} \\",
+        "Dataset & Contrast & Mean & " + " & ".join(map(str, seeds)) + r" & Wins \\",
+        r"\midrule",
+    ])
+    for ds in ("aircraft", "cub"):
+        for key in ("Rcal - R", "Rcal - G"):
+            left, right = key.split(" - ")
+            row = report["datasets"][ds]["descriptive"][key]
+            cells = [
+                _DATASET_NAMES[ds],
+                f"{arm_tex[left]} $-$ {arm_tex[right]}",
+                f"${row['mean_pp']:+.2f}$",
+                *(f"${v:+.2f}$" for v in row["per_seed_pp"]),
+                f"{row['wins']}/{len(seeds)}",
+            ]
+            lines.append(" & ".join(cells) + r" \\")
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular*}",
+        r"\par\medskip",
+        r"\setlength{\tabcolsep}{2pt}",
+        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrccccc@{}}",
+        r"\toprule",
+        r"\multicolumn{9}{@{}l}{\textbf{C. Newly trained arms: mean validation and test MR (\%) and per-seed test MR (\%) / selected epoch}} \\",
+        "Dataset & Arm & Val MR & Test MR & " + " & ".join(map(str, seeds)) + r" \\",
+        r"\midrule",
+    ])
+    val_by_run = {(r["dataset"], r["arm"], r["seed"]): 100 * r["val_mr"]
+                  for r in freeze["runs"] if r["arm"] in ("G9", "Rcal")}
+    for ds, arms in (("aircraft", ("G9", "Rcal")), ("cub", ("G9", "Rcal")), ("cars", ("G9",))):
+        for arm in arms:
+            info = report["datasets"][ds]["absolute_mr_percent"][arm]
+            val_mean = mean(val_by_run[ds, arm, s] for s in seeds)
+            per_seed_cells = [f"{mr:.2f} / {ep}" for mr, ep in zip(info["per_seed"], info["epochs"], strict=True)]
+            lines.append(" & ".join([
+                _DATASET_NAMES[ds],
+                arm_tex[arm],
+                f"{val_mean:.2f}",
+                f"{info['mean']:.2f}",
+                *per_seed_cells,
+            ]) + r" \\")
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular*}",
+        r"\end{table}",
+        _source_comments(sources),
+        "",
+    ])
+    return "\n".join(lines)
+
+
 # Arm names are typeset only after report keys and contrasts have been validated.
 _ARM_MACROS = {
     "RegKL": "reg", "VFixed": "vf", "Donor": "don", "ClassMean": "cmn",
@@ -2672,14 +2934,21 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     }
     outputs["tab_arm_means.tex"] = build_arm_means_table(s1, s2, decomp_ca, decomp_cars,
                                                          [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS])
-    outputs["tab_gcal.tex"] = build_gcal_table(s1, s2, read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT),
-                                               [STAGE1_REPORT, STAGE2_REPORT, GCAL_FREEZE, GCAL_REPORT])
+    outputs["tab_gcal.tex"] = build_gcal_table(
+        s1, s2, read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT),
+        read_json(root / NINE_FREEZE), read_json(root / NINE_REPORT),
+        [STAGE1_REPORT, STAGE2_REPORT, GCAL_FREEZE, GCAL_REPORT, NINE_FREEZE, NINE_REPORT],
+    )
     outputs["tab_family_roadmap.tex"] = build_family_roadmap_table(read_json(root / COMPARISONS), [COMPARISONS])
     outputs["tab_regional_loss.tex"] = build_regional_loss_table(read_json(root / REGIONAL_LOSS), [REGIONAL_LOSS])
     outputs["tab_prior.tex"] = build_prior_table(s2, read_json(root / PRIOR_REPORT), [STAGE2_REPORT, PRIOR_REPORT])
+    nine_f, nine_r = read_json(root / NINE_FREEZE), read_json(root / NINE_REPORT)
+    outputs["tab_nine.tex"] = build_nine_table(nine_f, nine_r, [NINE_FREEZE, NINE_REPORT])
+    outputs["tab_nine_supp.tex"] = build_nine_supp_table(nine_f, nine_r, [NINE_FREEZE, NINE_REPORT])
     outputs["paper_numbers.tex"] += review_numbers_extra(s1, s2, read_json(root / EQUIVALENCE))
     outputs["paper_numbers.tex"] += review_numbers(s1, s2)
     outputs["paper_numbers.tex"] += gcal_numbers(read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT))
+    outputs["paper_numbers.tex"] += nine_numbers(nine_f, nine_r)
     outputs["paper_numbers.tex"] += full_frame_cub_numbers(read_json(root / FULL_FRAME_CUB_FREEZE),
                                                             read_json(root / FULL_FRAME_CUB_REPORT), teachers["dinov2_cub"])
     outputs["paper_numbers.tex"] += stage1_multiplicity_numbers(s1, read_json(root / STAGE1_MULTIPLICITY))
