@@ -1,4 +1,4 @@
-"""Render RAVD Figures 2-5 at their typeset widths in the IJCAI reference-paper style.
+"""Render RAVD Figures 2-4 at their typeset widths in the IJCAI reference-paper style.
 
 Shared visual grammar:
   - Main figures use a 3.375 in column or a 7.0 in text block.
@@ -127,6 +127,7 @@ def load_all_data() -> dict:
     seed_counts: dict[str, int] = {}
     effects = gt.paper_effects(s1, s2, seed_counts)
     swap_rows = gt.recipe_swap(s1, s2)
+    by_losses = gt.table1_by_losses(effects, gt.by_adjust(s2))
     s2_contrasts, s2_arms = gt._index_s2(s2)
     pn_text = PAPER_NUMBERS.read_text(encoding="utf-8")
     macros = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^}]+)\}", pn_text))
@@ -136,6 +137,7 @@ def load_all_data() -> dict:
         "prior": prior,
         "decomp_ca": decomp_ca,
         "effects": effects,
+        "by_losses": by_losses,
         "seed_counts": seed_counts,
         "swap_rows": swap_rows,
         "s2_contrasts": s2_contrasts,
@@ -740,8 +742,14 @@ def chip_fill(mean_pp: float) -> tuple[float, float, float]:
     return tuple(1.0 - t + t * c / 255.0 for c in rgb)
 
 
+def _fmt_interval_bound(v: float) -> str:
+    if 1e-12 <= abs(v) < 0.005:
+        return f"{v:.3f}"
+    return f"{v:.2f}"
+
+
 def fmt_interval(lo: float, hi: float) -> str:
-    return f"[{lo:.2f}, {hi:.2f}]".replace("-", "\u2212")
+    return f"[{_fmt_interval_bound(lo)}, {_fmt_interval_bound(hi)}]".replace("-", "\u2212")
 
 
 def render_fig3_mechanism_ci(data: dict) -> None:
@@ -752,6 +760,7 @@ def render_fig3_mechanism_ci(data: dict) -> None:
     border and gray text; a dash marks a configuration that was not run.
     """
     effects = data["effects"]
+    by_losses = data["by_losses"]
     rows = [  # (effect-key prefix, student, dataset)
         ("Cub", "MNv3-L", "CUB"),
         ("Air", "MNv3-L", "Aircraft"),
@@ -814,9 +823,12 @@ def render_fig3_mechanism_ci(data: dict) -> None:
                 ls="-" if sup else DASH_PATTERN,
             ))
             c = INK if sup else UNRES_HEX
-            ax.text(xs[j] + 0.34, yb + rh / 2, fmt_signed(float(m)), ha="right", va="center",
+            ax.text(xs[j] + 0.32, yb + rh / 2, fmt_signed(float(m)), ha="right", va="center",
                     fontsize=7.0, color=c)
-            ax.text(xs[j] + 0.37, yb + rh / 2, fmt_interval(float(lo), float(hi)), ha="left",
+            if key in by_losses:
+                ax.text(xs[j] + 0.323, yb + rh / 2, "\u00b0", ha="left", va="center",
+                        fontsize=7.0, color=c)
+            ax.text(xs[j] + 0.375, yb + rh / 2, fmt_interval(float(lo), float(hi)), ha="left",
                     va="center", fontsize=6.1, color=c)
 
     # Frame the net-gain column shared by both decompositions
@@ -1117,7 +1129,6 @@ def main() -> None:
         render_fig2_replay_bn(data)
         render_fig3_mechanism_ci(data)
         render_fig4_recipe_swap(data)
-        render_fig5_prior(data)
 
 
 if __name__ == "__main__":
