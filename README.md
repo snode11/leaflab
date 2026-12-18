@@ -14,6 +14,17 @@
 | [`tools/storage_guard.py`](tools/storage_guard.py) | 仓库大文件与磁盘空间防护脚本（配合 `.githooks/pre-commit` 使用）。 |
 | [`tools/gpu_pool.py`](tools/gpu_pool.py) | 面向共享 4× L40 多卡服务器的统一 LPT 调度池（单池排程、共享卡感知选卡、显存虚拟预扣与错峰启动、自适应 `num_workers`）。 |
 
+## CUDA training
+
+`requirements.txt` lists the archived CUDA 12.1 training environment and the plotting dependency.
+Before running `experiments/ravd/train.py` directly on CUDA, set the workspace configuration in the same shell.
+
+```bash
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
+```
+
+The training entry point checks this value and raises a runtime error if it is missing or different.
+
 ## 本地测试
 
 ```bash

@@ -44,6 +44,13 @@ _CUB_AIR = {
         "w3_reg_baselines_{ds}_dinov2_mnv3l_region_uniform_class_mean_s{seed}",
     ),
 }
+_SOURCE_IDS = {
+    _CUB_AIR["RegKL"][0]: "runs/main_substitutions",
+    _CUB_AIR["VFixed"][0]: "runs/mechanism_controls",
+    _CUB_AIR["ClassMean"][0]: "runs/regional_baselines",
+    FETCHED: "runs/regional_loss_logs",
+}
+EPOCHS = 60
 
 
 def run_source(ds: str, arm: str) -> tuple[str, str]:
@@ -53,7 +60,6 @@ def run_source(ds: str, arm: str) -> tuple[str, str]:
     if ds == "cars":
         return FETCHED, f"w8_cars_dinov2_mnv3l_region_uniform{_MAIN_SUFFIX[arm]}_s{{seed}}"
     return _CUB_AIR[arm]
-EPOCHS = 60
 
 
 def _read(path: Path) -> dict | list:
@@ -136,7 +142,7 @@ def extract(root: Path) -> dict:
         "student": "mobilenet_v3_large",
         "teacher": "dinov2",
         "epochs": EPOCHS,
-        "sources": sorted({f"{RETURNS.as_posix()}/{run_source(ds, arm)[0]}" for ds in DATASETS for arm in ARM_NAMES}),
+        "sources": sorted({_SOURCE_IDS[run_source(ds, arm)[0]] for ds in DATASETS for arm in ARM_NAMES}),
         "datasets": datasets,
     }
 
