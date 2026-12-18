@@ -24,6 +24,7 @@ MODERN_ETA_MIN = 1e-6
 MODERN_METHODS = frozenset((
     "A",
     "region_uniform",
+    "region_uniform_global",
     "crop_replay",
     "region_uniform_vfixed",
     "region_uniform_donor",
