@@ -104,3 +104,36 @@ def test_reproduction_and_bounds():
         compare("R", old, new)
     assert plan.decision(1, [0, 2], .05) == "positive"
     assert plan.decision(0, [-.5, .1], .051) == "unresolved"
+
+
+def test_evaluation_lock(monkeypatch):
+    from experiments.ravd import nine_evaluation as ev
+    monkeypatch.setattr(ev, "git", lambda *args: "" if args[0] == "diff" else "confirmed")
+    with pytest.raises(ValueError, match="unconfirmed"):
+        ev.authorize("other")
+    frozen = dict(plan=plan.PLAN, runs=[])
+    receipt = {"commit": "wrong"}
+    monkeypatch.setattr(ev, "read", lambda path: receipt if path.name == "verified.json" else frozen)
+    with pytest.raises(ValueError, match="verification"):
+        ev.authorize("confirmed")
+    receipt["commit"] = "confirmed"
+    with pytest.raises(ValueError, match="reproduction"):
+        ev.authorize("confirmed")
+    frozen["runs"] = [dict(arm="repeat", dataset=d, identical_epochs=60) for d in plan.DATASETS]
+    frozen["runs"].extend([dict(arm="G9", status="nan"), dict(arm="Rcal", status="completed")])
+    assert ev.authorize("confirmed") == [frozen["runs"][-1]]
+    with pytest.raises(ValueError, match="unlisted"):
+        ev.infer("confirmed", [], ["unlisted"])
+
+
+def test_large_grid():
+    from math import lcm
+    sizes = [23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71]
+    assert lcm(*sizes) > 2**63
+    y = np.repeat(np.arange(len(sizes)), sizes)
+    def arm(labels):
+        preds = plan.single_stats.Predictions(np.arange(len(y)), y, np.eye(len(sizes))[labels])
+        return dict.fromkeys(plan.SEEDS, preds)
+    row, = plan._paired({"G9": arm(y), "G": arm((y + 1) % len(sizes))}, [("G9", "G")], 17)
+    assert row["ci95_pp"] == pytest.approx([100., 100.])
+    assert row["p"] == 1/20001
