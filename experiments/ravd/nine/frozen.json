@@ -1,0 +1,778 @@
+{
+  "plan": {
+    "datasets": [
+      "aircraft",
+      "cub",
+      "cars"
+    ],
+    "seeds": [
+      101,
+      211,
+      307,
+      401,
+      503
+    ],
+    "families": {
+      "A": [
+        [
+          "aircraft",
+          "G9",
+          "G"
+        ],
+        [
+          "aircraft",
+          "R",
+          "G9"
+        ],
+        [
+          "aircraft",
+          "M",
+          "G9"
+        ],
+        [
+          "aircraft",
+          "D",
+          "G9"
+        ],
+        [
+          "cub",
+          "G9",
+          "G"
+        ],
+        [
+          "cub",
+          "R",
+          "G9"
+        ],
+        [
+          "cub",
+          "M",
+          "G9"
+        ],
+        [
+          "cub",
+          "D",
+          "G9"
+        ],
+        [
+          "cars",
+          "G9",
+          "G"
+        ],
+        [
+          "cars",
+          "R",
+          "G9"
+        ],
+        [
+          "cars",
+          "M",
+          "G9"
+        ],
+        [
+          "cars",
+          "D",
+          "G9"
+        ]
+      ],
+      "B": [
+        [
+          "aircraft",
+          "Rcal",
+          "Gcal"
+        ],
+        [
+          "cub",
+          "Rcal",
+          "Gcal"
+        ]
+      ]
+    },
+    "design": "NVIDIA L40 with UUID recorded. MobileNetV3-Large, 352 square, modern_ft, 60 epochs. Use the archived native RegKL configuration for each dataset and seed, including exact coef_a, initialization, order, horizontal flips, grid, pooling and shared head. Frozen DINOv2-B/14 formal head.",
+    "selection": "Maximum validation macro recall after BN recalibration, earliest epoch for ties. Repeat native R s101 for each dataset. Require identical selected epoch and all raw and recalibrated validation metrics at all 60 epochs before freeze. Exclude repeats from inference. Require a pushed freeze and successful verification before test access.",
+    "arms": {
+      "G9": "Broadcast the same image's uncalibrated center-crop global KD distribution (T=4) to all nine sites.",
+      "Rcal": "Native R with formal_cal global logits divided by the same held-out fold temperature as Gcal. Keep aligned regional targets unchanged. Aircraft and CUB only.",
+      "Gcal": "Reuse 60-epoch Gcal predictions for Aircraft and CUB.",
+      "G": "Reuse G_modern",
+      "R": "Reuse aligned RegKL",
+      "M": "Reuse ClassMean",
+      "D": "Reuse Donor"
+    },
+    "references": "Stage 1 recalibrated G, R and D plus W3 ClassMean for Aircraft and CUB. Stage 2 5b for Cars. Reuse existing predictions without retraining.",
+    "statistics": {
+      "root": 20270319,
+      "n_boot": 20000,
+      "sampling": "SeedSequence(root).spawn(3) in dataset order, each child generates one uint64 seed for single_stats.resample_counts. Resample photos within class and paired seeds with replacement. Share draws across arms and families. For missing seeds restrict comparisons to the paired intersection, sharing photo draws and seed positions for equal sample sizes.",
+      "metric": "Macro recall differences in pp on the exact integer grid using the LCM of class sizes.",
+      "intervals": "Linear percentile intervals at [2.5,97.5] and [5,95].",
+      "p": "(1 + count(abs(draw - observed) >= abs(observed))) / (n_boot + 1)",
+      "decision": "BH separately within A (12) and B (2). At q <= 0.05 report difference by mean sign. Otherwise practical equivalence requires both 90% endpoints strictly inside (-0.5,+0.5) pp. All other results are unresolved.",
+      "sensitivity": "BY and Holm within each family. Two-sided paired t across seeds (df=4 for five, n-1 for incomplete pairs), unadjusted. Zero variance makes the t test undefined."
+    },
+    "failures": "Nonfinite loss is missing without retry or seed replacement. Pause per pool rules. Stop below four paired seeds or on any failed reproduction. Pool retries crashes and OOM from scratch.",
+    "descriptive": [
+      "Mean and per-seed MR and selected epochs by arm",
+      "Rcal - R",
+      "Rcal - G"
+    ],
+    "interpretation": [
+      "Positive R - G9 supports information in aligned regional targets beyond the global target at equal structure.",
+      "Positive G9 - G with unresolved or equivalent R - G9 means the zero-additional-information structure can account for the gain. Do not attribute it to regional content. State this in the paper.",
+      "Apply both rules to M - G9 and D - G9 for class-mean and borrowed targets respectively.",
+      "G9 - G describes structure alone. Unresolved does not establish absence of an effect.",
+      "Only positive Aircraft Rcal - Gcal supports a 60-epoch regional gain under shared global calibration. Otherwise restrict the claim to uncalibrated G. Report CUB as observed."
+    ],
+    "disclosure": "Designed after seeing all Stage 1, Stage 2, class-prior and Gcal test results and reviewer comments. Both new arms inherit lambda from native uncalibrated RegKL without refitting."
+  },
+  "training_commit": "8bfae3f321ea36c5ef308c29841c978e11e6ebcb",
+  "runs": [
+    {
+      "dataset": "cars",
+      "seed": 101,
+      "arm": "G9",
+      "run_name": "nine_cars_G9_s101",
+      "native": "w8_cars_dinov2_mnv3l_region_uniform_s101",
+      "coef_a": 0.621861392856735,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 1,
+          "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e",
+          "start_utc": "2026-12-18T10:03:49.584404+00:00",
+          "end_utc": "2026-12-18T12:06:35.669605+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 54,
+      "val_mr": 0.8714285714285714,
+      "seconds": 7363.918004391715,
+      "checkpoint_blob": "412b67d09665e671061eda1720aa05d9e4780c3b"
+    },
+    {
+      "dataset": "cars",
+      "seed": 101,
+      "arm": "repeat",
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_s101_repeat",
+      "native": "w8_cars_dinov2_mnv3l_region_uniform_s101",
+      "coef_a": 0.621861392856735,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 2,
+          "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978",
+          "start_utc": "2026-12-18T10:03:49.688161+00:00",
+          "end_utc": "2026-12-18T12:04:41.783152+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "identical_epochs": 60,
+      "epoch": 37,
+      "val_mr": 0.8775510204081632,
+      "seconds": 7249.389320852235,
+      "checkpoint_blob": "cb268f54943d53d0002dfb82fe7a9700816b4da4"
+    },
+    {
+      "dataset": "cars",
+      "seed": 211,
+      "arm": "G9",
+      "run_name": "nine_cars_G9_s211",
+      "native": "w8_cars_dinov2_mnv3l_region_uniform_s211",
+      "coef_a": 0.621861392856735,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 3,
+          "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab",
+          "start_utc": "2026-12-18T10:03:49.785970+00:00",
+          "end_utc": "2026-12-18T12:03:47.391093+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 56,
+      "val_mr": 0.8775510204081632,
+      "seconds": 7195.524613333866,
+      "checkpoint_blob": "52d17ccfa9183fed5ca24f48a6f17edc44db9443"
+    },
+    {
+      "dataset": "cars",
+      "seed": 307,
+      "arm": "G9",
+      "run_name": "nine_cars_G9_s307",
+      "native": "w8_cars_dinov2_mnv3l_region_uniform_s307",
+      "coef_a": 0.621861392856735,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 0,
+          "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894",
+          "start_utc": "2026-12-18T10:03:49.880766+00:00",
+          "end_utc": "2026-12-18T12:03:07.037025+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 52,
+      "val_mr": 0.8642857142857143,
+      "seconds": 7154.580135283992,
+      "checkpoint_blob": "36abbaa20d355d9885719090ba0d502fcd11cf7f"
+    },
+    {
+      "dataset": "cars",
+      "seed": 401,
+      "arm": "G9",
+      "run_name": "nine_cars_G9_s401",
+      "native": "w8_cars_dinov2_mnv3l_region_uniform_s401",
+      "coef_a": 0.621861392856735,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 1,
+          "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e",
+          "start_utc": "2026-12-18T10:04:07.130905+00:00",
+          "end_utc": "2026-12-18T12:06:44.945145+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 37,
+      "val_mr": 0.8693877551020408,
+      "seconds": 7355.887030759826,
+      "checkpoint_blob": "71a3ed55789ded449491b000d6cb4cef64778365"
+    },
+    {
+      "dataset": "cars",
+      "seed": 503,
+      "arm": "G9",
+      "run_name": "nine_cars_G9_s503",
+      "native": "w8_cars_dinov2_mnv3l_region_uniform_s503",
+      "coef_a": 0.621861392856735,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 2,
+          "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978",
+          "start_utc": "2026-12-18T10:04:07.239253+00:00",
+          "end_utc": "2026-12-18T12:05:05.126748+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 47,
+      "val_mr": 0.8704081632653061,
+      "seconds": 7255.922371655703,
+      "checkpoint_blob": "c8f0eac9b2d221ff57825a418c7d13851101f63e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "G9",
+      "run_name": "nine_cub_G9_s101",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 3,
+          "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab",
+          "start_utc": "2026-12-18T10:04:07.347945+00:00",
+          "end_utc": "2026-12-18T11:38:51.203717+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 37,
+      "val_mr": 0.801,
+      "seconds": 5680.235885221511,
+      "checkpoint_blob": "79660e8163b54c01ad0929845df64ad7c5dc1afb"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "Rcal",
+      "run_name": "nine_cub_Rcal_s101",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 0,
+          "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894",
+          "start_utc": "2026-12-18T10:04:07.464239+00:00",
+          "end_utc": "2026-12-18T11:35:54.929664+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 40,
+      "val_mr": 0.82,
+      "seconds": 5504.129945732653,
+      "checkpoint_blob": "534519998845b958b906728024094eef313e1b55"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "repeat",
+      "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101_repeat",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 1,
+          "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e",
+          "start_utc": "2026-12-18T10:04:24.307898+00:00",
+          "end_utc": "2026-12-18T11:42:50.094246+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "identical_epochs": 60,
+      "epoch": 47,
+      "val_mr": 0.818,
+      "seconds": 5901.822637759149,
+      "checkpoint_blob": "bee21828f8ef20e227cf4bd5651530710fd15d58"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "G9",
+      "run_name": "nine_cub_G9_s211",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 2,
+          "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978",
+          "start_utc": "2026-12-18T10:04:24.427982+00:00",
+          "end_utc": "2026-12-18T11:34:41.023812+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 39,
+      "val_mr": 0.795,
+      "seconds": 5412.559992587194,
+      "checkpoint_blob": "02fee91c5c8a613706f67fb175de12d2c3e46221"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "Rcal",
+      "run_name": "nine_cub_Rcal_s211",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s211",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 3,
+          "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab",
+          "start_utc": "2026-12-18T10:04:24.547239+00:00",
+          "end_utc": "2026-12-18T11:39:04.570551+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 45,
+      "val_mr": 0.822,
+      "seconds": 5676.29792717658,
+      "checkpoint_blob": "fa804e04e43d69acadee6a0a318476df2c2b5794"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "G9",
+      "run_name": "nine_cub_G9_s307",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 0,
+          "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894",
+          "start_utc": "2026-12-18T10:04:24.670500+00:00",
+          "end_utc": "2026-12-18T11:37:16.186210+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 33,
+      "val_mr": 0.806,
+      "seconds": 5568.046498792246,
+      "checkpoint_blob": "c68bbe78515c93391be3b3b15cb01514bfefa19a"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "Rcal",
+      "run_name": "nine_cub_Rcal_s307",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s307",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 1,
+          "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e",
+          "start_utc": "2026-12-18T10:04:42.126376+00:00",
+          "end_utc": "2026-12-18T11:42:53.270023+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 51,
+      "val_mr": 0.82,
+      "seconds": 5886.807040957734,
+      "checkpoint_blob": "09bce6a909bc8b5e985316bc3e8699ff71afc96a"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "G9",
+      "run_name": "nine_cub_G9_s401",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 2,
+          "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978",
+          "start_utc": "2026-12-18T10:04:42.246473+00:00",
+          "end_utc": "2026-12-18T11:34:41.231240+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 45,
+      "val_mr": 0.796,
+      "seconds": 5395.280140519142,
+      "checkpoint_blob": "c2e8c95336c1bcd521ba4226172f9b69a377f960"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "Rcal",
+      "run_name": "nine_cub_Rcal_s401",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s401",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 3,
+          "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab",
+          "start_utc": "2026-12-18T10:04:42.364559+00:00",
+          "end_utc": "2026-12-18T11:38:36.956411+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 48,
+      "val_mr": 0.811,
+      "seconds": 5631.457423524931,
+      "checkpoint_blob": "8c73095a8abde1f431ffe1750e0362c2d1db076f"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "G9",
+      "run_name": "nine_cub_G9_s503",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 0,
+          "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894",
+          "start_utc": "2026-12-18T10:04:42.484158+00:00",
+          "end_utc": "2026-12-18T11:37:25.490710+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 48,
+      "val_mr": 0.806,
+      "seconds": 5560.003016443923,
+      "checkpoint_blob": "d4696fbbd6b123be3d47f477973f4428b6817568"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "Rcal",
+      "run_name": "nine_cub_Rcal_s503",
+      "native": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s503",
+      "coef_a": 0.4535218419587258,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 1,
+          "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e",
+          "start_utc": "2026-12-18T10:05:00.323585+00:00",
+          "end_utc": "2026-12-18T11:43:06.425961+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 56,
+      "val_mr": 0.821,
+      "seconds": 5882.9004455804825,
+      "checkpoint_blob": "eb8deb44c4d8c209ec28a0d4213daad5e75ce796"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "G9",
+      "run_name": "nine_aircraft_G9_s101",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 2,
+          "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978",
+          "start_utc": "2026-12-18T10:05:00.454811+00:00",
+          "end_utc": "2026-12-18T11:55:32.015238+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 47,
+      "val_mr": 0.7591800356506239,
+      "seconds": 6628.0906263832,
+      "checkpoint_blob": "98e60f10ee5bef22302b847d1d0b5211e252d7d3"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "Rcal",
+      "run_name": "nine_aircraft_Rcal_s101",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 3,
+          "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab",
+          "start_utc": "2026-12-18T10:05:00.589554+00:00",
+          "end_utc": "2026-12-18T11:57:18.685321+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 48,
+      "val_mr": 0.7816221033868093,
+      "seconds": 6735.75459622778,
+      "checkpoint_blob": "50ba2e7d4c798687ca948907748594c2b6a0ab5b"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "repeat",
+      "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101_repeat",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 0,
+          "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894",
+          "start_utc": "2026-12-18T10:05:00.726977+00:00",
+          "end_utc": "2026-12-18T11:56:06.937166+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "identical_epochs": 60,
+      "epoch": 31,
+      "val_mr": 0.7776203208556149,
+      "seconds": 6663.118438992649,
+      "checkpoint_blob": "4e7435ff0410c524353ea3db3a3ae31a7693be5d"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "G9",
+      "run_name": "nine_aircraft_G9_s211",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 1,
+          "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e",
+          "start_utc": "2026-12-18T10:05:17.350816+00:00",
+          "end_utc": "2026-12-18T11:57:29.103297+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 33,
+      "val_mr": 0.7543048128342246,
+      "seconds": 6729.307457851246,
+      "checkpoint_blob": "0079c6fe9eae79c2e230a6ab53250d18051e00f6"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "Rcal",
+      "run_name": "nine_aircraft_Rcal_s211",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s211",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 2,
+          "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978",
+          "start_utc": "2026-12-18T10:05:18.632388+00:00",
+          "end_utc": "2026-12-18T11:57:12.507295+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 37,
+      "val_mr": 0.787602495543672,
+      "seconds": 6711.007748968899,
+      "checkpoint_blob": "17680fef6074f7dfff5ad385aee5e36963d07fed"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "G9",
+      "run_name": "nine_aircraft_G9_s307",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 3,
+          "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab",
+          "start_utc": "2026-12-18T10:05:18.769508+00:00",
+          "end_utc": "2026-12-18T11:56:35.773179+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 55,
+      "val_mr": 0.7546345811051693,
+      "seconds": 6674.31501994282,
+      "checkpoint_blob": "46cf09b0d14852e998cff67229b0048235686d41"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "Rcal",
+      "run_name": "nine_aircraft_Rcal_s307",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s307",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 0,
+          "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894",
+          "start_utc": "2026-12-18T10:05:18.931184+00:00",
+          "end_utc": "2026-12-18T11:56:07.662346+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 32,
+      "val_mr": 0.7755793226381462,
+      "seconds": 6646.012658048421,
+      "checkpoint_blob": "618254f095dee63265524b034535399bed9600eb"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "G9",
+      "run_name": "nine_aircraft_G9_s401",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 1,
+          "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e",
+          "start_utc": "2026-12-18T10:05:34.563003+00:00",
+          "end_utc": "2026-12-18T11:57:20.814433+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 56,
+      "val_mr": 0.7457754010695187,
+      "seconds": 6702.131227092817,
+      "checkpoint_blob": "edac44c0d694f219e3c14089646bb29c2de6558f"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "Rcal",
+      "run_name": "nine_aircraft_Rcal_s401",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s401",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 2,
+          "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978",
+          "start_utc": "2026-12-18T10:05:35.673119+00:00",
+          "end_utc": "2026-12-18T11:57:10.364640+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 46,
+      "val_mr": 0.7777450980392157,
+      "seconds": 6690.447941051796,
+      "checkpoint_blob": "4a3a23bd2252b5b674a704677e461a3dd927af19"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "G9",
+      "run_name": "nine_aircraft_G9_s503",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 3,
+          "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab",
+          "start_utc": "2026-12-18T10:05:35.811146+00:00",
+          "end_utc": "2026-12-18T11:56:31.201525+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 47,
+      "val_mr": 0.7590819964349376,
+      "seconds": 6651.982769854367,
+      "checkpoint_blob": "d8cec9cf8e75d2007f5b21a5917c9c86bfbd91c9"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "Rcal",
+      "run_name": "nine_aircraft_Rcal_s503",
+      "native": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s503",
+      "coef_a": 1.0198326127170734,
+      "status": "completed",
+      "attempts": [
+        {
+          "gpu": 0,
+          "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894",
+          "start_utc": "2026-12-18T10:05:35.948695+00:00",
+          "end_utc": "2026-12-18T11:57:16.608909+00:00",
+          "status": "completed",
+          "failure_kind": null
+        }
+      ],
+      "epoch": 56,
+      "val_mr": 0.7783689839572192,
+      "seconds": 6696.842137765139,
+      "checkpoint_blob": "e3361e5ce940e3beef44fec7c33fd73b63f379eb"
+    }
+  ]
+}
