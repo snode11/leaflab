@@ -50,23 +50,23 @@ def official_rows(spec, dataset):
     return _ImageRows(manifest, spec["images"], rows, input_resolution=352)
 
 
-def infer(commit, rows, names):
+def infer(commit, rows, names, *, work=WORK):
     check(len(set(names)) == len(names) and set(names) <= {r["run_name"] for r in rows}, "unlisted job")
     uuid = os.environ["CUDA_VISIBLE_DEVICES"]
     check(uuid.startswith("GPU-") and torch.cuda.device_count() == 1
           and torch.cuda.get_device_name(0) == "NVIDIA L40", "device")
     device = torch.device("cuda:0")
     train.apply_determinism(device)
-    sources = read(WORK / "official.json")
+    sources = read(work / "official.json")
     datasets = {}
     for name in names:
         row, = [r for r in rows if r["run_name"] == name]
         d = row["dataset"]
-        folder = WORK / "runs" / name
+        folder = work / "runs" / name
         cfg = train.validate_config(folder / "config.json")
         rec = read(folder / "run_record.json")
         check(cfg["run_name"] == name and cfg["seed"] == row["seed"] and cfg["dataset"] == d
-              and cfg == read(WORK / "configs" / (name + ".json"))
+              and cfg == read(work / "configs" / (name + ".json"))
               and rec["config_sha256"] == train.config_sha256(cfg) and rec["selected_epoch"] == row["epoch"]
               and rec["input_sha256"]["formal_head_path"] == file_sha256(cfg["formal_head_path"]), name)
         path = folder / "selected.pt"
@@ -80,7 +80,7 @@ def infer(commit, rows, names):
                                          pretrained_state=None, trainable_stages=cfg["trainable_stages"])
         student.load_state_dict(state["model_state_dict"], strict=True)
         student.to(device=device, dtype=torch.float32)
-        dest = WORK / "inference" / name
+        dest = work / "inference" / name
         dest.mkdir(parents=True, exist_ok=False)
         started = datetime.now(timezone.utc).isoformat()
         output, metrics = evaluate.evaluate_model(student, make_loader(data, cfg["batch_size"], num_workers=4), device)

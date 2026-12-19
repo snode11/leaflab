@@ -1,0 +1,770 @@
+{
+  "datasets": [
+    "cub",
+    "aircraft"
+  ],
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503
+  ],
+  "arms": [
+    "G",
+    "Gcal",
+    "S",
+    "SV",
+    "SM",
+    "SD",
+    "Sc",
+    "S9",
+    "Vr",
+    "Dr",
+    "Dm",
+    "Mc",
+    "R00",
+    "R10",
+    "R01",
+    "R11",
+    "V00",
+    "V10",
+    "V01",
+    "V11",
+    "D00",
+    "D10",
+    "D01",
+    "D11",
+    "Rc00",
+    "Rc10",
+    "Rc01",
+    "Rc11"
+  ],
+  "families": {
+    "sdd": {
+      "S-G": {
+        "S": 1,
+        "G": -1
+      },
+      "S-SV": {
+        "S": 1,
+        "SV": -1
+      },
+      "SV-G": {
+        "SV": 1,
+        "G": -1
+      },
+      "SM-G": {
+        "SM": 1,
+        "G": -1
+      },
+      "SM-S": {
+        "SM": 1,
+        "S": -1
+      },
+      "SD-G": {
+        "SD": 1,
+        "G": -1
+      },
+      "S-SD": {
+        "S": 1,
+        "SD": -1
+      },
+      "Sc-Gcal": {
+        "Sc": 1,
+        "Gcal": -1
+      },
+      "S9-G": {
+        "S9": 1,
+        "G": -1
+      },
+      "S-S9": {
+        "S": 1,
+        "S9": -1
+      },
+      "SM-S9": {
+        "SM": 1,
+        "S9": -1
+      }
+    },
+    "calibrated_mean": {
+      "Mc-Gcal": {
+        "Mc": 1,
+        "Gcal": -1
+      },
+      "Rc00-Mc": {
+        "Rc00": 1,
+        "Mc": -1
+      }
+    },
+    "assignment": {
+      "Vr-G": {
+        "Vr": 1,
+        "G": -1
+      },
+      "R00-Vr": {
+        "R00": 1,
+        "Vr": -1
+      },
+      "Vr-V00": {
+        "Vr": 1,
+        "V00": -1
+      },
+      "Dr-G": {
+        "Dr": 1,
+        "G": -1
+      },
+      "R00-Dr": {
+        "R00": 1,
+        "Dr": -1
+      },
+      "Dr-D00": {
+        "Dr": 1,
+        "D00": -1
+      },
+      "Dm-G": {
+        "Dm": 1,
+        "G": -1
+      },
+      "R00-Dm": {
+        "R00": 1,
+        "Dm": -1
+      },
+      "Dm-Dr": {
+        "Dm": 1,
+        "Dr": -1
+      }
+    },
+    "recipe": {
+      "R00-G": {
+        "R00": 1,
+        "G": -1
+      },
+      "R10-G": {
+        "R10": 1,
+        "G": -1
+      },
+      "R01-G": {
+        "R01": 1,
+        "G": -1
+      },
+      "R11-G": {
+        "R11": 1,
+        "G": -1
+      },
+      "R10-R00": {
+        "R10": 1,
+        "R00": -1
+      },
+      "R01-R00": {
+        "R01": 1,
+        "R00": -1
+      },
+      "R_interaction": {
+        "R11": 1,
+        "R10": -1,
+        "R01": -1,
+        "R00": 1
+      },
+      "Rc00-Gcal": {
+        "Rc00": 1,
+        "Gcal": -1
+      },
+      "Rc10-Gcal": {
+        "Rc10": 1,
+        "Gcal": -1
+      },
+      "Rc01-Gcal": {
+        "Rc01": 1,
+        "Gcal": -1
+      },
+      "Rc11-Gcal": {
+        "Rc11": 1,
+        "Gcal": -1
+      },
+      "Rc10-Rc00": {
+        "Rc10": 1,
+        "Rc00": -1
+      },
+      "Rc01-Rc00": {
+        "Rc01": 1,
+        "Rc00": -1
+      },
+      "Rc_interaction": {
+        "Rc11": 1,
+        "Rc10": -1,
+        "Rc01": -1,
+        "Rc00": 1
+      }
+    },
+    "recipe_controls": {
+      "V00-G": {
+        "V00": 1,
+        "G": -1
+      },
+      "V10-G": {
+        "V10": 1,
+        "G": -1
+      },
+      "V01-G": {
+        "V01": 1,
+        "G": -1
+      },
+      "V11-G": {
+        "V11": 1,
+        "G": -1
+      },
+      "V10-V00": {
+        "V10": 1,
+        "V00": -1
+      },
+      "V01-V00": {
+        "V01": 1,
+        "V00": -1
+      },
+      "V_interaction": {
+        "V11": 1,
+        "V10": -1,
+        "V01": -1,
+        "V00": 1
+      },
+      "D00-G": {
+        "D00": 1,
+        "G": -1
+      },
+      "D10-G": {
+        "D10": 1,
+        "G": -1
+      },
+      "D01-G": {
+        "D01": 1,
+        "G": -1
+      },
+      "D11-G": {
+        "D11": 1,
+        "G": -1
+      },
+      "D10-D00": {
+        "D10": 1,
+        "D00": -1
+      },
+      "D01-D00": {
+        "D01": 1,
+        "D00": -1
+      },
+      "D_interaction": {
+        "D11": 1,
+        "D10": -1,
+        "D01": -1,
+        "D00": 1
+      }
+    }
+  },
+  "student": "MobileNetV3-Large 352, DINOv2-B/14, modern_ft, 60 epochs, center-crop global view",
+  "selection": "Earliest maximum recalibrated validation macro recall. Two native R seed-101 repeats must match all raw and recalibrated validation metrics for 60 epochs and selection. Exclude both from test. Publish and verify selections before official inference.",
+  "disclosure": "The main and follow-up results, including both endpoints of the joint swap, were visible at design. Archived rows are reused. New adjustments apply only within this study and do not replace the original decisions. V and D are secondary controls.",
+  "reuse": {
+    "cub": {
+      "G": {
+        "101": [
+          "M0546",
+          35
+        ],
+        "211": [
+          "M0547",
+          50
+        ],
+        "307": [
+          "M0548",
+          50
+        ],
+        "401": [
+          "M0549",
+          44
+        ],
+        "503": [
+          "M0550",
+          48
+        ]
+      },
+      "Gcal": {
+        "101": [
+          "M0784",
+          54
+        ],
+        "211": [
+          "M0785",
+          46
+        ],
+        "307": [
+          "M0786",
+          43
+        ],
+        "401": [
+          "M0787",
+          56
+        ],
+        "503": [
+          "M0788",
+          33
+        ]
+      },
+      "R00": {
+        "101": [
+          "M0111",
+          47
+        ],
+        "211": [
+          "M0112",
+          58
+        ],
+        "307": [
+          "M0113",
+          38
+        ],
+        "401": [
+          "M0114",
+          44
+        ],
+        "503": [
+          "M0115",
+          30
+        ]
+      },
+      "V00": {
+        "101": [
+          "M0561",
+          40
+        ],
+        "211": [
+          "M0562",
+          40
+        ],
+        "307": [
+          "M0563",
+          38
+        ],
+        "401": [
+          "M0564",
+          52
+        ],
+        "503": [
+          "M0565",
+          38
+        ]
+      },
+      "D00": {
+        "101": [
+          "M0556",
+          45
+        ],
+        "211": [
+          "M0557",
+          42
+        ],
+        "307": [
+          "M0558",
+          47
+        ],
+        "401": [
+          "M0559",
+          42
+        ],
+        "503": [
+          "M0560",
+          53
+        ]
+      },
+      "Rc00": {
+        "101": [
+          "M0809",
+          40
+        ],
+        "211": [
+          "M0810",
+          45
+        ],
+        "307": [
+          "M0811",
+          51
+        ],
+        "401": [
+          "M0812",
+          48
+        ],
+        "503": [
+          "M0813",
+          56
+        ]
+      },
+      "R11": {
+        "101": [
+          "M0744",
+          37
+        ],
+        "211": [
+          "M0599",
+          60
+        ],
+        "307": [
+          "M0600",
+          52
+        ],
+        "401": [
+          "M0601",
+          37
+        ],
+        "503": [
+          "M0602",
+          45
+        ]
+      },
+      "V11": {
+        "101": [
+          "M0745",
+          37
+        ],
+        "211": [
+          "M0603",
+          41
+        ],
+        "307": [
+          "M0604",
+          57
+        ],
+        "401": [
+          "M0605",
+          52
+        ],
+        "503": [
+          "M0606",
+          55
+        ]
+      },
+      "D11": {
+        "101": [
+          "M0743",
+          43
+        ],
+        "211": [
+          "M0595",
+          45
+        ],
+        "307": [
+          "M0596",
+          44
+        ],
+        "401": [
+          "M0597",
+          44
+        ],
+        "503": [
+          "M0598",
+          41
+        ]
+      },
+      "S": {
+        "101": [
+          "M0551",
+          49
+        ],
+        "211": [
+          "M0552",
+          41
+        ],
+        "307": [
+          "M0553",
+          35
+        ],
+        "401": [
+          "M0554",
+          44
+        ],
+        "503": [
+          "M0555",
+          30
+        ]
+      }
+    },
+    "aircraft": {
+      "G": {
+        "101": [
+          "M0526",
+          40
+        ],
+        "211": [
+          "M0527",
+          40
+        ],
+        "307": [
+          "M0528",
+          35
+        ],
+        "401": [
+          "M0529",
+          27
+        ],
+        "503": [
+          "M0530",
+          51
+        ]
+      },
+      "Gcal": {
+        "101": [
+          "M0779",
+          35
+        ],
+        "211": [
+          "M0780",
+          40
+        ],
+        "307": [
+          "M0781",
+          46
+        ],
+        "401": [
+          "M0782",
+          52
+        ],
+        "503": [
+          "M0783",
+          33
+        ]
+      },
+      "R00": {
+        "101": [
+          "M0101",
+          31
+        ],
+        "211": [
+          "M0102",
+          30
+        ],
+        "307": [
+          "M0103",
+          19
+        ],
+        "401": [
+          "M0104",
+          50
+        ],
+        "503": [
+          "M0105",
+          25
+        ]
+      },
+      "V00": {
+        "101": [
+          "M0541",
+          53
+        ],
+        "211": [
+          "M0542",
+          33
+        ],
+        "307": [
+          "M0543",
+          30
+        ],
+        "401": [
+          "M0544",
+          20
+        ],
+        "503": [
+          "M0545",
+          26
+        ]
+      },
+      "D00": {
+        "101": [
+          "M0536",
+          44
+        ],
+        "211": [
+          "M0537",
+          34
+        ],
+        "307": [
+          "M0538",
+          36
+        ],
+        "401": [
+          "M0539",
+          48
+        ],
+        "503": [
+          "M0540",
+          33
+        ]
+      },
+      "Rc00": {
+        "101": [
+          "M0794",
+          48
+        ],
+        "211": [
+          "M0795",
+          37
+        ],
+        "307": [
+          "M0796",
+          32
+        ],
+        "401": [
+          "M0797",
+          46
+        ],
+        "503": [
+          "M0798",
+          56
+        ]
+      },
+      "R11": {
+        "101": [
+          "M0585",
+          48
+        ],
+        "211": [
+          "M0586",
+          23
+        ],
+        "307": [
+          "M0587",
+          47
+        ],
+        "401": [
+          "M0588",
+          48
+        ],
+        "503": [
+          "M0589",
+          31
+        ]
+      },
+      "V11": {
+        "101": [
+          "M0590",
+          31
+        ],
+        "211": [
+          "M0591",
+          19
+        ],
+        "307": [
+          "M0592",
+          38
+        ],
+        "401": [
+          "M0593",
+          36
+        ],
+        "503": [
+          "M0594",
+          26
+        ]
+      },
+      "D11": {
+        "101": [
+          "M0580",
+          29
+        ],
+        "211": [
+          "M0581",
+          23
+        ],
+        "307": [
+          "M0582",
+          26
+        ],
+        "401": [
+          "M0583",
+          24
+        ],
+        "503": [
+          "M0584",
+          31
+        ]
+      },
+      "S": {
+        "101": [
+          "M0531",
+          31
+        ],
+        "211": [
+          "M0532",
+          40
+        ],
+        "307": [
+          "M0533",
+          27
+        ],
+        "401": [
+          "M0534",
+          27
+        ],
+        "503": [
+          "M0535",
+          42
+        ]
+      }
+    }
+  },
+  "new_arms": [
+    "SV",
+    "SM",
+    "SD",
+    "Sc",
+    "S9",
+    "Vr",
+    "Dr",
+    "Dm",
+    "Mc",
+    "R10",
+    "R01",
+    "V10",
+    "V01",
+    "D10",
+    "D01",
+    "Rc10",
+    "Rc01",
+    "Rc11"
+  ],
+  "settings": {
+    "cub": {
+      "native_lambda": 0.4535218419587258,
+      "swap_lambda": 3.4283540635444636,
+      "swap_tau": 2.85,
+      "sdd_lambda": 0.39885107450081275,
+      "sdd_kd_weight": 0.25
+    },
+    "aircraft": {
+      "native_lambda": 1.0198326127170734,
+      "swap_lambda": 0.1489644513310783,
+      "swap_tau": 0.75,
+      "sdd_lambda": 0.7466655640551737,
+      "sdd_kd_weight": 0.25
+    }
+  },
+  "interventions": {
+    "S": "Archived RegSDD. Preserve the complete global objective and add the separately calibrated weighted nine-site loss with fold temperatures. Double local weight when correctness differs between receiver full-frame overview and assigned local target.",
+    "SV": "Fixed image-ID cycle on native fold-temperature targets before flips.",
+    "SD": "Fixed same-class cross-fold donor supplies the nine local S targets.",
+    "SM": "Broadcast mean of all same-class cross-fold S crop distributions. All S arms keep the receiver overview for weighting except Sc. Recompute the gate on each assigned target.",
+    "S9": "Repeat receiver global teacher distribution as each local S target.",
+    "Sc": "Aligned S with Gcal center logits for both the global term and correctness gate.",
+    "Mc": "Native cross-fold ClassMean and lambda with the same calibrated global term as Gcal.",
+    "recipe": "R aligned, V fixed cycle, D fixed donor, Rc aligned with Gcal global target. First bit 0 native fold temperatures, 1 fixed override. Second bit 0 native lambda, 1 swapped lambda. Change lambda on the entire regional term. No gradient refit.",
+    "Vr": "Native V with an independent deterministic nine-cycle per seed and image, before flipping.",
+    "Dr": "Native D with cross-fold same-class donor redrawn per seed and receiver by salted hash.",
+    "Dm": "Nearest cross-fold same-class donor by absolute gap in mean of nine max KD probabilities computed in float64 from stored float32 targets. Break ties by the Dr key. Record mean absolute gaps for fixed, redrawn and matched donors. Reuse allowed."
+  },
+  "statistics": {
+    "root": 20270417,
+    "draws": 20000,
+    "alpha": 0.05,
+    "sampling": "Dataset order as listed, SeedSequence.spawn then one uint64 per child. Paired seed and class-stratified photo bootstrap shared across all arms. Use the integer macro-recall grid and linear 95% and 90% percentile intervals.",
+    "testing": "Two-sided p=(1+count(abs(draw-point)>=abs(point)))/(draws+1). BH within each listed family across BOTH datasets, BY and Holm sensitivity. Report all rows. q<=0.05 determines direction, otherwise unresolved. No equivalence claims. Positive interaction means larger temperature-swap effect at swapped weight. Swaps run in opposite directions across datasets."
+  },
+  "interpretation": "Report external reference inflation only for S>SV and SV<G. Require SM>G to claim a position-free gain, and Sc>Gcal for a matched gain. No extrapolation to full SDD. Redraw intervals include joint training and mapping variability, not isolated variance. Dm tests one confidence summary, not occlusion. No independent attribution to J alone.",
+  "failure": "Require all five seeds for every arm on both datasets. Stop on anchor drift, missing, nonfinite or failed jobs. No substitution or tuning. Pool OOM retries only per policy."
+}

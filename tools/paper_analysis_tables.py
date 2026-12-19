@@ -372,6 +372,9 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
         job, = (j for j in s2["jobs"] if j["run_name"] == cfg["run_name"])
         if (job["group"], job["dataset"], job["arm"]) != ("W2", ds, "RegKL"):
             raise ValueError("Swap configuration does not match the reported contrast")
+        tau, = {float(re.search(r"_t(\d+p\d+)_", j["run_name"])[1].replace("p", "."))
+                for j in s2["jobs"] if j["group"] == "W2" and j["dataset"] == ds}
+        define(key + "SwapTau", f"{tau:.2f}")
         define(key + "NativeLambda", f"{native[ds]['coef_a']:.3f}")
         define(key + "SwapLambda", f"{cfg['coef_a']:.3f}")
 
@@ -482,6 +485,12 @@ def paper_numbers(s1, s2, config, freeze, prior, cars, prior_cars, native, swaps
                     rf"${row['mean_pp']:+.2f}$ & {_fmt_ci(row['ci95_pp'])} & ${_fmt_q(row['q_bh'])}$ \\")
     define("PriorRows", "\n".join(rows))
     define("PriorTests", len(freeze["primary_bh_family"]))
+    primary, secondary = map(int, re.findall(r"(\d+)%", freeze["statistics"]["intervals"]))
+    if primary != round(100 * stats["confidence"]):
+        raise ValueError("Interval levels disagree")
+    define("EquivCoverage", secondary)
+    define("DirectionalAlpha", f"{(100-primary)/200:g}")
+    define("SeedDF", len(freeze["seeds"]) - 1)
     define("MarginPP", freeze["equivalence_bounds_pp"][1])
     define("NumEpochs", config["epochs"])
     define("BatchCount", config["batch_size"])
@@ -672,6 +681,9 @@ def nine_numbers(freeze: dict, report: dict) -> str:
     define("NewRuns", report["jobs"]["inference"])
     define("TotalJobs", report["jobs"]["training"])
     define("Repeats", report["jobs"]["repeats"])
+    repeat_seed, = {row["seed"] for row in repeats.values()}
+    define("RepeatSeed", repeat_seed)
+    define("KDTemperature", re.search(r"\bT=(\d+)\b", plan["arms"]["G9"])[1])
 
     ds_labels = {"cub": "Cub", "aircraft": "Air", "cars": "Cars"}
     for ds, label in ds_labels.items():
@@ -1250,14 +1262,34 @@ def build_gcal_table(s1, s2, freeze, report, nine_freeze, nine_report, sources):
                                      stage1(base + "G_cal_vs_region_uniform", reverse=True),
                                      stage1(base + "region_uniform_cal_vs_G_cal")]) + r" \\")
     lines.extend([
+        r"\bottomrule", r"\end{tabular*}\par\smallskip",
+        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}",
+        r"\toprule", r"& \multicolumn{2}{c}{CUB} & \multicolumn{2}{c}{Aircraft}\\",
+        r"Seed & $G_{\rm cal}$ & $R_{\rm cal}$ & $G_{\rm cal}$ & $R_{\rm cal}$\\", r"\midrule",
+    ])
+    for i, seed in enumerate(freeze["seeds"]):
+        cells = [str(seed)]
+        for ds in ("cub", "aircraft"):
+            for arm in ("Gcal", "Rcal"):
+                row = nine_report["datasets"][ds]["absolute_mr_percent"][arm]
+                records = freeze["pairs"] if arm == "Gcal" else [
+                    x for x in nine_freeze["runs"] if x["arm"] == arm]
+                run, = [x for x in records if (x["dataset"], x["seed"]) == (ds, seed)]
+                if row["seeds"][i] != seed or row["epochs"][i] != run["epoch"]:
+                    raise ValueError("Calibrated seed or selected epoch mismatch")
+                cells.append(rf'{row["per_seed"][i]:.2f} ({run["epoch"]})')
+        lines.append(" & ".join(cells) + r" \\")
+    lines.extend([
+        r"\midrule", r"Mean & $\GcalCubGcMR$ & $\NineCubRcalMR$ & $\GcalAircraftGcMR$ & $\NineAirRcalMR$\\",
+        r"Paired CI & \multicolumn{2}{c}{$\NineCubSymCI$} & \multicolumn{2}{c}{$\NineAirSymCI$}\\",
+        r"Matched $q$ & \multicolumn{2}{c}{$\NineCubSymQ$} & \multicolumn{2}{c}{$\NineAirSymQ$}\\",
         r"\bottomrule", r"\end{tabular*}",
-        r"\caption{MNv3-L differences (pp). $G_{\rm cal}$ and $R_{\rm cal}$ apply the same out-of-fold "
-        r"temperature to the global target of $G$ and \reg{} ($R$), with $R$'s $\lambda$ unchanged. "
-        r"At \NumEpochs{} epochs, $G_{\rm cal}\!-\!G$ and $R\!-\!G_{\rm cal}$ form a $\GcalTests$-test BH family "
-        r"and $R_{\rm cal}\!-\!G_{\rm cal}$ a $\NineBTests$-test BH family, both designed after the main tests. "
-        r"The \ShortEpochs-epoch runs use Stage~1 intervals (frozen BN and first \LargeFrozenBlocks{} blocks, "
-        r"partial batches kept, no flips or LR decay). "
-        r"Bold: supported; subscripts: seeds favoring the left arm out of $\NumSeeds$.}",
+        r"\caption{MNv3-L calibration. Top rows give differences (pp), with positive seed counts "
+        r"in subscripts and supported effects in bold. At \NumEpochs{} epochs the middle two "
+        r"contrasts share a BH family and the last has its own. Other cells use Stage~1 intervals. "
+        r"Below, test macro recall (\%) and selected epoch in parentheses for each "
+        r"\NumEpochs-epoch calibrated run. Paired $\CoverageLevel\%$ intervals (pp) and $q$ refer to "
+        r"$R_{\rm cal}-G_{\rm cal}$.}",
         r"\label{tab:gcal}", r"\end{table}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
@@ -1520,7 +1552,7 @@ def build_mechanism_main_table(s1, s2, sources):
         r"\caption{Absolute macro recall and paired differences over $\NumSeeds$ seeds. "
         r"$G$ uses center-crop distillation, $R$ aligned targets, $V$ a fixed mismatch, $D$ a donor and $M$ ClassMean, "
         r"so that $R-G=(R-V)+(V-G)$. "
-        r"Shaded values meet the support rule (Stage~1 interval for MNv3-L on CUB and Aircraft, "
+        r"Shaded values meet the support rule (Stage~1 intervals for the first five MNv3-L contrasts on CUB and Aircraft, "
         r"Stage~2 BH with $\CoreSize$ tests otherwise), blue for gains and red for losses, darker for larger effects. "
         r"Gray values are unresolved and dashes mark untested settings. "
         r"$^{\circ}$ BH-supported but not retained under BY. "
@@ -2672,6 +2704,9 @@ def build_prior_table(s2, prior, sources):
                 raise ValueError(f"{ds} {left}-{right}: caption assumes no equivalence, got {row['decision']}")
 
     order = [ds for ds, _ in _PRIOR_DATASETS]
+    by = _adjust([r["p_two_sided"] for r in prior["primary"]], "by")
+    lost = {(r["dataset"], r["left"]) for r, q in zip(prior["primary"], by, strict=True)
+            if r["decision"] == "difference" and q > s2["statistics"]["bh_alpha"]}
     lines = [
         r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{4pt}",
         r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}",
@@ -2685,15 +2720,17 @@ def build_prior_table(s2, prior, sources):
                                             (r"\cmn{} $-$ Perm", r"Perm $-$ Flat")):
         rows = [primary[ds, left, right] for ds in order]
         lines.append(rf"{name} & "
-                     + " & ".join(_signed(r["mean_pp"], r["decision"] == "difference") for r in rows) + r" \\")
+                     + " & ".join(_signed(r["mean_pp"], r["decision"] == "difference")
+                                  + (r"$^{\circ}$" if (r["dataset"], r["left"]) in lost else "")
+                                  for r in rows) + r" \\")
         lines.append(rf"{{\scriptsize {formula}}} & "
                      + " & ".join(r"{\scriptsize [" + ", ".join(_signed(v) for v in r["ci95_pp"]) + "]}"
                                   for r in rows) + r" \\")
     lines += [
         r"\bottomrule", r"\end{tabular*}",
         r"\caption{Class-prior study, MNv3-L, $\NumSeeds$ seeds. Top: test macro recall (\%); all arms keep the "
-        r"true-class probability of \cmn{}. Bottom: paired differences (pp), bootstrap $95\%$ intervals; "
-        r"bold: $q\le\FdrLevel$ in the $\PriorTests$-test BH family, otherwise unresolved.}",
+        r"true-class probability of \cmn{}. Bottom: paired differences (pp), $\CoverageLevel\%$ intervals; "
+        r"bold: $q\le\FdrLevel$ in the prior family. $^{\circ}$ marks losses under BY.}",
         r"\label{tab:prior}", r"\end{table}", _source_comments(sources), "",
     ]
     return "\n".join(lines)
@@ -2883,6 +2920,18 @@ def format_arm_names(tex: str) -> str:
     return "".join(typeset(line) for line in tex.splitlines(keepends=True))
 
 
+def audit_names(root):
+    inputs = root / EVIDENCE_INPUTS
+    if (inputs / "audit_report.json").exists() != (inputs / "audit_outcomes.json").exists():
+        raise ValueError("Incomplete target audit return")
+    if not (inputs / "audit_report.json").exists():
+        return ()
+    if str(inputs.parent) not in sys.path:
+        sys.path.insert(0, str(inputs.parent))
+    from audit_tables import NAMES
+    return NAMES
+
+
 def build_all(root: Path, stage: Path) -> list[Path]:
     for rel in REQUIRED_INPUTS:
         p = root / rel
@@ -2954,8 +3003,12 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     outputs["paper_numbers.tex"] += stage1_multiplicity_numbers(s1, read_json(root / STAGE1_MULTIPLICITY))
     outputs["paper_numbers.tex"] += sensitivity_numbers(s1, s2, read_json(root / PRIOR_REPORT),
                                                         read_json(root / SEED_T), read_json(root / STAGE1_ALL))
+    if audit_names(root):
+        import audit_tables
+        outputs.update(audit_tables.build(root / EVIDENCE_INPUTS))
+        outputs["paper_numbers.tex"] += "\\newcommand{\\AuditAvailable}{}\n"
     written = []
-    for name in GENERATED_NAMES:
+    for name in GENERATED_NAMES + audit_names(root):
         target = out_dir / name
         target.write_text(format_arm_names(outputs[name]), encoding="utf-8")
         written.append(TEST_TABLES_DIR / name)
@@ -2968,9 +3021,9 @@ def publish(root: Path, stage: Path, *, check: bool) -> list[str]:
     if dest.is_dir():
         for p in sorted(dest.iterdir()):
             # tab_test_* inputs elsewhere in the paper share the output directory.
-            if check and p.name not in GENERATED_NAMES and not p.name.startswith(".") and not p.match("tab_test_*.tex"):
+            if check and p.name not in GENERATED_NAMES + audit_names(root) and not p.name.startswith(".") and not p.match("tab_test_*.tex"):
                 changes.append(f"unexpected {p.relative_to(root)}")
-    for name in GENERATED_NAMES:
+    for name in GENERATED_NAMES + audit_names(root):
         rel = TEST_TABLES_DIR / name
         src, dst = stage / rel, root / rel
         if src.is_file() and dst.is_file() and src.read_bytes() == dst.read_bytes():

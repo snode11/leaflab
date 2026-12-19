@@ -741,6 +741,30 @@ def _arm_recall_means(jobs: list, group: str, ds: str) -> dict[str, float]:
     return {arm: float(np.mean(v)) for arm, v in out.items()}
 
 
+def render_crossed_recipes(report):
+    """Plot paired effects with the other factor held at its native value and the full swap."""
+    rows = {(r["dataset"], r["name"]): r for family in ("recipe", "recipe_controls")
+            for r in report["families"][family]}
+    fig, axes = plt.subplots(1, 2, figsize=(3.375, 1.46), sharey=True)
+    for ax, ds in zip(axes, ("cub", "aircraft")):
+        for i, (arm, ref) in enumerate((("R", "G"), ("V", "G"), ("D", "G"), ("Rc", "Gcal"))):
+            for j, cell in enumerate(("00", "10", "01", "11")):
+                r = rows[ds, arm + cell + "-" + ref]
+                value = r["mean_pp"]
+                ax.add_patch(Rectangle((j, i), 1, 1, fc=chip_fill(value), ec="white"))
+                ax.text(j+.5, i+.5, fmt_signed(value), va="center", ha="center", fontsize=6,
+                        weight="bold" if r["q"] <= report["plan"]["statistics"]["alpha"] else "normal")
+        ax.set(xlim=(0, 4), ylim=(4, 0), xticks=np.arange(4)+.5, yticks=np.arange(4)+.5)
+        ax.set_xticklabels(["own", r"$\tau$", r"$\lambda$", "both"], fontsize=6.3)
+        ax.set_yticklabels(["R", "V", "D", r"$R_{\rm cal}$"])
+        ax.set_title("CUB" if ds == "cub" else "Aircraft")
+        ax.tick_params(length=0, pad=2)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+    fig.subplots_adjust(left=.105, right=.99, bottom=.15, top=.83, wspace=.05)
+    save_pdf(fig, "fig_recipe_swap.pdf")
+
+
 def render_fig4_recipe_swap(data: dict) -> None:
     """Absolute recall grid grouped by shared local temperature.
 
@@ -752,6 +776,10 @@ def render_fig4_recipe_swap(data: dict) -> None:
     without a supported inference (unresolved native contrasts, descriptive swapped ones).
     Under each panel: the Aircraft-minus-CUB difference in D-G at that temperature.
     """
+    report = EVIDENCE / "inputs/audit_report.json"
+    if report.exists() or report.with_name("audit_outcomes.json").exists():
+        from reproduce_audit import verified_report
+        return render_crossed_recipes(verified_report(report.parent))
     swap_rows = data["swap_rows"]
     effects = data["effects"]
     s2 = data["s2"]
@@ -767,6 +795,8 @@ def render_fig4_recipe_swap(data: dict) -> None:
     tau = {
         (ds, "native"): float(data["decomp_ca"][ds]["tau"]["mean"]) for ds in pref
     } | {(ds, "swap"): float(swap_rows[ds, "swap_tau"]) for ds in pref}
+    weights = {(ds, recipe): macros[pref[ds] + suffix + "Lambda"]
+               for ds in pref for recipe, suffix in (("native", "Native"), ("swap", "Swap"))}
     g_abs = {
         ds: _arm_recall_means(s2["stage1_reference_jobs"], "Stage1", ds)["G_modern"]
         for ds in pref
@@ -822,7 +852,7 @@ def render_fig4_recipe_swap(data: dict) -> None:
             ax.text(j + 0.5, above(0.13), name[ds], ha="center", va="bottom", fontsize=7.0,
                     weight="bold" if own else "normal", color=INK if own else LABEL_MUTED)
             ax.text(j + 0.5, above(0.04),
-                    f"{'own' if own else 'swapped'} · $G$ {g_abs[ds]:.2f}",
+                    rf"$\lambda$ {weights[ds, recipe]}",
                     ha="center", va="baseline", fontsize=6.1, color=LABEL_MUTED, style="italic")
         ax.text(1.0, above(0.235), f"$\\tau \\approx$ {tau[cols[0]]:.2f}", ha="center",
                 va="bottom", fontsize=7.5, weight="bold", color=INK)
