@@ -82,7 +82,7 @@ def validate_config(config: dict | str | Path) -> dict:
         raise ValueError("config must be a JSON object")
     optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", WALL_CLOCK_LIMIT, "recipe",
                 "lr_scheduler", "bn_mode", "crop_bn_mode", "val_bn_recal", "selection_source", "development_only",
-                "global_teacher_source", *single_training.TARGET_FILES}
+                "global_teacher_source", "audit_arm", *single_training.TARGET_FILES}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
         raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
@@ -174,6 +174,9 @@ def validate_config(config: dict | str | Path) -> dict:
         limit = config[WALL_CLOCK_LIMIT]
         if type(limit) not in (float, int) or not math.isfinite(limit) or limit <= 0:
             raise ValueError(f"{WALL_CLOCK_LIMIT} must be a finite positive number of seconds")
+    if "audit_arm" in config:
+        from .target_audit.controls import validate
+        validate(config)
     single_flip.validate_recipe(config, resolution)
     return config
 

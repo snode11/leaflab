@@ -94,7 +94,11 @@ def validate_settings(config):
     method, params = config["method"], config["method_params"]
     options = {"global_target", "replay_target", "replay_source", "deploy_crop_size"}
     if isinstance(params, dict) and options.intersection(params):
-        single_diag.validate_options(method, params)
+        if config.get("audit_arm") in ("Sc", "Mc"):
+            from .target_audit.controls import validate
+            validate(config)
+        else:
+            single_diag.validate_options(method, params)
         params = {k: v for k, v in params.items() if k not in options}
     if method in step3.INHERITED_METHODS:
         return _validate_control(config)
@@ -225,7 +229,7 @@ class SingleImageTrainingData(_ImageRows):
             self.t_glob = _global_teacher_logits(config, config["dataset"],
                                                  self.image_ids, labels, head["W"], head["b"])
         global_target = config.get("method_params", {}).get("global_target", "formal_raw")
-        if self.method == "region_uniform" and global_target != "formal_raw":
+        if (self.method == "region_uniform" or config.get("audit_arm") in ("Sc", "Mc")) and global_target != "formal_raw":
             self.t_glob = single_diag.calibrated_global(config, self, global_target)
         manifest_hash = file_sha256(config["manifest_path"])
         report_hash = file_sha256(teacher_dir / "teacher_report.json")
@@ -318,6 +322,16 @@ class SingleImageTrainingData(_ImageRows):
                     raw[:, 1:], labels, config["method_params"]["score_type"], report)
             else:
                 self.extra_targets.update(teacher_overview_logits=raw[:, 0], teacher_region_logits=raw[:, 1:])
+        if "audit_arm" in config:
+            from .target_audit.controls import substitute
+            self.targets = substitute(config["audit_arm"], self.seed, self.image_ids, labels,
+                                      [row["fold"] for _, row in rows], self.targets)
+            if self.method == "region_sdd":
+                from .target_audit.controls import sdd_targets
+                self.targets, overview = sdd_targets(config["audit_arm"], self.t_glob,
+                                                     self.extra_targets["teacher_overview_logits"], self.targets)
+                # The gate only consumes argmax. Mirror the assigned probabilities with the crop sites.
+                self.extra_targets.update(teacher_overview_logits=overview, teacher_region_logits=self.targets)
         if self.method == step3.ROI_ALIGN:
             self.view_sizes = self._teacher_crop_cls(config, labels, manifest_hash)
         elif self.method == step3.EXPLAIN_KD:
@@ -514,7 +528,11 @@ def check_calibrations(config):
     else:
         source = readout or step3.SCALE_SOURCE.get(method, MATCHED_METHOD.get(method, method))
     factor = gate_mean(config["gate_targets_path"]) if method == step3.BUDGET_UNIFORM else None
-    primary = check_scale(config["gradient_scale_path"], source, config["region_targets_path"],
+    target_path = config["region_targets_path"]
+    if "audit_arm" in config:
+        from .target_audit.controls import calibration_target
+        target_path = calibration_target(config)
+    primary = check_scale(config["gradient_scale_path"], source, target_path,
                           config["coef_a"], params["scale_multiplier"], factor)
     if source == "crop_replay":
         variant = single_diag.replay_variant(params)
