@@ -114,6 +114,7 @@ TABLE_NAMES = (
     "tab_timings.tex",
     "tab_arm_means.tex",
     "tab_gcal.tex",
+    "tab_gcal_seeds.tex",
     "tab_family_roadmap.tex",
     "tab_training_coefficients.tex",
     "tab_regional_loss.tex",
@@ -1213,7 +1214,7 @@ def _cell(mean_pp: float, positive: int, supported: bool) -> str:
     return rf"${value}_{{\,{positive}}}$"
 
 
-def build_gcal_table(s1, s2, freeze, report, nine_freeze, nine_report, sources):
+def build_gcal_tables(s1, s2, freeze, report, nine_freeze, nine_report, sources):
     first, _ = _index_s1(s1)
     seeds = {}
     effects = paper_effects(s1, s2, seeds)
@@ -1262,11 +1263,21 @@ def build_gcal_table(s1, s2, freeze, report, nine_freeze, nine_report, sources):
                                      stage1(base + "G_cal_vs_region_uniform", reverse=True),
                                      stage1(base + "region_uniform_cal_vs_G_cal")]) + r" \\")
     lines.extend([
-        r"\bottomrule", r"\end{tabular*}\par\smallskip",
-        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}",
+        r"\bottomrule", r"\end{tabular*}",
+        r"\caption{MNv3-L calibration. Differences (pp) show positive seed counts in subscripts "
+        r"and supported effects in bold. At \NumEpochs{} epochs the middle two contrasts share a BH "
+        r"family and the last has its own. Other cells use Stage~1 intervals. "
+        r"Supplementary Table~S13 gives per-seed recalls and selected epochs.}",
+        r"\label{tab:gcal}", r"\end{table}", _source_comments(sources), "",
+    ])
+    main = "\n".join(lines)
+    lines = [
+        r"\begin{table}[!ht]", r"\centering\small",
+        r"\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabular*}{0.78\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}",
         r"\toprule", r"& \multicolumn{2}{c}{CUB} & \multicolumn{2}{c}{Aircraft}\\",
         r"Seed & $G_{\rm cal}$ & $R_{\rm cal}$ & $G_{\rm cal}$ & $R_{\rm cal}$\\", r"\midrule",
-    ])
+    ]
     for i, seed in enumerate(freeze["seeds"]):
         cells = [str(seed)]
         for ds in ("cub", "aircraft"):
@@ -1284,15 +1295,12 @@ def build_gcal_table(s1, s2, freeze, report, nine_freeze, nine_report, sources):
         r"Paired CI & \multicolumn{2}{c}{$\NineCubSymCI$} & \multicolumn{2}{c}{$\NineAirSymCI$}\\",
         r"Matched $q$ & \multicolumn{2}{c}{$\NineCubSymQ$} & \multicolumn{2}{c}{$\NineAirSymQ$}\\",
         r"\bottomrule", r"\end{tabular*}",
-        r"\caption{MNv3-L calibration. Top rows give differences (pp), with positive seed counts "
-        r"in subscripts and supported effects in bold. At \NumEpochs{} epochs the middle two "
-        r"contrasts share a BH family and the last has its own. Other cells use Stage~1 intervals. "
-        r"Below, test macro recall (\%) and selected epoch in parentheses for each "
+        r"\caption{MNv3-L test macro recall (\%) and selected epoch in parentheses for each "
         r"\NumEpochs-epoch calibrated run. Paired $\CoverageLevel\%$ intervals (pp) and $q$ refer to "
         r"$R_{\rm cal}-G_{\rm cal}$.}",
-        r"\label{tab:gcal}", r"\end{table}", _source_comments(sources), "",
+        r"\label{tab:gcal-seeds}", r"\end{table}", _source_comments(sources), "",
     ])
-    return "\n".join(lines)
+    return main, "\n".join(lines)
 
 
 def _upper_bound(pairs) -> str:
@@ -2773,7 +2781,7 @@ def build_nine_table(freeze: dict, report: dict, sources: list[Path]) -> str:
         r"\caption{Nine-site broadcast (\globnine{}), MNv3-L, $\NumSeeds$ seeds. "
         r"Top: test macro recall (\%); \globnine{} broadcasts $s_T(t^g)$ to all nine sites at native $\lambda$. "
         r"Bottom: paired differences (pp) in the $\NineATests$-test BH family ($q\le\FdrLevel$); "
-        r"shading and $^{\circ}$ (lost under BY) match Table~\ref{tab:mechanism-main} (details in Supplementary Table~S13).}",
+        r"shading and $^{\circ}$ (lost under BY) match Table~\ref{tab:mechanism-main} (details in Supplementary Table~S14).}",
         r"\label{tab:nine}", r"\end{table}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
@@ -2983,7 +2991,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     }
     outputs["tab_arm_means.tex"] = build_arm_means_table(s1, s2, decomp_ca, decomp_cars,
                                                          [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS])
-    outputs["tab_gcal.tex"] = build_gcal_table(
+    outputs["tab_gcal.tex"], outputs["tab_gcal_seeds.tex"] = build_gcal_tables(
         s1, s2, read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT),
         read_json(root / NINE_FREEZE), read_json(root / NINE_REPORT),
         [STAGE1_REPORT, STAGE2_REPORT, GCAL_FREEZE, GCAL_REPORT, NINE_FREEZE, NINE_REPORT],
@@ -3005,7 +3013,9 @@ def build_all(root: Path, stage: Path) -> list[Path]:
                                                         read_json(root / SEED_T), read_json(root / STAGE1_ALL))
     if audit_names(root):
         import audit_tables
-        outputs.update(audit_tables.build(root / EVIDENCE_INPUTS))
+        audit_outputs, audit_numbers = audit_tables.build(root / EVIDENCE_INPUTS)
+        outputs.update(audit_outputs)
+        outputs["paper_numbers.tex"] += audit_numbers
         outputs["paper_numbers.tex"] += "\\newcommand{\\AuditAvailable}{}\n"
     written = []
     for name in GENERATED_NAMES + audit_names(root):

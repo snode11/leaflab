@@ -3,17 +3,14 @@
 Shared visual grammar:
   - Main figures use a 3.375 in column or a 7.0 in text block.
   - Times serif typography: ticks and cell text 7.0 pt, titles and headers 7.5 pt, regular weight
-    except the Fig. 4 temperature headers and own-recipe dataset names.
+    except for supported estimates in the crossed recipe grid.
   - Fig. 3 is an axis-free equation chain, (R-V) + (V-G) = R-G = (R-D) + (D-G) with M-G set apart:
     each tile gives the mean paired difference and its 95% interval; supported contrasts use the
     Table 1 shading (gainblue/lossred tint scaled by |effect|), unresolved ones are white with a
     dashed border and gray text.
-  - Fig. 4 is an absolute-recall grid grouped by shared local temperature (rows R, V, D): each
-    cell gives macro recall and the gain over G, filled with the same Table 1 tint scale (one
-    colorbar); a dashed inner border marks unresolved or descriptive cells, a solid frame and a
-    bold dataset name mark each dataset's own recipe, and the Aircraft-minus-CUB difference in
-    D-G at that temperature is printed under each panel.
-  - All numbers loaded dynamically via load_all_data() and paper_numbers.tex.
+  - Fig. 4 crosses regional temperature and weight for each global calibration setting.
+    With a verified audit report, cells give paired differences from the matched baseline.
+    Without audit data the figure covers native and joint swaps only.
 """
 from __future__ import annotations
 
@@ -742,33 +739,42 @@ def _arm_recall_means(jobs: list, group: str, ds: str) -> dict[str, float]:
 
 
 def render_crossed_recipes(report):
-    """Plot paired effects with the other factor held at its native value and the full swap."""
-    rows = {(r["dataset"], r["name"]): r for family in ("recipe", "recipe_controls")
-            for r in report["families"][family]}
-    fig, axes = plt.subplots(1, 2, figsize=(3.375, 1.46), sharey=True)
-    for ax, ds in zip(axes, ("cub", "aircraft")):
-        for i, (arm, ref) in enumerate((("R", "G"), ("V", "G"), ("D", "G"), ("Rc", "Gcal"))):
-            for j, cell in enumerate(("00", "10", "01", "11")):
-                r = rows[ds, arm + cell + "-" + ref]
-                value = r["mean_pp"]
-                ax.add_patch(Rectangle((j, i), 1, 1, fc=chip_fill(value), ec="white"))
-                ax.text(j+.5, i+.5, fmt_signed(value), va="center", ha="center", fontsize=6,
-                        weight="bold" if r["q"] <= report["plan"]["statistics"]["alpha"] else "normal")
-        ax.set(xlim=(0, 4), ylim=(4, 0), xticks=np.arange(4)+.5, yticks=np.arange(4)+.5)
-        ax.set_xticklabels(["own", r"$\tau$", r"$\lambda$", "both"], fontsize=6.3)
-        ax.set_yticklabels(["R", "V", "D", r"$R_{\rm cal}$"])
-        ax.set_title("CUB" if ds == "cub" else "Aircraft")
-        ax.tick_params(length=0, pad=2)
-        for spine in ax.spines.values():
-            spine.set_visible(False)
-    fig.subplots_adjust(left=.105, right=.99, bottom=.15, top=.83, wspace=.05)
+    """Plot gains over each matched baseline for all temperature and weight combinations."""
+    rows = {(r["dataset"], r["name"]): r for r in report["families"]["recipe"]}
+    fig, axes = plt.subplots(2, 2, figsize=(3.375, 1.46), sharex=True, sharey=True)
+    for col, ds in enumerate(("cub", "aircraft")):
+        for row, (arm, ref) in enumerate((("R", "G"), ("Rc", "Gcal"))):
+            ax = axes[row, col]
+            for i in range(2):
+                for j in range(2):
+                    result = rows[ds, f"{arm}{j}{i}-{ref}"]
+                    value = result["mean_pp"]
+                    alpha = report["plan"]["statistics"]["alpha"]
+                    supported = result["q"] <= alpha
+                    ax.add_patch(Rectangle((j, i), 1, 1, fc=chip_fill(value), ec="white"))
+                    ax.text(j+.5, i+.5, fmt_signed(value), va="center", ha="center",
+                            fontsize=7, weight="bold" if supported else "normal")
+                    if supported and result["by"] > alpha:
+                        ax.annotate(r"$\circ$", (j+.5, i+.5), xytext=(10, 1), textcoords="offset points",
+                                    fontsize=6, ha="left", va="bottom")
+            ax.set(xlim=(0, 2), ylim=(2, 0))
+            ax.set_xticks([.5, 1.5], [r"own $\tau$", r"swap $\tau$"], fontsize=7)
+            ax.set_yticks([.5, 1.5], [r"own $\lambda$", r"swap $\lambda$"], fontsize=7)
+            if row == 0:
+                ax.set_title("CUB" if ds == "cub" else "Aircraft", pad=3)
+            if col == 0:
+                ax.set_ylabel("R" if row == 0 else r"$R_{\rm cal}$", rotation=0, va="center", labelpad=4)
+            ax.tick_params(length=0, pad=2)
+            for spine in ax.spines.values():
+                spine.set_visible(False)
+    fig.subplots_adjust(left=.215, right=.99, bottom=.15, top=.86, wspace=.05, hspace=.12)
     save_pdf(fig, "fig_recipe_swap.pdf")
 
 
 def render_fig4_recipe_swap(data: dict) -> None:
-    """Absolute recall grid grouped by shared local temperature.
+    """Use the verified crossed design when available.
 
-    Each panel holds one temperature and two dataset columns: the dataset whose own recipe
+    In the joint-swap view each panel holds one temperature and two dataset columns: the dataset whose own recipe
     uses that temperature (framed, bold name) and the other dataset with the swapped recipe.
     Rows are the arms R, V and D; each cell gives the arm's absolute macro recall and, below
     it, the mean paired difference from G. Fill encodes that difference with the Table 1
