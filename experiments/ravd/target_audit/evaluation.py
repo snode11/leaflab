@@ -21,17 +21,17 @@ def authorize():
     return commit, frozen
 
 
-def infer(commit, rows, gpu):
+def infer(commit, rows, gpu, *, work=WORK):
     sources = read(Path("outputs/ravd/nine/official.json"))
-    persist(WORK / "official.json", {d: sources[d] for d in DATASETS})
+    persist(work / "official.json", {d: sources[d] for d in DATASETS})
     names = []
     for row in rows:
         name = row["run_name"]
-        dest = WORK / "inference" / name
+        dest = work / "inference" / name
         if not dest.exists():
             names.append(name)
         else:
-            receipt(commit, row)
+            receipt(commit, row, work=work)
     if not names:
         return
     locks = GpuLockManager(LOCKS)
@@ -40,14 +40,14 @@ def infer(commit, rows, gpu):
         snap = NvidiaSmiProbe().query((gpu,))[gpu]
         check(not snap.apps, "inference requires an idle GPU")
         os.environ["CUDA_VISIBLE_DEVICES"] = snap.uuid
-        nine_evaluation.infer(commit, rows, names, work=WORK)
+        nine_evaluation.infer(commit, rows, names, work=work)
     finally:
         locks.release_all()
 
 
-def receipt(commit, row):
+def receipt(commit, row, *, work=WORK):
     name = row["run_name"]
-    path = WORK / "inference" / name
+    path = work / "inference" / name
     rec = read(path / "run_record.json")
     file = path / "test_predictions_selected.npz"
     check(rec["commit"] == commit and rec["name"] == name and rec["epoch"] == row["epoch"]
