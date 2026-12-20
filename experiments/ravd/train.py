@@ -82,7 +82,7 @@ def validate_config(config: dict | str | Path) -> dict:
         raise ValueError("config must be a JSON object")
     optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", WALL_CLOCK_LIMIT, "recipe",
                 "lr_scheduler", "bn_mode", "crop_bn_mode", "val_bn_recal", "selection_source", "development_only",
-                "global_teacher_source", "audit_arm", *single_training.TARGET_FILES}
+                "global_teacher_source", "audit_arm", "local_audit_arm", *single_training.TARGET_FILES}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
         raise ValueError(f"config fields: missing {sorted(missing)}, unknown {sorted(unknown)}")
@@ -176,6 +176,9 @@ def validate_config(config: dict | str | Path) -> dict:
             raise ValueError(f"{WALL_CLOCK_LIMIT} must be a finite positive number of seconds")
     if "audit_arm" in config:
         from .target_audit.controls import validate
+        validate(config)
+    if "local_audit_arm" in config or config["run_name"].startswith("local_audit_"):
+        from .local_audit.controls import validate
         validate(config)
     single_flip.validate_recipe(config, resolution)
     return config
@@ -325,6 +328,9 @@ def _run(config, directory, student_factory, num_workers, device, teacher_factor
                             **single_flip.student_options(config)).float()
     record["initial_state_sha256"] = _state_sha256(model)
     model.to(device)
+    if config.get("local_audit_arm") == "Rt080":
+        from .local_audit.diagnostics import initial_losses
+        record["initial_region"] = initial_losses(config, model, train_data, device, num_workers)
     optimizer = _optimizer(model, config)
     scheduler = None
     if modern:

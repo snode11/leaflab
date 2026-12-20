@@ -1,0 +1,513 @@
+{
+  "datasets": [
+    "cub",
+    "aircraft"
+  ],
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503
+  ],
+  "arms": [
+    "G",
+    "Gcal",
+    "Rc00",
+    "D00",
+    "V00",
+    "M",
+    "Mc",
+    "Rt080",
+    "Rt090",
+    "Rt111",
+    "Rt125",
+    "Rl067",
+    "Rl080",
+    "Rl125",
+    "Rl150",
+    "Mh",
+    "Mch",
+    "DV"
+  ],
+  "new_arms": [
+    "Rt080",
+    "Rt090",
+    "Rt111",
+    "Rt125",
+    "Rl067",
+    "Rl080",
+    "Rl125",
+    "Rl150",
+    "Mh",
+    "Mch",
+    "DV"
+  ],
+  "families": {
+    "neighborhood": {
+      "Rt080-Gcal": {
+        "Rt080": 1,
+        "Gcal": -1
+      },
+      "Rt080-Rc00": {
+        "Rt080": 1,
+        "Rc00": -1
+      },
+      "Rt090-Gcal": {
+        "Rt090": 1,
+        "Gcal": -1
+      },
+      "Rt090-Rc00": {
+        "Rt090": 1,
+        "Rc00": -1
+      },
+      "Rt111-Gcal": {
+        "Rt111": 1,
+        "Gcal": -1
+      },
+      "Rt111-Rc00": {
+        "Rt111": 1,
+        "Rc00": -1
+      },
+      "Rt125-Gcal": {
+        "Rt125": 1,
+        "Gcal": -1
+      },
+      "Rt125-Rc00": {
+        "Rt125": 1,
+        "Rc00": -1
+      },
+      "Rl067-Gcal": {
+        "Rl067": 1,
+        "Gcal": -1
+      },
+      "Rl067-Rc00": {
+        "Rl067": 1,
+        "Rc00": -1
+      },
+      "Rl080-Gcal": {
+        "Rl080": 1,
+        "Gcal": -1
+      },
+      "Rl080-Rc00": {
+        "Rl080": 1,
+        "Rc00": -1
+      },
+      "Rl125-Gcal": {
+        "Rl125": 1,
+        "Gcal": -1
+      },
+      "Rl125-Rc00": {
+        "Rl125": 1,
+        "Rc00": -1
+      },
+      "Rl150-Gcal": {
+        "Rl150": 1,
+        "Gcal": -1
+      },
+      "Rl150-Rc00": {
+        "Rl150": 1,
+        "Rc00": -1
+      }
+    },
+    "dispersion": {
+      "Mh-M": {
+        "Mh": 1,
+        "M": -1
+      },
+      "Mch-Mc": {
+        "Mch": 1,
+        "Mc": -1
+      },
+      "Mch-Gcal": {
+        "Mch": 1,
+        "Gcal": -1
+      },
+      "Mh-G": {
+        "Mh": 1,
+        "G": -1
+      },
+      "D00-DV": {
+        "D00": 1,
+        "DV": -1
+      },
+      "DV-Mh": {
+        "DV": 1,
+        "Mh": -1
+      },
+      "DV-G": {
+        "DV": 1,
+        "G": -1
+      }
+    }
+  },
+  "sources_sha256": "7b0af5f714c4a8115b77504dfad4a448800c230b3b70a41bbeb80850c4fedd44",
+  "reuse": {
+    "cub": {
+      "G": {
+        "101": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+          35
+        ],
+        "211": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+          50
+        ],
+        "307": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+          50
+        ],
+        "401": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+          44
+        ],
+        "503": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503",
+          48
+        ]
+      },
+      "Gcal": {
+        "101": [
+          "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s101",
+          54
+        ],
+        "211": [
+          "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s211",
+          46
+        ],
+        "307": [
+          "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s307",
+          43
+        ],
+        "401": [
+          "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s401",
+          56
+        ],
+        "503": [
+          "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s503",
+          33
+        ]
+      },
+      "Rc00": {
+        "101": [
+          "nine_cub_Rcal_s101",
+          40
+        ],
+        "211": [
+          "nine_cub_Rcal_s211",
+          45
+        ],
+        "307": [
+          "nine_cub_Rcal_s307",
+          51
+        ],
+        "401": [
+          "nine_cub_Rcal_s401",
+          48
+        ],
+        "503": [
+          "nine_cub_Rcal_s503",
+          56
+        ]
+      },
+      "D00": {
+        "101": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s101",
+          45
+        ],
+        "211": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s211",
+          42
+        ],
+        "307": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s307",
+          47
+        ],
+        "401": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s401",
+          42
+        ],
+        "503": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s503",
+          53
+        ]
+      },
+      "V00": {
+        "101": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s101",
+          40
+        ],
+        "211": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s211",
+          40
+        ],
+        "307": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s307",
+          38
+        ],
+        "401": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s401",
+          52
+        ],
+        "503": [
+          "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s503",
+          38
+        ]
+      },
+      "M": {
+        "101": [
+          "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+          45
+        ],
+        "211": [
+          "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s211",
+          40
+        ],
+        "307": [
+          "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+          52
+        ],
+        "401": [
+          "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s401",
+          44
+        ],
+        "503": [
+          "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s503",
+          60
+        ]
+      },
+      "Mc": {
+        "101": [
+          "audit_cub_Mc_s101",
+          46
+        ],
+        "211": [
+          "audit_cub_Mc_s211",
+          40
+        ],
+        "307": [
+          "audit_cub_Mc_s307",
+          53
+        ],
+        "401": [
+          "audit_cub_Mc_s401",
+          39
+        ],
+        "503": [
+          "audit_cub_Mc_s503",
+          54
+        ]
+      }
+    },
+    "aircraft": {
+      "G": {
+        "101": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+          40
+        ],
+        "211": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+          40
+        ],
+        "307": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+          35
+        ],
+        "401": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+          27
+        ],
+        "503": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503",
+          51
+        ]
+      },
+      "Gcal": {
+        "101": [
+          "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s101",
+          35
+        ],
+        "211": [
+          "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s211",
+          40
+        ],
+        "307": [
+          "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s307",
+          46
+        ],
+        "401": [
+          "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s401",
+          52
+        ],
+        "503": [
+          "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s503",
+          33
+        ]
+      },
+      "Rc00": {
+        "101": [
+          "nine_aircraft_Rcal_s101",
+          48
+        ],
+        "211": [
+          "nine_aircraft_Rcal_s211",
+          37
+        ],
+        "307": [
+          "nine_aircraft_Rcal_s307",
+          32
+        ],
+        "401": [
+          "nine_aircraft_Rcal_s401",
+          46
+        ],
+        "503": [
+          "nine_aircraft_Rcal_s503",
+          56
+        ]
+      },
+      "D00": {
+        "101": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s101",
+          44
+        ],
+        "211": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s211",
+          34
+        ],
+        "307": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s307",
+          36
+        ],
+        "401": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s401",
+          48
+        ],
+        "503": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s503",
+          33
+        ]
+      },
+      "V00": {
+        "101": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s101",
+          53
+        ],
+        "211": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s211",
+          33
+        ],
+        "307": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s307",
+          30
+        ],
+        "401": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s401",
+          20
+        ],
+        "503": [
+          "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s503",
+          26
+        ]
+      },
+      "M": {
+        "101": [
+          "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+          54
+        ],
+        "211": [
+          "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s211",
+          39
+        ],
+        "307": [
+          "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s307",
+          30
+        ],
+        "401": [
+          "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s401",
+          35
+        ],
+        "503": [
+          "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s503",
+          23
+        ]
+      },
+      "Mc": {
+        "101": [
+          "audit_aircraft_Mc_s101",
+          36
+        ],
+        "211": [
+          "audit_aircraft_Mc_s211",
+          47
+        ],
+        "307": [
+          "audit_aircraft_Mc_s307",
+          30
+        ],
+        "401": [
+          "audit_aircraft_Mc_s401",
+          58
+        ],
+        "503": [
+          "audit_aircraft_Mc_s503",
+          45
+        ]
+      }
+    }
+  },
+  "student": "MobileNetV3-Large 352, frozen DINOv2-B/14, modern_ft, 60 epochs, center-crop global view.",
+  "selection": "Earliest maximum recalibrated validation macro recall. Before paired training, native R seed 101 on each dataset must reproduce all 60 raw and recalibrated validation metrics, training orders and selection bit for bit. Exclude both anchors. Publish and verify frozen selections before separately authorized official inference.",
+  "disclosure": "Main results, joint recipe swaps and external preliminary reviews were visible at design. Reuse does not change decisions in the original frozen families. Report all outcomes regardless of sign or support. No tuning, substitutions or incomplete pairs.",
+  "native": {
+    "cub": {
+      "coef_a": 0.4535218419587258,
+      "tau_by_fold": [
+        0.7540004823525976,
+        0.7552879428674343,
+        0.7522674278711668,
+        0.7547565025082281,
+        0.7569313336926983
+      ]
+    },
+    "aircraft": {
+      "coef_a": 1.0198326127170734,
+      "tau_by_fold": [
+        2.863020873631002,
+        2.849135205761502,
+        2.852684456974523,
+        2.8483813104640356,
+        2.8547648534100682
+      ]
+    }
+  },
+  "tau_multipliers": {
+    "Rt080": 0.8,
+    "Rt090": 0.9,
+    "Rt111": 1.1111111111111112,
+    "Rt125": 1.25
+  },
+  "lambda_multipliers": {
+    "Rl067": 0.6666666666666666,
+    "Rl080": 0.8,
+    "Rl125": 1.25,
+    "Rl150": 1.5
+  },
+  "interventions": {
+    "neighborhood": "Rc00 with formal_cal center target. Change one axis only. Multiply each native fold tau before recomputing q from the original formal logits at T=4, or multiply native coef_a directly. Never refit gradient ratios.",
+    "dispersion": "Keep native coef_a. M and Mh use G, Mc and Mch use formal_cal. For each class and held-out training fold use the exact W3 mean m. Match H(softmax(log(m)/tau_match)) to the mean entropy of the other folds' native nine-site targets in that class. Float64 bisection on (0,1], tolerance 1e-10. Record tau=1 if target >= H(m). Require maximum absolute error <=1e-8. Broadcast over sites. DV uses G and the fixed D donor followed by V's receiver-ID nine-cycle before horizontal flips.",
+    "diagnostics": "Record per-class/fold tau_match, boundary flags and maximum error for Mh/Mch. For each paired initialization measure lambda times mean T^2 KL over all full epoch-one minibatches with synchronized flips, no parameter updates, train-mode replica. Also record epoch-one and selected training means for new arms."
+  },
+  "statistics": {
+    "root": 20270420,
+    "draws": 20000,
+    "alpha": 0.05,
+    "sampling": "SeedSequence.spawn in dataset order, one uint64 per child. Shared paired seed and within-class image resampling. Integer macro recall grid, pp. Linear percentile 95% and 90% intervals.",
+    "testing": "Two-sided p=(1+count(abs(draw-point)>=abs(point)))/(draws+1). BH within each family across both datasets (32, 14). BY and Holm sensitivity. Direction by sign only if q<=0.05, otherwise unresolved. No equivalence."
+  },
+  "interpretation": {
+    "aircraft": "Stable within the tested neighborhood only if all eight perturbed Rc-Gcal contrasts are positive with BH q<=0.05. Otherwise report the number supported and all directions losing support.",
+    "cub": "Native Rc00-Gcal is unresolved. No cell can establish a CUB net gain. Never select a best cell.",
+    "dispersion": "Mh-M measures sharpness at fixed nominal lambda, inseparable from changes in effective gradient magnitude. Only D00-DV isolates class-level positional information. DV-Mh measures cross-site/instance diversity without positional alignment at matched mean entropy. Mh does not remove all dispersion confounding."
+  }
+}

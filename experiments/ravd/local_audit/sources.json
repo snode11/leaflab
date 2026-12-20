@@ -1,0 +1,1792 @@
+{
+  "cub": {
+    "native": {
+      "config": {
+        "batch_size": 12,
+        "epochs": 60,
+        "lr_head": 0.001,
+        "lr_encoder": 0.0001,
+        "weight_decay": 0.0001,
+        "drop_last": true,
+        "selection_metric": "macro_recall",
+        "coef_b": 0,
+        "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/cub.json",
+        "teacher_global_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_global.npz",
+        "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_views.npz",
+        "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/formal_head.npz",
+        "image_root": "/home/ET/chenhan/fyp-ravd/data/cub",
+        "pretrained_state_path": "/home/ET/chenhan/fyp-ravd/weights/mobilenet_v3_large-8738ca79.pth",
+        "trainable_stages": 0,
+        "input_resolution": 352,
+        "dataset": "cub",
+        "student_backbone": "mobilenet_v3_large",
+        "seed": 101,
+        "run_name": "bnfix_val_recal_cub_dinov2_mnv3l_region_uniform_s101",
+        "output_dir": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "coef_a": 0.4535218419587258,
+        "weight_table_path": null,
+        "gradient_scale_path": "/home/ET/chenhan/fyp-ravd/run/single-image-replay-c/calibrations/cub_e4_region_uniform.json",
+        "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/single-image-region-dev/targets/crop.npz",
+        "recipe": "modern_ft",
+        "lr_scheduler": {
+          "name": "cosine",
+          "T_max": 60,
+          "eta_min": 1e-06
+        },
+        "bn_mode": {
+          "overview": "train",
+          "crops": "eval"
+        },
+        "val_bn_recal": true,
+        "selection_source": "recal",
+        "crop_bn_mode": "frozen"
+      },
+      "coef_a": 0.4535218419587258,
+      "inputs": {
+        "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+        "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+        "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+        "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+        "weight_table_path": null,
+        "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+        "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+        "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+        "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+        "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+      }
+    },
+    "Mc": {
+      "config": {
+        "batch_size": 12,
+        "epochs": 60,
+        "lr_head": 0.001,
+        "lr_encoder": 0.0001,
+        "weight_decay": 0.0001,
+        "drop_last": true,
+        "selection_metric": "macro_recall",
+        "coef_b": 0,
+        "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/cub.json",
+        "teacher_global_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_global.npz",
+        "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_views.npz",
+        "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/formal_head.npz",
+        "image_root": "/home/ET/chenhan/fyp-ravd/data/cub",
+        "pretrained_state_path": "/home/ET/chenhan/fyp-ravd/weights/mobilenet_v3_large-8738ca79.pth",
+        "trainable_stages": 0,
+        "input_resolution": 352,
+        "dataset": "cub",
+        "student_backbone": "mobilenet_v3_large",
+        "seed": 101,
+        "run_name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+        "output_dir": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines",
+        "weight_table_path": null,
+        "recipe": "modern_ft",
+        "lr_scheduler": {
+          "name": "cosine",
+          "T_max": 60,
+          "eta_min": 1e-06
+        },
+        "bn_mode": {
+          "overview": "train",
+          "crops": "eval"
+        },
+        "val_bn_recal": true,
+        "selection_source": "recal",
+        "method": "region_uniform_class_mean",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "coef_a": 0.4535218419587258,
+        "gradient_scale_path": "/home/ET/chenhan/fyp-ravd/run/single-image-replay-c/calibrations/cub_e4_region_uniform.json",
+        "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/single-image-region-dev/targets/crop.npz",
+        "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/supp-w2-w5-20261209/w3/targets/cub_crop_class_mean.npz"
+      },
+      "inputs": {
+        "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+        "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+        "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+        "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+        "weight_table_path": null,
+        "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+        "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+        "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+        "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+        "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+        "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+      }
+    },
+    "Gcal": {
+      "config": {
+        "batch_size": 12,
+        "bn_mode": {
+          "crops": "eval",
+          "overview": "train"
+        },
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "cub",
+        "drop_last": true,
+        "epochs": 60,
+        "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/formal_head.npz",
+        "image_root": "/home/ET/chenhan/fyp-ravd/data/cub",
+        "input_resolution": 352,
+        "lr_encoder": 0.0001,
+        "lr_head": 0.001,
+        "lr_scheduler": {
+          "T_max": 60,
+          "eta_min": 1e-06,
+          "name": "cosine"
+        },
+        "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/cub.json",
+        "method": "A",
+        "method_params": {
+          "kd_weight": 0.25,
+          "global_target": "formal_cal"
+        },
+        "output_dir": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs",
+        "pretrained_state_path": "/home/ET/chenhan/fyp-ravd/weights/mobilenet_v3_large-8738ca79.pth",
+        "recipe": "modern_ft",
+        "run_name": "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s101",
+        "seed": 101,
+        "selection_metric": "macro_recall",
+        "selection_source": "recal",
+        "student_backbone": "mobilenet_v3_large",
+        "teacher_global_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_global.npz",
+        "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_views.npz",
+        "trainable_stages": 0,
+        "val_bn_recal": true,
+        "weight_decay": 0.0001,
+        "weight_table_path": null
+      },
+      "inputs": {
+        "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+        "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+        "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+        "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+        "weight_table_path": null,
+        "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+        "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+        "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+      }
+    },
+    "orders": {
+      "101": "f068d3fffb3e2247d7a03940ecdf325c46f189b1c50e76db71acfbf6deb3dfb4",
+      "211": "aeaaca923418460dc51790d6800c3d8a7173bf530a1c0749839e4b24d2df9b32",
+      "307": "4f71c6e161e4a1a104c5873459176230de877e5a9bbb49006b537f9a35c15e7f",
+      "401": "1367c9d900faa265e97c785d4a8359e5e304108e7d0c1f85930cce028808f158",
+      "503": "17ce013c490da82392b3b63784502547d661944b931219128afa2d363d0cbe2b"
+    },
+    "initial": "5f0558a46d8e0f863dab0754342892b80b13249357859878fd0c1e799beef858",
+    "anchor": "7b74bcb72ac202df8de57566e024319ea3f33b322a0665acfc956faa020ef24c",
+    "epoch": 47,
+    "reuse": {
+      "G": {
+        "101": {
+          "epoch": 35,
+          "config_sha256": "943a10494c5e9fe0eb52a5289dd3ac2c4dde6964a8e55b04edefba55c5864fea",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "5f0558a46d8e0f863dab0754342892b80b13249357859878fd0c1e799beef858",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s101",
+          "model_id": "M0546"
+        },
+        "211": {
+          "epoch": 50,
+          "config_sha256": "5148116f757c7339d2967aa9b25b1e4a6cf8c20a492f37c00f7c2cfd7de5f31b",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ae737435c4e4f89955ecdd167d2724dfd3cff62d5b0f9cdf3c08df8b8c7b3b77",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s211",
+          "model_id": "M0547"
+        },
+        "307": {
+          "epoch": 50,
+          "config_sha256": "c1dc71273e2939f524b65b5d2e9a55fc968b145efd52262664bead98dc9ccf22",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "57962b585b0af0aeb30b497686cd185fd86ce6722e384db8cf0671c45da7fc3d",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s307",
+          "model_id": "M0548"
+        },
+        "401": {
+          "epoch": 44,
+          "config_sha256": "1892a9c7de2bddd692a7b8b7fcebdb32d483cc5c58975c220b7e286c578ea0d0",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ab724a64a42fbce993c52c1d7a303c261269a9086a60fdc5eb65f606248f0d16",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s401",
+          "model_id": "M0549"
+        },
+        "503": {
+          "epoch": 48,
+          "config_sha256": "a02f32504a646fc22625c87057079e71ffcb389e0b2b17a4e68fc6b0d3990478",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "685e02a2def24bf792e9726a01ba92dd0c44321fe090e9f46d8d0bd0614a42c9",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_G_modern_s503",
+          "model_id": "M0550"
+        }
+      },
+      "Gcal": {
+        "101": {
+          "epoch": 54,
+          "config_sha256": "95d018ff83e82584769df753635b4b569e4e48096fb1573a86aa4ee819d6d109",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "5f0558a46d8e0f863dab0754342892b80b13249357859878fd0c1e799beef858",
+          "name": "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s101",
+          "model_id": "M0784"
+        },
+        "211": {
+          "epoch": 46,
+          "config_sha256": "700a63dcce4cbc053eda5b3ba30260920032158fd62dfdb673266dd22b33db0e",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ae737435c4e4f89955ecdd167d2724dfd3cff62d5b0f9cdf3c08df8b8c7b3b77",
+          "name": "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s211",
+          "model_id": "M0785"
+        },
+        "307": {
+          "epoch": 43,
+          "config_sha256": "03cf71c15b0409c85b7274df82e346bab8c3fddf733f55f922abf88f6ecc963c",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "57962b585b0af0aeb30b497686cd185fd86ce6722e384db8cf0671c45da7fc3d",
+          "name": "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s307",
+          "model_id": "M0786"
+        },
+        "401": {
+          "epoch": 56,
+          "config_sha256": "2abd79df2519d4de05b1eb22bf14cd5e5153a6e14273886fc476045fa9aba928",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ab724a64a42fbce993c52c1d7a303c261269a9086a60fdc5eb65f606248f0d16",
+          "name": "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s401",
+          "model_id": "M0787"
+        },
+        "503": {
+          "epoch": 33,
+          "config_sha256": "0f9a9dcc5152b6fb19c40d27eb818ec929e4dfbe35bc1c8c5fb2a21ec686264f",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "685e02a2def24bf792e9726a01ba92dd0c44321fe090e9f46d8d0bd0614a42c9",
+          "name": "gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s503",
+          "model_id": "M0788"
+        }
+      },
+      "Rc00": {
+        "101": {
+          "name": "nine_cub_Rcal_s101",
+          "epoch": 40,
+          "config_sha256": "c2482e087f87cb1954f418a11c4e7ce4e18634321f918d1ea002c675e96308e7",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "5f0558a46d8e0f863dab0754342892b80b13249357859878fd0c1e799beef858",
+          "checkpoint_blob": "534519998845b958b906728024094eef313e1b55",
+          "server": "nine"
+        },
+        "211": {
+          "name": "nine_cub_Rcal_s211",
+          "epoch": 45,
+          "config_sha256": "79a5e15da74aa415524595cae6407f7bccff6e9331a3ba3ad60f928947efc1d9",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ae737435c4e4f89955ecdd167d2724dfd3cff62d5b0f9cdf3c08df8b8c7b3b77",
+          "checkpoint_blob": "fa804e04e43d69acadee6a0a318476df2c2b5794",
+          "server": "nine"
+        },
+        "307": {
+          "name": "nine_cub_Rcal_s307",
+          "epoch": 51,
+          "config_sha256": "d5f0dd2944a3e3f00b5cc6aad8a8d3e105cdb234553107301f2fb20fc93d5902",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "57962b585b0af0aeb30b497686cd185fd86ce6722e384db8cf0671c45da7fc3d",
+          "checkpoint_blob": "09bce6a909bc8b5e985316bc3e8699ff71afc96a",
+          "server": "nine"
+        },
+        "401": {
+          "name": "nine_cub_Rcal_s401",
+          "epoch": 48,
+          "config_sha256": "149ee41f639ce858018df723d5adbc22e49e279c05b4ee6631f4563868fe0a5d",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ab724a64a42fbce993c52c1d7a303c261269a9086a60fdc5eb65f606248f0d16",
+          "checkpoint_blob": "8c73095a8abde1f431ffe1750e0362c2d1db076f",
+          "server": "nine"
+        },
+        "503": {
+          "name": "nine_cub_Rcal_s503",
+          "epoch": 56,
+          "config_sha256": "bf64d65d297875a0cb11901a3b7885ff51ec56b380e25f4422349b8484ec73cd",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "685e02a2def24bf792e9726a01ba92dd0c44321fe090e9f46d8d0bd0614a42c9",
+          "checkpoint_blob": "eb8deb44c4d8c209ec28a0d4213daad5e75ce796",
+          "server": "nine"
+        }
+      },
+      "D00": {
+        "101": {
+          "epoch": 45,
+          "config_sha256": "358ed57be92b46da82f4f3e602ddc3d2c8787bede6635f4147ec1dffa9a610ac",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "4c27ad49b99a0df441cb66685c892b34f0125e182d1d1520ef99ffe4373e54b2",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "5f0558a46d8e0f863dab0754342892b80b13249357859878fd0c1e799beef858",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s101",
+          "model_id": "M0556"
+        },
+        "211": {
+          "epoch": 42,
+          "config_sha256": "26e8a258a305d14b34c5b11700c3c8a62f463ef0f4137c4ee57aa912408e0555",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "4c27ad49b99a0df441cb66685c892b34f0125e182d1d1520ef99ffe4373e54b2",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ae737435c4e4f89955ecdd167d2724dfd3cff62d5b0f9cdf3c08df8b8c7b3b77",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s211",
+          "model_id": "M0557"
+        },
+        "307": {
+          "epoch": 47,
+          "config_sha256": "9babcd575484316713a3d15241d7b7f41f0ae71fec083b5588d037920c268c7f",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "4c27ad49b99a0df441cb66685c892b34f0125e182d1d1520ef99ffe4373e54b2",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "57962b585b0af0aeb30b497686cd185fd86ce6722e384db8cf0671c45da7fc3d",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s307",
+          "model_id": "M0558"
+        },
+        "401": {
+          "epoch": 42,
+          "config_sha256": "bdc844b340fe4138bddb09ff0e51f266578ab1f801ac8881950e64a14e6d2d42",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "4c27ad49b99a0df441cb66685c892b34f0125e182d1d1520ef99ffe4373e54b2",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ab724a64a42fbce993c52c1d7a303c261269a9086a60fdc5eb65f606248f0d16",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s401",
+          "model_id": "M0559"
+        },
+        "503": {
+          "epoch": 53,
+          "config_sha256": "f7712d04045c79810cd3e48c4146dd8055cc76186b634745fa3a51e149f85ee6",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "4c27ad49b99a0df441cb66685c892b34f0125e182d1d1520ef99ffe4373e54b2",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "685e02a2def24bf792e9726a01ba92dd0c44321fe090e9f46d8d0bd0614a42c9",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_donor_s503",
+          "model_id": "M0560"
+        }
+      },
+      "V00": {
+        "101": {
+          "epoch": 40,
+          "config_sha256": "be5853f97bbfd6de60fed3674ecf895bf53c5700f15c4ad9b015a4222b288c3c",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "5f0558a46d8e0f863dab0754342892b80b13249357859878fd0c1e799beef858",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s101",
+          "model_id": "M0561"
+        },
+        "211": {
+          "epoch": 40,
+          "config_sha256": "8a6e39f8859a0cd3b4ebdb3ddddfc5710c6b80cc00a6e7b3aa00402eeeb4d11c",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ae737435c4e4f89955ecdd167d2724dfd3cff62d5b0f9cdf3c08df8b8c7b3b77",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s211",
+          "model_id": "M0562"
+        },
+        "307": {
+          "epoch": 38,
+          "config_sha256": "07ca1dec67df7756235e103ff5aee9bd9b914bf623d18649ce540b9ed2c2d62b",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "57962b585b0af0aeb30b497686cd185fd86ce6722e384db8cf0671c45da7fc3d",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s307",
+          "model_id": "M0563"
+        },
+        "401": {
+          "epoch": 52,
+          "config_sha256": "149b248f34ea28e82f6eee8512d6258162f77587d366618f5f0b6cf26bfa9ba8",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ab724a64a42fbce993c52c1d7a303c261269a9086a60fdc5eb65f606248f0d16",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s401",
+          "model_id": "M0564"
+        },
+        "503": {
+          "epoch": 38,
+          "config_sha256": "df739e1f603f59574b81f5ab29e95b7f5e9d5dc273f33375af77bd5cb4da2aac",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "685e02a2def24bf792e9726a01ba92dd0c44321fe090e9f46d8d0bd0614a42c9",
+          "name": "e4_mech_val_recal_cub_dinov2_mnv3l_region_uniform_vfixed_s503",
+          "model_id": "M0565"
+        }
+      },
+      "M": {
+        "101": {
+          "name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s101",
+          "epoch": 45,
+          "config_sha256": "f7aa169e946f2733cb6f038e60dfbfe47e3711cfb1082492172daf88260f5e4b",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "5f0558a46d8e0f863dab0754342892b80b13249357859878fd0c1e799beef858"
+        },
+        "211": {
+          "name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s211",
+          "epoch": 40,
+          "config_sha256": "b68731c5f04dd713c6995057e762f3d6bb53d3c56a8189a617939ea730b3bd48",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ae737435c4e4f89955ecdd167d2724dfd3cff62d5b0f9cdf3c08df8b8c7b3b77"
+        },
+        "307": {
+          "name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s307",
+          "epoch": 52,
+          "config_sha256": "4b5a1f689bcd27b25d7e644b9159fcc115e2469aead74eb0be663184faf135f0",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "57962b585b0af0aeb30b497686cd185fd86ce6722e384db8cf0671c45da7fc3d"
+        },
+        "401": {
+          "name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s401",
+          "epoch": 44,
+          "config_sha256": "3d00a013d9d3e81948bd0facc18801277f3a9079f3c871521facf62652eba11a",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ab724a64a42fbce993c52c1d7a303c261269a9086a60fdc5eb65f606248f0d16"
+        },
+        "503": {
+          "name": "w3_reg_baselines_cub_dinov2_mnv3l_region_uniform_class_mean_s503",
+          "epoch": 60,
+          "config_sha256": "ac2dbac0f4d45d649a99ae09c0df58eb42ea1fbfe74c41698be71f2b1cfb7123",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "685e02a2def24bf792e9726a01ba92dd0c44321fe090e9f46d8d0bd0614a42c9"
+        }
+      },
+      "Mc": {
+        "101": {
+          "name": "audit_cub_Mc_s101",
+          "epoch": 46,
+          "config_sha256": "5a675bfd648466cf5bbf6b65d7f0b266b96d26fc103bf6bcbfccfa00bc57d719",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "5f0558a46d8e0f863dab0754342892b80b13249357859878fd0c1e799beef858",
+          "checkpoint_blob": "a5f5ba1ceb5f0da2106499bcfc2ad849333bdd03",
+          "server": "target_audit"
+        },
+        "211": {
+          "name": "audit_cub_Mc_s211",
+          "epoch": 40,
+          "config_sha256": "23c8a0e744a967379f6450acb059e78fa97d44fa5028d6502da7a737f22b135e",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ae737435c4e4f89955ecdd167d2724dfd3cff62d5b0f9cdf3c08df8b8c7b3b77",
+          "checkpoint_blob": "11718f006d5f232700e1e1f9e37857a5e9ab7ae9",
+          "server": "target_audit"
+        },
+        "307": {
+          "name": "audit_cub_Mc_s307",
+          "epoch": 53,
+          "config_sha256": "986d058312e9d9f5a1044b3ed1fdcac92bf6a1c3a6e4a8669a24ec075701c203",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "57962b585b0af0aeb30b497686cd185fd86ce6722e384db8cf0671c45da7fc3d",
+          "checkpoint_blob": "c7a8ba0d16018ad742a624c6ec6afb186d834de3",
+          "server": "target_audit"
+        },
+        "401": {
+          "name": "audit_cub_Mc_s401",
+          "epoch": 39,
+          "config_sha256": "4c593977788918a9b81fde40c1ba283768ab25cb9d304f2cc0726d8ab66747a4",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "ab724a64a42fbce993c52c1d7a303c261269a9086a60fdc5eb65f606248f0d16",
+          "checkpoint_blob": "b3b1cfd3890250338e4c34beea4b1933c607ac67",
+          "server": "target_audit"
+        },
+        "503": {
+          "name": "audit_cub_Mc_s503",
+          "epoch": 54,
+          "config_sha256": "fc160343eaa4c5fb4883589ec4950253625b3f4ad9db41d02b3cab7d17a63ff9",
+          "input_sha256": {
+            "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+            "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+            "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+            "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+            "gradient_scale_path": "58453eaf30f8775807afa614117d4667b6d952690ae1091541fae745309aa362",
+            "control_targets_path": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+            "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+            "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+          },
+          "initial_state_sha256": "685e02a2def24bf792e9726a01ba92dd0c44321fe090e9f46d8d0bd0614a42c9",
+          "checkpoint_blob": "a773b2ae41de3f71ffa7acf4347a648b358f678f",
+          "server": "target_audit"
+        }
+      }
+    },
+    "donor_path": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/targets/cub_crop_donor.npz",
+    "targets": {
+      "tau_by_fold": [
+        0.7540004823525976,
+        0.7552879428674343,
+        0.7522674278711668,
+        0.7547565025082281,
+        0.7569313336926983
+      ],
+      "formal_logits": "799ff73ca9948d54d3b345bf950a1c9b11f560138f0449ad306bc95c7b3339f5",
+      "folds": "db28a19af061d301ea35ad37614ac71637d28586168d7cbd5d82a8fabfe3ebfb",
+      "donor": "d2043eef747331762bc058b0968983e5b8ff9b6343b369240952052d67d5d7ac",
+      "cycle": "91fa92d044f29476bd5a080bf440c05a870cfcbcce961d773216e992a3bbcc1a",
+      "tables": {
+        "Rt080": "95f49ff77cb54335a4aa236375834e024745949a73da83b3336fb8315ceb1fa3",
+        "Rt090": "498ecc41bb3b4cfda577cb6d4f5769a14c0c32b1d76a589188f7efc0bffd9871",
+        "Rt111": "c1ace8d7cd651e72f73b00a5351688dd230324a3989cac28faa788d5c9dd7fa4",
+        "Rt125": "f52ea9e53b8b133dba1c4d324d4b6838b7192a6bb014e42ae84fcf7d6626946b",
+        "DV": "536f76ab099020cf3b91ebfb4fbaff2d6d0e36c1e9ff677116f9ddc7b7930708"
+      }
+    },
+    "server_checks": [
+      "development manifest and images",
+      "teacher caches and pretrained state",
+      "native gradient calibration",
+      "original W3 ClassMean and donor files",
+      "Rc00 and Mc completed histories, inputs, initialization and selected weights"
+    ]
+  },
+  "aircraft": {
+    "native": {
+      "config": {
+        "batch_size": 12,
+        "epochs": 60,
+        "lr_head": 0.001,
+        "lr_encoder": 0.0001,
+        "weight_decay": 0.0001,
+        "drop_last": true,
+        "selection_metric": "macro_recall",
+        "coef_b": 0,
+        "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/provisional/aircraft.json",
+        "teacher_global_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/train_global.npz",
+        "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/train_views.npz",
+        "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/formal_head.npz",
+        "image_root": "/home/ET/chenhan/fyp-ravd/data/provisional/aircraft",
+        "pretrained_state_path": "/home/ET/chenhan/fyp-ravd/weights/mobilenet_v3_large-8738ca79.pth",
+        "trainable_stages": 0,
+        "input_resolution": 352,
+        "dataset": "aircraft",
+        "student_backbone": "mobilenet_v3_large",
+        "seed": 101,
+        "run_name": "bnfix_val_recal_aircraft_dinov2_mnv3l_region_uniform_s101",
+        "output_dir": "/home/ET/chenhan/fyp-ravd/runs/diag/diag_R4",
+        "method": "region_uniform",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "coef_a": 1.0198326127170734,
+        "weight_table_path": null,
+        "gradient_scale_path": "/home/ET/chenhan/fyp-ravd/run/single-image-replay-c/calibrations/aircraft_e4_region_uniform.json",
+        "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/single-image-step3/settings/aircraft_dinov2_mnv3l/targets/crop.npz",
+        "recipe": "modern_ft",
+        "lr_scheduler": {
+          "name": "cosine",
+          "T_max": 60,
+          "eta_min": 1e-06
+        },
+        "bn_mode": {
+          "overview": "train",
+          "crops": "eval"
+        },
+        "val_bn_recal": true,
+        "selection_source": "recal",
+        "crop_bn_mode": "frozen"
+      },
+      "coef_a": 1.0198326127170734,
+      "inputs": {
+        "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+        "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+        "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+        "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+        "weight_table_path": null,
+        "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+        "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+        "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+        "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+        "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+      }
+    },
+    "Mc": {
+      "config": {
+        "batch_size": 12,
+        "epochs": 60,
+        "lr_head": 0.001,
+        "lr_encoder": 0.0001,
+        "weight_decay": 0.0001,
+        "drop_last": true,
+        "selection_metric": "macro_recall",
+        "coef_b": 0,
+        "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/provisional/aircraft.json",
+        "teacher_global_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/train_global.npz",
+        "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/train_views.npz",
+        "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/formal_head.npz",
+        "image_root": "/home/ET/chenhan/fyp-ravd/data/provisional/aircraft",
+        "pretrained_state_path": "/home/ET/chenhan/fyp-ravd/weights/mobilenet_v3_large-8738ca79.pth",
+        "trainable_stages": 0,
+        "input_resolution": 352,
+        "dataset": "aircraft",
+        "student_backbone": "mobilenet_v3_large",
+        "seed": 101,
+        "run_name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+        "output_dir": "/home/ET/chenhan/fyp-ravd/runs/supp_20261209/w3_reg_baselines",
+        "weight_table_path": null,
+        "recipe": "modern_ft",
+        "lr_scheduler": {
+          "name": "cosine",
+          "T_max": 60,
+          "eta_min": 1e-06
+        },
+        "bn_mode": {
+          "overview": "train",
+          "crops": "eval"
+        },
+        "val_bn_recal": true,
+        "selection_source": "recal",
+        "method": "region_uniform_class_mean",
+        "method_params": {
+          "kd_weight": 0.25,
+          "scale_multiplier": 0.25
+        },
+        "coef_a": 1.0198326127170734,
+        "gradient_scale_path": "/home/ET/chenhan/fyp-ravd/run/single-image-replay-c/calibrations/aircraft_e4_region_uniform.json",
+        "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/single-image-step3/settings/aircraft_dinov2_mnv3l/targets/crop.npz",
+        "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/supp-w2-w5-20261209/w3/targets/aircraft_crop_class_mean.npz"
+      },
+      "inputs": {
+        "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+        "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+        "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+        "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+        "weight_table_path": null,
+        "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+        "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+        "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+        "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+        "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+        "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+      }
+    },
+    "Gcal": {
+      "config": {
+        "batch_size": 12,
+        "bn_mode": {
+          "crops": "eval",
+          "overview": "train"
+        },
+        "coef_a": 0,
+        "coef_b": 0,
+        "dataset": "aircraft",
+        "drop_last": true,
+        "epochs": 60,
+        "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/formal_head.npz",
+        "image_root": "/home/ET/chenhan/fyp-ravd/data/provisional/aircraft",
+        "input_resolution": 352,
+        "lr_encoder": 0.0001,
+        "lr_head": 0.001,
+        "lr_scheduler": {
+          "T_max": 60,
+          "eta_min": 1e-06,
+          "name": "cosine"
+        },
+        "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/provisional/aircraft.json",
+        "method": "A",
+        "method_params": {
+          "kd_weight": 0.25,
+          "global_target": "formal_cal"
+        },
+        "output_dir": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/work/runs",
+        "pretrained_state_path": "/home/ET/chenhan/fyp-ravd/weights/mobilenet_v3_large-8738ca79.pth",
+        "recipe": "modern_ft",
+        "run_name": "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s101",
+        "seed": 101,
+        "selection_metric": "macro_recall",
+        "selection_source": "recal",
+        "student_backbone": "mobilenet_v3_large",
+        "teacher_global_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/train_global.npz",
+        "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/aircraft/train_views.npz",
+        "trainable_stages": 0,
+        "val_bn_recal": true,
+        "weight_decay": 0.0001,
+        "weight_table_path": null
+      },
+      "inputs": {
+        "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+        "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+        "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+        "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+        "weight_table_path": null,
+        "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+        "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+        "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+      }
+    },
+    "orders": {
+      "101": "be41bc3c0b95ea9b8d52823c79e57e8460e51de9769cadfcd4c7a478c1712343",
+      "211": "944db578e9b00e648b393c3dea81b55821278af4934b03546afd99afabe695cd",
+      "307": "671044d7078d318cf1fd257e44ab6fa75522ffad888853559530c89c6bd78aa6",
+      "401": "6c230375c74bcb2d4a2f787fd9bb3522527d4303f76a87eb93c01e32f5489268",
+      "503": "92235da10691ce65ffdd3a2d11da49b688d156e5c4452767f05714e5d0daf083"
+    },
+    "initial": "9211e442178db30900fbbb7e47ef20f7652a15ff4ebd63a3db287d71bacae8bc",
+    "anchor": "ebc65c161c71f4f3db0c699546045935c24606c5e0a76523f015091153742415",
+    "epoch": 31,
+    "reuse": {
+      "G": {
+        "101": {
+          "epoch": 40,
+          "config_sha256": "76f4e324eba55bf228a4e79809f01877982bc3063fd150e396956090eec339c1",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "9211e442178db30900fbbb7e47ef20f7652a15ff4ebd63a3db287d71bacae8bc",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s101",
+          "model_id": "M0526"
+        },
+        "211": {
+          "epoch": 40,
+          "config_sha256": "e1dce08a16340316b1b769bbf44332ab0dc897c52fbf4e03b5aa9859e97a3485",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "48714b7931da8c2a48e0af7111bbf390c52a44a00c2660788b0022ff93483b37",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s211",
+          "model_id": "M0527"
+        },
+        "307": {
+          "epoch": 35,
+          "config_sha256": "e493a24229288b8eee730f27031021595f35fa01dcd428fcdf07459f3239ef6d",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "3fe1f41a0ce7e121d040ffd80014119aa6f0b6fc54df6f2c1f01e813007c6fb8",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s307",
+          "model_id": "M0528"
+        },
+        "401": {
+          "epoch": 27,
+          "config_sha256": "3a748eb4faa51f34ab80438e655247359aaa7cbc34a14c8e9e1e24a49ebf2624",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "84fe7dc544b7a8caaa51f4035908832fa11f7a5254cc17624dfdc93bb7e9b4c2",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s401",
+          "model_id": "M0529"
+        },
+        "503": {
+          "epoch": 51,
+          "config_sha256": "ad9b8a92d1e4c95ad6e920eeddaa875a62ccd0980899d33bd0fa7a265ed7ace7",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "b110a147ced9b53812a41b61d7fb1b0f4b31c00ca5482cfac7828eeeed82b47d",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_G_modern_s503",
+          "model_id": "M0530"
+        }
+      },
+      "Gcal": {
+        "101": {
+          "epoch": 35,
+          "config_sha256": "cd9de96a75fb81bc9c22cb27d513fa5c2e4c9bb213bb8e6259ab3616f0cd9cb9",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "9211e442178db30900fbbb7e47ef20f7652a15ff4ebd63a3db287d71bacae8bc",
+          "name": "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s101",
+          "model_id": "M0779"
+        },
+        "211": {
+          "epoch": 40,
+          "config_sha256": "67ea16e187d81dded86242575e8f474a46b14518f1377cd28bd04d5742580a67",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "48714b7931da8c2a48e0af7111bbf390c52a44a00c2660788b0022ff93483b37",
+          "name": "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s211",
+          "model_id": "M0780"
+        },
+        "307": {
+          "epoch": 46,
+          "config_sha256": "a4bd440eb843891b6cccf99dd5019c4fe1daf6f7fc2697e226dacfc72bcc71ca",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "3fe1f41a0ce7e121d040ffd80014119aa6f0b6fc54df6f2c1f01e813007c6fb8",
+          "name": "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s307",
+          "model_id": "M0781"
+        },
+        "401": {
+          "epoch": 52,
+          "config_sha256": "8898d44e0abb8ff4a87c0a53ae7c4190015744111152c36727b536ab670bc15e",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "84fe7dc544b7a8caaa51f4035908832fa11f7a5254cc17624dfdc93bb7e9b4c2",
+          "name": "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s401",
+          "model_id": "M0782"
+        },
+        "503": {
+          "epoch": 33,
+          "config_sha256": "138b791f3b71077a61e7622306c81732705b52389357cc7394b3605d9cb9daff",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "b110a147ced9b53812a41b61d7fb1b0f4b31c00ca5482cfac7828eeeed82b47d",
+          "name": "gcal_val_recal_aircraft_dinov2_mnv3l_G_modern_cal_s503",
+          "model_id": "M0783"
+        }
+      },
+      "Rc00": {
+        "101": {
+          "name": "nine_aircraft_Rcal_s101",
+          "epoch": 48,
+          "config_sha256": "e9359bec80b6525c58d27d9872e018f0c35b4b00438e3af288c1934338bcc261",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "9211e442178db30900fbbb7e47ef20f7652a15ff4ebd63a3db287d71bacae8bc",
+          "checkpoint_blob": "50ba2e7d4c798687ca948907748594c2b6a0ab5b",
+          "server": "nine"
+        },
+        "211": {
+          "name": "nine_aircraft_Rcal_s211",
+          "epoch": 37,
+          "config_sha256": "aa0645a89bf056aa165b759d70598d93bfad2e2f9e7adfbb7f9ca78aba4c7fd4",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "48714b7931da8c2a48e0af7111bbf390c52a44a00c2660788b0022ff93483b37",
+          "checkpoint_blob": "17680fef6074f7dfff5ad385aee5e36963d07fed",
+          "server": "nine"
+        },
+        "307": {
+          "name": "nine_aircraft_Rcal_s307",
+          "epoch": 32,
+          "config_sha256": "72f5e8e7c54e37c6df4e14be081741b49bbab47c0cc464387ed970b174652edf",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "3fe1f41a0ce7e121d040ffd80014119aa6f0b6fc54df6f2c1f01e813007c6fb8",
+          "checkpoint_blob": "618254f095dee63265524b034535399bed9600eb",
+          "server": "nine"
+        },
+        "401": {
+          "name": "nine_aircraft_Rcal_s401",
+          "epoch": 46,
+          "config_sha256": "0a3e50be672ce87237d7ad3460ca49bfdcb8ed6d83a406938b823477db518d97",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "84fe7dc544b7a8caaa51f4035908832fa11f7a5254cc17624dfdc93bb7e9b4c2",
+          "checkpoint_blob": "4a3a23bd2252b5b674a704677e461a3dd927af19",
+          "server": "nine"
+        },
+        "503": {
+          "name": "nine_aircraft_Rcal_s503",
+          "epoch": 56,
+          "config_sha256": "54ef9c9c6cdef28aaecc1cd3f74449cbdc82c0b9d73d6d629eb1785e7b30561f",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "b110a147ced9b53812a41b61d7fb1b0f4b31c00ca5482cfac7828eeeed82b47d",
+          "checkpoint_blob": "e3361e5ce940e3beef44fec7c33fd73b63f379eb",
+          "server": "nine"
+        }
+      },
+      "D00": {
+        "101": {
+          "epoch": 44,
+          "config_sha256": "ca567ee778be9211ca450e525665b3056baf9be48da6b06edc376c738935d803",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "873a6d7a8587d03c45575b3c8d757502a9dddc11add2c3b8718d3c52a52ace73",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "9211e442178db30900fbbb7e47ef20f7652a15ff4ebd63a3db287d71bacae8bc",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s101",
+          "model_id": "M0536"
+        },
+        "211": {
+          "epoch": 34,
+          "config_sha256": "72e8d06b222fbaf04f773d40f3b70d6a07bda9ac947c83918cd38ea3e24c5262",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "873a6d7a8587d03c45575b3c8d757502a9dddc11add2c3b8718d3c52a52ace73",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "48714b7931da8c2a48e0af7111bbf390c52a44a00c2660788b0022ff93483b37",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s211",
+          "model_id": "M0537"
+        },
+        "307": {
+          "epoch": 36,
+          "config_sha256": "cbedbdacf2b8cd021e9f27da980471b2afe3b2ac2f4539925f85541b8bf010c2",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "873a6d7a8587d03c45575b3c8d757502a9dddc11add2c3b8718d3c52a52ace73",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "3fe1f41a0ce7e121d040ffd80014119aa6f0b6fc54df6f2c1f01e813007c6fb8",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s307",
+          "model_id": "M0538"
+        },
+        "401": {
+          "epoch": 48,
+          "config_sha256": "51deba63dc2dacf23d1f46c44cdc420aebdc418456d9d97de81935b71cac4e52",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "873a6d7a8587d03c45575b3c8d757502a9dddc11add2c3b8718d3c52a52ace73",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "84fe7dc544b7a8caaa51f4035908832fa11f7a5254cc17624dfdc93bb7e9b4c2",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s401",
+          "model_id": "M0539"
+        },
+        "503": {
+          "epoch": 33,
+          "config_sha256": "f769e6e7b756ea4ec493a6b50545796b3426f325f223546ebf051af93cd3a048",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "873a6d7a8587d03c45575b3c8d757502a9dddc11add2c3b8718d3c52a52ace73",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "b110a147ced9b53812a41b61d7fb1b0f4b31c00ca5482cfac7828eeeed82b47d",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_donor_s503",
+          "model_id": "M0540"
+        }
+      },
+      "V00": {
+        "101": {
+          "epoch": 53,
+          "config_sha256": "165ab80226b2911769b82949ba58404928f93cb92df3f7da97643c06a416b314",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "9211e442178db30900fbbb7e47ef20f7652a15ff4ebd63a3db287d71bacae8bc",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s101",
+          "model_id": "M0541"
+        },
+        "211": {
+          "epoch": 33,
+          "config_sha256": "fabf2645f73bb447fbf6878887387f73c02ba8b44403871dc083423d9b539fe3",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "48714b7931da8c2a48e0af7111bbf390c52a44a00c2660788b0022ff93483b37",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s211",
+          "model_id": "M0542"
+        },
+        "307": {
+          "epoch": 30,
+          "config_sha256": "4902f5a0d0d587a559da7c0f15123f2ce5f4849debd61c618d0c5df202d9c1cf",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "3fe1f41a0ce7e121d040ffd80014119aa6f0b6fc54df6f2c1f01e813007c6fb8",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s307",
+          "model_id": "M0543"
+        },
+        "401": {
+          "epoch": 20,
+          "config_sha256": "0c20422225df0c13a35021d66606f2e7af43d5fd5373ca15ed9478fb0ef61d77",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "84fe7dc544b7a8caaa51f4035908832fa11f7a5254cc17624dfdc93bb7e9b4c2",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s401",
+          "model_id": "M0544"
+        },
+        "503": {
+          "epoch": 26,
+          "config_sha256": "4c6258ad348a8790011d9e035d3b0d2771e573d2399bc484cc36379f52cc6b7c",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "b110a147ced9b53812a41b61d7fb1b0f4b31c00ca5482cfac7828eeeed82b47d",
+          "name": "e4_mech_val_recal_aircraft_dinov2_mnv3l_region_uniform_vfixed_s503",
+          "model_id": "M0545"
+        }
+      },
+      "M": {
+        "101": {
+          "name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s101",
+          "epoch": 54,
+          "config_sha256": "770cb79affc2e22ad7551c2da6bcc01463ea6e736c8fdc2b3aac8a061548ae6c",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "9211e442178db30900fbbb7e47ef20f7652a15ff4ebd63a3db287d71bacae8bc"
+        },
+        "211": {
+          "name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s211",
+          "epoch": 39,
+          "config_sha256": "7d32b861877492151ce40edacd7215d4cf31d645288553ad75c15802ba34a36f",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "48714b7931da8c2a48e0af7111bbf390c52a44a00c2660788b0022ff93483b37"
+        },
+        "307": {
+          "name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s307",
+          "epoch": 30,
+          "config_sha256": "e8330581fb4f20970e17f42c608ba459d683ea3d54928988115e8c8cb436cdcf",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "3fe1f41a0ce7e121d040ffd80014119aa6f0b6fc54df6f2c1f01e813007c6fb8"
+        },
+        "401": {
+          "name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s401",
+          "epoch": 35,
+          "config_sha256": "1ec392a3114c9b5a862de41a82fadf2ee4c7eee9fd6d9dc38483ca1f3ebd72e6",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "84fe7dc544b7a8caaa51f4035908832fa11f7a5254cc17624dfdc93bb7e9b4c2"
+        },
+        "503": {
+          "name": "w3_reg_baselines_aircraft_dinov2_mnv3l_region_uniform_class_mean_s503",
+          "epoch": 23,
+          "config_sha256": "a215c155865090a71267048cd89051d9cf5ea4e49683801a5a82f59d2258ceeb",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "b110a147ced9b53812a41b61d7fb1b0f4b31c00ca5482cfac7828eeeed82b47d"
+        }
+      },
+      "Mc": {
+        "101": {
+          "name": "audit_aircraft_Mc_s101",
+          "epoch": 36,
+          "config_sha256": "321c5b5582c096cf1525ad97e5037eb2a556e9b6df49cf5ab2d7a487c341e792",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "9211e442178db30900fbbb7e47ef20f7652a15ff4ebd63a3db287d71bacae8bc",
+          "checkpoint_blob": "c44bdb20219ad0ec190405c44219ed0e9a2196f2",
+          "server": "target_audit"
+        },
+        "211": {
+          "name": "audit_aircraft_Mc_s211",
+          "epoch": 47,
+          "config_sha256": "a1f749962fec13d7d9bf582b8c7464ff334cebb1c6e113ce878840841e0046fd",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "48714b7931da8c2a48e0af7111bbf390c52a44a00c2660788b0022ff93483b37",
+          "checkpoint_blob": "972f069bd9f0b6ffc1457feadfbc4dcadc06d464",
+          "server": "target_audit"
+        },
+        "307": {
+          "name": "audit_aircraft_Mc_s307",
+          "epoch": 30,
+          "config_sha256": "30616ac8f05e299fa40ddcc9ba045ca49410daf03fa76fc60e388ac0a40b4b00",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "3fe1f41a0ce7e121d040ffd80014119aa6f0b6fc54df6f2c1f01e813007c6fb8",
+          "checkpoint_blob": "61b50d576827b079d57c47743c39ae67c3dd1a0b",
+          "server": "target_audit"
+        },
+        "401": {
+          "name": "audit_aircraft_Mc_s401",
+          "epoch": 58,
+          "config_sha256": "2918451fa7821b13b6e95b7007007b74de4f73a3a0c0262ada88ea8f3b9c7d81",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "84fe7dc544b7a8caaa51f4035908832fa11f7a5254cc17624dfdc93bb7e9b4c2",
+          "checkpoint_blob": "1b6de993831422965be93f13f5f14720cdf01105",
+          "server": "target_audit"
+        },
+        "503": {
+          "name": "audit_aircraft_Mc_s503",
+          "epoch": 45,
+          "config_sha256": "80dc54a38f6ad7ab7dcc3e3b3cbae9f7085766ed11f7097c7dce804a585f3131",
+          "input_sha256": {
+            "manifest_path": "5f5a77af124c034e14f4b8484e03bc2acc7c5d73ae57b29e604c934c5deeb089",
+            "teacher_global_cache": "d2b54392302be0fc1876ae005a629d43105565896dc8543cd95af32957f7aa8e",
+            "teacher_view_cache": "87a8a9e986cc27b16a9632fd25513412f75918ded8e5e59183da580ca6a1b844",
+            "formal_head_path": "4d7f1306338e31fe4ac3259574aa946e31ea4de402efe0c3dc8dae0460fff3a0",
+            "weight_table_path": null,
+            "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+            "region_targets_path": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17",
+            "gradient_scale_path": "a05fadcdb84b7adfd69bc2efaa1eaf87cfe863a3e68985d250bd8c15720552df",
+            "control_targets_path": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+            "teacher_global_cache_sidecar": "c27a8898d12c02c7320ce37420e3c967e7849f47868e19372c4d00c619af1b83",
+            "teacher_view_cache_sidecar": "ed4ca719d990fd304b250d57ad1683584afba93bfc3a56a517ad23373c8865c0"
+          },
+          "initial_state_sha256": "b110a147ced9b53812a41b61d7fb1b0f4b31c00ca5482cfac7828eeeed82b47d",
+          "checkpoint_blob": "62c2c1f0c34ac21ace96b1580ea7e46517860c67",
+          "server": "target_audit"
+        }
+      }
+    },
+    "donor_path": "/home/ET/chenhan/fyp-ravd/run/single-image-e4-mech/targets/aircraft_crop_donor.npz",
+    "targets": {
+      "tau_by_fold": [
+        2.863020873631002,
+        2.849135205761502,
+        2.852684456974523,
+        2.8483813104640356,
+        2.8547648534100682
+      ],
+      "formal_logits": "04c4b688dd28df16f6040ec657c100cc51773991ad5296e5dd30df4a21c22ca9",
+      "folds": "364b27a39db26ad9959114b9b0c318c7d4353dccc5bf0aaffd0c533e5c88d24a",
+      "donor": "c41b5fd541893450f7fa77631d8448b531fc7ac618a46bc32e2f91fb80f1a247",
+      "cycle": "5420f6e1be9b720c4691e03e02390099f7e1a412fd35b3d77f0c5a0895050e59",
+      "tables": {
+        "Rt080": "6601b5d8a505ef624a8540a943222576ca5fff55838994f1f0072f159eb1f20e",
+        "Rt090": "a2751f58ee09edda06826764ddf0a0e2597e26a4e6d12aec40b2a5fdf366fb98",
+        "Rt111": "edb996d382012723d1cbe3427ab968c8c85fcb2f06bd6bce1df212e5d57903ea",
+        "Rt125": "4d07438b3492d2c7e4245c094f1bb3b7103f96238ca72fc36f2a20995d9855d7",
+        "DV": "ee6e8c098e97e81726f4f750468cf41ef2aeef1c060d87627278b1d149ef9929"
+      }
+    },
+    "server_checks": [
+      "development manifest and images",
+      "teacher caches and pretrained state",
+      "native gradient calibration",
+      "original W3 ClassMean and donor files",
+      "Rc00 and Mc completed histories, inputs, initialization and selected weights"
+    ]
+  }
+}

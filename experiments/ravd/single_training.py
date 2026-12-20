@@ -322,6 +322,9 @@ class SingleImageTrainingData(_ImageRows):
                     raw[:, 1:], labels, config["method_params"]["score_type"], report)
             else:
                 self.extra_targets.update(teacher_overview_logits=raw[:, 0], teacher_region_logits=raw[:, 1:])
+        if "local_audit_arm" in config:
+            from .local_audit.controls import substitute
+            self.targets = substitute(config, self.image_ids, labels, [row["fold"] for _, row in rows], self.targets)
         if "audit_arm" in config:
             from .target_audit.controls import substitute
             self.targets = substitute(config["audit_arm"], self.seed, self.image_ids, labels,
@@ -532,6 +535,9 @@ def check_calibrations(config):
     if "audit_arm" in config:
         from .target_audit.controls import calibration_target
         target_path = calibration_target(config)
+    if "local_audit_arm" in config:
+        from .local_audit.controls import calibration_factor
+        factor = calibration_factor(config)
     primary = check_scale(config["gradient_scale_path"], source, target_path,
                           config["coef_a"], params["scale_multiplier"], factor)
     if source == "crop_replay":
