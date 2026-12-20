@@ -1,0 +1,2656 @@
+{
+  "plan": {
+    "datasets": [
+      "cub",
+      "aircraft"
+    ],
+    "seeds": [
+      101,
+      211,
+      307,
+      401,
+      503
+    ],
+    "arms": [
+      "G",
+      "Gcal",
+      "S",
+      "SV",
+      "SM",
+      "SD",
+      "Sc",
+      "S9",
+      "Vr",
+      "Dr",
+      "Dm",
+      "Mc",
+      "R00",
+      "R10",
+      "R01",
+      "R11",
+      "V00",
+      "V10",
+      "V01",
+      "V11",
+      "D00",
+      "D10",
+      "D01",
+      "D11",
+      "Rc00",
+      "Rc10",
+      "Rc01",
+      "Rc11"
+    ],
+    "families": {
+      "sdd": {
+        "S-G": {
+          "S": 1,
+          "G": -1
+        },
+        "S-SV": {
+          "S": 1,
+          "SV": -1
+        },
+        "SV-G": {
+          "SV": 1,
+          "G": -1
+        },
+        "SM-G": {
+          "SM": 1,
+          "G": -1
+        },
+        "SM-S": {
+          "SM": 1,
+          "S": -1
+        },
+        "SD-G": {
+          "SD": 1,
+          "G": -1
+        },
+        "S-SD": {
+          "S": 1,
+          "SD": -1
+        },
+        "Sc-Gcal": {
+          "Sc": 1,
+          "Gcal": -1
+        },
+        "S9-G": {
+          "S9": 1,
+          "G": -1
+        },
+        "S-S9": {
+          "S": 1,
+          "S9": -1
+        },
+        "SM-S9": {
+          "SM": 1,
+          "S9": -1
+        }
+      },
+      "calibrated_mean": {
+        "Mc-Gcal": {
+          "Mc": 1,
+          "Gcal": -1
+        },
+        "Rc00-Mc": {
+          "Rc00": 1,
+          "Mc": -1
+        }
+      },
+      "assignment": {
+        "Vr-G": {
+          "Vr": 1,
+          "G": -1
+        },
+        "R00-Vr": {
+          "R00": 1,
+          "Vr": -1
+        },
+        "Vr-V00": {
+          "Vr": 1,
+          "V00": -1
+        },
+        "Dr-G": {
+          "Dr": 1,
+          "G": -1
+        },
+        "R00-Dr": {
+          "R00": 1,
+          "Dr": -1
+        },
+        "Dr-D00": {
+          "Dr": 1,
+          "D00": -1
+        },
+        "Dm-G": {
+          "Dm": 1,
+          "G": -1
+        },
+        "R00-Dm": {
+          "R00": 1,
+          "Dm": -1
+        },
+        "Dm-Dr": {
+          "Dm": 1,
+          "Dr": -1
+        }
+      },
+      "recipe": {
+        "R00-G": {
+          "R00": 1,
+          "G": -1
+        },
+        "R10-G": {
+          "R10": 1,
+          "G": -1
+        },
+        "R01-G": {
+          "R01": 1,
+          "G": -1
+        },
+        "R11-G": {
+          "R11": 1,
+          "G": -1
+        },
+        "R10-R00": {
+          "R10": 1,
+          "R00": -1
+        },
+        "R01-R00": {
+          "R01": 1,
+          "R00": -1
+        },
+        "R_interaction": {
+          "R11": 1,
+          "R10": -1,
+          "R01": -1,
+          "R00": 1
+        },
+        "Rc00-Gcal": {
+          "Rc00": 1,
+          "Gcal": -1
+        },
+        "Rc10-Gcal": {
+          "Rc10": 1,
+          "Gcal": -1
+        },
+        "Rc01-Gcal": {
+          "Rc01": 1,
+          "Gcal": -1
+        },
+        "Rc11-Gcal": {
+          "Rc11": 1,
+          "Gcal": -1
+        },
+        "Rc10-Rc00": {
+          "Rc10": 1,
+          "Rc00": -1
+        },
+        "Rc01-Rc00": {
+          "Rc01": 1,
+          "Rc00": -1
+        },
+        "Rc_interaction": {
+          "Rc11": 1,
+          "Rc10": -1,
+          "Rc01": -1,
+          "Rc00": 1
+        }
+      },
+      "recipe_controls": {
+        "V00-G": {
+          "V00": 1,
+          "G": -1
+        },
+        "V10-G": {
+          "V10": 1,
+          "G": -1
+        },
+        "V01-G": {
+          "V01": 1,
+          "G": -1
+        },
+        "V11-G": {
+          "V11": 1,
+          "G": -1
+        },
+        "V10-V00": {
+          "V10": 1,
+          "V00": -1
+        },
+        "V01-V00": {
+          "V01": 1,
+          "V00": -1
+        },
+        "V_interaction": {
+          "V11": 1,
+          "V10": -1,
+          "V01": -1,
+          "V00": 1
+        },
+        "D00-G": {
+          "D00": 1,
+          "G": -1
+        },
+        "D10-G": {
+          "D10": 1,
+          "G": -1
+        },
+        "D01-G": {
+          "D01": 1,
+          "G": -1
+        },
+        "D11-G": {
+          "D11": 1,
+          "G": -1
+        },
+        "D10-D00": {
+          "D10": 1,
+          "D00": -1
+        },
+        "D01-D00": {
+          "D01": 1,
+          "D00": -1
+        },
+        "D_interaction": {
+          "D11": 1,
+          "D10": -1,
+          "D01": -1,
+          "D00": 1
+        }
+      }
+    },
+    "student": "MobileNetV3-Large 352, DINOv2-B/14, modern_ft, 60 epochs, center-crop global view",
+    "selection": "Earliest maximum recalibrated validation macro recall. Two native R seed-101 repeats must match all raw and recalibrated validation metrics for 60 epochs and selection. Exclude both from test. Publish and verify selections before official inference.",
+    "disclosure": "The main and follow-up results, including both endpoints of the joint swap, were visible at design. Archived rows are reused. New adjustments apply only within this study and do not replace the original decisions. V and D are secondary controls.",
+    "reuse": {
+      "cub": {
+        "G": {
+          "101": [
+            "M0546",
+            35
+          ],
+          "211": [
+            "M0547",
+            50
+          ],
+          "307": [
+            "M0548",
+            50
+          ],
+          "401": [
+            "M0549",
+            44
+          ],
+          "503": [
+            "M0550",
+            48
+          ]
+        },
+        "Gcal": {
+          "101": [
+            "M0784",
+            54
+          ],
+          "211": [
+            "M0785",
+            46
+          ],
+          "307": [
+            "M0786",
+            43
+          ],
+          "401": [
+            "M0787",
+            56
+          ],
+          "503": [
+            "M0788",
+            33
+          ]
+        },
+        "R00": {
+          "101": [
+            "M0111",
+            47
+          ],
+          "211": [
+            "M0112",
+            58
+          ],
+          "307": [
+            "M0113",
+            38
+          ],
+          "401": [
+            "M0114",
+            44
+          ],
+          "503": [
+            "M0115",
+            30
+          ]
+        },
+        "V00": {
+          "101": [
+            "M0561",
+            40
+          ],
+          "211": [
+            "M0562",
+            40
+          ],
+          "307": [
+            "M0563",
+            38
+          ],
+          "401": [
+            "M0564",
+            52
+          ],
+          "503": [
+            "M0565",
+            38
+          ]
+        },
+        "D00": {
+          "101": [
+            "M0556",
+            45
+          ],
+          "211": [
+            "M0557",
+            42
+          ],
+          "307": [
+            "M0558",
+            47
+          ],
+          "401": [
+            "M0559",
+            42
+          ],
+          "503": [
+            "M0560",
+            53
+          ]
+        },
+        "Rc00": {
+          "101": [
+            "M0809",
+            40
+          ],
+          "211": [
+            "M0810",
+            45
+          ],
+          "307": [
+            "M0811",
+            51
+          ],
+          "401": [
+            "M0812",
+            48
+          ],
+          "503": [
+            "M0813",
+            56
+          ]
+        },
+        "R11": {
+          "101": [
+            "M0744",
+            37
+          ],
+          "211": [
+            "M0599",
+            60
+          ],
+          "307": [
+            "M0600",
+            52
+          ],
+          "401": [
+            "M0601",
+            37
+          ],
+          "503": [
+            "M0602",
+            45
+          ]
+        },
+        "V11": {
+          "101": [
+            "M0745",
+            37
+          ],
+          "211": [
+            "M0603",
+            41
+          ],
+          "307": [
+            "M0604",
+            57
+          ],
+          "401": [
+            "M0605",
+            52
+          ],
+          "503": [
+            "M0606",
+            55
+          ]
+        },
+        "D11": {
+          "101": [
+            "M0743",
+            43
+          ],
+          "211": [
+            "M0595",
+            45
+          ],
+          "307": [
+            "M0596",
+            44
+          ],
+          "401": [
+            "M0597",
+            44
+          ],
+          "503": [
+            "M0598",
+            41
+          ]
+        },
+        "S": {
+          "101": [
+            "M0551",
+            49
+          ],
+          "211": [
+            "M0552",
+            41
+          ],
+          "307": [
+            "M0553",
+            35
+          ],
+          "401": [
+            "M0554",
+            44
+          ],
+          "503": [
+            "M0555",
+            30
+          ]
+        }
+      },
+      "aircraft": {
+        "G": {
+          "101": [
+            "M0526",
+            40
+          ],
+          "211": [
+            "M0527",
+            40
+          ],
+          "307": [
+            "M0528",
+            35
+          ],
+          "401": [
+            "M0529",
+            27
+          ],
+          "503": [
+            "M0530",
+            51
+          ]
+        },
+        "Gcal": {
+          "101": [
+            "M0779",
+            35
+          ],
+          "211": [
+            "M0780",
+            40
+          ],
+          "307": [
+            "M0781",
+            46
+          ],
+          "401": [
+            "M0782",
+            52
+          ],
+          "503": [
+            "M0783",
+            33
+          ]
+        },
+        "R00": {
+          "101": [
+            "M0101",
+            31
+          ],
+          "211": [
+            "M0102",
+            30
+          ],
+          "307": [
+            "M0103",
+            19
+          ],
+          "401": [
+            "M0104",
+            50
+          ],
+          "503": [
+            "M0105",
+            25
+          ]
+        },
+        "V00": {
+          "101": [
+            "M0541",
+            53
+          ],
+          "211": [
+            "M0542",
+            33
+          ],
+          "307": [
+            "M0543",
+            30
+          ],
+          "401": [
+            "M0544",
+            20
+          ],
+          "503": [
+            "M0545",
+            26
+          ]
+        },
+        "D00": {
+          "101": [
+            "M0536",
+            44
+          ],
+          "211": [
+            "M0537",
+            34
+          ],
+          "307": [
+            "M0538",
+            36
+          ],
+          "401": [
+            "M0539",
+            48
+          ],
+          "503": [
+            "M0540",
+            33
+          ]
+        },
+        "Rc00": {
+          "101": [
+            "M0794",
+            48
+          ],
+          "211": [
+            "M0795",
+            37
+          ],
+          "307": [
+            "M0796",
+            32
+          ],
+          "401": [
+            "M0797",
+            46
+          ],
+          "503": [
+            "M0798",
+            56
+          ]
+        },
+        "R11": {
+          "101": [
+            "M0585",
+            48
+          ],
+          "211": [
+            "M0586",
+            23
+          ],
+          "307": [
+            "M0587",
+            47
+          ],
+          "401": [
+            "M0588",
+            48
+          ],
+          "503": [
+            "M0589",
+            31
+          ]
+        },
+        "V11": {
+          "101": [
+            "M0590",
+            31
+          ],
+          "211": [
+            "M0591",
+            19
+          ],
+          "307": [
+            "M0592",
+            38
+          ],
+          "401": [
+            "M0593",
+            36
+          ],
+          "503": [
+            "M0594",
+            26
+          ]
+        },
+        "D11": {
+          "101": [
+            "M0580",
+            29
+          ],
+          "211": [
+            "M0581",
+            23
+          ],
+          "307": [
+            "M0582",
+            26
+          ],
+          "401": [
+            "M0583",
+            24
+          ],
+          "503": [
+            "M0584",
+            31
+          ]
+        },
+        "S": {
+          "101": [
+            "M0531",
+            31
+          ],
+          "211": [
+            "M0532",
+            40
+          ],
+          "307": [
+            "M0533",
+            27
+          ],
+          "401": [
+            "M0534",
+            27
+          ],
+          "503": [
+            "M0535",
+            42
+          ]
+        }
+      }
+    },
+    "new_arms": [
+      "SV",
+      "SM",
+      "SD",
+      "Sc",
+      "S9",
+      "Vr",
+      "Dr",
+      "Dm",
+      "Mc",
+      "R10",
+      "R01",
+      "V10",
+      "V01",
+      "D10",
+      "D01",
+      "Rc10",
+      "Rc01",
+      "Rc11"
+    ],
+    "settings": {
+      "cub": {
+        "native_lambda": 0.4535218419587258,
+        "swap_lambda": 3.4283540635444636,
+        "swap_tau": 2.85,
+        "sdd_lambda": 0.39885107450081275,
+        "sdd_kd_weight": 0.25
+      },
+      "aircraft": {
+        "native_lambda": 1.0198326127170734,
+        "swap_lambda": 0.1489644513310783,
+        "swap_tau": 0.75,
+        "sdd_lambda": 0.7466655640551737,
+        "sdd_kd_weight": 0.25
+      }
+    },
+    "interventions": {
+      "S": "Archived RegSDD. Preserve the complete global objective and add the separately calibrated weighted nine-site loss with fold temperatures. Double local weight when correctness differs between receiver full-frame overview and assigned local target.",
+      "SV": "Fixed image-ID cycle on native fold-temperature targets before flips.",
+      "SD": "Fixed same-class cross-fold donor supplies the nine local S targets.",
+      "SM": "Broadcast mean of all same-class cross-fold S crop distributions. All S arms keep the receiver overview for weighting except Sc. Recompute the gate on each assigned target.",
+      "S9": "Repeat receiver global teacher distribution as each local S target.",
+      "Sc": "Aligned S with Gcal center logits for both the global term and correctness gate.",
+      "Mc": "Native cross-fold ClassMean and lambda with the same calibrated global term as Gcal.",
+      "recipe": "R aligned, V fixed cycle, D fixed donor, Rc aligned with Gcal global target. First bit 0 native fold temperatures, 1 fixed override. Second bit 0 native lambda, 1 swapped lambda. Change lambda on the entire regional term. No gradient refit.",
+      "Vr": "Native V with an independent deterministic nine-cycle per seed and image, before flipping.",
+      "Dr": "Native D with cross-fold same-class donor redrawn per seed and receiver by salted hash.",
+      "Dm": "Nearest cross-fold same-class donor by absolute gap in mean of nine max KD probabilities computed in float64 from stored float32 targets. Break ties by the Dr key. Record mean absolute gaps for fixed, redrawn and matched donors. Reuse allowed."
+    },
+    "statistics": {
+      "root": 20270417,
+      "draws": 20000,
+      "alpha": 0.05,
+      "sampling": "Dataset order as listed, SeedSequence.spawn then one uint64 per child. Paired seed and class-stratified photo bootstrap shared across all arms. Use the integer macro-recall grid and linear 95% and 90% percentile intervals.",
+      "testing": "Two-sided p=(1+count(abs(draw-point)>=abs(point)))/(draws+1). BH within each listed family across BOTH datasets, BY and Holm sensitivity. Report all rows. q<=0.05 determines direction, otherwise unresolved. No equivalence claims. Positive interaction means larger temperature-swap effect at swapped weight. Swaps run in opposite directions across datasets."
+    },
+    "interpretation": "Report external reference inflation only for S>SV and SV<G. Require SM>G to claim a position-free gain, and Sc>Gcal for a matched gain. No extrapolation to full SDD. Redraw intervals include joint training and mapping variability, not isolated variance. Dm tests one confidence summary, not occlusion. No independent attribution to J alone.",
+    "failure": "Require all five seeds for every arm on both datasets. Stop on anchor drift, missing, nonfinite or failed jobs. No substitution or tuning. Pool OOM retries only per policy."
+  },
+  "precheck": {
+    "commit": "a3dfbd15d75474e0ee6b2f81e701abaa6592c484",
+    "confidence_gaps": {
+      "cub": {
+        "101": {
+          "D00": 0.017321357183623043,
+          "Dr": 0.017386111565571957,
+          "Dm": 0.0018569909716883255
+        },
+        "211": {
+          "D00": 0.017321357183623043,
+          "Dr": 0.017169282784576835,
+          "Dm": 0.0018569909716883255
+        },
+        "307": {
+          "D00": 0.017321357183623043,
+          "Dr": 0.01763253154863677,
+          "Dm": 0.0018569909716883255
+        },
+        "401": {
+          "D00": 0.017321357183623043,
+          "Dr": 0.01733254705896099,
+          "Dm": 0.0018569909716883255
+        },
+        "503": {
+          "D00": 0.017321357183623043,
+          "Dr": 0.0173714404256584,
+          "Dm": 0.0018569909716883255
+        }
+      },
+      "aircraft": {
+        "101": {
+          "D00": 0.004420357774380707,
+          "Dr": 0.004347333090126193,
+          "Dm": 0.0003665792602145107
+        },
+        "211": {
+          "D00": 0.004420357774380707,
+          "Dr": 0.004373802461978047,
+          "Dm": 0.0003665792602145107
+        },
+        "307": {
+          "D00": 0.004420357774380707,
+          "Dr": 0.004407932310685638,
+          "Dm": 0.0003665792602145107
+        },
+        "401": {
+          "D00": 0.004420357774380707,
+          "Dr": 0.004334341254181396,
+          "Dm": 0.0003665792602145107
+        },
+        "503": {
+          "D00": 0.004420357774380707,
+          "Dr": 0.004397384260458874,
+          "Dm": 0.0003665792602145107
+        }
+      }
+    },
+    "code": "c1194a6c07fc4d02bb82885498fa9a06b5e4195134cee3425087cc5852158a08"
+  },
+  "anchors": [
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "anchor",
+      "run_name": "audit_cub_anchor_s101",
+      "epoch": 47,
+      "val_mr": 0.818,
+      "checkpoint_blob": "bee21828f8ef20e227cf4bd5651530710fd15d58",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "anchor",
+      "run_name": "audit_aircraft_anchor_s101",
+      "epoch": 31,
+      "val_mr": 0.7776203208556149,
+      "checkpoint_blob": "4e7435ff0410c524353ea3db3a3ae31a7693be5d",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    }
+  ],
+  "runs": [
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "SV",
+      "run_name": "audit_cub_SV_s101",
+      "epoch": 40,
+      "val_mr": 0.797,
+      "checkpoint_blob": "864ee6ad345406f568b1472d0dda167eb546e2fc",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "SV",
+      "run_name": "audit_cub_SV_s211",
+      "epoch": 42,
+      "val_mr": 0.794,
+      "checkpoint_blob": "7eccdda72468cdb406009563ab809c317927e818",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "SV",
+      "run_name": "audit_cub_SV_s307",
+      "epoch": 32,
+      "val_mr": 0.794,
+      "checkpoint_blob": "b14e0e9c5b2444037f5941564726581e7f8dc7ac",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "SV",
+      "run_name": "audit_cub_SV_s401",
+      "epoch": 44,
+      "val_mr": 0.786,
+      "checkpoint_blob": "f65dcef1f82bedfc39db1e5d94fe477966c4f2ac",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "SV",
+      "run_name": "audit_cub_SV_s503",
+      "epoch": 37,
+      "val_mr": 0.81,
+      "checkpoint_blob": "7766efa4ea4c1efe0c6f30e893fbe79a275bf2d5",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "SM",
+      "run_name": "audit_cub_SM_s101",
+      "epoch": 47,
+      "val_mr": 0.802,
+      "checkpoint_blob": "503326d04c3b69199dd66441fd29d2635ab43788",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "SM",
+      "run_name": "audit_cub_SM_s211",
+      "epoch": 48,
+      "val_mr": 0.806,
+      "checkpoint_blob": "73a1c9e08f21ef6421f8aaddd14b17464893a401",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "SM",
+      "run_name": "audit_cub_SM_s307",
+      "epoch": 48,
+      "val_mr": 0.802,
+      "checkpoint_blob": "76357b563cb65af931fd3ec67fb00ee457cca7cd",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "SM",
+      "run_name": "audit_cub_SM_s401",
+      "epoch": 53,
+      "val_mr": 0.797,
+      "checkpoint_blob": "a29d1ad06f999a666785b4360e58b282b3c26863",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "SM",
+      "run_name": "audit_cub_SM_s503",
+      "epoch": 43,
+      "val_mr": 0.807,
+      "checkpoint_blob": "f912ec58e5495833d665f7b6305a7cc298084e89",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "SD",
+      "run_name": "audit_cub_SD_s101",
+      "epoch": 30,
+      "val_mr": 0.784,
+      "checkpoint_blob": "b29e43c0f2d1145ceb1f6a2bee99fcb894ce944c",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "SD",
+      "run_name": "audit_cub_SD_s211",
+      "epoch": 56,
+      "val_mr": 0.795,
+      "checkpoint_blob": "8327d87991166c20bd3837cf652de87ecd31a6dd",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "SD",
+      "run_name": "audit_cub_SD_s307",
+      "epoch": 32,
+      "val_mr": 0.787,
+      "checkpoint_blob": "c4e1afc221f48d5a6a460149d784b40965641378",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "SD",
+      "run_name": "audit_cub_SD_s401",
+      "epoch": 42,
+      "val_mr": 0.795,
+      "checkpoint_blob": "3a32572f44d675f0f8b9f92ef4cc644c0b6b3c7e",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "SD",
+      "run_name": "audit_cub_SD_s503",
+      "epoch": 37,
+      "val_mr": 0.795,
+      "checkpoint_blob": "777fb9d041b496a62b68b25de471c0b7e459bbf4",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "Sc",
+      "run_name": "audit_cub_Sc_s101",
+      "epoch": 50,
+      "val_mr": 0.82,
+      "checkpoint_blob": "fdcfa4f49ba932814e0d45a53fbae7d2882b1d7f",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "Sc",
+      "run_name": "audit_cub_Sc_s211",
+      "epoch": 50,
+      "val_mr": 0.819,
+      "checkpoint_blob": "af3f031a7cf01fb16507f176076a3b8a80a33237",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "Sc",
+      "run_name": "audit_cub_Sc_s307",
+      "epoch": 59,
+      "val_mr": 0.822,
+      "checkpoint_blob": "2fc5b0ab5838c12405ee66238d098242a630f9f6",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "Sc",
+      "run_name": "audit_cub_Sc_s401",
+      "epoch": 41,
+      "val_mr": 0.817,
+      "checkpoint_blob": "195652157b3e87de3af3a3c9c006c15ad304c859",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "Sc",
+      "run_name": "audit_cub_Sc_s503",
+      "epoch": 53,
+      "val_mr": 0.819,
+      "checkpoint_blob": "88fca6cc7b7545d0dad7ead118e3fef3b355457a",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "S9",
+      "run_name": "audit_cub_S9_s101",
+      "epoch": 37,
+      "val_mr": 0.809,
+      "checkpoint_blob": "facff5244583d949df8d4ca96cf1a9cfb45ba459",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "S9",
+      "run_name": "audit_cub_S9_s211",
+      "epoch": 40,
+      "val_mr": 0.8,
+      "checkpoint_blob": "7f54a62e398fb2745840c9de241c093d09eceec5",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "S9",
+      "run_name": "audit_cub_S9_s307",
+      "epoch": 54,
+      "val_mr": 0.806,
+      "checkpoint_blob": "08ae0b92fe617d5b328dc7c2d7f45e25b965b8ea",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "S9",
+      "run_name": "audit_cub_S9_s401",
+      "epoch": 38,
+      "val_mr": 0.802,
+      "checkpoint_blob": "0201916c735dac0becc404cd4e09e7f811029d3e",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "S9",
+      "run_name": "audit_cub_S9_s503",
+      "epoch": 60,
+      "val_mr": 0.806,
+      "checkpoint_blob": "e01acb3dbd9a253e50ac45e756523da1260da24e",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "Vr",
+      "run_name": "audit_cub_Vr_s101",
+      "epoch": 38,
+      "val_mr": 0.796,
+      "checkpoint_blob": "23c13074d7bd70c98a2d52541d99f8e34086ae3d",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "Vr",
+      "run_name": "audit_cub_Vr_s211",
+      "epoch": 34,
+      "val_mr": 0.797,
+      "checkpoint_blob": "bc4dee6a720997371d767ff0686f59464f58c19f",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "Vr",
+      "run_name": "audit_cub_Vr_s307",
+      "epoch": 46,
+      "val_mr": 0.792,
+      "checkpoint_blob": "a27957b80ab52215a42669e00143e08211bb9040",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "Vr",
+      "run_name": "audit_cub_Vr_s401",
+      "epoch": 42,
+      "val_mr": 0.798,
+      "checkpoint_blob": "89d692011b7074c479d6de95f48ca3e048c0ad7a",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "Vr",
+      "run_name": "audit_cub_Vr_s503",
+      "epoch": 56,
+      "val_mr": 0.8,
+      "checkpoint_blob": "9ab06b7cffed74b5875a2203bfe364c437671377",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "Dr",
+      "run_name": "audit_cub_Dr_s101",
+      "epoch": 37,
+      "val_mr": 0.789,
+      "checkpoint_blob": "db41ebfa2e02d99a39110ff479231d41b98fc260",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "Dr",
+      "run_name": "audit_cub_Dr_s211",
+      "epoch": 40,
+      "val_mr": 0.793,
+      "checkpoint_blob": "ea0eb59e7d0da2ffda84b36dd48ed9f7c68336fa",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "Dr",
+      "run_name": "audit_cub_Dr_s307",
+      "epoch": 33,
+      "val_mr": 0.791,
+      "checkpoint_blob": "f6a3d5bf43cbb0adae4f90900f303894783b538f",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "Dr",
+      "run_name": "audit_cub_Dr_s401",
+      "epoch": 44,
+      "val_mr": 0.794,
+      "checkpoint_blob": "7e4e4b81ea4dcad69620653b3ca23dd44e46899b",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "Dr",
+      "run_name": "audit_cub_Dr_s503",
+      "epoch": 45,
+      "val_mr": 0.791,
+      "checkpoint_blob": "6fef8f8d6dba39dfb8d3af09675889f08d008478",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "Dm",
+      "run_name": "audit_cub_Dm_s101",
+      "epoch": 41,
+      "val_mr": 0.789,
+      "checkpoint_blob": "99765b12170fb65f12d9dd8bb813e50da37ae7d3",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "Dm",
+      "run_name": "audit_cub_Dm_s211",
+      "epoch": 50,
+      "val_mr": 0.799,
+      "checkpoint_blob": "310259fa7e45cacd5094afa1b61208f0566afc87",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "Dm",
+      "run_name": "audit_cub_Dm_s307",
+      "epoch": 33,
+      "val_mr": 0.788,
+      "checkpoint_blob": "f7e9f63703df8a122eb7aa8b280a41193a5aa93b",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "Dm",
+      "run_name": "audit_cub_Dm_s401",
+      "epoch": 42,
+      "val_mr": 0.791,
+      "checkpoint_blob": "dbde486af3de6e57f65837158eb1093e17d6b525",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "Dm",
+      "run_name": "audit_cub_Dm_s503",
+      "epoch": 41,
+      "val_mr": 0.799,
+      "checkpoint_blob": "7df45e3747f246b5ccf0c0dd0e5eeb2f2af3be9e",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "Mc",
+      "run_name": "audit_cub_Mc_s101",
+      "epoch": 46,
+      "val_mr": 0.804,
+      "checkpoint_blob": "a5f5ba1ceb5f0da2106499bcfc2ad849333bdd03",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "Mc",
+      "run_name": "audit_cub_Mc_s211",
+      "epoch": 40,
+      "val_mr": 0.802,
+      "checkpoint_blob": "11718f006d5f232700e1e1f9e37857a5e9ab7ae9",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "Mc",
+      "run_name": "audit_cub_Mc_s307",
+      "epoch": 53,
+      "val_mr": 0.81,
+      "checkpoint_blob": "c7a8ba0d16018ad742a624c6ec6afb186d834de3",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "Mc",
+      "run_name": "audit_cub_Mc_s401",
+      "epoch": 39,
+      "val_mr": 0.794,
+      "checkpoint_blob": "b3b1cfd3890250338e4c34beea4b1933c607ac67",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "Mc",
+      "run_name": "audit_cub_Mc_s503",
+      "epoch": 54,
+      "val_mr": 0.806,
+      "checkpoint_blob": "a773b2ae41de3f71ffa7acf4347a648b358f678f",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "R10",
+      "run_name": "audit_cub_R10_s101",
+      "epoch": 60,
+      "val_mr": 0.809,
+      "checkpoint_blob": "db25c58feeb7ece7aa4dc2073ce9e644f3eb0ebc",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "R10",
+      "run_name": "audit_cub_R10_s211",
+      "epoch": 44,
+      "val_mr": 0.809,
+      "checkpoint_blob": "5199eb1a088b3629af7e6b89e283abf6887ff425",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "R10",
+      "run_name": "audit_cub_R10_s307",
+      "epoch": 48,
+      "val_mr": 0.811,
+      "checkpoint_blob": "b75ed6bfa179420bbde211007a2e1b0509a7ba23",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "R10",
+      "run_name": "audit_cub_R10_s401",
+      "epoch": 48,
+      "val_mr": 0.807,
+      "checkpoint_blob": "c10429a357882e8c0afeb607c5ed0d5a4235deda",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "R10",
+      "run_name": "audit_cub_R10_s503",
+      "epoch": 41,
+      "val_mr": 0.8,
+      "checkpoint_blob": "5f4638f0ca6988eca29aee93e774dfbfcdf96160",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "R01",
+      "run_name": "audit_cub_R01_s101",
+      "epoch": 51,
+      "val_mr": 0.802,
+      "checkpoint_blob": "fcdacf3b1ec570de50258cc1f1b4b1f0a38f7ce9",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "R01",
+      "run_name": "audit_cub_R01_s211",
+      "epoch": 44,
+      "val_mr": 0.795,
+      "checkpoint_blob": "8543182b577d52fb8e6b0bd38cd8f255b2e7b7b1",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "R01",
+      "run_name": "audit_cub_R01_s307",
+      "epoch": 49,
+      "val_mr": 0.8,
+      "checkpoint_blob": "4cf6359be88648146699296490cdae9863b380ac",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "R01",
+      "run_name": "audit_cub_R01_s401",
+      "epoch": 35,
+      "val_mr": 0.797,
+      "checkpoint_blob": "557ea84610722bcdb5b6f60d996893aa566a29a9",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "R01",
+      "run_name": "audit_cub_R01_s503",
+      "epoch": 45,
+      "val_mr": 0.798,
+      "checkpoint_blob": "c58f1111bf0c71cdabb88adf9a12f34517612a1b",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "V10",
+      "run_name": "audit_cub_V10_s101",
+      "epoch": 55,
+      "val_mr": 0.81,
+      "checkpoint_blob": "2257e7a5d55725e64f51ea331afcb44eaa7fb7f3",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "V10",
+      "run_name": "audit_cub_V10_s211",
+      "epoch": 51,
+      "val_mr": 0.805,
+      "checkpoint_blob": "95379998677e7c6f1b27f49d493fd95fbf25f06c",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "V10",
+      "run_name": "audit_cub_V10_s307",
+      "epoch": 55,
+      "val_mr": 0.814,
+      "checkpoint_blob": "0eaf3af77ade29ec66705264941fce11bc3e9045",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "V10",
+      "run_name": "audit_cub_V10_s401",
+      "epoch": 43,
+      "val_mr": 0.805,
+      "checkpoint_blob": "b4266ae9940286a517db1de51b0cc4d1f1b25117",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "V10",
+      "run_name": "audit_cub_V10_s503",
+      "epoch": 41,
+      "val_mr": 0.807,
+      "checkpoint_blob": "22135a0af2d5ed2a58043cb2d65031da9e85b668",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "V01",
+      "run_name": "audit_cub_V01_s101",
+      "epoch": 36,
+      "val_mr": 0.766,
+      "checkpoint_blob": "7be514d9032772aaca446a07cc1f7a1775df67d9",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "V01",
+      "run_name": "audit_cub_V01_s211",
+      "epoch": 30,
+      "val_mr": 0.766,
+      "checkpoint_blob": "8e4676ce399905302c168e23014bdbb6e4936a40",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "V01",
+      "run_name": "audit_cub_V01_s307",
+      "epoch": 40,
+      "val_mr": 0.766,
+      "checkpoint_blob": "a44df987048d7f4183e86790dc61dd03dcf910c8",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "V01",
+      "run_name": "audit_cub_V01_s401",
+      "epoch": 42,
+      "val_mr": 0.766,
+      "checkpoint_blob": "da2d5fd15a795081b4537e56a2c22f572678c457",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "V01",
+      "run_name": "audit_cub_V01_s503",
+      "epoch": 33,
+      "val_mr": 0.764,
+      "checkpoint_blob": "be68487050632af823468e4ba0c3ec1086ac10e2",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "D10",
+      "run_name": "audit_cub_D10_s101",
+      "epoch": 53,
+      "val_mr": 0.809,
+      "checkpoint_blob": "0169a54838db146657d4e45f539afd02ee059adc",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "D10",
+      "run_name": "audit_cub_D10_s211",
+      "epoch": 45,
+      "val_mr": 0.806,
+      "checkpoint_blob": "16621481a9701d66c264d9bdcec15e5c940d5365",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "D10",
+      "run_name": "audit_cub_D10_s307",
+      "epoch": 53,
+      "val_mr": 0.806,
+      "checkpoint_blob": "e62f4c9fafd8cb12abf6afc6d1e31028371f12be",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "D10",
+      "run_name": "audit_cub_D10_s401",
+      "epoch": 27,
+      "val_mr": 0.803,
+      "checkpoint_blob": "02caf6d97c3ba46273172d9bbfc841108ed2d123",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "D10",
+      "run_name": "audit_cub_D10_s503",
+      "epoch": 43,
+      "val_mr": 0.801,
+      "checkpoint_blob": "244f417da321aa86a63869dc96e07de614749b11",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "D01",
+      "run_name": "audit_cub_D01_s101",
+      "epoch": 31,
+      "val_mr": 0.735,
+      "checkpoint_blob": "94392f7ab15426b3cb3c01ef66809231937c60f3",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "D01",
+      "run_name": "audit_cub_D01_s211",
+      "epoch": 32,
+      "val_mr": 0.753,
+      "checkpoint_blob": "b8f557436008c277374e6758bfb717ec45062d21",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "D01",
+      "run_name": "audit_cub_D01_s307",
+      "epoch": 38,
+      "val_mr": 0.755,
+      "checkpoint_blob": "5116330612cef4a74da187608328c742ece820ea",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "D01",
+      "run_name": "audit_cub_D01_s401",
+      "epoch": 24,
+      "val_mr": 0.746,
+      "checkpoint_blob": "31ed3f905f65dc207e56084bfdb0c180cae7849a",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "D01",
+      "run_name": "audit_cub_D01_s503",
+      "epoch": 20,
+      "val_mr": 0.732,
+      "checkpoint_blob": "f4693cd474a38175ebb2b4db152ee2cefa3b40b7",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "Rc10",
+      "run_name": "audit_cub_Rc10_s101",
+      "epoch": 36,
+      "val_mr": 0.804,
+      "checkpoint_blob": "c455d676a06a0c360c11d979620bd8ce60cd3e0f",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "Rc10",
+      "run_name": "audit_cub_Rc10_s211",
+      "epoch": 47,
+      "val_mr": 0.796,
+      "checkpoint_blob": "98a987bf63d8c84ee939b59778be2417571abd02",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "Rc10",
+      "run_name": "audit_cub_Rc10_s307",
+      "epoch": 38,
+      "val_mr": 0.812,
+      "checkpoint_blob": "bd05087b51f2355e832c537745ad76080c98c6a7",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "Rc10",
+      "run_name": "audit_cub_Rc10_s401",
+      "epoch": 38,
+      "val_mr": 0.799,
+      "checkpoint_blob": "5f2ca219c58d0da0ba5d40bdfd7d9bc9b0202cae",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "Rc10",
+      "run_name": "audit_cub_Rc10_s503",
+      "epoch": 41,
+      "val_mr": 0.806,
+      "checkpoint_blob": "c01ad8f37e6008ac534412800effe0b0cb5a9622",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "Rc01",
+      "run_name": "audit_cub_Rc01_s101",
+      "epoch": 36,
+      "val_mr": 0.804,
+      "checkpoint_blob": "d1ae57dca8a068b35e7c06290aeab1caf7888cd4",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "Rc01",
+      "run_name": "audit_cub_Rc01_s211",
+      "epoch": 30,
+      "val_mr": 0.792,
+      "checkpoint_blob": "ec07fa48dcea03d2810c298c6d56b4526bb5528b",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "Rc01",
+      "run_name": "audit_cub_Rc01_s307",
+      "epoch": 48,
+      "val_mr": 0.806,
+      "checkpoint_blob": "a641a4e51554a4ac541092f547c723e7d59ab68f",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "Rc01",
+      "run_name": "audit_cub_Rc01_s401",
+      "epoch": 52,
+      "val_mr": 0.803,
+      "checkpoint_blob": "cb3382b871812cf9198c4bb2bb56ca52d221ae24",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "Rc01",
+      "run_name": "audit_cub_Rc01_s503",
+      "epoch": 48,
+      "val_mr": 0.798,
+      "checkpoint_blob": "33173999454f64750ba6719ef20d52620cff7b27",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 101,
+      "arm": "Rc11",
+      "run_name": "audit_cub_Rc11_s101",
+      "epoch": 37,
+      "val_mr": 0.798,
+      "checkpoint_blob": "14e0e99be3444c7bd7e337db06c3152a73b4bfed",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 211,
+      "arm": "Rc11",
+      "run_name": "audit_cub_Rc11_s211",
+      "epoch": 36,
+      "val_mr": 0.8,
+      "checkpoint_blob": "46331cffd3b9b9098d0537b70c60207c00ee4025",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "cub",
+      "seed": 307,
+      "arm": "Rc11",
+      "run_name": "audit_cub_Rc11_s307",
+      "epoch": 44,
+      "val_mr": 0.806,
+      "checkpoint_blob": "63dec0e5791832b4bd6d9de1377e55535b590e9d",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 401,
+      "arm": "Rc11",
+      "run_name": "audit_cub_Rc11_s401",
+      "epoch": 37,
+      "val_mr": 0.807,
+      "checkpoint_blob": "15f42442f3b8407c399c6c6fc838dd1d559ff0ff",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "cub",
+      "seed": 503,
+      "arm": "Rc11",
+      "run_name": "audit_cub_Rc11_s503",
+      "epoch": 41,
+      "val_mr": 0.796,
+      "checkpoint_blob": "51710dfe4272626b53954d374e5b9de4ae8bd599",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "SV",
+      "run_name": "audit_aircraft_SV_s101",
+      "epoch": 44,
+      "val_mr": 0.7687878787878788,
+      "checkpoint_blob": "5d33ab854ba4d68fccc78ababa864fafebc4ab1a",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "SV",
+      "run_name": "audit_aircraft_SV_s211",
+      "epoch": 33,
+      "val_mr": 0.7672638146167557,
+      "checkpoint_blob": "e8769b1acd9ab3e1fb1cf26e5a76ad624dc9942a",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "SV",
+      "run_name": "audit_aircraft_SV_s307",
+      "epoch": 30,
+      "val_mr": 0.7606060606060606,
+      "checkpoint_blob": "7443ad4166d09702d3085f792c5a1b5047a9c439",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "SV",
+      "run_name": "audit_aircraft_SV_s401",
+      "epoch": 27,
+      "val_mr": 0.7636274509803922,
+      "checkpoint_blob": "5ee0fa49f7ad1ef3afbbd374d37690760efbb37d",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "SV",
+      "run_name": "audit_aircraft_SV_s503",
+      "epoch": 33,
+      "val_mr": 0.7649376114081996,
+      "checkpoint_blob": "10fbe37e86b000c09e8e15753bdb3d6aeaae43d8",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "SM",
+      "run_name": "audit_aircraft_SM_s101",
+      "epoch": 41,
+      "val_mr": 0.7787433155080213,
+      "checkpoint_blob": "c3b78c6d0180de34a034ac02e73c9f91cee4aa16",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "SM",
+      "run_name": "audit_aircraft_SM_s211",
+      "epoch": 44,
+      "val_mr": 0.7831194295900178,
+      "checkpoint_blob": "2582734acf7e4416756e8a628df9dcdbfafaebb8",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "SM",
+      "run_name": "audit_aircraft_SM_s307",
+      "epoch": 31,
+      "val_mr": 0.7743939393939394,
+      "checkpoint_blob": "95b97f8008d3c05aab2afaf9b5c7ed364b3bde79",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "SM",
+      "run_name": "audit_aircraft_SM_s401",
+      "epoch": 27,
+      "val_mr": 0.7746167557932264,
+      "checkpoint_blob": "54766405e4e30d5bdb29ac3fc5293a5291d2df84",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "SM",
+      "run_name": "audit_aircraft_SM_s503",
+      "epoch": 23,
+      "val_mr": 0.773048128342246,
+      "checkpoint_blob": "2a6e60bcbc464a673b3da1430c7be112ed16ec04",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "SD",
+      "run_name": "audit_aircraft_SD_s101",
+      "epoch": 31,
+      "val_mr": 0.7796880570409982,
+      "checkpoint_blob": "be0821ce5dc428bd2331b3d8f580a41150bf5c49",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "SD",
+      "run_name": "audit_aircraft_SD_s211",
+      "epoch": 27,
+      "val_mr": 0.7762477718360071,
+      "checkpoint_blob": "5f15967f559402ae0c543415544ff43c4865dc1e",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "SD",
+      "run_name": "audit_aircraft_SD_s307",
+      "epoch": 36,
+      "val_mr": 0.7724598930481283,
+      "checkpoint_blob": "be020c723e584c19426c3086c84e9366529d091a",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "SD",
+      "run_name": "audit_aircraft_SD_s401",
+      "epoch": 25,
+      "val_mr": 0.7684491978609626,
+      "checkpoint_blob": "393696b7112a80d95f728a4a3953a12b014bca45",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "SD",
+      "run_name": "audit_aircraft_SD_s503",
+      "epoch": 43,
+      "val_mr": 0.7660249554367201,
+      "checkpoint_blob": "027e44ead8b5f5203949dfe00b5430082de94409",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "Sc",
+      "run_name": "audit_aircraft_Sc_s101",
+      "epoch": 32,
+      "val_mr": 0.7801960784313725,
+      "checkpoint_blob": "840c44bd0f04853c7668983b2ae4deaa7fae3c77",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "Sc",
+      "run_name": "audit_aircraft_Sc_s211",
+      "epoch": 60,
+      "val_mr": 0.7861586452762923,
+      "checkpoint_blob": "69266ad18629ad2a8954015cfbdc84b396505ba3",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "Sc",
+      "run_name": "audit_aircraft_Sc_s307",
+      "epoch": 55,
+      "val_mr": 0.7849465240641711,
+      "checkpoint_blob": "2506b27d71b8319d1df9d3c6ebb46971d6737b9f",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "Sc",
+      "run_name": "audit_aircraft_Sc_s401",
+      "epoch": 30,
+      "val_mr": 0.779572192513369,
+      "checkpoint_blob": "d5ea8ab6fe608d1c8c157b0667c83970dc1f848a",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "Sc",
+      "run_name": "audit_aircraft_Sc_s503",
+      "epoch": 23,
+      "val_mr": 0.784777183600713,
+      "checkpoint_blob": "75eeb10aa5ce924507248bddaaaf8a285c6f222f",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "S9",
+      "run_name": "audit_aircraft_S9_s101",
+      "epoch": 33,
+      "val_mr": 0.7628520499108734,
+      "checkpoint_blob": "8c45d6bcf8ae64d4321c6e0e7cb9719773e00cc8",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "S9",
+      "run_name": "audit_aircraft_S9_s211",
+      "epoch": 44,
+      "val_mr": 0.7582620320855615,
+      "checkpoint_blob": "ef42f369b2158fae7d825370e6f5740913ae3cad",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "S9",
+      "run_name": "audit_aircraft_S9_s307",
+      "epoch": 36,
+      "val_mr": 0.7570320855614974,
+      "checkpoint_blob": "b69247255b7e35a0b59391084c2f794c5e1072bb",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "S9",
+      "run_name": "audit_aircraft_S9_s401",
+      "epoch": 37,
+      "val_mr": 0.747807486631016,
+      "checkpoint_blob": "391dc47b5c667ec50e0c699334658acbde56a265",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "S9",
+      "run_name": "audit_aircraft_S9_s503",
+      "epoch": 27,
+      "val_mr": 0.7582263814616755,
+      "checkpoint_blob": "5a0f45f456fa5112819338b88cd1668b4b937c2c",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "Vr",
+      "run_name": "audit_aircraft_Vr_s101",
+      "epoch": 52,
+      "val_mr": 0.7732442067736185,
+      "checkpoint_blob": "39724825329673c49601957cd47aa88887cd2390",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "Vr",
+      "run_name": "audit_aircraft_Vr_s211",
+      "epoch": 32,
+      "val_mr": 0.7693048128342246,
+      "checkpoint_blob": "0b68eec4563c5430eb1775382d9d87a7e53ca53f",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "Vr",
+      "run_name": "audit_aircraft_Vr_s307",
+      "epoch": 53,
+      "val_mr": 0.7675222816399287,
+      "checkpoint_blob": "4855cd61192be9029ec5e35355b1169d69c5d472",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "Vr",
+      "run_name": "audit_aircraft_Vr_s401",
+      "epoch": 23,
+      "val_mr": 0.7648217468805704,
+      "checkpoint_blob": "3594e97077a423ac71fa996c93e5aa914345fd4f",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "Vr",
+      "run_name": "audit_aircraft_Vr_s503",
+      "epoch": 33,
+      "val_mr": 0.7660249554367201,
+      "checkpoint_blob": "4d68ae3bc566838423174059223458b6c8ff413e",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "Dr",
+      "run_name": "audit_aircraft_Dr_s101",
+      "epoch": 37,
+      "val_mr": 0.7757130124777184,
+      "checkpoint_blob": "0b9617cc081d1075f9790b05e8f7296f2518068d",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "Dr",
+      "run_name": "audit_aircraft_Dr_s211",
+      "epoch": 43,
+      "val_mr": 0.7782976827094474,
+      "checkpoint_blob": "81deabac2e871d3a73ad1149c211a583a87069cf",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "Dr",
+      "run_name": "audit_aircraft_Dr_s307",
+      "epoch": 35,
+      "val_mr": 0.7633333333333333,
+      "checkpoint_blob": "695ea9383114a2995e6e25f5737dcc15283a0cca",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "Dr",
+      "run_name": "audit_aircraft_Dr_s401",
+      "epoch": 20,
+      "val_mr": 0.7729233511586453,
+      "checkpoint_blob": "5a2c5500c9d84c6b20022de5dca52ede9ddb98cb",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "Dr",
+      "run_name": "audit_aircraft_Dr_s503",
+      "epoch": 53,
+      "val_mr": 0.763048128342246,
+      "checkpoint_blob": "1722cbb5517603047c0d72992d158862873bb61e",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "Dm",
+      "run_name": "audit_aircraft_Dm_s101",
+      "epoch": 37,
+      "val_mr": 0.7709893048128342,
+      "checkpoint_blob": "c0dd71b20b0b3bbba8ea69118c2d0c34ea94910c",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "Dm",
+      "run_name": "audit_aircraft_Dm_s211",
+      "epoch": 43,
+      "val_mr": 0.77674688057041,
+      "checkpoint_blob": "04052abc689a4bc76f7f05e9720b77d0b774b20a",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "Dm",
+      "run_name": "audit_aircraft_Dm_s307",
+      "epoch": 29,
+      "val_mr": 0.7629679144385026,
+      "checkpoint_blob": "74d6e9937955ec2eb82b3bab84c26a23ff058976",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "Dm",
+      "run_name": "audit_aircraft_Dm_s401",
+      "epoch": 31,
+      "val_mr": 0.7696524064171123,
+      "checkpoint_blob": "cbbee82815296ad1f98270e21653c779712c8913",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "Dm",
+      "run_name": "audit_aircraft_Dm_s503",
+      "epoch": 32,
+      "val_mr": 0.7661586452762923,
+      "checkpoint_blob": "957feca0a8f102b3c5ad523cb48992e06ea075cb",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "Mc",
+      "run_name": "audit_aircraft_Mc_s101",
+      "epoch": 36,
+      "val_mr": 0.7910249554367201,
+      "checkpoint_blob": "c44bdb20219ad0ec190405c44219ed0e9a2196f2",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "Mc",
+      "run_name": "audit_aircraft_Mc_s211",
+      "epoch": 47,
+      "val_mr": 0.7903208556149732,
+      "checkpoint_blob": "972f069bd9f0b6ffc1457feadfbc4dcadc06d464",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "Mc",
+      "run_name": "audit_aircraft_Mc_s307",
+      "epoch": 30,
+      "val_mr": 0.7858110516934046,
+      "checkpoint_blob": "61b50d576827b079d57c47743c39ae67c3dd1a0b",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "Mc",
+      "run_name": "audit_aircraft_Mc_s401",
+      "epoch": 58,
+      "val_mr": 0.7861586452762923,
+      "checkpoint_blob": "1b6de993831422965be93f13f5f14720cdf01105",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "Mc",
+      "run_name": "audit_aircraft_Mc_s503",
+      "epoch": 45,
+      "val_mr": 0.7821212121212121,
+      "checkpoint_blob": "62c2c1f0c34ac21ace96b1580ea7e46517860c67",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "R10",
+      "run_name": "audit_aircraft_R10_s101",
+      "epoch": 29,
+      "val_mr": 0.7322103386809269,
+      "checkpoint_blob": "a231d9405bda91a0edf1f37b4d06ab5ce20a7ca7",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "R10",
+      "run_name": "audit_aircraft_R10_s211",
+      "epoch": 35,
+      "val_mr": 0.7271390374331551,
+      "checkpoint_blob": "aa36f8715a4cceee5092c90980903fd3be097044",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "R10",
+      "run_name": "audit_aircraft_R10_s307",
+      "epoch": 47,
+      "val_mr": 0.7270855614973262,
+      "checkpoint_blob": "ce830bb6e5ea6b92c78d1cbf52ebba9b87c3f494",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "R10",
+      "run_name": "audit_aircraft_R10_s401",
+      "epoch": 25,
+      "val_mr": 0.7269786096256684,
+      "checkpoint_blob": "3524165d7f6ef3753c6ff38137c3cbfd71b785bb",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "R10",
+      "run_name": "audit_aircraft_R10_s503",
+      "epoch": 46,
+      "val_mr": 0.7244741532976827,
+      "checkpoint_blob": "31a20101a9deed3841869cd7d04c10a9d222acdf",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "R01",
+      "run_name": "audit_aircraft_R01_s101",
+      "epoch": 28,
+      "val_mr": 0.7633244206773618,
+      "checkpoint_blob": "3394eb88b2acb25a41ac13f659525f0e3ed36c2d",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "R01",
+      "run_name": "audit_aircraft_R01_s211",
+      "epoch": 45,
+      "val_mr": 0.7703921568627451,
+      "checkpoint_blob": "ac6f10625cc1382f39b0bd7c283e34a834f54053",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "R01",
+      "run_name": "audit_aircraft_R01_s307",
+      "epoch": 44,
+      "val_mr": 0.764590017825312,
+      "checkpoint_blob": "4a495d1d3675a04bb08bdd34c71df8001c1ad7db",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "R01",
+      "run_name": "audit_aircraft_R01_s401",
+      "epoch": 27,
+      "val_mr": 0.764331550802139,
+      "checkpoint_blob": "4cf582db58cc4617d950ea6cbbfb38c3fb90974b",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "R01",
+      "run_name": "audit_aircraft_R01_s503",
+      "epoch": 46,
+      "val_mr": 0.7672459893048128,
+      "checkpoint_blob": "1571179e62ff824258b4979431ac036ba0563c46",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "V10",
+      "run_name": "audit_aircraft_V10_s101",
+      "epoch": 21,
+      "val_mr": 0.6776381461675579,
+      "checkpoint_blob": "277787aa104d1fc2c13d67d3e82d86d24005c852",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "V10",
+      "run_name": "audit_aircraft_V10_s211",
+      "epoch": 30,
+      "val_mr": 0.6884313725490196,
+      "checkpoint_blob": "e3da24ea096f2623bf8c64d7b172eb2d4033a146",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "V10",
+      "run_name": "audit_aircraft_V10_s307",
+      "epoch": 27,
+      "val_mr": 0.6805169340463458,
+      "checkpoint_blob": "62e73d9c02123d301cb0aa9fc97c808d85db6ae8",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "V10",
+      "run_name": "audit_aircraft_V10_s401",
+      "epoch": 27,
+      "val_mr": 0.6819607843137255,
+      "checkpoint_blob": "4e5bd7e9328299c46215cce345167d684260d9c4",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "V10",
+      "run_name": "audit_aircraft_V10_s503",
+      "epoch": 23,
+      "val_mr": 0.6848039215686275,
+      "checkpoint_blob": "2488fd01efe212cdebfa4563c9ae259743490384",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "V01",
+      "run_name": "audit_aircraft_V01_s101",
+      "epoch": 32,
+      "val_mr": 0.759554367201426,
+      "checkpoint_blob": "6abd64772d40b464fb222bcb8a0ccd0fc2507796",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "V01",
+      "run_name": "audit_aircraft_V01_s211",
+      "epoch": 54,
+      "val_mr": 0.7716488413547237,
+      "checkpoint_blob": "d8274fd452dde5157ccba2da2b857f76be03cd63",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "V01",
+      "run_name": "audit_aircraft_V01_s307",
+      "epoch": 20,
+      "val_mr": 0.7590285204991087,
+      "checkpoint_blob": "b6c548635f5205fa1e175edb718a9899b67b5da7",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "V01",
+      "run_name": "audit_aircraft_V01_s401",
+      "epoch": 20,
+      "val_mr": 0.7598841354723708,
+      "checkpoint_blob": "b4062bb6024c82ad0593e7a595453820c8ed9f9e",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "V01",
+      "run_name": "audit_aircraft_V01_s503",
+      "epoch": 26,
+      "val_mr": 0.7631729055258467,
+      "checkpoint_blob": "ba9007e1420a79ddaa6c20f6d54d49f62bcc3990",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "D10",
+      "run_name": "audit_aircraft_D10_s101",
+      "epoch": 34,
+      "val_mr": 0.6850445632798574,
+      "checkpoint_blob": "2701351e369cdfda53c5278b6f86b21d4024ea31",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "D10",
+      "run_name": "audit_aircraft_D10_s211",
+      "epoch": 38,
+      "val_mr": 0.6878877005347593,
+      "checkpoint_blob": "17feb357635842d91c6cbdd7463aed2ebf2dec7a",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "D10",
+      "run_name": "audit_aircraft_D10_s307",
+      "epoch": 16,
+      "val_mr": 0.6959001782531195,
+      "checkpoint_blob": "59be1443684f9786b9b74bb3533a2b4f6646a1a0",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "D10",
+      "run_name": "audit_aircraft_D10_s401",
+      "epoch": 20,
+      "val_mr": 0.677789661319073,
+      "checkpoint_blob": "b21ed108aab3d73d6c36a783600fda73fc4c3b4c",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "D10",
+      "run_name": "audit_aircraft_D10_s503",
+      "epoch": 30,
+      "val_mr": 0.6881729055258468,
+      "checkpoint_blob": "72c643798dee433ee99ad8a6d6a55dc36d9b45bd",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "D01",
+      "run_name": "audit_aircraft_D01_s101",
+      "epoch": 43,
+      "val_mr": 0.7613101604278075,
+      "checkpoint_blob": "c583fbd4c1e993eabbda33275f884380e32a5d41",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "D01",
+      "run_name": "audit_aircraft_D01_s211",
+      "epoch": 57,
+      "val_mr": 0.7725311942959002,
+      "checkpoint_blob": "38e933c1137fc278d49aaf6e53184d31a988d44a",
+      "gpu_uuid": "GPU-16d1536d-d596-e8b3-297e-e54d8003e3ab"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "D01",
+      "run_name": "audit_aircraft_D01_s307",
+      "epoch": 20,
+      "val_mr": 0.7683689839572192,
+      "checkpoint_blob": "d6f5ab485aed18cd2dbd949537763fed84d666aa",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "D01",
+      "run_name": "audit_aircraft_D01_s401",
+      "epoch": 43,
+      "val_mr": 0.761301247771836,
+      "checkpoint_blob": "7fa96c1896d16db3d7c27b708a62d9b5f291385a",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "D01",
+      "run_name": "audit_aircraft_D01_s503",
+      "epoch": 26,
+      "val_mr": 0.7689126559714795,
+      "checkpoint_blob": "a23619fd0d97e9c3a47369d695abec1ba4e4f409",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "Rc10",
+      "run_name": "audit_aircraft_Rc10_s101",
+      "epoch": 46,
+      "val_mr": 0.7094028520499108,
+      "checkpoint_blob": "e6cad361434e95ecea911090ce2107edefc88a59",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "Rc10",
+      "run_name": "audit_aircraft_Rc10_s211",
+      "epoch": 53,
+      "val_mr": 0.7210071301247771,
+      "checkpoint_blob": "483b7c6a1f299ac5339b18b3ca83f4c0bc583a48",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "Rc10",
+      "run_name": "audit_aircraft_Rc10_s307",
+      "epoch": 19,
+      "val_mr": 0.7141711229946524,
+      "checkpoint_blob": "90882a7c7ee1cfca68e2630f79984bf9b8f06902",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "Rc10",
+      "run_name": "audit_aircraft_Rc10_s401",
+      "epoch": 53,
+      "val_mr": 0.7139572192513369,
+      "checkpoint_blob": "5d071a8a0c46f57a7235bcaf9116fea898330ab5",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "Rc10",
+      "run_name": "audit_aircraft_Rc10_s503",
+      "epoch": 38,
+      "val_mr": 0.7094206773618539,
+      "checkpoint_blob": "4cdb49502757a57e14fa1f5d904b1635a24cbcb0",
+      "gpu_uuid": "GPU-af2ff3f7-f4c9-f35c-04a3-9a0df5eb0894"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "Rc01",
+      "run_name": "audit_aircraft_Rc01_s101",
+      "epoch": 21,
+      "val_mr": 0.7751693404634581,
+      "checkpoint_blob": "7c0a3d87e6e55a38b0a4cc1cef679d9330ebda63",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "Rc01",
+      "run_name": "audit_aircraft_Rc01_s211",
+      "epoch": 47,
+      "val_mr": 0.7744117647058824,
+      "checkpoint_blob": "7d47167909bf503728549fc4be7695e95843f503",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "Rc01",
+      "run_name": "audit_aircraft_Rc01_s307",
+      "epoch": 50,
+      "val_mr": 0.7732798573975045,
+      "checkpoint_blob": "123295d12f130ba17dd18e820c08a90d525e5159",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "Rc01",
+      "run_name": "audit_aircraft_Rc01_s401",
+      "epoch": 34,
+      "val_mr": 0.7745008912655972,
+      "checkpoint_blob": "5244458b988e98a96bfb2a38cfb2a04b83e9d9a2",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "Rc01",
+      "run_name": "audit_aircraft_Rc01_s503",
+      "epoch": 40,
+      "val_mr": 0.7746167557932264,
+      "checkpoint_blob": "5da58fd89a2fc624be2c858aff10734615748acc",
+      "gpu_uuid": "GPU-1e169da1-29d1-0d5c-9812-3d097137741e"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 101,
+      "arm": "Rc11",
+      "run_name": "audit_aircraft_Rc11_s101",
+      "epoch": 48,
+      "val_mr": 0.7529233511586453,
+      "checkpoint_blob": "31b15c6ed794f0154e580c2acd816b3616966db7",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 211,
+      "arm": "Rc11",
+      "run_name": "audit_aircraft_Rc11_s211",
+      "epoch": 45,
+      "val_mr": 0.7519964349376114,
+      "checkpoint_blob": "0658e5fcd07dfb27d7ca38d2e310fe4aad5d7caa",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 307,
+      "arm": "Rc11",
+      "run_name": "audit_aircraft_Rc11_s307",
+      "epoch": 54,
+      "val_mr": 0.7540819964349376,
+      "checkpoint_blob": "55529489f76462e9a40ccd83c32d4a1777ae2616",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 401,
+      "arm": "Rc11",
+      "run_name": "audit_aircraft_Rc11_s401",
+      "epoch": 25,
+      "val_mr": 0.7518181818181818,
+      "checkpoint_blob": "8a7243e250ffaefd5e108535077d5b2c554ed5bb",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    },
+    {
+      "dataset": "aircraft",
+      "seed": 503,
+      "arm": "Rc11",
+      "run_name": "audit_aircraft_Rc11_s503",
+      "epoch": 51,
+      "val_mr": 0.7515597147950089,
+      "checkpoint_blob": "9d5d7b79644f04dea0f0e11b0be5cb7c5fc95058",
+      "gpu_uuid": "GPU-4d52cf58-8388-8bab-e2f8-b9db21252978"
+    }
+  ]
+}
