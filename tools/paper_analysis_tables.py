@@ -1011,6 +1011,8 @@ def review_numbers(s1, s2):
         "MobileAirPrecise": ("p2_mnv3l_aircraft_val_recal_crop_replay_vs_region_uniform", "confirmed"),
         "EffCubNet": ("p2_effb0_cub_region_uniform_vs_G_modern_recal", "confirmed"),
         "EffAirNet": ("p2_effb0_aircraft_region_uniform_vs_G_modern_recal", "confirmed"),
+        "EffCubPreciseVsG": ("p2_effb0_cub_val_recal_crop_replay_vs_G_modern_recal", "confirmed"),
+        "EffAirPreciseVsG": ("p2_effb0_aircraft_val_recal_crop_replay_vs_G_modern_recal", "confirmed"),
     }
     for name, (source, verdict) in calibration.items():
         row = first[source]
@@ -1022,6 +1024,8 @@ def review_numbers(s1, s2):
         "SwinCubReplay": ("5a", "cub", "crop_replay", "RegKL"),
         "SwinAirReplay": ("5a", "aircraft", "crop_replay", "RegKL"),
         "CarsPrecise": ("5b", "cars", "crop_replay_recal", "RegKL"),
+        "AirTrainBNRawVsG": ("W4", "aircraft", "train_update/raw", "Stage1/G_modern"),
+        "AirTrainBNRecalVsG": ("W4", "aircraft", "train_update/recal", "Stage1/G_modern"),
     }
     for name, (group, ds, left, right) in replay.items():
         row = second[group, ds, left, right, "paired"]
@@ -1267,7 +1271,7 @@ def build_gcal_tables(s1, s2, freeze, report, nine_freeze, nine_report, sources)
         r"\caption{MNv3-L calibration. Differences (pp) show positive seed counts in subscripts "
         r"and supported effects in bold. At \NumEpochs{} epochs the middle two contrasts share a BH "
         r"family and the last has its own. Other cells use Stage~1 intervals. "
-        r"Supplementary Table~S13 gives per-seed recalls and selected epochs.}",
+        r"Supplementary Table~S14 gives per-seed recalls and selected epochs.}",
         r"\label{tab:gcal}", r"\end{table}", _source_comments(sources), "",
     ])
     main = "\n".join(lines)
@@ -1565,7 +1569,7 @@ def build_mechanism_main_table(s1, s2, sources):
         r"Gray values are unresolved and dashes mark untested settings. "
         r"$^{\circ}$ BH-supported but not retained under BY. "
         r"Contrasts use unrounded values. Cars $M-R$ is the sign-reversed $R-M$ contrast of Stage~2 ($\CarsGapQ$). "
-        r"Table~S1 gives intervals, seed counts and test tiers, and Table~\ref{tab:prior} the separate permutation family.}",
+        r"Table~S1 gives intervals, seed counts and test tiers, and Table~S13 the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
@@ -2712,34 +2716,77 @@ def build_prior_table(s2, prior, sources):
                 raise ValueError(f"{ds} {left}-{right}: caption assumes no equivalence, got {row['decision']}")
 
     order = [ds for ds, _ in _PRIOR_DATASETS]
-    by = _adjust([r["p_two_sided"] for r in prior["primary"]], "by")
-    lost = {(r["dataset"], r["left"]) for r, q in zip(prior["primary"], by, strict=True)
-            if r["decision"] == "difference" and q > s2["statistics"]["bh_alpha"]}
+    alpha = s2["statistics"]["bh_alpha"]
+    p_vals = [r["p_two_sided"] for r in prior["primary"]]
+    by_vals = _adjust(p_vals, "by")
+    holm_vals = _adjust(p_vals, "holm")
+    by_map = {(r["dataset"], r["left"], r["right"]): q for r, q in zip(prior["primary"], by_vals, strict=True)}
+    holm_map = {(r["dataset"], r["left"], r["right"]): q for r, q in zip(prior["primary"], holm_vals, strict=True)}
+    lost = {(r["dataset"], r["left"], r["right"]) for r, q in zip(prior["primary"], by_vals, strict=True)
+            if r["decision"] == "difference" and q > alpha}
+    if len(lost) != sum(r["decision"] == "difference" for r in prior["primary"]):
+        raise ValueError("Class-prior table expects every BH difference to lose support under BY")
+    if any(-0.5 < r["ci90_pp"][0] <= r["ci90_pp"][1] < 0.5 for r in prior["primary"]):
+        raise ValueError("Class-prior table expects no contrast within the +-0.5 pp equivalence bounds")
     lines = [
-        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{4pt}",
-        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}",
-        r"\toprule", r" & CUB & Aircraft & Cars \\", r"\midrule",
+        r"\begin{table}[!ht]",
+        r"\centering\small",
+        r"\caption{Complete class-prior permutation and flattening study (MNv3-L, \NumEpochs{} epochs, DINOv2-B/14, "
+        r"$\NumSeeds$ paired seeds). Panel~A reports mean test macro recall (\%); all arms share the dataset's "
+        r"native regional coefficient and preserve the true-class probability of \cmn{}. Panel~B reports the "
+        r"separate $\PriorTests$-test BH family ($\Draws$ draws, root seed $\PriorRandom$), with $\CoverageLevel\%$ "
+        r"and $\EquivCoverage\%$ bootstrap intervals (equivalence requires the $\EquivCoverage\%$ interval strictly "
+        r"inside $\pm\MarginPP$\,pp), within-family BH, BY and Holm adjustments, positive seed counts and frozen "
+        r"decisions ($^{\circ}$: BH-supported at $q\le\FdrLevel$ but not retained under BY).}",
+        r"\label{tab:prior}",
+        r"\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabular*}{0.72\linewidth}{@{\extracolsep{\fill}}lccc@{}}",
+        r"\toprule",
+        r"\multicolumn{4}{@{}l}{\textbf{A. Mean test macro recall (\%)}} \\",
+        r"Arm & CUB & Aircraft & Cars \\",
+        r"\midrule",
     ]
     for label, arm in ((r"\cmn{}", "ClassMean"), (r"\textsc{ClassMeanPerm}", "ClassMeanPerm"),
                        (r"\textsc{ClassMeanFlat}", "ClassMeanFlat")):
         lines.append(rf"{label} & " + " & ".join(f"{means[ds, arm]:.2f}" for ds in order) + r" \\")
-    lines.append(r"\midrule")
-    for (left, right), name, formula in zip(_PRIOR_CONTRASTS, ("Identity", "Shape"),
-                                            (r"\cmn{} $-$ Perm", r"Perm $-$ Flat")):
-        rows = [primary[ds, left, right] for ds in order]
-        lines.append(rf"{name} & "
-                     + " & ".join(_signed(r["mean_pp"], r["decision"] == "difference")
-                                  + (r"$^{\circ}$" if (r["dataset"], r["left"]) in lost else "")
-                                  for r in rows) + r" \\")
-        lines.append(rf"{{\scriptsize {formula}}} & "
-                     + " & ".join(r"{\scriptsize [" + ", ".join(_signed(v) for v in r["ci95_pp"]) + "]}"
-                                  for r in rows) + r" \\")
+    lines.extend([
+        r"\bottomrule",
+        r"\end{tabular*}",
+        r"\par\medskip",
+        r"\footnotesize",
+        r"\setlength{\tabcolsep}{1.4pt}",
+        r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrcclrrrrl@{}}",
+        r"\toprule",
+        r"\multicolumn{11}{@{}l}{\textbf{B. Primary contrasts (pp; separate $\PriorTests$-test BH family)}} \\",
+        r"Dataset & Contrast & Mean & $\CoverageLevel\%$ CI & $\EquivCoverage\%$ CI & Wins & "
+        r"\multicolumn{1}{c}{$p$} & BH $q$ & BY & Holm & Decision \\",
+        r"\midrule",
+    ])
+    contrast_labels = {
+        ("ClassMean", "ClassMeanPerm"): r"Identity (\cmn{}$-$Perm)",
+        ("ClassMeanPerm", "ClassMeanFlat"): r"Shape (Perm$-$Flat)",
+    }
+    dec_labels = {"difference": "Difference", "unresolved": "Unresolved"}
+    for ds in order:
+        for left, right in _PRIOR_CONTRASTS:
+            r = primary[ds, left, right]
+            supported = r["decision"] == "difference"
+            mark = r"$^{\circ}$" if (ds, left, right) in lost else ""
+            lines.append(" & ".join([
+                _DATASET_NAMES[ds],
+                contrast_labels[left, right],
+                "$" + (rf"\mathbf{{{r['mean_pp']:+.2f}}}" if supported else f"{r['mean_pp']:+.2f}") + "$" + mark,
+                _fmt_ci(r["ci95_pp"]),
+                _fmt_ci(r["ci90_pp"]),
+                f"{r['winning_seeds']}/{len(r['seed_ids'])}",
+                f"${r['p_two_sided']:.5f}$",
+                f"${r['q_bh']:.5f}$",
+                f"${by_map[ds, left, right]:.5f}$",
+                f"${holm_map[ds, left, right]:.5f}$",
+                f"{dec_labels[r['decision']]}{mark}",
+            ]) + r" \\")
     lines += [
-        r"\bottomrule", r"\end{tabular*}",
-        r"\caption{Class-prior study, MNv3-L, $\NumSeeds$ seeds. Top: test macro recall (\%); all arms keep the "
-        r"true-class probability of \cmn{}. Bottom: paired differences (pp), $\CoverageLevel\%$ intervals; "
-        r"bold: $q\le\FdrLevel$ in the prior family. $^{\circ}$ marks losses under BY.}",
-        r"\label{tab:prior}", r"\end{table}", _source_comments(sources), "",
+        r"\bottomrule", r"\end{tabular*}", r"\end{table}", _source_comments(sources), "",
     ]
     return "\n".join(lines)
 
@@ -2781,7 +2828,7 @@ def build_nine_table(freeze: dict, report: dict, sources: list[Path]) -> str:
         r"\caption{Nine-site broadcast (\globnine{}), MNv3-L, $\NumSeeds$ seeds. "
         r"Top: test macro recall (\%); \globnine{} broadcasts $s_T(t^g)$ to all nine sites at native $\lambda$. "
         r"Bottom: paired differences (pp) in the $\NineATests$-test BH family ($q\le\FdrLevel$); "
-        r"shading and $^{\circ}$ (lost under BY) match Table~\ref{tab:mechanism-main} (details in Supplementary Table~S14).}",
+        r"shading and $^{\circ}$ (lost under BY) match Table~\ref{tab:mechanism-main} (details in Supplementary Table~S15).}",
         r"\label{tab:nine}", r"\end{table}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
