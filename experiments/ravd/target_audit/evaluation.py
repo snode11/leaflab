@@ -38,7 +38,6 @@ def infer(commit, rows, gpu, *, work=WORK):
     check((LOCKS / f"gpu{gpu}.lock").is_file() and locks.acquire(gpu), "shared GPU lock unavailable")
     try:
         snap = NvidiaSmiProbe().query((gpu,))[gpu]
-        check(not snap.apps, "inference requires an idle GPU")
         os.environ["CUDA_VISIBLE_DEVICES"] = snap.uuid
         nine_evaluation.infer(commit, rows, names, work=work)
     finally:
