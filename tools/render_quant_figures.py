@@ -886,12 +886,51 @@ def render_fig4_recipe_swap(data: dict) -> None:
     save_pdf(fig, "fig_recipe_swap.pdf")
 
 
+def render_recipe_neighborhood() -> None:
+    """Plot paired differences and 95% bands on the registered multiplier grids."""
+    if not gt.audit_names(EVIDENCE, local=True):
+        return
+    from reproduce_local_audit import verified_results
+    report, native, outcomes = verified_results(EVIDENCE / "inputs")
+    plan = outcomes["plan"]
+    cells = {(r["dataset"], r["left"]): r for r in report["families"]["neighborhood"]
+             if r["right"] == "Gcal"}
+    fig, axes = plt.subplots(1, 2, figsize=(3.375, 1.38), sharey=True)
+    panels = (("tau", r"Temperature $\tau$"), ("lambda", r"Weight $\lambda$"))
+    for ax, (axis, label) in zip(axes, panels, strict=True):
+        grid = sorted((v, k) for k, v in dict(plan[axis + "_multipliers"], Rc00=1.0).items())
+        x = [v for v, _ in grid]
+        ax.set_xscale("log")
+        ax.set_xticks(x, ["1.0" if v == 1 else f"{v:.2f}".rstrip("0") for v in x])
+        ax.minorticks_off()
+        ax.set_xlabel(label + r" ($\times$)", labelpad=1)
+        ax.tick_params(length=2, width=.5, pad=1.5)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.axhline(0, color=UNRES_HEX, lw=.5, zorder=0)
+        ax.axvline(1, color=UNRES_HEX, lw=.5, ls=DASH_PATTERN, zorder=0)
+        for d, name, rgb, marker in (("cub", "CUB", GAIN_RGB, "o"), ("aircraft", "Aircraft", LOSS_RGB, "s")):
+            rows = [native[d] if arm == "Rc00" else cells[d, arm] for _, arm in grid]
+            color = .18 + .82 * np.array(rgb) / 255
+            lo, hi = np.array([r["ci95_pp"] for r in rows]).T
+            ax.fill_between(x, lo, hi, color=color, alpha=.16, linewidth=0)
+            ax.plot(x, [r["mean_pp"] for r in rows], color=color, marker=marker,
+                    ms=3, lw=1, markeredgewidth=.35, markeredgecolor="white", label=name)
+    axes[0].set_ylabel(r"$R_{\rm cal}-G_{\rm cal}$ (pp)", labelpad=1)
+    axes[0].yaxis.set_major_locator(mpl.ticker.MaxNLocator(nbins=4))
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=2, frameon=False,
+               handlelength=1.8, columnspacing=1.6, handletextpad=.5, borderaxespad=0)
+    fig.subplots_adjust(left=.122, right=.958, top=.835, bottom=.246, wspace=.20)
+    fig.set_size_inches(3.375, 1.38, forward=False)
+    save_pdf(fig, "fig_recipe_neighborhood.pdf")
+
+
 def main() -> None:
     data = load_all_data()
     with mpl.rc_context(STYLE):
         render_fig2_replay_bn(data)
         render_fig3_mechanism_ci(data)
         render_fig4_recipe_swap(data)
+        render_recipe_neighborhood()
 
 
 if __name__ == "__main__":

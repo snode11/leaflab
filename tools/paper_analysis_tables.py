@@ -1018,8 +1018,10 @@ def review_numbers(s1, s2):
         row = first[source]
         if row["verdict"] != verdict or row["confidence"] != .95:
             raise ValueError(f"{source} no longer matches the reported decision")
-        define(name, f"{row['mean_pp']:+.2f}")
-        define(name + "CI", _fmt_ci(row["interval_pp"]).strip("$"))
+        ci = _fmt_ci(row["interval_pp"]).strip("$")
+        if name not in ("EffCubPreciseVsG", "EffAirPreciseVsG"):
+            define(name, f"{row['mean_pp']:+.2f}")
+            define(name + "CI", ci)
     replay = {
         "SwinCubReplay": ("5a", "cub", "crop_replay", "RegKL"),
         "SwinAirReplay": ("5a", "aircraft", "crop_replay", "RegKL"),
@@ -1030,6 +1032,7 @@ def review_numbers(s1, s2):
     for name, (group, ds, left, right) in replay.items():
         row = second[group, ds, left, right, "paired"]
         define(name, f"{row['mean_pp']:+.2f}")
+        define(name + "CI", _fmt_ci(row["ci95_pp"]).strip("$"))
         define(name + "Q", _fmt_q(row["q_bh"]))
 
     seeds = {}
@@ -2975,16 +2978,25 @@ def format_arm_names(tex: str) -> str:
     return "".join(typeset(line) for line in tex.splitlines(keepends=True))
 
 
-def audit_names(root):
+def audit_names(root, *, local=False):
     inputs = root / EVIDENCE_INPUTS
-    if (inputs / "audit_report.json").exists() != (inputs / "audit_outcomes.json").exists():
-        raise ValueError("Incomplete target audit return")
-    if not (inputs / "audit_report.json").exists():
+    study = "local_audit" if local else "audit"
+    present = (inputs / f"{study}_report.json").exists()
+    if present != (inputs / f"{study}_outcomes.json").exists():
+        raise ValueError(f"Incomplete {study} return")
+    if not present:
         return ()
     if str(inputs.parent) not in sys.path:
         sys.path.insert(0, str(inputs.parent))
-    from audit_tables import NAMES
+    if local:
+        from local_audit_tables import NAMES
+    else:
+        from audit_tables import NAMES
     return NAMES
+
+
+def generated_names(root):
+    return GENERATED_NAMES + audit_names(root) + audit_names(root, local=True)
 
 
 def build_all(root: Path, stage: Path) -> list[Path]:
@@ -3064,8 +3076,13 @@ def build_all(root: Path, stage: Path) -> list[Path]:
         outputs.update(audit_outputs)
         outputs["paper_numbers.tex"] += audit_numbers
         outputs["paper_numbers.tex"] += "\\newcommand{\\AuditAvailable}{}\n"
+    if audit_names(root, local=True):
+        import local_audit_tables
+        local_outputs, local_numbers = local_audit_tables.build(root / EVIDENCE_INPUTS, _fmt_ci, _fmt_q)
+        outputs.update(local_outputs)
+        outputs["paper_numbers.tex"] += local_numbers
     written = []
-    for name in GENERATED_NAMES + audit_names(root):
+    for name in generated_names(root):
         target = out_dir / name
         target.write_text(format_arm_names(outputs[name]), encoding="utf-8")
         written.append(TEST_TABLES_DIR / name)
@@ -3075,12 +3092,13 @@ def build_all(root: Path, stage: Path) -> list[Path]:
 def publish(root: Path, stage: Path, *, check: bool) -> list[str]:
     changes = []
     dest = root / TEST_TABLES_DIR
+    names = generated_names(root)
     if dest.is_dir():
         for p in sorted(dest.iterdir()):
             # tab_test_* inputs elsewhere in the paper share the output directory.
-            if check and p.name not in GENERATED_NAMES + audit_names(root) and not p.name.startswith(".") and not p.match("tab_test_*.tex"):
+            if check and p.name not in names and not p.name.startswith(".") and not p.match("tab_test_*.tex"):
                 changes.append(f"unexpected {p.relative_to(root)}")
-    for name in GENERATED_NAMES + audit_names(root):
+    for name in names:
         rel = TEST_TABLES_DIR / name
         src, dst = stage / rel, root / rel
         if src.is_file() and dst.is_file() and src.read_bytes() == dst.read_bytes():
@@ -3115,7 +3133,7 @@ def main(argv=None, *, root: Path = REPO) -> int:
     if args.check:
         print("\n".join(changes) if changes else "All generated official test-set tables match byte for byte.")
         return int(bool(changes))
-    print(f"Published {len(TABLE_NAMES)} official test-set tables in {TEST_TABLES_DIR}.")
+    print(f"Published {len(generated_names(root)) - 1} official test-set tables in {TEST_TABLES_DIR}.")
     return 0
 
 
