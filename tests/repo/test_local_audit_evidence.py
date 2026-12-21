@@ -177,7 +177,7 @@ def test_synthetic_pipeline_matches_server_exactly(package, tmp_path):
     new = macros(anon)
     assert new == macros(paper)
     assert all(line.startswith(r"\newcommand{\Local") for line in new)
-    assert len({line.split("}")[0] for line in new}) == len(new) == 46 * 4 + 2 + 2 * 2 * 3
+    assert len({line.split("}")[0] for line in new}) == len(new) == 46 * 4 + 8 + 2 * 2 * 3 + 2 * 16
     page, = PdfReader(tmp_path / FIGURE).pages
     assert float(page.mediabox.height) <= 1.4 * 72 and float(page.mediabox.width) == 3.375 * 72
     expected["aircraft"]["supported"] += 1

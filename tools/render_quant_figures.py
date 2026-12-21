@@ -741,7 +741,7 @@ def _arm_recall_means(jobs: list, group: str, ds: str) -> dict[str, float]:
 def render_crossed_recipes(report):
     """Plot gains over each matched baseline for all temperature and weight combinations."""
     rows = {(r["dataset"], r["name"]): r for r in report["families"]["recipe"]}
-    fig, axes = plt.subplots(2, 2, figsize=(3.375, 1.46), sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, 2, figsize=(3.375, 1.32), sharex=True, sharey=True)
     for col, ds in enumerate(("cub", "aircraft")):
         for row, (arm, ref) in enumerate((("R", "G"), ("Rc", "Gcal"))):
             ax = axes[row, col]
@@ -887,40 +887,52 @@ def render_fig4_recipe_swap(data: dict) -> None:
 
 
 def render_recipe_neighborhood() -> None:
-    """Plot paired differences and 95% bands on the registered multiplier grids."""
+    """Plot local temperature and weight grids around native R_cal in the Fig. 4 cell style."""
     if not gt.audit_names(EVIDENCE, local=True):
         return
     from reproduce_local_audit import verified_results
     report, native, outcomes = verified_results(EVIDENCE / "inputs")
     plan = outcomes["plan"]
+    alpha = plan["statistics"]["alpha"]
+    nine_b = {r["dataset"]: r for r in gt.read_json(EVIDENCE / gt.NINE_REPORT)["families"]["B"]
+              if (r["left"], r["right"]) == ("Rcal", "Gcal")}
+    for d, ref in nine_b.items():
+        if abs(ref["mean_pp"] - native[d]["mean_pp"]) > 1e-12:
+            raise ValueError(f"Native Rc00-Gcal mean disagrees with Family B for {d}")
     cells = {(r["dataset"], r["left"]): r for r in report["families"]["neighborhood"]
              if r["right"] == "Gcal"}
-    fig, axes = plt.subplots(1, 2, figsize=(3.375, 1.38), sharey=True)
-    panels = (("tau", r"Temperature $\tau$"), ("lambda", r"Weight $\lambda$"))
-    for ax, (axis, label) in zip(axes, panels, strict=True):
+    panels = (
+        ("tau", r"$\tau\times$", ("0.8", "0.9", "1", "10/9", "1.25")),
+        ("lambda", r"$\lambda\times$", ("2/3", "0.8", "1", "1.25", "1.5")),
+    )
+    datasets = (("cub", "CUB"), ("aircraft", "Aircraft"))
+    fig, axes = plt.subplots(2, 1, figsize=(3.375, 1.16))
+    for ax, (axis, ylabel, xlabels) in zip(axes, panels, strict=True):
         grid = sorted((v, k) for k, v in dict(plan[axis + "_multipliers"], Rc00=1.0).items())
-        x = [v for v, _ in grid]
-        ax.set_xscale("log")
-        ax.set_xticks(x, ["1.0" if v == 1 else f"{v:.2f}".rstrip("0") for v in x])
-        ax.minorticks_off()
-        ax.set_xlabel(label + r" ($\times$)", labelpad=1)
-        ax.tick_params(length=2, width=.5, pad=1.5)
-        ax.spines[["top", "right"]].set_visible(False)
-        ax.axhline(0, color=UNRES_HEX, lw=.5, zorder=0)
-        ax.axvline(1, color=UNRES_HEX, lw=.5, ls=DASH_PATTERN, zorder=0)
-        for d, name, rgb, marker in (("cub", "CUB", GAIN_RGB, "o"), ("aircraft", "Aircraft", LOSS_RGB, "s")):
-            rows = [native[d] if arm == "Rc00" else cells[d, arm] for _, arm in grid]
-            color = .18 + .82 * np.array(rgb) / 255
-            lo, hi = np.array([r["ci95_pp"] for r in rows]).T
-            ax.fill_between(x, lo, hi, color=color, alpha=.16, linewidth=0)
-            ax.plot(x, [r["mean_pp"] for r in rows], color=color, marker=marker,
-                    ms=3, lw=1, markeredgewidth=.35, markeredgecolor="white", label=name)
-    axes[0].set_ylabel(r"$R_{\rm cal}-G_{\rm cal}$ (pp)", labelpad=1)
-    axes[0].yaxis.set_major_locator(mpl.ticker.MaxNLocator(nbins=4))
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=2, frameon=False,
-               handlelength=1.8, columnspacing=1.6, handletextpad=.5, borderaxespad=0)
-    fig.subplots_adjust(left=.122, right=.958, top=.835, bottom=.246, wspace=.20)
-    fig.set_size_inches(3.375, 1.38, forward=False)
+        for i, (d, _) in enumerate(datasets):
+            for j, (_, arm) in enumerate(grid):
+                result = nine_b[d] if arm == "Rc00" else cells[d, arm]
+                value = result["mean_pp"]
+                supported = result["q"] <= alpha
+                ax.add_patch(Rectangle((j, i), 1, 1, fc=chip_fill(value), ec="white", lw=0.8))
+                ax.text(j + 0.5, i + 0.5, fmt_signed(value), va="center", ha="center",
+                        fontsize=7, weight="bold" if supported else "normal")
+                if supported and result["by"] > alpha:
+                    ax.annotate(r"$\circ$", (j + 0.5, i + 0.5), xytext=(10, 1),
+                                textcoords="offset points", fontsize=6, ha="left", va="bottom")
+        native_col, = [j for j, (_, arm) in enumerate(grid) if arm == "Rc00"]
+        ax.add_patch(Rectangle((native_col + 0.025, 0.04), 0.95, len(datasets) - 0.08,
+                               fill=False, ec=FRAME, lw=0.7, zorder=4))
+        ax.set(xlim=(0, len(grid)), ylim=(len(datasets), 0))
+        ax.set_xticks([j + 0.5 for j in range(len(grid))],
+                      [rf"${lbl}\times$" for lbl in xlabels], fontsize=6.6)
+        ax.set_yticks([0.5, 1.5], [name for _, name in datasets], fontsize=7)
+        ax.set_ylabel(ylabel, rotation=0, va="center", ha="right", labelpad=5, fontsize=7.5)
+        ax.tick_params(length=0, pad=1.8)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+    fig.subplots_adjust(left=.215, right=.99, bottom=.13, top=.98, hspace=.32)
+    fig.set_size_inches(3.375, 1.16, forward=False)
     save_pdf(fig, "fig_recipe_neighborhood.pdf")
 
 
