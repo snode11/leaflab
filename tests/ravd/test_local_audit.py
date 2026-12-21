@@ -189,6 +189,7 @@ def test_anchor_drift_stops_before_paired(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(development, "WORK", tmp_path)
     monkeypatch.setattr(development, "LOCKS", tmp_path)
+    monkeypatch.setattr(development, "FREEZE", tmp_path / "frozen.json")
     (tmp_path / "gpu0.lock").touch()
     monkeypatch.setenv("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     monkeypatch.setattr(development, "publish_gate", lambda: "published")
