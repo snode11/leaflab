@@ -92,12 +92,15 @@ def _validate_control(config):
 
 def validate_settings(config):
     method, params = config["method"], config["method_params"]
+    if "swint_class_mean_arm" in config:
+        from .swint_class_mean.controls import validate
+        validate(config)
     options = {"global_target", "replay_target", "replay_source", "deploy_crop_size"}
     if isinstance(params, dict) and options.intersection(params):
         if config.get("audit_arm") in ("Sc", "Mc"):
             from .target_audit.controls import validate
             validate(config)
-        else:
+        elif config.get("swint_class_mean_arm") != "Mc":
             single_diag.validate_options(method, params)
         params = {k: v for k, v in params.items() if k not in options}
     if method in step3.INHERITED_METHODS:
@@ -229,7 +232,8 @@ class SingleImageTrainingData(_ImageRows):
             self.t_glob = _global_teacher_logits(config, config["dataset"],
                                                  self.image_ids, labels, head["W"], head["b"])
         global_target = config.get("method_params", {}).get("global_target", "formal_raw")
-        if (self.method == "region_uniform" or config.get("audit_arm") in ("Sc", "Mc")) and global_target != "formal_raw":
+        if global_target != "formal_raw" and (self.method == "region_uniform" or config.get("audit_arm") in ("Sc", "Mc")
+                                              or config.get("swint_class_mean_arm") == "Mc"):
             self.t_glob = single_diag.calibrated_global(config, self, global_target)
         manifest_hash = file_sha256(config["manifest_path"])
         report_hash = file_sha256(teacher_dir / "teacher_report.json")

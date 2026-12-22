@@ -1,0 +1,260 @@
+{
+  "runs": {
+    "cub": {
+      "G": {
+        "101": {
+          "run_name": "w8_cub_dinov2_swint_G_modern_s101",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_G_modern_s101",
+          "epoch": 56,
+          "config_sha256": "e7f8c988bd1abc4913f0bd91c5baf202760a11891cd5eabaf582e2f5c72a77d1",
+          "checkpoint_sha256": "9344c6bfc56e61da1c615c2f07e0f1a16b43c1517e84452f6f33deeb91667474",
+          "history_sha256": "9f94e5e4875e2e958e478cc6dfa356be48fa2e9918d40e9d804c72907ce12555",
+          "model_id": "M0672",
+          "mr_pct": 85.3793742797412,
+          "correct": 4939,
+          "n_images": 5794
+        },
+        "211": {
+          "run_name": "w8_cub_dinov2_swint_G_modern_s211",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_G_modern_s211",
+          "epoch": 43,
+          "config_sha256": "802831072361168aa52a683ccae0fd670d2a685ae64372bcb685443a1dc8f542",
+          "checkpoint_sha256": "f862155ba443ddea419722a684112f7c0a61ab2882ad595c9c3a19eb239dcb0c",
+          "history_sha256": "8b57138ea5cf026ef300fac4076f680dd7d42fa41b30ee7c9bc340dd7c533c03",
+          "model_id": "M0673",
+          "mr_pct": 84.58091536865308,
+          "correct": 4887,
+          "n_images": 5794
+        },
+        "307": {
+          "run_name": "w8_cub_dinov2_swint_G_modern_s307",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_G_modern_s307",
+          "epoch": 44,
+          "config_sha256": "7b4e13cee3c42ab2aa39d234dd417e6c71df1a881f15aadf28a2857c9d51df40",
+          "checkpoint_sha256": "697f452c55cc58b0d4e21d0eff4406174278e302fac937754736f7b8d4269680",
+          "history_sha256": "cd3f0baa3ede01e29a137989316d8b913f2ca005ed56e4c88d61bb19905bbef5",
+          "model_id": "M0674",
+          "mr_pct": 84.89559337223268,
+          "correct": 4913,
+          "n_images": 5794
+        },
+        "401": {
+          "run_name": "w8_cub_dinov2_swint_G_modern_s401",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_G_modern_s401",
+          "epoch": 43,
+          "config_sha256": "5b75cff1d37433e12720d039b92ee252932b2400665097fc355d54e4244f12b7",
+          "checkpoint_sha256": "d9c43a3e4c5828a6d825e8e9331e78b99ed39848ea31c10c61ed9597d881b491",
+          "history_sha256": "fa31db94430a36817216d375fb2b2510651af2889a9858937f087959a3de881b",
+          "model_id": "M0675",
+          "mr_pct": 84.52178141596195,
+          "correct": 4889,
+          "n_images": 5794
+        },
+        "503": {
+          "run_name": "w8_cub_dinov2_swint_G_modern_s503",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_G_modern_s503",
+          "epoch": 29,
+          "config_sha256": "913d860412de4c7b47ac38529deda08621b0da374cb0aff7962307e8a8219e6e",
+          "checkpoint_sha256": "c5e398a0adf9756b318d127d21d06b4fe27f00df45fc4bcf0edd4a00f9ccba44",
+          "history_sha256": "3d407e98e1b114008e8a53c46921f047253e2ba51fb6503cbaf202d276ed984f",
+          "model_id": "M0676",
+          "mr_pct": 83.77039410303436,
+          "correct": 4847,
+          "n_images": 5794
+        }
+      },
+      "R": {
+        "101": {
+          "run_name": "w8_cub_dinov2_swint_region_uniform_s101",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_region_uniform_s101",
+          "epoch": 37,
+          "config_sha256": "9b85c46f28ff618ed33f12c8a1700078883d7dd1c18429f9e98f4af5baf816b2",
+          "checkpoint_sha256": "4b6e788d3ed0b5e9bbeb6915cba5ff468dc6db59531ad3e19b1f410ac87a040a",
+          "history_sha256": "ac37ce8798437e6081b6fc39039df9a40d57178ba01191f002ec2e7afbe412fc",
+          "model_id": "M0687",
+          "mr_pct": 85.59530310332212,
+          "correct": 4950,
+          "n_images": 5794
+        },
+        "211": {
+          "run_name": "w8_cub_dinov2_swint_region_uniform_s211",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_region_uniform_s211",
+          "epoch": 37,
+          "config_sha256": "6c34049596b0612164ed9d339c04be51ca8b04516027164c06dadd25790ff57d",
+          "checkpoint_sha256": "0011f95b55b8c40a37477c3462038fa4d532517e9cad759b621a5ec04ba0620f",
+          "history_sha256": "50eeb2c3b6535bf91ab6cdc8074643a57e5a0fde217c6100147951cca2e6a9fd",
+          "model_id": "M0688",
+          "mr_pct": 85.43250142627362,
+          "correct": 4940,
+          "n_images": 5794
+        },
+        "307": {
+          "run_name": "w8_cub_dinov2_swint_region_uniform_s307",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_region_uniform_s307",
+          "epoch": 40,
+          "config_sha256": "b3906ba8bd4d19e13d0366e047ab63d4cbb2756ec7fe561f1c9add2e615ca10f",
+          "checkpoint_sha256": "7d050f21ce59e0068ecfd413f21515a01bf51ca4c077f097a143ec71db1cc933",
+          "history_sha256": "54dd01f430d7aa6164cf19ba175a2e3416a792d75ba9c2ad6dd665fc036130f6",
+          "model_id": "M0689",
+          "mr_pct": 85.47708882025736,
+          "correct": 4946,
+          "n_images": 5794
+        },
+        "401": {
+          "run_name": "w8_cub_dinov2_swint_region_uniform_s401",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_region_uniform_s401",
+          "epoch": 40,
+          "config_sha256": "1d67633bcb63a570822d13e02fe5b0f713d3a98c0e6619ce8dc88976dd54e72b",
+          "checkpoint_sha256": "1f2c57aab89b1247b1dfbf0cc5b0d175a3957dbad66131e2acc8f4f482917293",
+          "history_sha256": "7c87169758fb9585c1832d404cad0ce6a3fd897737e519f04a01923117982a95",
+          "model_id": "M0690",
+          "mr_pct": 85.67943839734852,
+          "correct": 4956,
+          "n_images": 5794
+        },
+        "503": {
+          "run_name": "w8_cub_dinov2_swint_region_uniform_s503",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_region_uniform_s503",
+          "epoch": 47,
+          "config_sha256": "5b5e5132aa630d7168012ee05f67c61bab1014a6e6584025a9777efad5a1b4ad",
+          "checkpoint_sha256": "0c2b9ac033d8072346e05b69e89a69b933e7638008bcc2c3c718b0b3f9d47f53",
+          "history_sha256": "1938c0b24faf5ea5d60d08fbf659c7ebad626075b00ef4093c133a10ec255f17",
+          "model_id": "M0691",
+          "mr_pct": 85.93414440418702,
+          "correct": 4973,
+          "n_images": 5794
+        }
+      }
+    },
+    "aircraft": {
+      "G": {
+        "101": {
+          "run_name": "w8_aircraft_dinov2_swint_G_modern_s101",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_G_modern_s101",
+          "epoch": 33,
+          "config_sha256": "8f0c25a5293ec01b5fbfccc5d4f994a8279bd0889af9e20ad8792193058f7a11",
+          "checkpoint_sha256": "7fd5009df31f626c7bbd1c211156109e782c2b87d5c3910493faa82cf274f282",
+          "history_sha256": "5324e010fce62ffb0bd07be229f66d36961591822810e3bea92bc7dac068a47e",
+          "model_id": "M0647",
+          "mr_pct": 76.42335115864527,
+          "correct": 2547,
+          "n_images": 3333
+        },
+        "211": {
+          "run_name": "w8_aircraft_dinov2_swint_G_modern_s211",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_G_modern_s211",
+          "epoch": 25,
+          "config_sha256": "832f31c8bb3697520ad8fdbb64a833d1f3ccfd6d79b8c6545c430ef5c9aafd8d",
+          "checkpoint_sha256": "f07df57c04c5fd91c83389841fa6cbe6061e6a0f85430a3fd1ad12303ceb1fcc",
+          "history_sha256": "cd055cb0fd6d165a0c8693875f422e0e10447162312758788313a2cde3201860",
+          "model_id": "M0648",
+          "mr_pct": 76.47860962566845,
+          "correct": 2550,
+          "n_images": 3333
+        },
+        "307": {
+          "run_name": "w8_aircraft_dinov2_swint_G_modern_s307",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_G_modern_s307",
+          "epoch": 34,
+          "config_sha256": "6654c95d7c85106adb9e5dd454580f773c479287be0bf822314d9162b8e630d8",
+          "checkpoint_sha256": "7482917fbcc1bacbac263dd5be6594c406ddb64a99318b00182c0ded5169f5c4",
+          "history_sha256": "80c40bb747b414570903299906cca30a097b2a8630e0903b3d54ddca056757c5",
+          "model_id": "M0649",
+          "mr_pct": 77.27629233511585,
+          "correct": 2576,
+          "n_images": 3333
+        },
+        "401": {
+          "run_name": "w8_aircraft_dinov2_swint_G_modern_s401",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_G_modern_s401",
+          "epoch": 55,
+          "config_sha256": "5990327140df6622a6b476a5979cd7a8703e2e97107ea4f8040f981d98874256",
+          "checkpoint_sha256": "2a75baadddd45fa11494b1ae0650e5eea19e9ef6d5581a6078ceea0a51586aed",
+          "history_sha256": "76de1994bf8d63a07cf01a7b94b22523a0bfb4db819f12dac33b1af573a74e6b",
+          "model_id": "M0650",
+          "mr_pct": 76.45276292335116,
+          "correct": 2548,
+          "n_images": 3333
+        },
+        "503": {
+          "run_name": "w8_aircraft_dinov2_swint_G_modern_s503",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_G_modern_s503",
+          "epoch": 42,
+          "config_sha256": "02449d64cc492d8c243fbf96682f4e4085d49d0a0d0466d2c5915ec9bd1644c6",
+          "checkpoint_sha256": "28d6ba8958c46138183a76b3863e5ee78e7b3a1dd77058e574ae9832671a648f",
+          "history_sha256": "46d11f8aa4f4538195ae3b54116e54a9e97f59739840599d42688c5bea7650ff",
+          "model_id": "M0651",
+          "mr_pct": 77.22638146167557,
+          "correct": 2574,
+          "n_images": 3333
+        }
+      },
+      "R": {
+        "101": {
+          "run_name": "w8_aircraft_dinov2_swint_region_uniform_s101",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_region_uniform_s101",
+          "epoch": 22,
+          "config_sha256": "438c7434480fd6c2b21c25ec122c1a2c2d25cc046658094a2994d92699630cf4",
+          "checkpoint_sha256": "a996db3c573aef2e5008143cfdfc3a5d3a83db2ea9d7075b71122e0ff65d316d",
+          "history_sha256": "6563f6ee8b475eacd1e83ed52a8755ab43d92d2662b8a76772f2998152c44421",
+          "model_id": "M0662",
+          "mr_pct": 78.9795008912656,
+          "correct": 2633,
+          "n_images": 3333
+        },
+        "211": {
+          "run_name": "w8_aircraft_dinov2_swint_region_uniform_s211",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_region_uniform_s211",
+          "epoch": 23,
+          "config_sha256": "ccf115cf1fe7bdd7ab1ba79d0a0729c70683b6b50339b6d923b261cc6ccf9d7b",
+          "checkpoint_sha256": "56b3ce7f3743cf70fd224f4123f2f7d0376bcde0b3b6f14337657df05d425202",
+          "history_sha256": "751d99932255b63198276d3de72eab89dbaf24626be6b8ad69a7ee1136ae4c29",
+          "model_id": "M0663",
+          "mr_pct": 78.9982174688057,
+          "correct": 2633,
+          "n_images": 3333
+        },
+        "307": {
+          "run_name": "w8_aircraft_dinov2_swint_region_uniform_s307",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_region_uniform_s307",
+          "epoch": 23,
+          "config_sha256": "c1ace98b9fe992634fb824c7a3a1d713a1c893b982362053486f24f170262912",
+          "checkpoint_sha256": "ef4808b26576aebd21a11f08b88f48ba8383eb93f5c60a9a19b739f463757515",
+          "history_sha256": "014f390188b06966d3b44a474d99c9d4bacd1c3682fe206b85239f7be182465f",
+          "model_id": "M0664",
+          "mr_pct": 79.32263814616756,
+          "correct": 2644,
+          "n_images": 3333
+        },
+        "401": {
+          "run_name": "w8_aircraft_dinov2_swint_region_uniform_s401",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_region_uniform_s401",
+          "epoch": 33,
+          "config_sha256": "16a1ee518c1c2c43166fd4634ff958310236685fb71f24d9af2f55994cae1b06",
+          "checkpoint_sha256": "d7c2fa76aa4ca6056b8da4f4bdadbaf8d21f1e075f87d317ae86187135deaac9",
+          "history_sha256": "bf2d58b4e0a1569b42e64d90515d19b2938c1f5f9ee9b89212896b3e52a45541",
+          "model_id": "M0665",
+          "mr_pct": 78.27094474153297,
+          "correct": 2609,
+          "n_images": 3333
+        },
+        "503": {
+          "run_name": "w8_aircraft_dinov2_swint_region_uniform_s503",
+          "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_aircraft_dinov2_swint_region_uniform_s503",
+          "epoch": 29,
+          "config_sha256": "798e03e9cff5029d6bf4c8cbaaea4e3aadfbb53aa53d13a196d2016845426e4f",
+          "checkpoint_sha256": "5df6b9325a67dd06a24f2d71071e75f28ee84839bfa4023390530c3109c76b30",
+          "history_sha256": "bb3b8683cd3b256113f859239298dc445416bb55e443444e0401cf0a08afa2c2",
+          "model_id": "M0666",
+          "mr_pct": 79.61140819964349,
+          "correct": 2654,
+          "n_images": 3333
+        }
+      }
+    }
+  },
+  "manifest_sha256": {
+    "cub": "f52e41873764a927549de1f5a52be74c19563ef6fc777129aff55146435e8f61",
+    "aircraft": "4e896d6d419697da3d0e6f3a7e2b5c67735962c629a0138e4c413c3eac05a157"
+  }
+}

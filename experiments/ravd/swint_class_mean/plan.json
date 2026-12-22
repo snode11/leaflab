@@ -1,0 +1,84 @@
+{
+  "datasets": [
+    "cub",
+    "aircraft"
+  ],
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503
+  ],
+  "new_arms": [
+    "M",
+    "Gc",
+    "Rc",
+    "Mc"
+  ],
+  "families": {
+    "native": [
+      [
+        "M",
+        "G"
+      ],
+      [
+        "M",
+        "R"
+      ]
+    ],
+    "calibrated": [
+      [
+        "Rc",
+        "Gc"
+      ],
+      [
+        "Mc",
+        "Gc"
+      ],
+      [
+        "Rc",
+        "Mc"
+      ]
+    ]
+  },
+  "targets": {
+    "cub": {
+      "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/supp-w2-w5-20261209/w3/targets/cub_crop_class_mean.npz",
+      "control_sha256": "45957d7beed69e715f823b511c9729aedae971efcda0682a4cccaa05c3fb6652",
+      "region_sha256": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690"
+    },
+    "aircraft": {
+      "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/supp-w2-w5-20261209/w3/targets/aircraft_crop_class_mean.npz",
+      "control_sha256": "746ac08096b0eb7710a0695bb40a2944f7e2e49dd581f71725b85c1f491a1929",
+      "region_sha256": "0826f13263923cea430bbd7173438aa1339f748fc60ae9f6daea748ee879ab17"
+    }
+  },
+  "references_sha256": "62d8b08ec18dfe874819078bd3a88e28ebf12fc52534059992048a6a17a1f3a5",
+  "arms": {
+    "G": "Reuse W8 G_modern",
+    "R": "Reuse W8 region_uniform",
+    "M": "R with region_uniform_class_mean and the same-class cross-fold mean broadcast to nine sites",
+    "Gc": "G with formal_cal",
+    "Rc": "R with formal_cal",
+    "Mc": "M with formal_cal and swint_class_mean_arm=Mc"
+  },
+  "design": "Swin-T, 224, modern_ft, 60 epochs. Inherit each archived dataset/seed configuration exactly except run identity and the specified intervention. Keep native coef_a without refitting.",
+  "selection": "Earliest maximum raw validation macro recall. No BN recalibration. Require native R s101 anchors to reproduce all 60 validation metrics, orders, initialization and selected epoch. Exclude anchors from inference. Verify the published freeze and replay both archived R s101 checkpoints before evaluating any new model.",
+  "disclosure": "All existing test results were seen at design time. Report every direction and decision. No added seeds, tuning, incomplete pairs or changes to the 95 stage2_core tests or decisions.",
+  "statistics": {
+    "root": 20270612,
+    "draws": 20000,
+    "alpha": 0.05,
+    "sampling": "SeedSequence.spawn in dataset order, one uint64 per child. Simultaneous paired five-seed and within-class image resampling with replacement. Share draws across both families within dataset.",
+    "metric": "Macro recall differences in percentage points. Per-seed differences, wins, losses and ties. Linear percentile 95% and 90% intervals.",
+    "testing": "Two-sided p=(1+count(abs(draw-point)>=abs(point)))/20001 on the integer LCM grid. Separate BH across datasets for native (4) and calibrated (6). Report BY and Holm. At q<=0.05 use the sign of the mean, otherwise unresolved. No equivalence."
+  },
+  "interpretation": [
+    "Only positive Aircraft M-G extends the native global class-mean gain to Swin-T. Otherwise restrict this claim to MobileNetV3-L.",
+    "Only negative CUB M-R supports the same per-image advantage over class mean on Swin-T.",
+    "M-G includes the effect of an uncalibrated global target and cannot rule out calibration.",
+    "Only positive Aircraft Mc-Gc extends the calibrated class-mean gain to Swin-T.",
+    "Unresolved Rc-Mc means only that the comparison did not distinguish the targets. Report all other outcomes as observed without changing the rules."
+  ]
+}
