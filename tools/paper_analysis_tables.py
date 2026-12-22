@@ -1202,7 +1202,7 @@ def swint_class_mean(report: dict) -> dict:
 
 
 def table1_effects(s1: dict, s2: dict, swint: dict) -> tuple[dict, dict, set]:
-    """Effects, seed counts and BY losses for every cell of Table 1 and Figure 3."""
+    """Effects, seed counts and BY losses for every cell of Table 1 and the supplementary contrast chain."""
     seeds = {}
     effects = paper_effects(s1, s2, seeds)
     lost = table1_by_losses(effects, by_adjust(s2))
@@ -1661,7 +1661,7 @@ def build_mechanism_main_table(s1, s2, swint, sources):
         r" & & \multicolumn{2}{c}{Test MR (\%)} & \multicolumn{3}{c}{Reference choice (pp)} & "
         r"\multicolumn{2}{c}{Donor (pp)} & \multicolumn{2}{c}{Class mean (pp)} \\",
         r"\cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}",
-        r"Student & Dataset & $G$ & $R$ & $R-V$ & $V-G$ & $R-G$ & $R-D$ & $D-G$ & $M-G$ & $M-R$ \\",
+        r"Student & Dataset & $G$ & $R$ & $R-V$ & $V-G$ & $R-G$ & $R-D$ & $D-G$ & $R-M$ & $M-G$ \\",
         r"\midrule",
     ]
     for prefix, student, datasets in (("", "MNv3-L", ("cub", "aircraft", "cars")), ("Swin", "Swin-T", ("cub", "aircraft"))):
@@ -1682,8 +1682,13 @@ def build_mechanism_main_table(s1, s2, swint, sources):
             pair, mismatch, net = (effects[prefix + key + s][0] for s in ("Pair", "Mismatch", "Net"))
             if abs(pair + mismatch - net) > 1e-9:
                 raise ValueError("R-G must equal (R-V) + (V-G)")
-            for suffix in ("Pair", "Mismatch", "Net", "Local", "Borrow", "Prior", "Gap"):
+            prior, gap = (effects[prefix + key + s][0] for s in ("Prior", "Gap"))
+            if abs(prior - gap - net) > 1e-9:
+                raise ValueError("R-G must equal (R-M) + (M-G)")
+            for suffix in ("Pair", "Mismatch", "Net", "Local", "Borrow", "Gap", "Prior"):
                 m, _, _, supported, _, _ = effects[prefix + key + suffix]
+                if suffix == "Gap":  # effects store M-R; the table shows R-M
+                    m = -m
                 if seed_counts[prefix + key + suffix][1] != 5:
                     raise ValueError("Table 1 cells expect five paired seeds")
                 marker = r"$^{\circ}$" if prefix + key + suffix in by_losses else ""
@@ -1693,13 +1698,13 @@ def build_mechanism_main_table(s1, s2, swint, sources):
         r"\bottomrule", r"\end{tabular*}",
         r"\caption{Absolute macro recall and paired differences over $\NumSeeds$ seeds. "
         r"$G$ uses center-crop distillation, $R$ aligned targets, $V$ a fixed mismatch, $D$ a donor and $M$ ClassMean, "
-        r"so that $R-G=(R-V)+(V-G)$. "
+        r"so that $R-G=(R-V)+(V-G)=(R-D)+(D-G)=(R-M)+(M-G)$. "
         r"Shaded values meet the support rule (Stage~1 intervals for the first five MNv3-L contrasts on CUB and Aircraft, "
         r"a separate $\SwinMeanNativeTests$-test BH family for Swin-T $M$, Stage~2 BH with $\CoreSize$ tests otherwise), "
         r"blue for gains and red for losses, darker for larger effects. Gray values are unresolved. "
         r"$^{\circ}$ BH-supported but not retained under BY. "
-        r"Contrasts use unrounded values. Cars $M-R$ is the sign-reversed $R-M$ contrast of Stage~2 ($\CarsGapQ$). "
-        r"Tables~S1 and S29 give intervals, seed counts and test tiers, and Table~S13 the separate permutation family.}",
+        r"Contrasts use unrounded values. Tables~S1 and S29 give intervals, seed counts and test tiers, "
+        r"listing $R-M$ as $M-R$ (Cars: $\CarsGapQ$), and Table~S13 the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
     ])
     return "\n".join(lines)

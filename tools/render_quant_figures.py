@@ -1,19 +1,23 @@
-"""Render RAVD Figures 2-4 at their typeset widths in the IJCAI reference-paper style.
+"""Render RAVD Figures 2-4 and the supplementary contrast chain at their typeset widths.
 
 Shared visual grammar:
   - Main figures use a 3.375 in column or a 7.0 in text block.
   - Times serif typography: ticks and cell text 7.0 pt, titles and headers 7.5 pt, regular weight
     except for supported estimates in the crossed recipe grid.
-  - Fig. 3 is an axis-free equation chain, (R-V) + (V-G) = R-G = (R-D) + (D-G) with M-G set apart:
-    each tile gives the mean paired difference and its 95% interval; supported contrasts use the
-    Table 1 shading (gainblue/lossred tint scaled by |effect|), unresolved ones are white with a
-    dashed border and gray text.
+  - Fig. 3 lists the calibrated arm recalls and splits the net gain of aligned targets,
+    Rcal-Gcal = (Mcal-Gcal) + (Rcal-Mcal), for both students and datasets.
+  - The supplementary chain covers the uncalibrated contrasts of Table 1,
+    (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
+  - Both are axis-free: each tile gives the mean paired difference and its 95% interval; supported
+    contrasts use the Table 1 shading (gainblue/lossred tint scaled by |effect|), unresolved ones
+    are white with a dashed border and gray text.
   - Fig. 4 crosses regional temperature and weight for each global calibration setting.
     With a verified audit report, cells give paired differences from the matched baseline.
     Without audit data the figure covers native and joint swaps only.
 """
 from __future__ import annotations
 
+from functools import lru_cache
 import re
 import sys
 from pathlib import Path
@@ -80,6 +84,13 @@ def save_pdf(fig: plt.Figure, filename: str) -> None:
     )
     plt.close(fig)
     print(f"Wrote {out}")
+
+
+@lru_cache(maxsize=1)
+def audit_report() -> dict:
+    """Target audit recomputed from the anonymous outcomes, once per run."""
+    from reproduce_audit import verified_report
+    return verified_report(EVIDENCE / "inputs")
 
 
 def load_all_data() -> dict:
@@ -596,7 +607,7 @@ def render_fig2_replay_bn(data: dict) -> None:
 
 
 # ==============================================================================
-# FIGURE 3: Equation chain of paired contrasts (Double-column 7.0 in, 1:1 scale)
+# Shared contrast tiles for Figure 3 and the supplementary chain
 # ==============================================================================
 # Table 1 chip shading (main.tex: gainblue, lossred, unres; paper_analysis_tables._chip)
 GAIN_RGB = (29, 95, 167)
@@ -624,7 +635,109 @@ def fmt_interval(lo: float, hi: float) -> str:
     return f"[{_fmt_interval_bound(lo)}, {_fmt_interval_bound(hi)}]".replace("-", "\u2212")
 
 
-def render_fig3_mechanism_ci(data: dict) -> None:
+def draw_tile(ax: plt.Axes, x: float, yb: float, w: float, h: float, effect: tuple,
+              by_lost: bool, *, fs: float = 7.0, fs_ci: float = 6.1, split: float = 0.32) -> None:
+    """One contrast: mean paired difference and 95% interval, shaded when supported."""
+    m, lo, hi, sup = effect[:4]
+    ax.add_patch(FancyBboxPatch(
+        (x + 0.01, yb + 0.015), w - 0.02, h - 0.030,
+        boxstyle="round,pad=0,rounding_size=0.03",
+        fc=chip_fill(float(m)) if sup else "white",
+        ec="none" if sup else UNRES_HEX, lw=0.5,
+        ls="-" if sup else DASH_PATTERN,
+    ))
+    c = INK if sup else UNRES_HEX
+    ax.text(x + split, yb + h / 2, fmt_signed(float(m)), ha="right", va="center", fontsize=fs, color=c)
+    if by_lost:
+        ax.text(x + split + 0.003, yb + h / 2, "\u00b0", ha="left", va="center", fontsize=fs, color=c)
+    ax.text(x + split + 0.055, yb + h / 2, fmt_interval(float(lo), float(hi)), ha="left",
+            va="center", fontsize=fs_ci, color=c)
+
+
+# ==============================================================================
+# FIGURE 3: Calibrated class-mean decomposition (Double-column 7.0 in, 1:1 scale)
+# ==============================================================================
+def calibrated_rows(alpha: float = 0.05) -> list[dict]:
+    """Calibrated arm recalls and registered contrasts for both students, checked for additivity."""
+    audit = audit_report()
+    means = {(r["dataset"], r["name"]): r for r in audit["families"]["calibrated_mean"]}
+    nine = {r["dataset"]: r for r in gt.read_json(EVIDENCE / gt.NINE_REPORT)["families"]["B"]
+            if (r["left"], r["right"]) == ("Rcal", "Gcal")}
+    swint = gt.read_json(EVIDENCE / gt.SWINT_REPORT)
+    swin = gt.swint_class_mean(swint)
+    scores = gt.swint_arm_scores(gt.read_json(EVIDENCE / gt.SWINT_PLAN),
+                                 gt.read_json(EVIDENCE / gt.SWINT_OUTCOMES), swint)
+    rows = []
+    for ds, name in (("cub", "CUB"), ("aircraft", "Aircraft")):
+        mr = audit["datasets"][ds]["absolute_mr_percent"]
+        key = "Swin" + gt.DATASET_KEYS[ds]
+        rows.append({"dataset": name, "student": "MNv3-L",
+                     "recall": [float(np.mean(mr[a])) for a in ("Gcal", "Mc", "Rc00")],
+                     "contrasts": [nine[ds], means[ds, "Mc-Gcal"], means[ds, "Rc00-Mc"]]})
+        rows.append({"dataset": name, "student": "Swin-T",
+                     "recall": [float(np.mean([v[1] for (d, a, _), v in scores.items() if (d, a) == (ds, arm)]))
+                                for arm in ("Gc", "Mc", "Rc")],
+                     "contrasts": [swin[key + suffix] for suffix in ("CalNet", "CalPrior", "CalAligned")]})
+    for row in rows:
+        g, m, r = row["recall"]
+        for diff, contrast in zip((r - g, m - g, r - m), row["contrasts"], strict=True):
+            if abs(diff - contrast["mean_pp"]) > 1e-9:
+                raise ValueError(f"Calibrated recalls disagree with a contrast: {row['dataset']} {row['student']}")
+        row["tiles"] = [((c["mean_pp"], *c["ci95_pp"], c["q"] <= alpha), c["q"] <= alpha < c["by"])
+                        for c in row["contrasts"]]
+    return rows
+
+
+def render_fig3_class_mean() -> None:
+    """Rcal-Gcal = (Mcal-Gcal) + (Rcal-Mcal) beside the three calibrated arm recalls."""
+    rows = calibrated_rows()
+    W, H = 7.0, 1.12
+    fig = plt.figure(figsize=(W, H))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, W)
+    ax.set_ylim(0, H)
+    ax.axis("off")
+    rh, top = 0.185, 0.76
+
+    def y_mid(i: int) -> float:
+        return top - (i + 0.5) * rh
+
+    arms = [(1.33, r"$G_{\rm cal}$", "global only"), (1.99, r"$M_{\rm cal}$", "class mean"),
+            (2.65, r"$R_{\rm cal}$", "aligned")]
+    tw, op_w = 1.17, 0.19
+    xs = [3.08 + j * (tw + op_w) for j in range(3)]
+    cols = [(r"$R_{\rm cal} - G_{\rm cal}$", "net gain"),
+            (r"$M_{\rm cal} - G_{\rm cal}$", "class-mean effect"),
+            (r"$R_{\rm cal} - M_{\rm cal}$", "alignment over class mean")]
+    for (x0, x1, title) in ((arms[0][0] - 0.31, arms[-1][0] + 0.31, "Test macro recall (%)"),
+                            (xs[0], xs[-1] + tw, "Paired difference (pp) with 95% interval")):
+        ax.text(0.5 * (x0 + x1), H - 0.075, title, ha="center", va="center", fontsize=7.5, color=INK)
+        ax.plot([x0, x1], [H - 0.142] * 2, color="#8A929C", lw=0.4)
+    for x, sym, name in arms:
+        ax.text(x, top + 0.148, sym, ha="center", va="center", fontsize=8, color=INK)
+        ax.text(x, top + 0.045, name, ha="center", va="center", fontsize=6.8, color=LABEL_MUTED)
+    for x, (sym, name) in zip(xs, cols, strict=True):
+        ax.text(x + tw / 2, top + 0.148, sym, ha="center", va="center", fontsize=8, color=INK)
+        ax.text(x + tw / 2, top + 0.045, name, ha="center", va="center", fontsize=6.8, color=LABEL_MUTED)
+    for i, row in enumerate(rows):
+        ax.text(0.56, y_mid(i), row["student"], ha="left", va="center", fontsize=7.5, color=INK)
+        for (x, _, _), value in zip(arms, row["recall"], strict=True):
+            ax.text(x, y_mid(i), f"{value:.2f}", ha="center", va="center", fontsize=7.5, color=INK)
+        for x, (effect, lost) in zip(xs, row["tiles"], strict=True):
+            draw_tile(ax, x, top - (i + 1) * rh, tw, rh, effect, lost, fs=8.0, fs_ci=6.8, split=0.42)
+        for x, op in zip(xs, ("=", "+")):
+            ax.text(x + tw + op_w / 2, y_mid(i), op, ha="center", va="center", fontsize=8, color=LABEL_MUTED)
+    for i in (0, 2):
+        ax.text(0.03, 0.5 * (y_mid(i) + y_mid(i + 1)), rows[i]["dataset"], ha="left", va="center",
+                fontsize=7.5, color=INK)
+    ax.plot([0.02, xs[-1] + tw], [top - 2 * rh] * 2, color="#BDBDBD", lw=0.4, zorder=0)
+    save_pdf(fig, "fig_class_mean.pdf")
+
+
+# ==============================================================================
+# SUPPLEMENT: Equation chain of the uncalibrated contrasts (7.0 in, 1:1 scale)
+# ==============================================================================
+def render_native_contrasts(data: dict) -> None:
     """Tiles laid out as (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
 
     Each tile gives the 5-seed mean paired difference and its 95% interval. Supported
@@ -681,23 +794,7 @@ def render_fig3_mechanism_ci(data: dict) -> None:
                         fontsize=7.5, color=LABEL_MUTED)
         for i, (pref, _, _) in enumerate(rows):
             yb = top - (i + 1) * rh
-            key = pref + suf
-            m, lo, hi, sup = effects[key][:4]
-            ax.add_patch(FancyBboxPatch(
-                (xs[j] + 0.01, yb + 0.015), tw - 0.02, rh - 0.030,
-                boxstyle="round,pad=0,rounding_size=0.03",
-                fc=chip_fill(float(m)) if sup else "white",
-                ec="none" if sup else UNRES_HEX, lw=0.5,
-                ls="-" if sup else DASH_PATTERN,
-            ))
-            c = INK if sup else UNRES_HEX
-            ax.text(xs[j] + 0.32, yb + rh / 2, fmt_signed(float(m)), ha="right", va="center",
-                    fontsize=7.0, color=c)
-            if key in by_losses:
-                ax.text(xs[j] + 0.323, yb + rh / 2, "\u00b0", ha="left", va="center",
-                        fontsize=7.0, color=c)
-            ax.text(xs[j] + 0.375, yb + rh / 2, fmt_interval(float(lo), float(hi)), ha="left",
-                    va="center", fontsize=6.1, color=c)
+            draw_tile(ax, xs[j], yb, tw, rh, effects[pref + suf], pref + suf in by_losses)
 
     # Frame the net-gain column shared by both decompositions
     ax.add_patch(Rectangle((xs[2] - 0.005, top - len(rows) * rh + 0.004), tw + 0.01,
@@ -778,8 +875,7 @@ def render_fig4_recipe_swap(data: dict) -> None:
     """
     report = EVIDENCE / "inputs/audit_report.json"
     if report.exists() or report.with_name("audit_outcomes.json").exists():
-        from reproduce_audit import verified_report
-        return render_crossed_recipes(verified_report(report.parent))
+        return render_crossed_recipes(audit_report())
     swap_rows = data["swap_rows"]
     effects = data["effects"]
     s2 = data["s2"]
@@ -934,7 +1030,8 @@ def main() -> None:
     data = load_all_data()
     with mpl.rc_context(STYLE):
         render_fig2_replay_bn(data)
-        render_fig3_mechanism_ci(data)
+        render_fig3_class_mean()
+        render_native_contrasts(data)
         render_fig4_recipe_swap(data)
         render_recipe_neighborhood()
 
