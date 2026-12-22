@@ -64,8 +64,15 @@ STAGE1_MULTIPLICITY = EVIDENCE_INPUTS / "stage1_multiplicity.json"
 TRAINING_SETTINGS = EVIDENCE_INPUTS / "training_settings.json"
 SEED_T = EVIDENCE_INPUTS / "seed_t.json"
 STAGE1_ALL = EVIDENCE_INPUTS / "stage1_multiplicity_all.json"
+SWINT_PLAN, SWINT_OUTCOMES, SWINT_REPORT = (
+    EVIDENCE_INPUTS / f"swint_class_mean_{name}.json" for name in ("plan", "outcomes", "report"))
+AUDIT_PLANS = (EVIDENCE_INPUTS / "audit_plan.json", EVIDENCE_INPUTS / "local_audit_plan.json")
 
 REQUIRED_INPUTS = (
+    SWINT_PLAN,
+    SWINT_OUTCOMES,
+    SWINT_REPORT,
+    *AUDIT_PLANS,
     TRAINING_SETTINGS,
     SEED_T,
     STAGE1_ALL,
@@ -121,6 +128,8 @@ TABLE_NAMES = (
     "tab_prior.tex",
     "tab_nine.tex",
     "tab_nine_supp.tex",
+    "tab_swint_class_mean.tex",
+    "tab_swint_class_mean_seeds.tex",
 )
 
 
@@ -1064,7 +1073,7 @@ def build_training_coefficients(settings):
     return "\n".join(lines)
 
 
-def build_arm_means_table(s1, s2, decomp_ca, decomp_cars, sources):
+def build_arm_means_table(s1, s2, decomp_ca, decomp_cars, swint_scores, sources):
     _, s1a = _index_s1(s1)
     _, s2a = _index_s2(s2)
     dec = {"cub": decomp_ca["cub"], "aircraft": decomp_ca["aircraft"], "cars": decomp_cars["cars"]}
@@ -1091,6 +1100,9 @@ def build_arm_means_table(s1, s2, decomp_ca, decomp_cars, sources):
         for label, arm in (("$G$", "G_modern"), (r"\vf{}", "VFixed"), (r"\don{}", "Donor"),
                            (r"\reg{}", "RegKL"), (r"\textsc{Replay}", "crop_replay"))
     ]
+    means = {d: [mr for (ds, arm, _), (_, mr) in swint_scores.items() if (ds, arm) == (d, "M")]
+             for d in ("cub", "aircraft")}
+    swin.insert(3, (r"\cmn{}", [*(sum(v) / len(v) for v in means.values()), None]))
     order = ("cub", "aircraft", "cars")
     top1 = [100 * float(dec[ds]["true_top1"]["mean"]) for ds in order]
     taus = [float(dec[ds]["tau"]["mean"]) for ds in order]
@@ -1168,6 +1180,126 @@ def table1_by_losses(effects, by):
     if sorted(lost) != ["CarsPair", "SwinAirMismatch", "SwinAirPair", "SwinCubBorrow", "SwinCubNet"]:
         raise ValueError(f"Unexpected Table 1 cells lost under BY: {lost}")
     return set(lost)
+
+
+_SWINT_CONTRASTS = {("M", "G"): "Prior", ("M", "R"): "Gap", ("Rc", "Gc"): "CalNet",
+                    ("Mc", "Gc"): "CalPrior", ("Rc", "Mc"): "CalAligned"}
+_SWINT_ARMS = {"G": "G", "R": "R", "M": "M", "Gc": r"G_{\rm cal}", "Rc": r"R_{\rm cal}", "Mc": r"M_{\rm cal}"}
+
+
+def swint_class_mean(report: dict) -> dict:
+    """Index the registered Swin-T class-mean contrasts by the effect names used for Table 1."""
+    rows = {}
+    for r in (r for family in report["families"].values() for r in family):
+        rows["Swin" + DATASET_KEYS[r["dataset"]] + _SWINT_CONTRASTS[r["left"], r["right"]]] = r
+    if len(rows) != 10 or {f: len(v) for f, v in report["families"].items()} != {"native": 4, "calibrated": 6}:
+        raise ValueError("Swin-T class-mean families are incomplete")
+    for name, r in rows.items():
+        expected = "unresolved" if r["q"] > .05 else "positive" if r["mean_pp"] > 0 else "negative"
+        if r["decision"] != expected or len(r["per_seed_pp"]) != 5:
+            raise ValueError(f"Swin-T class-mean decision disagrees with q for {name}")
+    return rows
+
+
+def table1_effects(s1: dict, s2: dict, swint: dict) -> tuple[dict, dict, set]:
+    """Effects, seed counts and BY losses for every cell of Table 1 and Figure 3."""
+    seeds = {}
+    effects = paper_effects(s1, s2, seeds)
+    lost = table1_by_losses(effects, by_adjust(s2))
+    for name, r in swint_class_mean(swint).items():
+        if name.endswith(("CalNet", "CalPrior", "CalAligned")):
+            continue
+        supported = r["decision"] != "unresolved"
+        effects[name] = (r["mean_pp"], *r["ci95_pp"], supported, r["q"],
+                         f"swint_class_mean {r['dataset']} {r['left']} {r['right']}")
+        seeds[name] = (r["wins"], len(r["per_seed_pp"]))
+        if supported and r["by"] > .05:
+            lost.add(name)
+    return effects, seeds, lost
+
+
+def swint_arm_scores(plan: dict, outcomes: dict, report: dict) -> dict:
+    """Selected epoch and test MR (%) per dataset, arm and seed, checked against every registered contrast."""
+    scores = {}
+    for d in plan["datasets"]:
+        for arm, seeds in plan["reuse"][d].items():
+            for s, r in seeds.items():
+                scores[d, arm, int(s)] = (r["epoch"], r["mr_pct"])
+        for r in outcomes["datasets"][d]["selections"]:
+            scores[d, r["arm"], r["seed"]] = (r["epoch"], 100 * r["mr"])
+    if set(scores) != {(d, a, s) for d in plan["datasets"] for a in _SWINT_ARMS for s in plan["seeds"]}:
+        raise ValueError("Swin-T class-mean runs are incomplete")
+    for r in (r for family in report["families"].values() for r in family):
+        for s, diff in zip(plan["seeds"], r["per_seed_pp"], strict=True):
+            if abs(scores[r["dataset"], r["left"], s][1] - scores[r["dataset"], r["right"], s][1] - diff) > 1e-9:
+                raise ValueError("Swin-T recalls disagree with a paired difference")
+    return scores
+
+
+def swint_class_mean_numbers(plan: dict, report: dict) -> str:
+    macros = {"SwinMeanNativeTests": len(report["families"]["native"]),
+              "SwinMeanCalTests": len(report["families"]["calibrated"]),
+              "SwinMeanRandom": plan["statistics"]["root"],
+              "SwinMeanNewRuns": len(plan["datasets"]) * len(plan["new_arms"]) * len(plan["seeds"]),
+              "SwinMeanReusedRuns": sum(len(seeds) for d in plan["reuse"].values() for seeds in d.values())}
+    for name, r in swint_class_mean(report).items():
+        macros[name] = f"{r['mean_pp']:+.2f}"
+        macros[name + "CI"] = _fmt_ci(r["ci95_pp"]).strip("$")
+        macros[name + "Q"] = _fmt_q(r["q"])
+        macros[name + "Pos"] = r["wins"]
+    return "".join(rf"\newcommand{{\{k}}}{{{v}}}" + "\n" for k, v in macros.items())
+
+
+def build_swint_class_mean_table(report: dict, sources: list[Path]) -> str:
+    lines = [
+        r"\begin{table}[!ht]", r"\centering", r"\footnotesize\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabular}{@{}llrrrrrrrrl@{}}", r"\toprule",
+        r"Contrast & Dataset & pp & 95\% CI & 90\% CI & $+/5$ & $p$ & BH $q$ & BY & Holm & Decision \\",
+    ]
+    for family, title in (("native", r"Uncalibrated global target"), ("calibrated", r"Calibrated global target")):
+        rows = report["families"][family]
+        lines += [r"\midrule", rf"\multicolumn{{11}}{{@{{}}l}}{{{title} ({len(rows)}-test BH family)}} \\"]
+        for r in rows:
+            value = f"{r['mean_pp']:+.2f}"
+            if r["decision"] != "unresolved":
+                value = r"\mathbf{" + value + "}" + (r"^{\circ}" if r["by"] > .05 else "")
+            lines.append(" & ".join([
+                f"${_SWINT_ARMS[r['left']]} - {_SWINT_ARMS[r['right']]}$", _DATASET_NAMES[r["dataset"]], f"${value}$",
+                _fmt_ci(r["ci95_pp"]), _fmt_ci(r["ci90_pp"]), f"{r['wins']}/5",
+                *(f"{r[k]:.5f}" for k in ("p", "q", "by", "holm")), r["decision"]]) + r" \\")
+    lines += [
+        r"\bottomrule", r"\end{tabular}",
+        r"\caption{Swin-T class-mean contrasts in test macro recall. Each family spans both datasets "
+        r"($q\le\FdrLevel$). $+/5$ counts positive paired differences. Bold marks BH support; every supported "
+        r"contrast is also retained under BY and Holm.}",
+        r"\label{tab:swint-class-mean}", r"\end{table}", _source_comments(sources), "",
+    ]
+    if any(max(r["by"], r["holm"]) > .05 for f in report["families"].values() for r in f
+           if r["decision"] != "unresolved"):
+        raise ValueError("The Swin-T caption states that BY and Holm retain every supported contrast")
+    return "\n".join(lines)
+
+
+def build_swint_class_mean_seeds_table(plan: dict, scores: dict, sources: list[Path]) -> str:
+    seeds = plan["seeds"]
+    lines = [
+        r"\begin{table}[!ht]", r"\centering\footnotesize", r"\begin{tabular}{@{}ll" + "r" * (len(seeds) + 1) + r"@{}}",
+        r"\toprule", "Dataset & Arm & " + " & ".join(f"Seed {s}" for s in seeds) + r" & Mean \\",
+    ]
+    for d in plan["datasets"]:
+        lines.append(r"\midrule")
+        for i, (arm, tex) in enumerate(_SWINT_ARMS.items()):
+            runs = [scores[d, arm, s] for s in seeds]
+            lines.append(" & ".join([_DATASET_NAMES[d] if i == 0 else "", f"${tex}$",
+                                     *(f"{mr:.2f} ({epoch})" for epoch, mr in runs),
+                                     f"{sum(mr for _, mr in runs) / len(runs):.2f}"]) + r" \\")
+    lines += [
+        r"\bottomrule", r"\end{tabular}",
+        r"\caption{Swin-T test macro recall (\%) with the selected epoch in parentheses. $G$ and $R$ are the "
+        r"Stage~2 runs.}",
+        r"\label{tab:swint-class-mean-seeds}", r"\end{table}", _source_comments(sources), "",
+    ]
+    return "\n".join(lines)
 
 
 def review_numbers_extra(s1, s2, equivalence):
@@ -1517,12 +1649,10 @@ def _chip(mean_pp: float, supported: bool) -> str:
     return rf"\chip{{{'gainblue' if mean_pp > 0 else 'lossred'}!{tint}}}{{{text}}}"
 
 
-def build_mechanism_main_table(s1, s2, sources):
+def build_mechanism_main_table(s1, s2, swint, sources):
     _, a = _index_s1(s1)
     _, b = _index_s2(s2)
-    seed_counts = {}
-    effects = paper_effects(s1, s2, seed_counts)
-    by_losses = table1_by_losses(effects, by_adjust(s2))
+    effects, seed_counts, by_losses = table1_effects(s1, s2, swint)
     lines = [
         r"\begin{table*}[t]", r"\centering\small", r"\setlength{\tabcolsep}{0pt}",
         r"\renewcommand{\arraystretch}{1.18}",
@@ -1553,9 +1683,6 @@ def build_mechanism_main_table(s1, s2, sources):
             if abs(pair + mismatch - net) > 1e-9:
                 raise ValueError("R-G must equal (R-V) + (V-G)")
             for suffix in ("Pair", "Mismatch", "Net", "Local", "Borrow", "Prior", "Gap"):
-                if prefix and suffix in ("Prior", "Gap"):
-                    cells.append(r"\nochip{--}")
-                    continue
                 m, _, _, supported, _, _ = effects[prefix + key + suffix]
                 if seed_counts[prefix + key + suffix][1] != 5:
                     raise ValueError("Table 1 cells expect five paired seeds")
@@ -1568,11 +1695,11 @@ def build_mechanism_main_table(s1, s2, sources):
         r"$G$ uses center-crop distillation, $R$ aligned targets, $V$ a fixed mismatch, $D$ a donor and $M$ ClassMean, "
         r"so that $R-G=(R-V)+(V-G)$. "
         r"Shaded values meet the support rule (Stage~1 intervals for the first five MNv3-L contrasts on CUB and Aircraft, "
-        r"Stage~2 BH with $\CoreSize$ tests otherwise), blue for gains and red for losses, darker for larger effects. "
-        r"Gray values are unresolved and dashes mark untested settings. "
+        r"a separate $\SwinMeanNativeTests$-test BH family for Swin-T $M$, Stage~2 BH with $\CoreSize$ tests otherwise), "
+        r"blue for gains and red for losses, darker for larger effects. Gray values are unresolved. "
         r"$^{\circ}$ BH-supported but not retained under BY. "
         r"Contrasts use unrounded values. Cars $M-R$ is the sign-reversed $R-M$ contrast of Stage~2 ($\CarsGapQ$). "
-        r"Table~S1 gives intervals, seed counts and test tiers, and Table~S13 the separate permutation family.}",
+        r"Tables~S1 and S29 give intervals, seed counts and test tiers, and Table~S13 the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
@@ -2564,7 +2691,7 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
 _STAGE1_RULE = r"Prespecified 95\% interval rule, directional or two-sided, no correction"
 
 
-def build_family_roadmap_table(comparisons: list, sources: list[Path]) -> str:
+def build_family_roadmap_table(comparisons: list, audit: dict, local: dict, swint: dict, sources: list[Path]) -> str:
     def count(family: str, tier: str | None = None) -> int:
         n = sum(1 for c in comparisons if c["family_id"] == family and (tier is None or c.get("tier") == tier))
         if n == 0:
@@ -2574,6 +2701,11 @@ def build_family_roadmap_table(comparisons: list, sources: list[Path]) -> str:
     cars_s, cars_a = count("cars_without_S_bh"), count("cars_without_A_bh")
     if cars_s != cars_a:
         raise ValueError("the two Cars cohorts must share one family size")
+    def separate(plan):
+        sizes = [len(plan["datasets"]) * len(tests) for tests in plan["families"].values()]
+        listed = ", ".join(map(str, sizes[:-1])) + f" and {sizes[-1]}"
+        return sum(sizes), f"Separate BH families of {listed} tests; BY and Holm as sensitivity"
+
     followup = r"Separate BH family; equivalence if the 90\% interval lies inside $\pm\MarginPP$\,pp"
     rows = [
         ("Stage~1 primary", count("stage1_interval", "primary"),
@@ -2600,6 +2732,9 @@ def build_family_roadmap_table(comparisons: list, sources: list[Path]) -> str:
          r"Stage~1, Stage~2, class-prior and $G_{\mathrm{cal}}$ results"),
         (r"Matched $R_{\mathrm{cal}}$ descriptive", count("nine_descriptive"), "Descriptive",
          r"Stage~1, Stage~2, class-prior and $G_{\mathrm{cal}}$ results"),
+        ("Paired target audit", *separate(audit), "Main and follow-up results, including joint recipe swaps"),
+        ("Local recipe and dispersion", *separate(local), "Main results, including joint recipe swaps"),
+        ("Swin-T class mean", *separate(swint), "All preceding results"),
         ("Cars cohorts $S$ and $A$", f"{cars_s}+{cars_a}",
          f"BH within the {cars_s} Cars comparisons of each cohort, descriptive",
          "Full-split results; reuses existing predictions"),
@@ -3021,6 +3156,8 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     settings = read_json(root / TRAINING_SETTINGS)
+    swint_plan, swint_report = read_json(root / SWINT_PLAN), read_json(root / SWINT_REPORT)
+    swint_scores = swint_arm_scores(swint_plan, read_json(root / SWINT_OUTCOMES), swint_report)
     outputs = {
         "tab_training_coefficients.tex": build_training_coefficients(settings),
         "tab_robustness.tex": robustness_table(read_json(root / ROBUSTNESS), s1, s2, read_json(root / PRIOR_REPORT)),
@@ -3036,7 +3173,8 @@ def build_all(root: Path, stage: Path) -> list[Path]:
             [TEACHER_DINOV2_CUB, TEACHER_DINOV2_AIR, TEACHER_VIT_CUB, TEACHER_VIT_AIR, DECOMP_CARS],
         ),
         "tab_bn_dynamics.tex": build_bn_dynamics_table(s1, s2, [STAGE1_REPORT, STAGE2_REPORT]),
-        "tab_mechanism_main.tex": build_mechanism_main_table(s1, s2, [STAGE1_REPORT, STAGE2_REPORT]),
+        "tab_mechanism_main.tex": build_mechanism_main_table(
+            s1, s2, swint_report, [STAGE1_REPORT, STAGE2_REPORT, SWINT_REPORT]),
         "tab_target_scores.tex": build_target_scores_table(
             s1, s2, decomp_ca, decomp_cars, [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS],
         ),
@@ -3048,14 +3186,20 @@ def build_all(root: Path, stage: Path) -> list[Path]:
             holm_lost=stage1_holm_lost(s1, read_json(root / STAGE1_MULTIPLICITY)),
         ),
     }
-    outputs["tab_arm_means.tex"] = build_arm_means_table(s1, s2, decomp_ca, decomp_cars,
-                                                         [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS])
+    outputs["tab_arm_means.tex"] = build_arm_means_table(
+        s1, s2, decomp_ca, decomp_cars, swint_scores,
+        [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS, SWINT_PLAN, SWINT_OUTCOMES])
+    outputs["tab_swint_class_mean.tex"] = build_swint_class_mean_table(swint_report, [SWINT_REPORT])
+    outputs["tab_swint_class_mean_seeds.tex"] = build_swint_class_mean_seeds_table(
+        swint_plan, swint_scores, [SWINT_PLAN, SWINT_OUTCOMES])
     outputs["tab_gcal.tex"], outputs["tab_gcal_seeds.tex"] = build_gcal_tables(
         s1, s2, read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT),
         read_json(root / NINE_FREEZE), read_json(root / NINE_REPORT),
         [STAGE1_REPORT, STAGE2_REPORT, GCAL_FREEZE, GCAL_REPORT, NINE_FREEZE, NINE_REPORT],
     )
-    outputs["tab_family_roadmap.tex"] = build_family_roadmap_table(read_json(root / COMPARISONS), [COMPARISONS])
+    outputs["tab_family_roadmap.tex"] = build_family_roadmap_table(
+        read_json(root / COMPARISONS), *(read_json(root / p) for p in AUDIT_PLANS), swint_plan,
+        [COMPARISONS, *AUDIT_PLANS, SWINT_PLAN])
     outputs["tab_regional_loss.tex"] = build_regional_loss_table(read_json(root / REGIONAL_LOSS), [REGIONAL_LOSS])
     outputs["tab_prior.tex"] = build_prior_table(s2, read_json(root / PRIOR_REPORT), [STAGE2_REPORT, PRIOR_REPORT])
     nine_f, nine_r = read_json(root / NINE_FREEZE), read_json(root / NINE_REPORT)
@@ -3070,6 +3214,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     outputs["paper_numbers.tex"] += stage1_multiplicity_numbers(s1, read_json(root / STAGE1_MULTIPLICITY))
     outputs["paper_numbers.tex"] += sensitivity_numbers(s1, s2, read_json(root / PRIOR_REPORT),
                                                         read_json(root / SEED_T), read_json(root / STAGE1_ALL))
+    outputs["paper_numbers.tex"] += swint_class_mean_numbers(swint_plan, swint_report)
     if audit_names(root):
         import audit_tables
         audit_outputs, audit_numbers = audit_tables.build(root / EVIDENCE_INPUTS)

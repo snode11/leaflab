@@ -86,10 +86,8 @@ def load_all_data() -> dict:
     s1 = gt.read_json(EVIDENCE / gt.STAGE1_REPORT)
     s2 = gt.read_json(EVIDENCE / gt.STAGE2_REPORT)
     decomp_ca = gt.read_json(EVIDENCE / gt.DECOMP_CUB_AIR)
-    seed_counts: dict[str, int] = {}
-    effects = gt.paper_effects(s1, s2, seed_counts)
+    effects, seed_counts, by_losses = gt.table1_effects(s1, s2, gt.read_json(EVIDENCE / gt.SWINT_REPORT))
     swap_rows = gt.recipe_swap(s1, s2)
-    by_losses = gt.table1_by_losses(effects, gt.by_adjust(s2))
     s2_contrasts, s2_arms = gt._index_s2(s2)
     pn_text = PAPER_NUMBERS.read_text(encoding="utf-8")
     macros = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^}]+)\}", pn_text))
@@ -631,7 +629,7 @@ def render_fig3_mechanism_ci(data: dict) -> None:
 
     Each tile gives the 5-seed mean paired difference and its 95% interval. Supported
     contrasts are filled with the Table 1 tint; unresolved ones are white with a dashed
-    border and gray text; a dash marks a configuration that was not run.
+    border and gray text.
     """
     effects = data["effects"]
     by_losses = data["by_losses"]
@@ -684,10 +682,6 @@ def render_fig3_mechanism_ci(data: dict) -> None:
         for i, (pref, _, _) in enumerate(rows):
             yb = top - (i + 1) * rh
             key = pref + suf
-            if key not in effects:  # Swin-T was not trained with class averages
-                ax.text(cx, yb + rh / 2, "\u2013", ha="center", va="center", fontsize=7.0,
-                        color=LABEL_MUTED)
-                continue
             m, lo, hi, sup = effects[key][:4]
             ax.add_patch(FancyBboxPatch(
                 (xs[j] + 0.01, yb + 0.015), tw - 0.02, rh - 0.030,
