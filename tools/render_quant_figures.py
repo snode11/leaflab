@@ -2,13 +2,16 @@
 
 Shared visual grammar:
   - Main figures use a 3.375 in column or a 7.0 in text block.
-  - Times serif typography: ticks and cell text 7.0 pt, titles and headers 7.5 pt, regular weight
-    except for supported estimates in the crossed recipe grid.
-  - Fig. 3 lists the calibrated arm recalls and splits the net gain of aligned targets,
-    Rcal-Gcal = (Mcal-Gcal) + (Rcal-Mcal), for both students and datasets.
+  - Times serif typography. In Fig. 4 and the supplement, ticks and cell text are 7.0 pt and titles and headers
+    7.5 pt, in regular weight except for supported estimates in the crossed recipe grid.
+  - Fig. 2 follows G and two crop-replay runs from their training images to the BN buffers used at
+    test and the test recall. Orange marks crops and the buffers that include them, blue marks whole
+    images and buffers holding only their statistics, and bold marks recall below G.
+  - Fig. 3 draws the calibrated changes Mcal-Gcal (orange) and Rcal-Gcal (blue) as bars from the
+    Gcal line for both students and datasets. Hatched bars are unresolved.
   - The supplementary chain covers the uncalibrated contrasts of Table 1,
     (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
-  - Both are axis-free: each tile gives the mean paired difference and its 95% interval; supported
+  - The chain is axis-free: each tile gives the mean paired difference and its 95% interval; supported
     contrasts use the Table 1 shading (gainblue/lossred tint scaled by |effect|), unresolved ones
     are white with a dashed border and gray text.
   - Fig. 4 crosses regional temperature and weight for each global calibration setting.
@@ -25,8 +28,10 @@ from pathlib import Path
 import matplotlib as mpl
 from matplotlib import colors as mcolors
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
+from matplotlib.patches import FancyBboxPatch, Patch, Polygon, Rectangle
+from matplotlib.textpath import text_to_path
 import numpy as np
+from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
 EVIDENCE = REPO / "paper/ijcai2027/evidence"
@@ -117,497 +122,111 @@ def load_all_data() -> dict:
 
 
 # ==============================================================================
-# FIGURE 2: Crop-Replay BN States (Single-column 3.31 in, LP-FT + Student mechanism + table)
+# FIGURE 2: Crop-replay BN buffers (single column, 243 x 113 pt, 1:1 scale)
 # ==============================================================================
-def _fig2_rbox(
-    ax: plt.Axes,
-    x0: float,
-    y0: float,
-    w: float,
-    h: float,
-    *,
-    fc: str = "white",
-    ec: str = INK,
-    lw: float = 0.6,
-    r: float = 0.55,
-    ls: str | tuple = "-",
-    zorder: float = 3,
-) -> FancyBboxPatch:
-    p = FancyBboxPatch(
-        (x0, y0),
-        w,
-        h,
-        boxstyle=f"round,pad=0,rounding_size={r}",
-        fc=fc,
-        ec=ec,
-        lw=lw,
-        ls=ls,
-        zorder=zorder,
-    )
-    ax.add_patch(p)
-    return p
+PHOTO = REPO / "paper/ijcai2027/figures/assets/cub_11235.jpg"     # CUB training image 11235, also in Figure 1
+WHOLE, WHOLE_TINT = "#23578F", "#DCEAF8"
+CROP, CROP_EDGE, CROP_TINT = "#D46B0F", "#9F4C06", "#FFE0B8"
+SLATE, RULE = "#38485A", "#ABB5BE"
 
 
-def _fig2_bn_pill(
-    ax: plt.Axes,
-    x_center: float,
-    y_center: float,
-    w: float,
-    h: float,
-    frac_whole: float,
-    *,
-    whole_c: str,
-    crop_c: str,
-    crop_ec: str,
-    outline: str = INK,
-    lw: float = 0.7,
-    zorder: float = 5,
-) -> None:
-    x0, y0 = x_center - w / 2.0, y_center - h / 2.0
-    clip_box = FancyBboxPatch(
-        (x0, y0),
-        w,
-        h,
-        boxstyle="round,pad=0,rounding_size=0.62",
-        fc="none",
-        ec="none",
-        zorder=zorder,
-    )
-    ax.add_patch(clip_box)
-
-    if frac_whole > 0.0:
-        rw = Rectangle((x0, y0), w * frac_whole, h, fc=whole_c, ec="none", zorder=zorder)
-        ax.add_patch(rw)
-        rw.set_clip_path(clip_box)
-
-    if frac_whole < 1.0:
-        rc = Rectangle(
-            (x0 + w * frac_whole, y0),
-            w * (1.0 - frac_whole),
-            h,
-            fc=crop_c,
-            ec=crop_ec,
-            lw=0.0,
-            hatch="////",
-            zorder=zorder,
-        )
-        ax.add_patch(rc)
-        rc.set_clip_path(clip_box)
-        if 0.0 < frac_whole < 1.0:
-            ax.plot(
-                [x0 + w * frac_whole, x0 + w * frac_whole],
-                [y0, y0 + h],
-                color="white",
-                lw=0.65,
-                zorder=zorder + 0.3,
-            )
-
-    border = FancyBboxPatch(
-        (x0, y0),
-        w,
-        h,
-        boxstyle="round,pad=0,rounding_size=0.62",
-        fc="none",
-        ec=outline,
-        lw=lw,
-        zorder=zorder + 0.5,
-    )
-    ax.add_patch(border)
+def _fig2_arrow(ax: plt.Axes, points: list[tuple[float, float]], lw: float = 0.9, head: float = 3.4) -> None:
+    """Arrow along a polyline whose tip lies exactly on the last point."""
+    (x1, y1), (x2, y2) = points[-2:]
+    length = float(np.hypot(x2 - x1, y2 - y1))
+    ux, uy = (x2 - x1) / length, (y2 - y1) / length
+    bx, by = x2 - ux * head, y2 - uy * head
+    ax.plot(*zip(*points[:-1], (bx + ux / 2, by + uy / 2)), color=SLATE, lw=lw,
+            solid_joinstyle="miter", solid_capstyle="butt")
+    ax.add_patch(Polygon([(x2, y2), (bx - uy * head / 2, by + ux * head / 2),
+                          (bx + uy * head / 2, by - ux * head / 2)], fc=SLATE, ec="none"))
 
 
-def _fig2_arrow(
-    ax: plt.Axes,
-    x0: float,
-    y0: float,
-    x1: float,
-    y1: float,
-    *,
-    color: str,
-    ls: str | tuple = "-",
-    lw: float = 0.68,
-    scale: float = 4.8,
-    zorder: float = 2.6,
-) -> None:
-    ax.add_patch(
-        FancyArrowPatch(
-            (x0, y0),
-            (x1, y1),
-            arrowstyle="-|>",
-            mutation_scale=scale,
-            color=color,
-            lw=lw,
-            ls=ls,
-            shrinkA=0.0,
-            shrinkB=0.0,
-            zorder=zorder,
-        )
-    )
-
-
-def _fig2_whole_icon(ax: plt.Axes, x_center: float, y_center: float, whole_c: str, s: float = 2.55) -> None:
-    x0, y0 = x_center - s / 2.0, y_center - s / 2.0
-    _fig2_rbox(ax, x0, y0, s, s, fc=whole_c, ec="#0F172A", lw=0.45, r=0.32, zorder=3)
-    pad = 0.38
-    ax.add_patch(
-        Rectangle(
-            (x0 + pad, y0 + pad),
-            s - 2 * pad,
-            s - 2 * pad,
-            fc="none",
-            ec="white",
-            lw=0.35,
-            alpha=0.68,
-            zorder=3.5,
-        )
-    )
-
-
-def _fig2_crops_icon(ax: plt.Axes, x_left: float, y_center: float, crop_c: str, crop_ec: str) -> float:
-    cell, step = 0.80, 0.96
-    grid_w = 2 * step + cell
-    y_top = y_center + grid_w / 2.0
-    for i in range(3):
-        for j in range(3):
-            ax.add_patch(
-                Rectangle(
-                    (x_left + step * i, y_top - cell - step * j),
-                    cell,
-                    cell,
-                    fc=crop_c,
-                    ec=crop_ec,
-                    lw=0.28,
-                    zorder=3,
-                )
-            )
-    return x_left + grid_w / 2.0
+def _fig2_photo(ax: plt.Axes, image: Image.Image, x: float, y: float, size: float, *,
+                pixels: int, edge: str, lw: float, fade: float = 0.0) -> None:
+    """Framed square image; fade mixes the image and its frame with white."""
+    image = image.resize((pixels, pixels), Image.Resampling.LANCZOS)
+    image = Image.blend(image, Image.new("RGB", image.size, "white"), fade)
+    # Without interpolation the PDF stores these pixels instead of a 72 dpi resampling.
+    ax.imshow(image, extent=(x, x + size, y + size, y), interpolation="none", aspect="auto")
+    ax.add_patch(Rectangle((x, y), size, size, fc="none", lw=lw,
+                           ec=[c + (1 - c) * fade for c in mcolors.to_rgb(edge)]))
 
 
 def render_fig2_replay_bn(data: dict) -> None:
-    s2_arms = data["s2_arms"]
-    effects = data["effects"]
+    """One row per training run: training images, BN buffers at test and recall.
 
-    ink = "#0F172A"
-    sub = "#475569"
-    grey = "#536170"
-    frozen_fill = "#F1F5F9"
-    frozen_edge = "#94A3B8"
-    whole_c = "#2B5B94"
-    crop_c = "#F5A94C"
-    crop_ec = "#B86B11"
-    lblue = "#DCEBFA"
-    red_c = "#F49795"
-    cell_edge = "#94A3B8"
+    The Train-BN run forks into its saved and recalibrated buffers. Coordinates are PDF points
+    from the top left.
+    """
+    def recall(group: str, ds: str, arm: str, view: str) -> float:
+        return float(data["s2_arms"][group, ds, arm, view]["mean"]["macro_recall_pct"])
 
-    rows = []
-    for ds_key, label, eff_key in (
-        ("cub", "CUB", "CubRecal"),
-        ("aircraft", "Aircraft", "AirRecal"),
-    ):
-        g = float(s2_arms["Stage1", ds_key, "G_modern", "recal"]["mean"]["macro_recall_pct"])
-        s = float(s2_arms["W4", ds_key, "train_update", "raw"]["mean"]["macro_recall_pct"])
-        r = float(s2_arms["W4", ds_key, "train_update", "recal"]["mean"]["macro_recall_pct"])
-        rep = float(s2_arms["Stage1", ds_key, "Replay_bn", "raw"]["mean"]["macro_recall_pct"])
-        diff_mean, diff_lo, diff_hi, supported, _, _ = effects[eff_key]
-        rows.append(
-            {
-                "label": label,
-                "G": g,
-                "saved": s,
-                "recal": r,
-                "replay_bn": rep,
-                "recal_diff": float(diff_mean),
-                "recal_lo": float(diff_lo),
-                "recal_hi": float(diff_hi),
-                "recal_supported": bool(supported),
-            }
-        )
+    width, height, icon, chip_w, chip_h = 243, 113, 16, 67, 11.5
+    x_whole, x_crops, x_chip, x_cub, x_aircraft = 41, 61, 101, 188.5, 224.5
+    y_g, y_saved, y_recal, y_replay = 28.5, 53, 74.5, 100
+    y_train = (y_saved + y_recal) / 2
 
-    col_w, fig_h = 3.375, 1.325
-    h_units = fig_h / col_w * 100.0
-    x0 = 14.2
-    cw = (99.5 - x0) / 4.0
-    cxs = [x0 + cw * (i + 0.5) for i in range(4)]
-    rail_x = x0 - 1.35
+    fig = plt.figure(figsize=(width / 72, height / 72))
+    ax = fig.add_axes((0, 0, 1, 1), xlim=(0, width), ylim=(height, 0))
+    ax.axis("off")
+    for y, color, lw in ((1, INK, 0.9), (16, INK, 0.5), (40.8, RULE, 0.45), (86.8, RULE, 0.45), (112, INK, 0.9)):
+        ax.plot([0, width], [y, y], color=color, lw=lw, solid_capstyle="butt")
+    for x, header in ((x_whole + 18, "Training"), (x_chip + chip_w / 2, "BN buffers at test"),
+                      (x_cub, "CUB"), (x_aircraft, "Aircraft")):
+        ax.text(x, 11, header, ha="center", fontsize=7.9, fontweight="bold")
+    ax.text(0, y_g + 2.7, "Global ($G$)", fontsize=8)
+    ax.text(0, y_train + 2.7, "Train-BN", fontsize=8)
+    # Mathtext would shrink the subscript to 5.6 pt, so it is set as separate text.
+    name = ax.text(0, y_replay + 2.7, "Replay", fontsize=8)
+    advance, _, _ = text_to_path.get_text_width_height_descent("Replay", name.get_fontproperties(), False)
+    ax.text(advance, y_replay + 4.4, "bn", fontsize=6.6)
 
-    with mpl.rc_context({"hatch.linewidth": 0.45}):
-        fig = plt.figure(figsize=(col_w, fig_h))
-        ax = fig.add_axes([0, 0, 1, 1])
-        ax.set_xlim(0, 100)
-        ax.set_ylim(0, h_units)
-        ax.axis("off")
+    photo = Image.open(PHOTO).convert("RGB")
+    side = min(photo.size)
+    photo = photo.resize((side, side), Image.Resampling.LANCZOS)     # the student sees the whole image as a square
+    for y in (y_g, y_train, y_replay):
+        _fig2_photo(ax, photo, x_whole, y - icon / 2, icon, pixels=200, edge=WHOLE, lw=1)
+    cell = (icon - 2) / 3
+    for y, fade in ((y_train, 0.0), (y_replay, 0.55)):
+        for row in range(3):
+            for col in range(3):
+                # The nine crops have half the side, with corners at 0, 1/4 and 1/2.
+                left, top = col * side // 4, row * side // 4
+                _fig2_photo(ax, photo.crop((left, top, left + side // 2, top + side // 2)),
+                            x_crops + col * (cell + 1), y - icon / 2 + row * (cell + 1), cell,
+                            pixels=72, edge=CROP, lw=0.6, fade=fade)
 
-        fs_head = 7.0
-        fs_subhead = 6.1
-        fs_num = 6.80
+    x_tip, x_fork = x_chip - 2, x_crops + icon + 3
+    _fig2_arrow(ax, [(x_whole + icon + 3, y_g), (x_tip, y_g)])
+    for y in (y_saved, y_recal):
+        _fig2_arrow(ax, [(x_fork, y_train), (x_fork + 8, y_train), (x_fork + 8, y), (x_tip, y)])
+    _fig2_arrow(ax, [(x_fork, y_replay), (x_tip, y_replay)])
+    for y, state in ((y_g, "recalibrated: whole"), (y_saved, "saved: whole + crops"),
+                     (y_recal, "recalibrated: whole"), (y_replay, "saved: whole")):
+        fill, edge = (CROP_TINT, CROP_EDGE) if "crops" in state else (WHOLE_TINT, WHOLE)
+        ax.add_patch(FancyBboxPatch((x_chip, y - chip_h / 2), chip_w, chip_h,
+                                    boxstyle="round,pad=0,rounding_size=1.6", fc=fill, ec=edge, lw=0.7))
+        ax.text(x_chip + chip_w / 2, y + 2.16, state, ha="center", fontsize=7.2, color=edge)
 
-        y_title1 = h_units - 0.35
-        y_title2 = h_units - 3.45
-        y_buf = h_units - 8.05
-        y_cnn = y_buf - 5.75
-        y_img = y_cnn - 5.15
-        y_sub = y_img - 2.85
-        t_top = y_sub - 2.05
-        row_h = 6.0
-
-        headers = [
-            ("(a) $G$", "(single pass)"),
-            ("(b) Train-BN", "(saved)"),
-            ("(c) Train-BN", "(recal.)"),
-            (("(d) Replay", "bn"), "(whole buffer)"),
-        ]
-        renderer = fig.canvas.get_renderer()
-        to_data = ax.transData.inverted()
-        pt = 100.0 / (col_w * 72.0)  # data units per point (axes span the full figure)
-        for x, (h1, h2) in zip(cxs, headers):
-            if isinstance(h1, tuple):
-                # Mathtext would shrink the subscript to 70% of the title size (4.9 pt), so the
-                # subscript is set as separate text at the 6.1 pt minimum and the title keeps fs_head.
-                main, script = h1
-                t_main = ax.text(0, y_title1, main, ha="left", va="top", fontsize=fs_head,
-                                 fontweight="bold", color=ink)
-                (bx0, _), (bx1, _) = to_data.transform(t_main.get_window_extent(renderer).get_points())
-                probe = ax.text(0, 0, main, ha="left", va="baseline", fontsize=fs_head, fontweight="bold")
-                ascent = to_data.transform(probe.get_window_extent(renderer).get_points())[1][1]
-                probe.remove()
-                t_sub = ax.text(0, y_title1 - ascent - 0.22 * fs_head * pt, script, ha="left",
-                                va="baseline", fontsize=fs_subhead, fontweight="bold", color=ink)
-                (sx0, _), (sx1, _) = to_data.transform(t_sub.get_window_extent(renderer).get_points())
-                gap = 0.15 * pt
-                left = x - (bx1 - bx0 + gap + sx1 - sx0) / 2.0
-                t_main.set_x(left)
-                t_sub.set_x(left + bx1 - bx0 + gap)
-            else:
-                ax.text(x, y_title1, h1, ha="center", va="top", fontsize=fs_head, fontweight="bold",
-                        color=ink)
-            ax.text(x, y_title2, h2, ha="center", va="top", fontsize=fs_subhead, color=sub)
-
-        # Top-left domain legend card
-        leg_w, leg_h = 12.3, 5.6
-        leg_x0 = rail_x - leg_w
-        leg_y0 = y_title2 - 2.40
-        _fig2_rbox(ax, leg_x0, leg_y0, leg_w, leg_h, fc="#F8FAFC", ec="#CBD5E1", lw=0.45, r=0.58, zorder=2)
-        kx = leg_x0 + 0.85
-        ky1, ky2 = leg_y0 + 4.10, leg_y0 + 1.55
-        ax.add_patch(Rectangle((kx, ky1 - 0.70), 1.40, 1.40, fc=whole_c, ec=ink, lw=0.38, zorder=4))
-        ax.text(kx + 1.98, ky1, "whole", ha="left", va="center", fontsize=6.1, color=ink)
-        ax.add_patch(Rectangle((kx, ky2 - 0.70), 1.40, 1.40, fc=crop_c, ec=crop_ec, lw=0.38, hatch="////", zorder=4))
-        ax.text(kx + 1.98, ky2, "9 crops", ha="left", va="center", fontsize=6.1, color=ink)
-
-        # Left margin labels with explicit two-line vertical spacing (avoids STIX hat collision)
-        ax.text(rail_x, y_buf + 0.95, "Eval BN", ha="right", va="center", fontsize=6.1, color=ink)
-        ax.text(rail_x, y_buf - 1.45, "$\\hat{\\mu},\\hat{\\sigma}$", ha="right", va="center", fontsize=6.1, color=ink)
-        ax.text(rail_x, y_cnn + 0.85, "Student", ha="right", va="center", fontsize=6.1, color=ink)
-        ax.text(rail_x, y_cnn - 1.48, "$\\theta, h$", ha="right", va="center", fontsize=6.1, color=ink)
-        ax.text(rail_x, y_img, "Passes", ha="right", va="center", fontsize=6.1, color=ink)
-
-        subs = [
-            "1 whole pass",
-            "1 whole + 9 crops",
-            "recal. on whole",
-            "1 whole + 9 crops",
-        ]
-
-        wb, wt, ch = 15.0, 11.8, 3.45
-        for i, cx in enumerate(cxs):
-            frozen = i == 2
-            ec = frozen_edge if frozen else "#334155"
-            fc_cnn = frozen_fill if frozen else "#EEF2F6"
-            ls_cnn: str | tuple = (0, (2.3, 1.4)) if frozen else "-"
-
-            y_bot = y_cnn - ch / 2.0
-            y_top = y_cnn + ch / 2.0
-            trap = Polygon(
-                [
-                    (cx - wb / 2.0, y_bot),
-                    (cx + wb / 2.0, y_bot),
-                    (cx + wt / 2.0, y_top),
-                    (cx - wt / 2.0, y_top),
-                ],
-                closed=True,
-                facecolor=fc_cnn,
-                edgecolor=ec,
-                linewidth=0.68,
-                linestyle=ls_cnn,
-                zorder=3,
-            )
-            ax.add_patch(trap)
-            ax.text(
-                cx,
-                y_cnn - 0.05,
-                "frozen $\\theta$" if frozen else "MNv3-L $\\theta$",
-                ha="center",
-                va="center",
-                fontsize=6.1,
-                color=grey if frozen else ink,
-                zorder=4,
-            )
-
-            s = 2.32
-            y_in_start = y_img + s / 2.0 + 0.18
-            y_in_end = y_bot - 0.12
-            if i in (0, 2):
-                _fig2_whole_icon(ax, cx, y_img, whole_c, s)
-                _fig2_arrow(ax, cx, y_in_start, cx, y_in_end, color=whole_c, lw=0.72, scale=4.8)
-            else:
-                xw = cx - 2.8
-                _fig2_whole_icon(ax, xw, y_img, whole_c, s)
-                xc_mid = _fig2_crops_icon(ax, cx + 0.45, y_img, crop_c, crop_ec)
-                _fig2_arrow(ax, xw, y_in_start, cx - 1.7, y_in_end, color=whole_c, lw=0.68, scale=4.6)
-                _fig2_arrow(ax, xc_mid, y_in_start, cx + 1.7, y_in_end, color=crop_ec, lw=0.68, scale=4.6)
-
-            y_buf_bot = y_buf - 1.0 - 0.15
-            if i == 0:
-                _fig2_arrow(ax, cx, y_top + 0.12, cx, y_buf_bot, color=whole_c, lw=0.72, scale=4.6)
-            elif i == 1:
-                _fig2_arrow(ax, cx - 1.8, y_top + 0.12, cx - 3.6, y_buf_bot, color=whole_c, lw=0.68, scale=4.4)
-                _fig2_arrow(ax, cx + 1.8, y_top + 0.12, cx + 1.8, y_buf_bot, color=crop_ec, lw=0.68, scale=4.4)
-            elif i == 2:
-                _fig2_arrow(ax, cx, y_top + 0.12, cx, y_buf_bot, color=whole_c, lw=0.78, scale=4.8)
-            else:
-                _fig2_arrow(ax, cx - 2.1, y_top + 0.12, cx - 2.1, y_buf_bot, color=whole_c, lw=0.72, scale=4.6)
-                x_blk = cx + 1.15
-                y_mid_blk = 0.5 * (y_top + y_buf_bot) + 0.18
-                ax.plot(
-                    [x_blk, x_blk],
-                    [y_top + 0.14, y_mid_blk],
-                    color=crop_ec,
-                    lw=0.65,
-                    ls=(0, (1.6, 1.0)),
-                    zorder=3,
-                )
-                d_x = 0.56
-                ax.plot(
-                    [x_blk - d_x, x_blk + d_x],
-                    [y_mid_blk - d_x, y_mid_blk + d_x],
-                    color="#C0392B",
-                    lw=0.85,
-                    zorder=5,
-                )
-                ax.plot(
-                    [x_blk - d_x, x_blk + d_x],
-                    [y_mid_blk + d_x, y_mid_blk - d_x],
-                    color="#C0392B",
-                    lw=0.85,
-                    zorder=5,
-                )
-                ax.text(
-                    x_blk + 1.05,
-                    y_mid_blk - 0.04,
-                    "no save",
-                    ha="left",
-                    va="center",
-                    fontsize=6.1,
-                    color="#92400E",
-                )
-
-            ax.text(
-                cx,
-                y_sub,
-                subs[i],
-                ha="center",
-                va="center",
-                fontsize=6.1,
-                color=whole_c if i == 2 else ink,
-            )
-
-        bh = 1.85
-        _fig2_bn_pill(ax, cxs[0], y_buf, 12.2, bh, 1.0, whole_c=whole_c, crop_c=crop_c, crop_ec=crop_ec)
-        _fig2_bn_pill(ax, cxs[1], y_buf, 12.2, bh, 0.11, whole_c=whole_c, crop_c=crop_c, crop_ec=crop_ec)
-        _fig2_bn_pill(
-            ax, cxs[2], y_buf, 12.2, bh, 1.0, whole_c=whole_c, crop_c=crop_c, crop_ec=crop_ec, outline=ink, lw=0.95
-        )
-        _fig2_bn_pill(ax, cxs[3], y_buf, 12.2, bh, 1.0, whole_c=whole_c, crop_c=crop_c, crop_ec=crop_ec)
-
-        w_xa, w_xb = cxs[1] + wb / 2.0 - 0.5, cxs[2] - wb / 2.0 + 0.5
-        _fig2_arrow(ax, w_xa, y_cnn, w_xb, y_cnn, color=grey, lw=0.72, ls=(0, (2.6, 1.6)), scale=5.0, zorder=6)
-        ax.text(
-            0.5 * (w_xa + w_xb),
-            y_cnn + 0.82,
-            "copy $\\theta$",
-            ha="center",
-            va="bottom",
-            fontsize=6.1,
-            color=grey,
-            zorder=6,
-        )
-
-        x_border_bc = x0 + 2 * cw
-        for k, d in enumerate(rows):
-            y1 = t_top - k * row_h
-            y0 = y1 - row_h
-            ym = 0.5 * (y0 + y1)
-            ax.text(rail_x, ym, d["label"], ha="right", va="center", fontsize=fs_head, fontweight="bold", color=ink)
-
-            vals = [d["G"], d["saved"], d["recal"], d["replay_bn"]]
-            for j, v in enumerate(vals):
-                x = x0 + j * cw
-                fill = "white" if j == 0 else (red_c if v < d["G"] else lblue)
-                ax.add_patch(Rectangle((x, y0), cw, row_h, fc=fill, ec=cell_edge, lw=0.55, zorder=1))
-                dx = -3.6 if j == 1 else (3.6 if j == 2 else 0.0)
-                ax.text(
-                    x + cw / 2.0 + dx,
-                    ym,
-                    f"{v:.2f}%",
-                    ha="center",
-                    va="center",
-                    fontsize=fs_num,
-                    color=ink,
-                    zorder=2,
-                )
-
-            diff_str = fmt_signed(d["recal_diff"], 2)
-            ci_str = f"[{fmt_signed(d['recal_lo'], 2)}, {fmt_signed(d['recal_hi'], 2)}]"
-            pw, ph = 15.9, 5.45
-            is_sup = d["recal_supported"]
-            pill = FancyBboxPatch(
-                (x_border_bc - pw / 2.0, ym - ph / 2.0),
-                pw,
-                ph,
-                boxstyle="round,pad=0,rounding_size=0.75",
-                fc="white",
-                ec=whole_c if is_sup else UNRES_HEX,
-                lw=0.7 if is_sup else 0.5,
-                zorder=4,
-            )
-            ax.add_patch(pill)
-            ax.text(
-                x_border_bc,
-                ym - 1.25,
-                ci_str,
-                ha="center",
-                va="center",
-                fontsize=6.1,
-                color=whole_c if is_sup else UNRES_HEX,
-                zorder=5,
-            )
-            ax.text(
-                x_border_bc,
-                ym + 1.15,
-                f"$\\rightarrow\\!${diff_str}",
-                ha="center",
-                va="center",
-                fontsize=6.1,
-                fontweight="bold" if is_sup else "normal",
-                color=whole_c if is_sup else UNRES_HEX,
-                zorder=5,
-            )
-
-        yb = t_top - 2 * row_h
-        ax.text(
-            x0 + 2 * cw,
-            yb - 0.95,
-            "Test MR (%, 5 seeds; red/blue: below/above $G$; pill: paired recal. shift, pp, 95% CI)",
-            ha="center",
-            va="top",
-            fontsize=6.1,
-            color=sub,
-        )
-
-        save_pdf(fig, "fig_replay_bn.pdf")
+    for x, ds, effect in ((x_cub, "cub", "CubRecal"), (x_aircraft, "aircraft", "AirRecal")):
+        base = recall("Stage1", ds, "G_modern", "recal")
+        for y, value in ((y_g, base), (y_saved, recall("W4", ds, "train_update", "raw")),
+                         (y_recal, recall("W4", ds, "train_update", "recal")),
+                         (y_replay, recall("Stage1", ds, "Replay_bn", "raw"))):
+            ax.text(x, y + 2.8, f"{value:.2f}", ha="center", fontsize=8.3,
+                    fontweight="bold" if value < base else "normal")
+        shift, _, _, supported = data["effects"][effect][:4]
+        _fig2_arrow(ax, [(x - 9, y_saved + 5.8), (x - 9, y_recal - 5.2)], lw=0.7, head=2.8)
+        ax.text(x - 5.6, y_train + 2.5, fmt_signed(float(shift)), fontsize=7.3,
+                color=INK if supported else UNRES_HEX)
+    # Window backends round the figure to whole pixels, so the page size is set again.
+    fig.set_size_inches(width / 72, height / 72, forward=False)
+    save_pdf(fig, "fig_replay_bn.pdf")
 
 
 # ==============================================================================
-# Shared contrast tiles for Figure 3 and the supplementary chain
+# Contrast tiles of the supplementary chain and the Table 1 tint shared with Fig. 4
 # ==============================================================================
 # Table 1 chip shading (main.tex: gainblue, lossred, unres; paper_analysis_tables._chip)
 GAIN_RGB = (29, 95, 167)
@@ -636,7 +255,7 @@ def fmt_interval(lo: float, hi: float) -> str:
 
 
 def draw_tile(ax: plt.Axes, x: float, yb: float, w: float, h: float, effect: tuple,
-              by_lost: bool, *, fs: float = 7.0, fs_ci: float = 6.1, split: float = 0.32) -> None:
+              by_lost: bool) -> None:
     """One contrast: mean paired difference and 95% interval, shaded when supported."""
     m, lo, hi, sup = effect[:4]
     ax.add_patch(FancyBboxPatch(
@@ -647,15 +266,15 @@ def draw_tile(ax: plt.Axes, x: float, yb: float, w: float, h: float, effect: tup
         ls="-" if sup else DASH_PATTERN,
     ))
     c = INK if sup else UNRES_HEX
-    ax.text(x + split, yb + h / 2, fmt_signed(float(m)), ha="right", va="center", fontsize=fs, color=c)
+    ax.text(x + 0.32, yb + h / 2, fmt_signed(float(m)), ha="right", va="center", fontsize=7.0, color=c)
     if by_lost:
-        ax.text(x + split + 0.003, yb + h / 2, "\u00b0", ha="left", va="center", fontsize=fs, color=c)
-    ax.text(x + split + 0.055, yb + h / 2, fmt_interval(float(lo), float(hi)), ha="left",
-            va="center", fontsize=fs_ci, color=c)
+        ax.text(x + 0.323, yb + h / 2, "\u00b0", ha="left", va="center", fontsize=7.0, color=c)
+    ax.text(x + 0.375, yb + h / 2, fmt_interval(float(lo), float(hi)), ha="left",
+            va="center", fontsize=6.1, color=c)
 
 
 # ==============================================================================
-# FIGURE 3: Calibrated class-mean decomposition (Double-column 7.0 in, 1:1 scale)
+# FIGURE 3: Calibrated class-mean and aligned targets (single column, 243 x 134 pt, 1:1 scale)
 # ==============================================================================
 def calibrated_rows(alpha: float = 0.05) -> list[dict]:
     """Calibrated arm recalls and registered contrasts for both students, checked for additivity."""
@@ -689,48 +308,39 @@ def calibrated_rows(alpha: float = 0.05) -> list[dict]:
 
 
 def render_fig3_class_mean() -> None:
-    """Rcal-Gcal = (Mcal-Gcal) + (Rcal-Mcal) beside the three calibrated arm recalls."""
+    """Change over Gcal from class-mean and aligned targets, two bars per student and dataset."""
     rows = calibrated_rows()
-    W, H = 7.0, 1.12
-    fig = plt.figure(figsize=(W, H))
-    ax = fig.add_axes([0, 0, 1, 1])
-    ax.set_xlim(0, W)
-    ax.set_ylim(0, H)
-    ax.axis("off")
-    rh, top = 0.185, 0.76
-
-    def y_mid(i: int) -> float:
-        return top - (i + 0.5) * rh
-
-    arms = [(1.33, r"$G_{\rm cal}$", "global only"), (1.99, r"$M_{\rm cal}$", "class mean"),
-            (2.65, r"$R_{\rm cal}$", "aligned")]
-    tw, op_w = 1.17, 0.19
-    xs = [3.08 + j * (tw + op_w) for j in range(3)]
-    cols = [(r"$R_{\rm cal} - G_{\rm cal}$", "net gain"),
-            (r"$M_{\rm cal} - G_{\rm cal}$", "class-mean effect"),
-            (r"$R_{\rm cal} - M_{\rm cal}$", "alignment over class mean")]
-    for (x0, x1, title) in ((arms[0][0] - 0.31, arms[-1][0] + 0.31, "Test macro recall (%)"),
-                            (xs[0], xs[-1] + tw, "Paired difference (pp) with 95% interval")):
-        ax.text(0.5 * (x0 + x1), H - 0.075, title, ha="center", va="center", fontsize=7.5, color=INK)
-        ax.plot([x0, x1], [H - 0.142] * 2, color="#8A929C", lw=0.4)
-    for x, sym, name in arms:
-        ax.text(x, top + 0.148, sym, ha="center", va="center", fontsize=8, color=INK)
-        ax.text(x, top + 0.045, name, ha="center", va="center", fontsize=6.8, color=LABEL_MUTED)
-    for x, (sym, name) in zip(xs, cols, strict=True):
-        ax.text(x + tw / 2, top + 0.148, sym, ha="center", va="center", fontsize=8, color=INK)
-        ax.text(x + tw / 2, top + 0.045, name, ha="center", va="center", fontsize=6.8, color=LABEL_MUTED)
-    for i, row in enumerate(rows):
-        ax.text(0.56, y_mid(i), row["student"], ha="left", va="center", fontsize=7.5, color=INK)
-        for (x, _, _), value in zip(arms, row["recall"], strict=True):
-            ax.text(x, y_mid(i), f"{value:.2f}", ha="center", va="center", fontsize=7.5, color=INK)
-        for x, (effect, lost) in zip(xs, row["tiles"], strict=True):
-            draw_tile(ax, x, top - (i + 1) * rh, tw, rh, effect, lost, fs=8.0, fs_ci=6.8, split=0.42)
-        for x, op in zip(xs, ("=", "+")):
-            ax.text(x + tw + op_w / 2, y_mid(i), op, ha="center", va="center", fontsize=8, color=LABEL_MUTED)
+    if any(lost for row in rows for _, lost in row["tiles"]):
+        raise ValueError("The Fig. 3 caption states that every supported contrast survives BY")
+    width, height, bar, gap = 243, 134, 0.36, 0.07
+    centers = (0, 1.05, 2.3, 3.35)
+    arms = ((-1, "#FAD9B5", "#B5651D", r"$M_{\rm cal}$ class mean"), (1, "#C3D9F0", WHOLE, r"$R_{\rm cal}$ aligned"))
+    fig = plt.figure(figsize=(width / 72, height / 72))
+    ax = fig.add_axes((0.105, 0.105, 0.89, 0.80))
+    for row, center in zip(rows, centers, strict=True):
+        net, mean, _ = (effect for effect, _ in row["tiles"])
+        for (side, fill, edge, _), (value, _, _, supported) in zip(arms, (mean, net), strict=True):
+            x = center + side * (bar + gap) / 2
+            ax.bar(x, value, bar, fc=fill if supported else "white", ec=edge, lw=0.6,
+                   hatch=None if supported else "/////", zorder=2)
+            ax.text(x, value + (0.09 if value > 0 else -0.1), fmt_signed(value), ha="center",
+                    va="bottom" if value > 0 else "top", fontsize=7.6)
+        ax.text(center, -2.62, row["student"], ha="center", va="center", fontsize=8.4, color=SLATE)
     for i in (0, 2):
-        ax.text(0.03, 0.5 * (y_mid(i) + y_mid(i + 1)), rows[i]["dataset"], ha="left", va="center",
-                fontsize=7.5, color=INK)
-    ax.plot([0.02, xs[-1] + tw], [top - 2 * rh] * 2, color="#BDBDBD", lw=0.4, zorder=0)
+        ax.text((centers[i] + centers[i + 1]) / 2, 2.98, rows[i]["dataset"], ha="center", va="bottom",
+                fontsize=9.2, fontweight="bold")
+    ax.axhline(0, color=INK, lw=0.8, zorder=3)
+    ax.axvline((centers[1] + centers[2]) / 2, color=RULE, lw=0.6, ls=(0, (3, 2)))
+    ax.set(xlim=(-0.5, 3.85), ylim=(-2.3, 2.85), xticks=[])
+    ax.set_yticks(range(-2, 3), ["\u22122", "\u22121", "0", "+1", "+2"], fontsize=7.8)
+    ax.set_ylabel(r"Change over $G_{\rm cal}$ (pp)", fontsize=8.4, labelpad=1)
+    ax.tick_params(length=2, width=0.6, pad=1.5)
+    ax.spines[["top", "right", "bottom"]].set_visible(False)
+    ax.legend(handles=[Patch(fc=fill, ec=edge, lw=0.6, label=label) for _, fill, edge, label in arms],
+              loc="lower right", bbox_to_anchor=(1.0, 0.03), frameon=False, fontsize=8.2, handlelength=1.2,
+              handleheight=0.8, handletextpad=0.5, labelspacing=0.3, borderpad=0)
+    # Window backends round the figure to whole pixels, so the page size is set again.
+    fig.set_size_inches(width / 72, height / 72, forward=False)
     save_pdf(fig, "fig_class_mean.pdf")
 
 
