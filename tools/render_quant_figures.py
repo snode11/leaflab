@@ -8,7 +8,8 @@ Shared visual grammar:
     test and the test recall. Orange marks crops and the buffers that include them, blue marks whole
     images and buffers holding only their statistics, and bold marks recall below G.
   - Fig. 3 draws the calibrated changes Mcal-Gcal (orange) and Rcal-Gcal (blue) as bars from the
-    Gcal line for both students and datasets. Hatched bars are unresolved.
+    Gcal line for both students on three datasets. Hatched bars are unresolved, and a circle marks
+    support lost under BY.
   - The supplementary chain covers the uncalibrated contrasts of Table 1,
     (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
   - The chain is axis-free: each tile gives the mean paired difference and its 95% interval; supported
@@ -274,7 +275,7 @@ def draw_tile(ax: plt.Axes, x: float, yb: float, w: float, h: float, effect: tup
 
 
 # ==============================================================================
-# FIGURE 3: Calibrated class-mean and aligned targets (single column, 243 x 134 pt, 1:1 scale)
+# FIGURE 3: Calibrated class-mean and aligned targets (single column, 243 x 132 pt, 1:1 scale)
 # ==============================================================================
 def calibrated_rows(alpha: float = 0.05) -> list[dict]:
     """Calibrated arm recalls and registered contrasts for both students, checked for additivity."""
@@ -297,6 +298,15 @@ def calibrated_rows(alpha: float = 0.05) -> list[dict]:
                      "recall": [float(np.mean([v[1] for (d, a, _), v in scores.items() if (d, a) == (ds, arm)]))
                                 for arm in ("Gc", "Mc", "Rc")],
                      "contrasts": [swin[key + suffix] for suffix in ("CalNet", "CalPrior", "CalAligned")]})
+    plan, outcomes, report = (gt.read_json(EVIDENCE / p) for p in (gt.CARSCAL_PLAN, gt.CARSCAL_OUTCOMES,
+                                                                  gt.CARSCAL_REPORT))
+    weight = gt.read_json(EVIDENCE / gt.DECOMP_CARS)["cars"]["coef_a"]
+    cars, runs = gt.cars_calibrated(plan, outcomes, report, weight)
+    for student, prefix in (("mnv3l", ""), ("swint", "Swin")):
+        rows.append({"dataset": "Cars", "student": gt._STUDENT_NAMES[student],
+                     "recall": [float(np.mean([runs[student, arm, s][1] for s in plan["seeds"]]))
+                                for arm in ("Gc", "Mc", "Rc")],
+                     "contrasts": [cars[f"{prefix}Cars{suffix}"] for suffix in ("CalNet", "CalPrior", "CalAligned")]})
     for row in rows:
         g, m, r = row["recall"]
         for diff, contrast in zip((r - g, m - g, r - m), row["contrasts"], strict=True):
@@ -310,34 +320,35 @@ def calibrated_rows(alpha: float = 0.05) -> list[dict]:
 def render_fig3_class_mean() -> None:
     """Change over Gcal from class-mean and aligned targets, two bars per student and dataset."""
     rows = calibrated_rows()
-    if any(lost for row in rows for _, lost in row["tiles"]):
-        raise ValueError("The Fig. 3 caption states that every supported contrast survives BY")
-    width, height, bar, gap = 243, 134, 0.36, 0.07
-    centers = (0, 1.05, 2.3, 3.35)
+    width, height, bar, gap = 243, 132, 0.38, 0.04
+    centers = (0, 1.0, 2.2, 3.2, 4.4, 5.4)
     arms = ((-1, "#FAD9B5", "#B5651D", r"$M_{\rm cal}$ class mean"), (1, "#C3D9F0", WHOLE, r"$R_{\rm cal}$ aligned"))
     fig = plt.figure(figsize=(width / 72, height / 72))
-    ax = fig.add_axes((0.105, 0.105, 0.89, 0.80))
+    ax = fig.add_axes((0.105, 0.085, 0.89, 0.825))
     for row, center in zip(rows, centers, strict=True):
-        net, mean, _ = (effect for effect, _ in row["tiles"])
-        for (side, fill, edge, _), (value, _, _, supported) in zip(arms, (mean, net), strict=True):
+        net, mean, _ = row["tiles"]
+        for (side, fill, edge, _), ((value, _, _, supported), lost) in zip(arms, (mean, net), strict=True):
             x = center + side * (bar + gap) / 2
             ax.bar(x, value, bar, fc=fill if supported else "white", ec=edge, lw=0.6,
                    hatch=None if supported else "/////", zorder=2)
-            ax.text(x, value + (0.09 if value > 0 else -0.1), fmt_signed(value), ha="center",
-                    va="bottom" if value > 0 else "top", fontsize=7.6)
-        ax.text(center, -2.62, row["student"], ha="center", va="center", fontsize=8.4, color=SLATE)
-    for i in (0, 2):
-        ax.text((centers[i] + centers[i + 1]) / 2, 2.98, rows[i]["dataset"], ha="center", va="bottom",
-                fontsize=9.2, fontweight="bold")
+            # The label over the shorter of two positive bars moves away from its taller neighbor.
+            shift = 0.1 * side if 0 < value < max(net[0][0], mean[0][0]) else 0
+            ax.text(x + shift, value + (0.07 if value > 0 else -0.09),
+                    fmt_signed(value) + (r"$^{\circ}$" if lost else ""), ha="center", va="bottom" if value > 0 else "top", fontsize=6.8)
+        ax.text(center, -2.42, row["student"], ha="center", va="center", fontsize=7.8, color=SLATE)
+    for i in range(0, len(rows), 2):
+        ax.text((centers[i] + centers[i + 1]) / 2, 2.86, rows[i]["dataset"], ha="center", va="bottom",
+                fontsize=9.0, fontweight="bold")
+        if i:
+            ax.axvline((centers[i - 1] + centers[i]) / 2, color=RULE, lw=0.6, ls=(0, (3, 2)))
     ax.axhline(0, color=INK, lw=0.8, zorder=3)
-    ax.axvline((centers[1] + centers[2]) / 2, color=RULE, lw=0.6, ls=(0, (3, 2)))
-    ax.set(xlim=(-0.5, 3.85), ylim=(-2.3, 2.85), xticks=[])
+    ax.set(xlim=(-0.5, 5.9), ylim=(-2.15, 2.75), xticks=[])
     ax.set_yticks(range(-2, 3), ["\u22122", "\u22121", "0", "+1", "+2"], fontsize=7.8)
     ax.set_ylabel(r"Change over $G_{\rm cal}$ (pp)", fontsize=8.4, labelpad=1)
     ax.tick_params(length=2, width=0.6, pad=1.5)
     ax.spines[["top", "right", "bottom"]].set_visible(False)
     ax.legend(handles=[Patch(fc=fill, ec=edge, lw=0.6, label=label) for _, fill, edge, label in arms],
-              loc="lower right", bbox_to_anchor=(1.0, 0.03), frameon=False, fontsize=8.2, handlelength=1.2,
+              loc="lower right", bbox_to_anchor=(1.0, 0.03), frameon=False, fontsize=8.0, handlelength=1.2,
               handleheight=0.8, handletextpad=0.5, labelspacing=0.3, borderpad=0)
     # Window backends round the figure to whole pixels, so the page size is set again.
     fig.set_size_inches(width / 72, height / 72, forward=False)

@@ -66,12 +66,17 @@ SEED_T = EVIDENCE_INPUTS / "seed_t.json"
 STAGE1_ALL = EVIDENCE_INPUTS / "stage1_multiplicity_all.json"
 SWINT_PLAN, SWINT_OUTCOMES, SWINT_REPORT = (
     EVIDENCE_INPUTS / f"swint_class_mean_{name}.json" for name in ("plan", "outcomes", "report"))
+CARSCAL_PLAN, CARSCAL_OUTCOMES, CARSCAL_REPORT = (
+    EVIDENCE_INPUTS / f"cars_calibrated_{name}.json" for name in ("plan", "outcomes", "report"))
 AUDIT_PLANS = (EVIDENCE_INPUTS / "audit_plan.json", EVIDENCE_INPUTS / "local_audit_plan.json")
 
 REQUIRED_INPUTS = (
     SWINT_PLAN,
     SWINT_OUTCOMES,
     SWINT_REPORT,
+    CARSCAL_PLAN,
+    CARSCAL_OUTCOMES,
+    CARSCAL_REPORT,
     *AUDIT_PLANS,
     TRAINING_SETTINGS,
     SEED_T,
@@ -130,6 +135,8 @@ TABLE_NAMES = (
     "tab_nine_supp.tex",
     "tab_swint_class_mean.tex",
     "tab_swint_class_mean_seeds.tex",
+    "tab_cars_calibrated.tex",
+    "tab_cars_calibrated_seeds.tex",
 )
 
 
@@ -1130,7 +1137,7 @@ def build_arm_means_table(s1, s2, decomp_ca, decomp_cars, swint_scores, sources)
         r"\caption{Regional teacher and mean test macro recall (\%) over $\NumSeeds$ seeds. The teacher rows give "
         r"the top-1 accuracy of single DINOv2 regional targets on training images, the fitted local temperature "
         r"(Supplementary Table~S4) and the gradient-calibrated MNv3-L regional coefficient. Bold marks the highest arm for each student and dataset, and dashes denote "
-        r"untested settings. Paired contrasts in Table~\ref{tab:mechanism-main} and Table~S1 carry the conclusions.}",
+        r"uncalibrated settings that were not run. Paired contrasts in Table~\ref{tab:mechanism-main} and Table~S1 carry the conclusions.}",
         r"\label{tab:arm-means}", r"\end{table}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
@@ -1298,6 +1305,103 @@ def build_swint_class_mean_seeds_table(plan: dict, scores: dict, sources: list[P
         r"\caption{Swin-T test macro recall (\%) with the selected epoch in parentheses. $G$ and $R$ are the "
         r"Stage~2 runs.}",
         r"\label{tab:swint-class-mean-seeds}", r"\end{table}", _source_comments(sources), "",
+    ]
+    return "\n".join(lines)
+
+
+_STUDENT_NAMES = {"mnv3l": "MNv3-L", "swint": "Swin-T"}
+
+
+def cars_calibrated(plan: dict, outcomes: dict, report: dict, weight: float) -> tuple[dict, dict]:
+    """Registered calibrated Cars contrasts by effect name, and selected epoch and test MR (%) per run."""
+    scores = {(r["student"], r["arm"], r["seed"]): (r["epoch"], 100 * r["mr"]) for r in outcomes["selections"]}
+    if set(scores) != {(s, a, k) for s in plan["students"] for a in plan["arms"] for k in plan["seeds"]}:
+        raise ValueError("Calibrated Cars runs are incomplete")
+    rows = {}
+    for r in report["family"]:
+        name = ("Swin" if r["student"] == "swint" else "") + "Cars" + _SWINT_CONTRASTS[r["left"], r["right"]]
+        rows[name] = r
+        expected = "unresolved" if r["q"] > .05 else "positive" if r["mean_pp"] > 0 else "negative"
+        if r["decision"] != expected:
+            raise ValueError(f"Calibrated Cars decision disagrees with q for {name}")
+        for s, diff in zip(plan["seeds"], r["per_seed_pp"], strict=True):
+            if abs(scores[r["student"], r["left"], s][1] - scores[r["student"], r["right"], s][1] - diff) > 1e-9:
+                raise ValueError(f"Calibrated Cars recalls disagree with a paired difference for {name}")
+    if weight != plan["regional_weight"]["mnv3l"]:
+        raise ValueError("Calibrated MNv3-L runs on Cars must keep the native regional coefficient")
+    if len(rows) != 6 or len(report["both_tests"]) != 6:
+        raise ValueError("The calibrated Cars family or the six student-dataset pairs are incomplete")
+    passed = [sum(p[k] is True or p[k] == "positive" for p in report["both_tests"].values())
+              for k in ("global_kd", "class_mean", "both")]
+    if passed != [3, 2, 0] or report["passed"] != 0:
+        raise ValueError(f"The paper states that 3, 2 and 0 of six pairs pass the first, second and both tests: {passed}")
+    lost = {n for n, r in rows.items() if r["decision"] != "unresolved" and r["by"] > .05}
+    if lost != {"CarsCalNet", "CarsCalAligned"}:
+        raise ValueError(f"Unexpected calibrated Cars contrasts lost under BY: {sorted(lost)}")
+    return rows, scores
+
+
+def cars_calibrated_numbers(plan: dict, rows: dict, scores: dict) -> str:
+    macros = {"CarsCalTests": len(rows), "CarsCalRuns": len(scores), "CarsCalRandom": plan["statistics"]["root"],
+              "CarsCalSwinWeight": f"{plan['regional_weight']['swint']:.3f}"}
+    for name, r in rows.items():
+        macros[name] = f"{r['mean_pp']:+.2f}"
+        macros[name + "CI"] = _fmt_ci(r["ci95_pp"]).strip("$")
+        macros[name + "Q"] = _fmt_q(r["q"])
+        macros[name + "Pos"] = r["wins"]
+        if name.endswith("CalAligned"):  # The text gives the lead of the class mean, M minus R.
+            lead = name.replace("CalAligned", "CalLead")
+            macros[lead] = f"{-r['mean_pp']:+.2f}"
+            macros[lead + "CI"] = _fmt_ci([-v for v in reversed(r["ci95_pp"])]).strip("$")
+            macros[lead + "Pos"] = r["losses"]
+    return "".join(rf"\newcommand{{\{k}}}{{{v}}}" + "\n" for k, v in macros.items())
+
+
+def build_cars_calibrated_table(plan: dict, report: dict, sources: list[Path]) -> str:
+    lines = [
+        r"\begin{table}[!ht]", r"\centering", r"\footnotesize\setlength{\tabcolsep}{4pt}",
+        r"\begin{tabular}{@{}llrrrrrrrrl@{}}", r"\toprule",
+        r"Student & Contrast & pp & 95\% CI & 90\% CI & $+/5$ & $p$ & BH $q$ & BY & Holm & Decision \\",
+    ]
+    for student in plan["students"]:
+        lines.append(r"\midrule")
+        for i, r in enumerate(r for r in report["family"] if r["student"] == student):
+            value = f"{r['mean_pp']:+.2f}"
+            if r["decision"] != "unresolved":
+                value = r"\mathbf{" + value + "}" + (r"^{\circ}" if r["by"] > .05 else "")
+            lines.append(" & ".join([
+                _STUDENT_NAMES[student] if i == 0 else "", f"${_SWINT_ARMS[r['left']]} - {_SWINT_ARMS[r['right']]}$",
+                f"${value}$", _fmt_ci(r["ci95_pp"]), _fmt_ci(r["ci90_pp"]), f"{r['wins']}/5",
+                *(f"{r[k]:.5f}" for k in ("p", "q", "by", "holm")), r["decision"]]) + r" \\")
+    lines += [
+        r"\bottomrule", r"\end{tabular}",
+        r"\caption{Calibrated contrasts on Cars in test macro recall. One BH family spans both students "
+        r"($q\le\FdrLevel$). $+/5$ counts positive paired differences. Bold marks BH support, and $^{\circ}$ marks "
+        r"support lost under BY. Holm loses the same two contrasts.}",
+        r"\label{tab:cars-calibrated}", r"\end{table}", _source_comments(sources), "",
+    ]
+    if any((r["by"] > .05) != (r["holm"] > .05) for r in report["family"]):
+        raise ValueError("The calibrated Cars caption states that BY and Holm lose the same contrasts")
+    return "\n".join(lines)
+
+
+def build_cars_calibrated_seeds_table(plan: dict, scores: dict, sources: list[Path]) -> str:
+    seeds = plan["seeds"]
+    lines = [
+        r"\begin{table}[!ht]", r"\centering\footnotesize", r"\begin{tabular}{@{}ll" + "r" * (len(seeds) + 1) + r"@{}}",
+        r"\toprule", "Student & Arm & " + " & ".join(f"Seed {s}" for s in seeds) + r" & Mean \\",
+    ]
+    for student in plan["students"]:
+        lines.append(r"\midrule")
+        for i, arm in enumerate(plan["arms"]):
+            runs = [scores[student, arm, s] for s in seeds]
+            lines.append(" & ".join([_STUDENT_NAMES[student] if i == 0 else "", f"${_SWINT_ARMS[arm]}$",
+                                     *(f"{mr:.2f} ({epoch})" for epoch, mr in runs),
+                                     f"{sum(mr for _, mr in runs) / len(runs):.2f}"]) + r" \\")
+    lines += [
+        r"\bottomrule", r"\end{tabular}",
+        r"\caption{Calibrated Cars test macro recall (\%) with the selected epoch in parentheses.}",
+        r"\label{tab:cars-calibrated-seeds}", r"\end{table}", _source_comments(sources), "",
     ]
     return "\n".join(lines)
 
@@ -2696,7 +2800,8 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
 _STAGE1_RULE = r"Prespecified 95\% interval rule, directional or two-sided, no correction"
 
 
-def build_family_roadmap_table(comparisons: list, audit: dict, local: dict, swint: dict, sources: list[Path]) -> str:
+def build_family_roadmap_table(comparisons: list, audit: dict, local: dict, swint: dict, cars: dict,
+                               sources: list[Path]) -> str:
     def count(family: str, tier: str | None = None) -> int:
         n = sum(1 for c in comparisons if c["family_id"] == family and (tier is None or c.get("tier") == tier))
         if n == 0:
@@ -2740,6 +2845,9 @@ def build_family_roadmap_table(comparisons: list, audit: dict, local: dict, swin
         ("Paired target audit", *separate(audit), "Main and follow-up results, including joint recipe swaps"),
         ("Local recipe and dispersion", *separate(local), "Main results, including joint recipe swaps"),
         ("Swin-T class mean", *separate(swint), "All preceding results"),
+        ("Calibrated Cars", len(cars["students"]) * len(cars["statistics"]["pairs"]),
+         "Separate BH family across both students; BY and Holm as sensitivity",
+         "All preceding results, including uncalibrated MNv3-L on Cars"),
         ("Cars cohorts $S$ and $A$", f"{cars_s}+{cars_a}",
          f"BH within the {cars_s} Cars comparisons of each cohort, descriptive",
          "Full-split results; reuses existing predictions"),
@@ -3197,14 +3305,20 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     outputs["tab_swint_class_mean.tex"] = build_swint_class_mean_table(swint_report, [SWINT_REPORT])
     outputs["tab_swint_class_mean_seeds.tex"] = build_swint_class_mean_seeds_table(
         swint_plan, swint_scores, [SWINT_PLAN, SWINT_OUTCOMES])
+    cars_plan, cars_report = read_json(root / CARSCAL_PLAN), read_json(root / CARSCAL_REPORT)
+    cars_rows, cars_scores = cars_calibrated(cars_plan, read_json(root / CARSCAL_OUTCOMES), cars_report,
+                                             decomp_cars["cars"]["coef_a"])
+    outputs["tab_cars_calibrated.tex"] = build_cars_calibrated_table(cars_plan, cars_report, [CARSCAL_REPORT])
+    outputs["tab_cars_calibrated_seeds.tex"] = build_cars_calibrated_seeds_table(
+        cars_plan, cars_scores, [CARSCAL_PLAN, CARSCAL_OUTCOMES])
     outputs["tab_gcal.tex"], outputs["tab_gcal_seeds.tex"] = build_gcal_tables(
         s1, s2, read_json(root / GCAL_FREEZE), read_json(root / GCAL_REPORT),
         read_json(root / NINE_FREEZE), read_json(root / NINE_REPORT),
         [STAGE1_REPORT, STAGE2_REPORT, GCAL_FREEZE, GCAL_REPORT, NINE_FREEZE, NINE_REPORT],
     )
     outputs["tab_family_roadmap.tex"] = build_family_roadmap_table(
-        read_json(root / COMPARISONS), *(read_json(root / p) for p in AUDIT_PLANS), swint_plan,
-        [COMPARISONS, *AUDIT_PLANS, SWINT_PLAN])
+        read_json(root / COMPARISONS), *(read_json(root / p) for p in AUDIT_PLANS), swint_plan, cars_plan,
+        [COMPARISONS, *AUDIT_PLANS, SWINT_PLAN, CARSCAL_PLAN])
     outputs["tab_regional_loss.tex"] = build_regional_loss_table(read_json(root / REGIONAL_LOSS), [REGIONAL_LOSS])
     outputs["tab_prior.tex"] = build_prior_table(s2, read_json(root / PRIOR_REPORT), [STAGE2_REPORT, PRIOR_REPORT])
     nine_f, nine_r = read_json(root / NINE_FREEZE), read_json(root / NINE_REPORT)
@@ -3220,6 +3334,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     outputs["paper_numbers.tex"] += sensitivity_numbers(s1, s2, read_json(root / PRIOR_REPORT),
                                                         read_json(root / SEED_T), read_json(root / STAGE1_ALL))
     outputs["paper_numbers.tex"] += swint_class_mean_numbers(swint_plan, swint_report)
+    outputs["paper_numbers.tex"] += cars_calibrated_numbers(cars_plan, cars_rows, cars_scores)
     if audit_names(root):
         import audit_tables
         audit_outputs, audit_numbers = audit_tables.build(root / EVIDENCE_INPUTS)
