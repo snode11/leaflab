@@ -289,6 +289,32 @@ def test_nonfinite_retry_does_not_pause_others(study):
     assert not any(j["status"] == "paused_nan" for j in jobs)
 
 
+def test_rerun_requeues_crashes_but_not_nonfinite(study, tmp_path, monkeypatch):
+    dev.queue(study, "paired", create=True)
+    jobs = gpu_pool.load_pool_jobs([dev.WORK / "paired.json"], [], [])
+    for j in jobs:
+        j["status"] = "completed"
+    oom, crash, nan = jobs[:3]
+    for j, status, kind in ((oom, "crashed", "cuda_oom"), (crash, "crashed", "crash"), (nan, "nan", None)):
+        j.update(status="failed", attempts=[dict(status=status, failure_kind=kind) for _ in range(2)])
+    pool.CarsPool(jobs, dev.WORK / "paired", gpu_pool.PoolPolicy()).save()
+    (tmp_path / "gpu0.lock").touch()
+    monkeypatch.setattr(pool, "LOCKS", tmp_path)
+    monkeypatch.setattr(pool.subprocess, "check_output", lambda *a, **kw: "NVIDIA L40\n")
+    requeued = []
+
+    def finish(self):
+        for j in self._waiting_jobs():
+            requeued.append(j["run_name"])
+            j["status"] = "completed"
+        return self.state
+    monkeypatch.setattr(pool.CarsPool, "run", finish)
+    with pytest.raises(ValueError, match="incomplete") as error:
+        pool.run("paired", (0,))
+    assert requeued == [oom["run_name"], crash["run_name"]]
+    assert str(error.value).endswith(f"incomplete: {[nan['run_name']]}")
+
+
 @pytest.mark.parametrize("action,first", [("check", "replay"), ("train", "calibrate"), ("infer", "infer")])
 def test_shell_stops_on_first_failure(tmp_path, action, first, monkeypatch):
     fake = tmp_path / "python"

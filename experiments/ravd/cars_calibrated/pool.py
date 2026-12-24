@@ -33,8 +33,9 @@ def run(queue, gpus):
                                          "--format=csv,noheader"], text=True).strip()
         check(model == "NVIDIA L40" and (LOCKS / f"gpu{gpu}.lock").is_file(), "L40 and shared lock required")
     runner = CarsPool(jobs, WORK / queue, policy, gpu_lock_dir=LOCKS)
+    # A rerun requeues infrastructure failures. Repeated nonfinite runs have no failure kind and stay failed.
     for job in runner.state["jobs"]:
-        if job["status"] == "failed" and job["attempts"][-1].get("failure_kind") == "cuda_oom":
+        if job["status"] == "failed" and job["attempts"][-1].get("failure_kind") in ("cuda_oom", "crash"):
             job["status"] = "pending"
     state = runner.run()
     failed = [j["run_name"] for j in state["jobs"] if j["status"] != "completed"]
