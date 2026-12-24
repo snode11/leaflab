@@ -66,6 +66,7 @@ SEED_T = EVIDENCE_INPUTS / "seed_t.json"
 STAGE1_ALL = EVIDENCE_INPUTS / "stage1_multiplicity_all.json"
 SWINT_PLAN, SWINT_OUTCOMES, SWINT_REPORT = (
     EVIDENCE_INPUTS / f"swint_class_mean_{name}.json" for name in ("plan", "outcomes", "report"))
+SWINT_CHANGE = EVIDENCE_INPUTS / "swint_calibration_change.json"
 CARSCAL_PLAN, CARSCAL_OUTCOMES, CARSCAL_REPORT = (
     EVIDENCE_INPUTS / f"cars_calibrated_{name}.json" for name in ("plan", "outcomes", "report"))
 AUDIT_PLANS = (EVIDENCE_INPUTS / "audit_plan.json", EVIDENCE_INPUTS / "local_audit_plan.json")
@@ -74,6 +75,7 @@ REQUIRED_INPUTS = (
     SWINT_PLAN,
     SWINT_OUTCOMES,
     SWINT_REPORT,
+    SWINT_CHANGE,
     CARSCAL_PLAN,
     CARSCAL_OUTCOMES,
     CARSCAL_REPORT,
@@ -1242,6 +1244,34 @@ def swint_arm_scores(plan: dict, outcomes: dict, report: dict) -> dict:
     return scores
 
 
+_SWINT_CHANGES = {"baseline": ("BaseShift", r"G_{\rm cal} - G"), "aligned": ("AlignShift", r"R_{\rm cal} - R"),
+                  "net_gain": ("NetShift", r"\Delta(R - G)")}
+
+
+def swint_calibration_change(change: dict, scores: dict) -> dict:
+    """Post hoc calibration effects by macro name, with each paired mean recomputed from the arm recalls."""
+    rows = {}
+    for r in change["contrasts"]:
+        diffs = [sum(w * scores[r["dataset"], a, s][1] for a, w in r["weights"].items()) for s in change["seeds"]]
+        if (max(abs(x - y) for x, y in zip(diffs, r["per_seed_pp"], strict=True)) > 1e-9
+                or abs(sum(diffs) / len(diffs) - r["mean_pp"]) > 1e-9 or sum(x > 0 for x in diffs) != r["wins"]):
+            raise ValueError(f"Swin-T calibration change disagrees with the recalls: {r['dataset']} {r['contrast']}")
+        rows["Swin" + DATASET_KEYS[r["dataset"]] + _SWINT_CHANGES[r["contrast"]][0]] = r
+    if len(rows) != 6 or change["status"] != "post hoc, unadjusted":
+        raise ValueError("Swin-T calibration change is incomplete")
+    return rows
+
+
+def swint_calibration_change_numbers(rows: dict) -> str:
+    macros = {}
+    for name, r in rows.items():
+        macros[name] = f"{r['mean_pp']:+.2f}"
+        macros[name + "CI"] = _fmt_ci(r["ci95_pp"]).strip("$")
+        macros[name + "P"] = _fmt_q(r["p"]).replace("q", "p", 1)
+        macros[name + "Pos"] = r["wins"]
+    return "".join(rf"\newcommand{{\{k}}}{{{v}}}" + "\n" for k, v in macros.items())
+
+
 def swint_class_mean_numbers(plan: dict, report: dict) -> str:
     macros = {"SwinMeanNativeTests": len(report["families"]["native"]),
               "SwinMeanCalTests": len(report["families"]["calibrated"]),
@@ -1256,7 +1286,7 @@ def swint_class_mean_numbers(plan: dict, report: dict) -> str:
     return "".join(rf"\newcommand{{\{k}}}{{{v}}}" + "\n" for k, v in macros.items())
 
 
-def build_swint_class_mean_table(report: dict, sources: list[Path]) -> str:
+def build_swint_class_mean_table(report: dict, change: dict, sources: list[Path]) -> str:
     lines = [
         r"\begin{table}[!ht]", r"\centering", r"\footnotesize\setlength{\tabcolsep}{4pt}",
         r"\begin{tabular}{@{}llrrrrrrrrl@{}}", r"\toprule",
@@ -1273,11 +1303,18 @@ def build_swint_class_mean_table(report: dict, sources: list[Path]) -> str:
                 f"${_SWINT_ARMS[r['left']]} - {_SWINT_ARMS[r['right']]}$", _DATASET_NAMES[r["dataset"]], f"${value}$",
                 _fmt_ci(r["ci95_pp"]), _fmt_ci(r["ci90_pp"]), f"{r['wins']}/5",
                 *(f"{r[k]:.5f}" for k in ("p", "q", "by", "holm")), r["decision"]]) + r" \\")
+    lines += [r"\midrule", r"\multicolumn{11}{@{}l}{Effect of calibrating the global target (post hoc)} \\"]
+    for r in sorted(change.values(), key=lambda r: list(DATASET_KEYS).index(r["dataset"])):
+        lines.append(" & ".join([
+            f"${_SWINT_CHANGES[r['contrast']][1]}$", _DATASET_NAMES[r["dataset"]], f"${r['mean_pp']:+.2f}$",
+            _fmt_ci(r["ci95_pp"]), _fmt_ci(r["ci90_pp"]), f"{r['wins']}/5", f"{r['p']:.5f}",
+            "--", "--", "--", "--"]) + r" \\")
     lines += [
         r"\bottomrule", r"\end{tabular}",
         r"\caption{Swin-T class-mean contrasts in test macro recall. Each family spans both datasets "
         r"($q\le\FdrLevel$). $+/5$ counts positive paired differences. Bold marks BH support; every supported "
-        r"contrast is also retained under BY and Holm.}",
+        r"contrast is also retained under BY and Holm. The last panel was added after all results were known. It "
+        r"has unadjusted $p$ values and no decisions, and $\Delta(R-G)=(R_{\rm cal}-G_{\rm cal})-(R-G)$.}",
         r"\label{tab:swint-class-mean}", r"\end{table}", _source_comments(sources), "",
     ]
     if any(max(r["by"], r["holm"]) > .05 for f in report["families"].values() for r in f
@@ -1338,6 +1375,15 @@ def cars_calibrated(plan: dict, outcomes: dict, report: dict, weight: float) -> 
     if lost != {"CarsCalNet", "CarsCalAligned"}:
         raise ValueError(f"Unexpected calibrated Cars contrasts lost under BY: {sorted(lost)}")
     return rows, scores
+
+
+def require_class_mean_wins(audit: dict, swint: dict, cars: dict) -> None:
+    """The text states that the class mean beats calibrated global distillation in four of six pairs."""
+    rows = [r for r in audit["families"]["calibrated_mean"] if r["name"] == "Mc-Gcal"]
+    rows += [r for r in swint["families"]["calibrated"] + cars["family"] if (r["left"], r["right"]) == ("Mc", "Gc")]
+    wins = [r for r in rows if r["decision"] == "positive"]
+    if len(rows) != 6 or len(wins) != 4 or any(max(r["by"], r["holm"]) > .05 for r in wins):
+        raise ValueError("The class mean must beat calibrated global distillation in four of six pairs under BY and Holm")
 
 
 def cars_calibrated_numbers(plan: dict, rows: dict, scores: dict) -> str:
@@ -2844,6 +2890,8 @@ def build_family_roadmap_table(comparisons: list, audit: dict, local: dict, swin
         ("Paired target audit", *separate(audit), "Main and follow-up results, including joint recipe swaps"),
         ("Local recipe and dispersion", *separate(local), "Main results, including joint recipe swaps"),
         ("Swin-T class mean", *separate(swint), "All preceding results"),
+        ("Swin-T calibration effect", len(swint["datasets"]) * len(_SWINT_CHANGES), "Unadjusted two-sided $p$, post hoc",
+         "All results; reuses existing predictions"),
         ("Calibrated Cars", len(cars["students"]) * len(cars["statistics"]["pairs"]),
          "Separate BH family across both students; BY and Holm as sensitivity",
          "All preceding results, including uncalibrated MNv3-L on Cars"),
@@ -3227,6 +3275,7 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     settings = read_json(root / TRAINING_SETTINGS)
     swint_plan, swint_report = read_json(root / SWINT_PLAN), read_json(root / SWINT_REPORT)
     swint_scores = swint_arm_scores(swint_plan, read_json(root / SWINT_OUTCOMES), swint_report)
+    swint_change = swint_calibration_change(read_json(root / SWINT_CHANGE), swint_scores)
     outputs = {
         "tab_training_coefficients.tex": build_training_coefficients(settings),
         "tab_robustness.tex": robustness_table(read_json(root / ROBUSTNESS), s1, s2, read_json(root / PRIOR_REPORT)),
@@ -3258,7 +3307,8 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     outputs["tab_arm_means.tex"] = build_arm_means_table(
         s1, s2, decomp_ca, decomp_cars, swint_scores,
         [STAGE1_REPORT, STAGE2_REPORT, DECOMP_CUB_AIR, DECOMP_CARS, SWINT_PLAN, SWINT_OUTCOMES])
-    outputs["tab_swint_class_mean.tex"] = build_swint_class_mean_table(swint_report, [SWINT_REPORT])
+    outputs["tab_swint_class_mean.tex"] = build_swint_class_mean_table(
+        swint_report, swint_change, [SWINT_REPORT, SWINT_CHANGE])
     outputs["tab_swint_class_mean_seeds.tex"] = build_swint_class_mean_seeds_table(
         swint_plan, swint_scores, [SWINT_PLAN, SWINT_OUTCOMES])
     cars_plan, cars_report = read_json(root / CARSCAL_PLAN), read_json(root / CARSCAL_REPORT)
@@ -3289,8 +3339,10 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     outputs["paper_numbers.tex"] += sensitivity_numbers(s1, s2, read_json(root / PRIOR_REPORT),
                                                         read_json(root / SEED_T), read_json(root / STAGE1_ALL))
     outputs["paper_numbers.tex"] += swint_class_mean_numbers(swint_plan, swint_report)
+    outputs["paper_numbers.tex"] += swint_calibration_change_numbers(swint_change)
     outputs["paper_numbers.tex"] += cars_calibrated_numbers(cars_plan, cars_rows, cars_scores)
     if audit_names(root):
+        require_class_mean_wins(read_json(root / EVIDENCE_INPUTS / "audit_report.json"), swint_report, cars_report)
         import audit_tables
         audit_outputs, audit_numbers = audit_tables.build(root / EVIDENCE_INPUTS)
         outputs.update(audit_outputs)
