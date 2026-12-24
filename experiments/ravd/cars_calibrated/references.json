@@ -1,0 +1,286 @@
+{
+  "templates": {
+    "cars": {
+      "batch_size": 12,
+      "epochs": 60,
+      "lr_head": 0.001,
+      "lr_encoder": 0.0001,
+      "weight_decay": 0.0001,
+      "drop_last": true,
+      "selection_metric": "macro_recall",
+      "coef_b": 0,
+      "manifest_path": "/home/ET/chenhan/fyp-ravd/run/w8_cars/development.json",
+      "teacher_global_cache": "/home/ET/chenhan/fyp-ravd/run/w8_cars/teacher/train_global.npz",
+      "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/run/w8_cars/teacher/train_views.npz",
+      "formal_head_path": "/home/ET/chenhan/fyp-ravd/run/w8_cars/teacher/formal_head.npz",
+      "image_root": "/home/ET/chenhan/fyp-ravd/run/w8_cars/data",
+      "pretrained_state_path": "/home/ET/chenhan/fyp-ravd/weights/mobilenet_v3_large-8738ca79.pth",
+      "trainable_stages": 0,
+      "input_resolution": 352,
+      "dataset": "cars",
+      "student_backbone": "mobilenet_v3_large",
+      "seed": 101,
+      "run_name": "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "output_dir": "/home/ET/chenhan/fyp-ravd/runs/w8_cars",
+      "weight_table_path": null,
+      "recipe": "modern_ft",
+      "lr_scheduler": {
+        "name": "cosine",
+        "T_max": 60,
+        "eta_min": 1e-06
+      },
+      "bn_mode": {
+        "overview": "train",
+        "crops": "eval"
+      },
+      "method": "region_uniform_class_mean",
+      "method_params": {
+        "kd_weight": 0.25,
+        "scale_multiplier": 0.25
+      },
+      "coef_a": 0.621861392856735,
+      "development_only": true,
+      "val_bn_recal": true,
+      "selection_source": "recal",
+      "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/w8_cars/targets/cars/crop.npz",
+      "gradient_scale_path": "/home/ET/chenhan/fyp-ravd/run/w8_cars/cal/cars_mnv3l_region_uniform_s17.json",
+      "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/w8_cars/targets/cars/crop_class_mean.npz"
+    },
+    "cub": {
+      "manifest_path": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/cub.json",
+      "teacher_global_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_global.npz",
+      "teacher_view_cache": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/train_views.npz",
+      "formal_head_path": "/home/ET/chenhan/fyp-ravd/runs/teacher/cub/formal_head.npz",
+      "image_root": "/home/ET/chenhan/fyp-ravd/data/cub",
+      "pretrained_state_path": "/home/ET/chenhan/fyp-ravd/weights/swin_t-704ceda3.pth",
+      "input_resolution": 224,
+      "trainable_stages": 0,
+      "student_backbone": "swin_t",
+      "dataset": "cub",
+      "seed": 101,
+      "run_name": "w8_cub_dinov2_swint_region_uniform_s101",
+      "output_dir": "/home/ET/chenhan/fyp-ravd/runs/w8_swint",
+      "method": "region_uniform",
+      "method_params": {
+        "kd_weight": 0.25,
+        "scale_multiplier": 0.25
+      },
+      "coef_a": 0.5920880867990467,
+      "coef_b": 0,
+      "weight_table_path": null,
+      "selection_metric": "macro_recall",
+      "selection_source": "raw",
+      "val_bn_recal": false,
+      "development_only": true,
+      "batch_size": 12,
+      "drop_last": true,
+      "lr_head": 0.001,
+      "lr_encoder": 0.0001,
+      "weight_decay": 0.0001,
+      "epochs": 60,
+      "recipe": "modern_ft",
+      "lr_scheduler": {
+        "name": "cosine",
+        "T_max": 60,
+        "eta_min": 1e-06
+      },
+      "bn_mode": {
+        "overview": "train",
+        "crops": "eval"
+      },
+      "gradient_scale_path": "/home/ET/chenhan/fyp-ravd/run/w8_swint/cal/cub_swint_region_uniform_s17.json",
+      "region_targets_path": "/home/ET/chenhan/fyp-ravd/run/single-image-region-dev/targets/crop.npz"
+    }
+  },
+  "inputs": {
+    "cars": {
+      "manifest_path": "fe52ccd710848fc7ef7bb2fc846801390165dadff8d525d97ba0a098542f10cc",
+      "teacher_global_cache": "ccdf09c16d426dd505424a2b79ea8e5e52b06eec28e69696b4cfb8e482a7192a",
+      "teacher_view_cache": "5934b176f10b24e7e6fdf9c746e0b4b78f065bd9358140234f062a7598c16471",
+      "formal_head_path": "45aaf744f381cbd81345acd26ace2f85be10f2e537fb701f384aa98ba8986670",
+      "weight_table_path": null,
+      "pretrained_state_path": "8738ca797c879b547d18bbd15da5736ff2557b2036a9af72225393ca61759a04",
+      "region_targets_path": "7dc7a6278273bb32269d31cffd9c3ff396bd5be8823c24ea3bf4e3faa8bdd295",
+      "gradient_scale_path": "976b57d0baaeafb17382ff0d92e95708e758dd1ce99d9c9e03ae2f45aaaf8630",
+      "control_targets_path": "6b258447c66a696d705ef889a1a04d62aff18fbabf13276617ba6cebdf6dc051",
+      "teacher_global_cache_sidecar": "e8c836bfad292b2aaf47c0e30ce4762a85caade9f6f4041365d3fdedd76ba063",
+      "teacher_view_cache_sidecar": "ae90c95de81922fd63e60f8f93920327a330b134f20854c3e25fd6337b044b73"
+    },
+    "cub": {
+      "manifest_path": "cbba6777e62aaee75156891d9bb1cfde5c74bb9c9376993d6cc81432049b7862",
+      "teacher_global_cache": "fd1ab20416606b4dc05d1a1f318ab12eab986dfcbc6d7a2c0f0092a442033ea3",
+      "teacher_view_cache": "00f688b4fe48a5c561b082b3c7420d52fb3e382b8ef2d9b5b7244d7a32ef09f4",
+      "formal_head_path": "1d5f88218c19ae0e845b99f67cc2b7ec57f2d9a01f481ae33949a39f8f1f090e",
+      "weight_table_path": null,
+      "pretrained_state_path": "704ceda373461b0a224fcdddd75cd2a5e9f8064512ed47adbddef7f343fd147b",
+      "region_targets_path": "a91f680a8152986c8173e9eea4611e83f34c0b40a9affebc90401f5472c3c690",
+      "gradient_scale_path": "fc004feba388ba4c6ac110cafd01e892ad280e781980354c67778090e2dbc115",
+      "teacher_global_cache_sidecar": "3ba3b9f116117c3159cb95f934e3dff717c11751784d93764cb9edab534e2526",
+      "teacher_view_cache_sidecar": "831deb48564c477f3202121d28df568b22f8d296d6e5010a33678658da57de12"
+    }
+  },
+  "runs": {
+    "w8_cars_dinov2_mnv3l_G_modern_s101": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s101",
+      "config_sha256": "81211f890c166a052fe50976ab804c429a9381a9e52c49d7837c84cc1ef33609",
+      "history_sha256": "6b39c0e8bc807f93a54b7bdbca69c52e6684d4fe5e13421269c6a35994a7c09e",
+      "checkpoint_sha256": "70f29579dc32ea0146f9639f8252de0852be85b098379ed5489007bd85d5a2b9",
+      "selected_epoch": 38
+    },
+    "w8_cars_dinov2_mnv3l_G_modern_s211": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s211",
+      "config_sha256": "411148871becc13504788cc057554c71a029bac1848984da6b82d666aebe0052",
+      "history_sha256": "3c39433e678e3c3c902703788ebf24fa1b1edb6c812bd7fa133328a42ae33e52",
+      "checkpoint_sha256": "e924b8716c3b75244e5fb2d5ccc343e98b738d59268d6f2dbaa37534a03adfff",
+      "selected_epoch": 52
+    },
+    "w8_cars_dinov2_mnv3l_G_modern_s307": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s307",
+      "config_sha256": "5478aba311e465a4fd9dc12e8dcb62d28a710ce5b935f4e1abd2d2215a7ca9ab",
+      "history_sha256": "fc87bd78c2da1e556f5f618ae22ddfd496bc48f8380d9ac686b8aca977625865",
+      "checkpoint_sha256": "ee1b3dc75bcdb7ef578e4ad99315cf5a5f140f4fdbe5cc1eb63649f94bfb4265",
+      "selected_epoch": 24
+    },
+    "w8_cars_dinov2_mnv3l_G_modern_s401": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s401",
+      "config_sha256": "6185714ea0e04091813a1b5abd0ba5eb345a635a5c3996a9e449ffea72db6208",
+      "history_sha256": "ea317166de3246cf2094683130576f9973652df9f85bcc9cac90e3f81445ff78",
+      "checkpoint_sha256": "17132250eb5f7caeb697de881106413d5055b3cf639c1427e6d697b573565067",
+      "selected_epoch": 39
+    },
+    "w8_cars_dinov2_mnv3l_G_modern_s503": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_G_modern_s503",
+      "config_sha256": "67b4305e84fe0ac5d1b97626f591af26a02278f9862159265422ca951a6f7f6f",
+      "history_sha256": "fea1f41784d860cab88864b7c78baace7337e6a1544b05cf8e289243d96f0aca",
+      "checkpoint_sha256": "d6f28262c27ac153c43c64ada0b543f85c5e744704065f3b39b75c36e54a23af",
+      "selected_epoch": 49
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_s101": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s101",
+      "config_sha256": "63499dc29d10b234a09117a3acc31b0deed7d67a898f491030da713e07b59baa",
+      "history_sha256": "54be6827a87107867f216672a39e9b557afb31c1cf10e6d02b7d496ee84fece2",
+      "checkpoint_sha256": "04fd939c37d10c772014c66d1155065128ccf739db271e491418eaec1b3ee87e",
+      "selected_epoch": 37,
+      "initial": "f766976efcfd9f1c83f8ee795d23e7063153246659b562967cc8afd4e644bcee",
+      "order": "67bcd81a67239685f979626a3d3292e920b5b95c6105f3b48e5f273edbce5313"
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_s211": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s211",
+      "config_sha256": "d8c18dde39a47ba3a170de5de89bc041c3c6167a53f19ef448d60afeb882d1c5",
+      "history_sha256": "7cd9422ccb15d671d0aadabc09afae6690e2c27bd09d0f08c012483d9384687c",
+      "checkpoint_sha256": "3fa8715a3670144065a50a2eebbc7efa2df57394475b90f09abd445c1cba2051",
+      "selected_epoch": 38,
+      "initial": "b7bd88f006da61f55de7bf4cb3b65e087e1ee6eb2e9b5315aebceea7ada001a6",
+      "order": "17b81e933e723c0dc2fd780df2f76fe3f7781b9c7e0a80b3243463e33219be21"
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_s307": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s307",
+      "config_sha256": "28e702d9d7e16035f9fcb1b14e2eda6b9fd02c91db75ddee8c6b15b73b14530d",
+      "history_sha256": "bd123f0862645c057eec9369dcaac62cbd87b05a3998cd723ac6dc02643e50e1",
+      "checkpoint_sha256": "ddb832b2755398f92d8dee003dadd6f538de8f7bf9d8ec96d21d27bfad6ef8be",
+      "selected_epoch": 51,
+      "initial": "4afbf3fbf6bd8f7006968e7687ae5c2940fa76b211ee92bc55dc0a5ca79e7b86",
+      "order": "06eb3a8595c0424096d15934d1acf0a2bab41cd222ff969ec34f82ca0ad9aae5"
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_s401": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s401",
+      "config_sha256": "7cdb3feb88394c91cceaf7555f30b9a6f6e6fb591fe3870308eb38ec54bde34b",
+      "history_sha256": "618e8cfa80a996c192ba792d561c1cb832c9e5350750eacab0a18c5b6cfb0121",
+      "checkpoint_sha256": "f4e73773774638cf54a61527a130cb9650447c203a23de8eff923e8a094ea1de",
+      "selected_epoch": 42,
+      "initial": "8cb4430e1c9da0cfbe6886641a5b77dfade1935b23157c1c7781d666e5354512",
+      "order": "062f4a530af1813cd67fd4149c6293700f1b23ff65662e05340776cacba1c6ea"
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_s503": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_s503",
+      "config_sha256": "0fb6584426ed551907afae7549336be977539f6effd24779ef1551290c8a01eb",
+      "history_sha256": "ccfcd6195cf886f8bd302a73c5a8f8a98f2df8b745d3af2594e3db8f4f753263",
+      "checkpoint_sha256": "e9d9ce4e48c49fbc2b849b29680aa6fe28973e6108c70ef6718208b4da29f6e3",
+      "selected_epoch": 23,
+      "initial": "79c18c93020055577bbf1da01ba57b99ca724a67ab128f7d8a3efdbe0eec3d2d",
+      "order": "7c52535eb86118fc3dd0bc8b091b2d73c9fdf3fc32851a70102dbb2d7638d885"
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s101",
+      "config_sha256": "fd15ce6d23c856d9c125b52ddc2061539c2a373f124e81e7baeaf6d47a78c0a0",
+      "history_sha256": "a567fcd826c3cd0f6270923cccacf6abcf2567099f43c4e4b9ce30e2f8b240b1",
+      "checkpoint_sha256": "9aa6de55394d90242a0c4068cb34be4b5dad0ecdeb37a6c3f5365a383c9a68b6",
+      "selected_epoch": 44,
+      "initial": "f766976efcfd9f1c83f8ee795d23e7063153246659b562967cc8afd4e644bcee",
+      "order": "67bcd81a67239685f979626a3d3292e920b5b95c6105f3b48e5f273edbce5313"
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s211": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s211",
+      "config_sha256": "77cbfe539cca022ce42502a0af295d64c4c054c82b665002b2f985065c1d100e",
+      "history_sha256": "1da5c23ae76ffa85d2fef5d4978ef496da1e97b73733af2482daa50744ae716e",
+      "checkpoint_sha256": "871d5ae2db4983e8ec2adfde7b2483f6ae895654fbc88890d3b06f367c9f941d",
+      "selected_epoch": 49,
+      "initial": "b7bd88f006da61f55de7bf4cb3b65e087e1ee6eb2e9b5315aebceea7ada001a6",
+      "order": "17b81e933e723c0dc2fd780df2f76fe3f7781b9c7e0a80b3243463e33219be21"
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s307": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s307",
+      "config_sha256": "f42eddaca79e86f23359067dd971a91612b6fecff187a51fe4800bd0a77525fc",
+      "history_sha256": "6cbb19177b4731f2e968b654d7d200e2bba0970918d4ffde202f5f9008d50484",
+      "checkpoint_sha256": "7c4d7649c705a7453b5ff99001e3cc2bb1676262f6022a2b16483d6635016b76",
+      "selected_epoch": 46,
+      "initial": "4afbf3fbf6bd8f7006968e7687ae5c2940fa76b211ee92bc55dc0a5ca79e7b86",
+      "order": "06eb3a8595c0424096d15934d1acf0a2bab41cd222ff969ec34f82ca0ad9aae5"
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s401": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s401",
+      "config_sha256": "405adad21d22ee4584236369df24658f2bc93de44579405823663cc5bc897273",
+      "history_sha256": "88dff3b35fa708fb00ae1f2c406dbaf806ed42c831982ee78e386a1f4e39a6cb",
+      "checkpoint_sha256": "4afd70dddbb2b992baa4742ed92f73324506cc4a0dac4d6b13c5886f0d6f73a6",
+      "selected_epoch": 44,
+      "initial": "8cb4430e1c9da0cfbe6886641a5b77dfade1935b23157c1c7781d666e5354512",
+      "order": "062f4a530af1813cd67fd4149c6293700f1b23ff65662e05340776cacba1c6ea"
+    },
+    "w8_cars_dinov2_mnv3l_region_uniform_class_mean_s503": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_cars/w8_cars_dinov2_mnv3l_region_uniform_class_mean_s503",
+      "config_sha256": "28f73c908c8ddf2cb015be287efcbcdeefe613a9a4cec01cdca21e19f67633f1",
+      "history_sha256": "883c958fb4d4514c1b3eb87676a073f0fa28be3f4f5629fe421778b12fc73355",
+      "checkpoint_sha256": "905b24eb1ea4bb4ba950a3714e886672e4c0872b4e330f5f4d6fcf21ac07196d",
+      "selected_epoch": 36,
+      "initial": "79c18c93020055577bbf1da01ba57b99ca724a67ab128f7d8a3efdbe0eec3d2d",
+      "order": "7c52535eb86118fc3dd0bc8b091b2d73c9fdf3fc32851a70102dbb2d7638d885"
+    },
+    "w8_cub_dinov2_swint_region_uniform_s101": {
+      "directory": "/home/ET/chenhan/fyp-ravd/runs/w8_swint/w8_cub_dinov2_swint_region_uniform_s101",
+      "config_sha256": "9b85c46f28ff618ed33f12c8a1700078883d7dd1c18429f9e98f4af5baf816b2",
+      "history_sha256": "ac37ce8798437e6081b6fc39039df9a40d57178ba01191f002ec2e7afbe412fc",
+      "checkpoint_sha256": "4b6e788d3ed0b5e9bbeb6915cba5ff468dc6db59531ad3e19b1f410ac87a040a",
+      "selected_epoch": 37,
+      "initial": "49968536952316877c8e8d8417a85535f5bafab270ee17df063f84b4c3b3176d",
+      "order": "f068d3fffb3e2247d7a03940ecdf325c46f189b1c50e76db71acfbf6deb3dfb4"
+    }
+  },
+  "official": {
+    "cars": {
+      "manifest": "/home/ET/chenhan/fyp-ravd/run/stage2_official_20261211/cars_full.json",
+      "images": "/home/ET/chenhan/fyp-ravd/run/stage2_official_20261211/cars_full",
+      "manifest_sha256": "17250d82a412237ba2a63313e5fbe984d3f39637549fb363831b39e6de96a8b3",
+      "labels_sha256": "0f7c07d04689c63fbfa7075417f774362910b43292ebc8f995713a5216d490d7",
+      "n_images": 8041,
+      "classes": 196,
+      "mr_pct": 87.6722785747956,
+      "correct": 7059
+    },
+    "cub": {
+      "manifest": "/home/ET/chenhan/fyp-ravd/manifests/ebfd30010f18c4e9f78bbf6b07ce8174ad32dafb/full/cub.json",
+      "images": "/home/ET/chenhan/fyp-ravd/data/full/cub",
+      "manifest_sha256": "f52e41873764a927549de1f5a52be74c19563ef6fc777129aff55146435e8f61",
+      "labels_sha256": "32b4e65ef562d63949f0fe964afe4865289876383bfcbfe70875309db869d8de",
+      "n_images": 5794,
+      "classes": 200,
+      "mr_pct": 85.59530310332212,
+      "correct": 4950
+    }
+  },
+  "prior": {
+    "cub_mnv3l": false,
+    "cub_swint": false,
+    "aircraft_mnv3l": false,
+    "aircraft_swint": false
+  }
+}

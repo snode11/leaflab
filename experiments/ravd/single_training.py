@@ -100,6 +100,9 @@ def validate_settings(config):
         if config.get("audit_arm") in ("Sc", "Mc"):
             from .target_audit.controls import validate
             validate(config)
+        elif config.get("cars_calibrated_arm") == "Mc":
+            from .cars_calibrated.controls import validate
+            validate(config)
         elif config.get("swint_class_mean_arm") != "Mc":
             single_diag.validate_options(method, params)
         params = {k: v for k, v in params.items() if k not in options}
@@ -233,7 +236,8 @@ class SingleImageTrainingData(_ImageRows):
                                                  self.image_ids, labels, head["W"], head["b"])
         global_target = config.get("method_params", {}).get("global_target", "formal_raw")
         if global_target != "formal_raw" and (self.method == "region_uniform" or config.get("audit_arm") in ("Sc", "Mc")
-                                              or config.get("swint_class_mean_arm") == "Mc"):
+                                              or config.get("swint_class_mean_arm") == "Mc"
+                                              or config.get("cars_calibrated_arm") == "Mc"):
             self.t_glob = single_diag.calibrated_global(config, self, global_target)
         manifest_hash = file_sha256(config["manifest_path"])
         report_hash = file_sha256(teacher_dir / "teacher_report.json")

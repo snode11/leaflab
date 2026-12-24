@@ -1,0 +1,53 @@
+{
+  "dataset": "cars",
+  "students": [
+    "mnv3l",
+    "swint"
+  ],
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503
+  ],
+  "arms": {
+    "Gc": "A",
+    "Rc": "region_uniform",
+    "Mc": "region_uniform_class_mean"
+  },
+  "design": "30 runs. DINOv2-B/14 center crop, formal_cal for every arm. Divide formal logits by the held-out fold temperature. Use the sealed W8 Cars split, teacher and fixed targets. Gc has no regional loss. Rc uses aligned crops. Mc broadcasts same-class other-fold means to nine sites. Pair initialization, order and deterministic horizontal flips within student and seed.",
+  "recipe": "W8 modern_ft, 60 epochs, earliest maximum validation macro recall. MNv3-L 352 inherits each native configuration and selects and evaluates the BN-recalibrated state. Swin-T 224 uses W8 ImageNet initialization, hyperparameters and raw selection without BN recalibration.",
+  "calibration": "MNv3-L inherits the archived native region_uniform coefficient. For Swin-T use W8 single_training.calibrate once on raw G, seed 17, region_uniform, first eight full batches. Multiply the ratio of median encoder gradient norms by 0.25 exactly once. Require a finite positive coefficient shared by Rc and Mc for all five seeds.",
+  "checks": "Before new training replay the archived Cars MNv3-L and CUB Swin-T native R s101 checkpoints. Require exact correct counts and absolute MR error below 1e-10 pp. Repeat both development jobs and match initialization, order, learning rates, all 60 validation metrics and selection. Exclude these checks from the family. Publish and verify a development-only freeze before testing any new model on all 8041 official images, selected state only.",
+  "failures": "Log attempts. Retry OOM or interruptions unchanged. Retry nonfinite runs once unchanged. On recurrence finish other jobs and stop before inference. No substitutions, tuning or extensions.",
+  "statistics": {
+    "root": 20270701,
+    "draws": 20000,
+    "alpha": 0.05,
+    "pairs": [
+      [
+        "Rc",
+        "Gc"
+      ],
+      [
+        "Mc",
+        "Gc"
+      ],
+      [
+        "Rc",
+        "Mc"
+      ]
+    ],
+    "sampling": "Pass the root directly to resample_counts. Resample paired seeds and images within class with replacement, sharing one draw across both students and all arms.",
+    "metric": "Macro recall in percent. Differences in pp, seed differences, wins, losses, ties. Linear percentile 95% and 90% intervals.",
+    "testing": "Integer LCM grid, p=(1+count(abs(draw-point)>=abs(point)))/20001. One independent BH family of six Cars tests. Also report BY and Holm."
+  },
+  "interpretation": "Both Rc-Gc and Rc-Mc must be positive with BH q<=0.05 to support local detail. Report all directions and the count across six groups using the existing four decisions. Unresolved means 未能分辨. No equivalence or between-student tests.",
+  "disclosure": "設計時已看過 Cars 上 MNv3-L 的未校準測試結果，以及 CUB、Aircraft 的全部結果。既有檢驗族和判決保持不變。",
+  "pending_server": [
+    "待伺服器核對：歸檔配置、記錄、歷史、權重、資料、教師、折、溫度、目標表及檔案摘要",
+    "待伺服器核對：MNv3-L 標定檔與 Swin-T 共用 λ 的實測值、批次和來源",
+    "待伺服器核對：兩個開發重跑、官方重放、正式配對、選輪和凍結核驗"
+  ]
+}

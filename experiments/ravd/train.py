@@ -82,7 +82,7 @@ def validate_config(config: dict | str | Path) -> dict:
         raise ValueError("config must be a JSON object")
     optional = {"input_resolution", "view_target_logits_path", "weight_table_nc_path", WALL_CLOCK_LIMIT, "recipe",
                 "lr_scheduler", "bn_mode", "crop_bn_mode", "val_bn_recal", "selection_source", "development_only",
-                "global_teacher_source", "audit_arm", "local_audit_arm", "swint_class_mean_arm",
+                "global_teacher_source", "audit_arm", "local_audit_arm", "swint_class_mean_arm", "cars_calibrated_arm",
                 *single_training.TARGET_FILES}
     missing, unknown = _FIELDS - config.keys(), config.keys() - _FIELDS - optional
     if missing or unknown:
@@ -99,6 +99,11 @@ def validate_config(config: dict | str | Path) -> dict:
             raise ValueError("global_teacher_source='full_frame' requires uncalibrated formal_raw global targets")
     resolution = student_input_resolution(config)
     method = config["method"]
+    if ("cars_calibrated_arm" in config or str(config["run_name"]).startswith("cars_calibrated_")
+            or (config["dataset"] == "cars" and isinstance(config["method_params"], dict)
+                and config["method_params"].get("global_target") == "formal_cal")):
+        from .cars_calibrated.controls import validate
+        validate(config)
     if "swint_class_mean_arm" in config and method != "region_uniform_class_mean":
         raise ValueError("swint_class_mean_arm requires region_uniform_class_mean")
     if method in single_training.METHODS:
