@@ -131,7 +131,6 @@ TABLE_NAMES = (
     "tab_training_coefficients.tex",
     "tab_regional_loss.tex",
     "tab_prior.tex",
-    "tab_nine.tex",
     "tab_nine_supp.tex",
     "tab_swint_class_mean.tex",
     "tab_swint_class_mean_seeds.tex",
@@ -3042,49 +3041,6 @@ def build_prior_table(s2, prior, sources):
     return "\n".join(lines)
 
 
-def build_nine_table(freeze: dict, report: dict, sources: list[Path]) -> str:
-    """Main-paper summary of the nine-site broadcast control (Family A, 12 BH tests)."""
-    nine_numbers(freeze, report)
-    order = ("cub", "aircraft", "cars")
-    fam_a = {(r["dataset"], r["left"], r["right"]): r for r in report["families"]["A"]}
-    by_lost = [(r["dataset"], r["left"], r["right"]) for r in report["families"]["A"]
-               if r["decision"] in ("positive", "negative") and r["by"] > 0.05]
-    if by_lost != [("cars", "G9", "G")]:
-        raise ValueError(f"Unexpected BY losses in Family A: {by_lost}")
-    g9_mr = [report["datasets"][ds]["absolute_mr_percent"]["G9"]["mean"] for ds in order]
-    lines = [
-        r"\begin{table}[t]", r"\centering\small", r"\setlength{\tabcolsep}{4pt}",
-        r"\renewcommand{\arraystretch}{1.15}",
-        r"\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}",
-        r"\toprule", r" & CUB & Aircraft & Cars \\", r"\midrule",
-        r"\globnine{} MR (\%) & " + " & ".join(f"{v:.2f}" for v in g9_mr) + r" \\",
-        r"\midrule",
-    ]
-    contrasts = (
-        (("G9", "G"), r"$\globnine - G$"),
-        (("R", "G9"), r"$R - \globnine$"),
-        (("D", "G9"), r"$D - \globnine$"),
-        (("M", "G9"), r"$M - \globnine$"),
-    )
-    for (left, right), label in contrasts:
-        cells = [label]
-        for ds in order:
-            row = fam_a[ds, left, right]
-            supported = row["decision"] in ("positive", "negative")
-            marker = r"$^{\circ}$" if supported and row["by"] > 0.05 else ""
-            cells.append(_chip(row["mean_pp"], supported) + marker)
-        lines.append(" & ".join(cells) + r" \\")
-    lines.extend([
-        r"\bottomrule", r"\end{tabular*}",
-        r"\caption{Nine-site broadcast (\globnine{}), MNv3-L, $\NumSeeds$ seeds. "
-        r"Top: test macro recall (\%); \globnine{} broadcasts $s_T(t^g)$ to all nine sites at native $\lambda$. "
-        r"Bottom: paired differences (pp) in the $\NineATests$-test BH family ($q\le\FdrLevel$); "
-        r"shading and $^{\circ}$ (lost under BY) match Table~\ref{tab:mechanism-main} (details in Supplementary Table~S15).}",
-        r"\label{tab:nine}", r"\end{table}", _source_comments(sources), "",
-    ])
-    return "\n".join(lines)
-
-
 def build_nine_supp_table(freeze: dict, report: dict, sources: list[Path]) -> str:
     """Complete supplementary table for Families A and B, descriptive contrasts and new arm scores."""
     nine_numbers(freeze, report)
@@ -3322,7 +3278,6 @@ def build_all(root: Path, stage: Path) -> list[Path]:
     outputs["tab_regional_loss.tex"] = build_regional_loss_table(read_json(root / REGIONAL_LOSS), [REGIONAL_LOSS])
     outputs["tab_prior.tex"] = build_prior_table(s2, read_json(root / PRIOR_REPORT), [STAGE2_REPORT, PRIOR_REPORT])
     nine_f, nine_r = read_json(root / NINE_FREEZE), read_json(root / NINE_REPORT)
-    outputs["tab_nine.tex"] = build_nine_table(nine_f, nine_r, [NINE_FREEZE, NINE_REPORT])
     outputs["tab_nine_supp.tex"] = build_nine_supp_table(nine_f, nine_r, [NINE_FREEZE, NINE_REPORT])
     outputs["paper_numbers.tex"] += review_numbers_extra(s1, s2, read_json(root / EQUIVALENCE))
     outputs["paper_numbers.tex"] += review_numbers(s1, s2)

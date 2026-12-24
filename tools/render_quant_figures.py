@@ -7,9 +7,9 @@ Shared visual grammar:
   - Fig. 2 follows G and two crop-replay runs from their training images to the BN buffers used at
     test and the test recall. Orange marks crops and the buffers that include them, blue marks whole
     images and buffers holding only their statistics, and bold marks recall below G.
-  - Fig. 3 draws the calibrated changes Mcal-Gcal (orange) and Rcal-Gcal (blue) as bars from the
-    Gcal line for both students on three datasets. Hatched bars are unresolved, and a circle marks
-    support lost under BY.
+  - Fig. 3 is a cell grid with one column per dataset and student. Its rows give the two calibrated
+    tests, Rcal-Gcal and Rcal-Mcal, and Mcal-Gcal set apart. Supported cells use the Table 1 tint,
+    unresolved ones are white with a dashed border, and a circle marks support lost under BY.
   - The supplementary chain covers the uncalibrated contrasts of Table 1,
     (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
   - The chain is axis-free: each tile gives the mean paired difference and its 95% interval; supported
@@ -18,6 +18,8 @@ Shared visual grammar:
   - Fig. 4 crosses regional temperature and weight for each global calibration setting.
     With a verified audit report, cells give paired differences from the matched baseline.
     Without audit data the figure covers native and joint swaps only.
+    Its lower half draws Rcal-Gcal against the local temperature and weight multipliers as lines
+    with 95% interval bands. Filled markers are supported, hollow ones unresolved.
 """
 from __future__ import annotations
 
@@ -29,7 +31,7 @@ from pathlib import Path
 import matplotlib as mpl
 from matplotlib import colors as mcolors
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, Patch, Polygon, Rectangle
+from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
 from matplotlib.textpath import text_to_path
 import numpy as np
 from PIL import Image
@@ -275,7 +277,7 @@ def draw_tile(ax: plt.Axes, x: float, yb: float, w: float, h: float, effect: tup
 
 
 # ==============================================================================
-# FIGURE 3: Calibrated class-mean and aligned targets (single column, 243 x 132 pt, 1:1 scale)
+# FIGURE 3: Both tests under matched calibration (single column, 243 x 112 pt, 1:1 scale)
 # ==============================================================================
 def calibrated_rows(alpha: float = 0.05) -> list[dict]:
     """Calibrated arm recalls and registered contrasts for both students, checked for additivity."""
@@ -318,38 +320,38 @@ def calibrated_rows(alpha: float = 0.05) -> list[dict]:
 
 
 def render_fig3_class_mean() -> None:
-    """Change over Gcal from class-mean and aligned targets, two bars per student and dataset."""
+    """Grid of calibrated contrasts: both tests of the aligned targets, then the class mean over Gcal."""
     rows = calibrated_rows()
-    width, height, bar, gap = 243, 132, 0.38, 0.04
-    centers = (0, 1.0, 2.2, 3.2, 4.4, 5.4)
-    arms = ((-1, "#FAD9B5", "#B5651D", r"$M_{\rm cal}$ class mean"), (1, "#C3D9F0", WHOLE, r"$R_{\rm cal}$ aligned"))
+    width, height, cell_w, cell_h = 243, 112, 27.8, 18
+    lefts = [56.5 + i * (cell_w + 2) + (i // 2) * 4.5 for i in range(len(rows))]
+    lines = (  # (index into row["tiles"], bottom of the cells, contrast, name)
+        (0, 59, r"$R_{\rm cal}-G_{\rm cal}$", "Test 1: global"),
+        (2, 38.5, r"$R_{\rm cal}-M_{\rm cal}$", "Test 2: class mean"),
+        (1, 5, r"$M_{\rm cal}-G_{\rm cal}$", "Class-mean effect"),
+    )
     fig = plt.figure(figsize=(width / 72, height / 72))
-    ax = fig.add_axes((0.105, 0.085, 0.89, 0.825))
-    for row, center in zip(rows, centers, strict=True):
-        net, mean, _ = row["tiles"]
-        for (side, fill, edge, _), ((value, _, _, supported), lost) in zip(arms, (mean, net), strict=True):
-            x = center + side * (bar + gap) / 2
-            ax.bar(x, value, bar, fc=fill if supported else "white", ec=edge, lw=0.6,
-                   hatch=None if supported else "/////", zorder=2)
-            # The label over the shorter of two positive bars moves away from its taller neighbor.
-            shift = 0.1 * side if 0 < value < max(net[0][0], mean[0][0]) else 0
-            ax.text(x + shift, value + (0.07 if value > 0 else -0.09),
-                    fmt_signed(value) + (r"$^{\circ}$" if lost else ""), ha="center", va="bottom" if value > 0 else "top", fontsize=6.8)
-        ax.text(center, -2.42, row["student"], ha="center", va="center", fontsize=7.8, color=SLATE)
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set(xlim=(0, width), ylim=(0, height))
+    ax.axis("off")
+    for index, bottom, contrast, name in lines:
+        ax.text(1, bottom + 13.2, contrast, ha="left", va="center", fontsize=8.2)
+        ax.text(1, bottom + 4, name, ha="left", va="center", fontsize=6.6, color=SLATE)
+        for row, left in zip(rows, lefts, strict=True):
+            (value, _, _, supported), lost = row["tiles"][index]
+            ax.add_patch(FancyBboxPatch(
+                (left, bottom), cell_w, cell_h, boxstyle="round,pad=0,rounding_size=2",
+                fc=chip_fill(value) if supported else "white", ec="none" if supported else UNRES_HEX,
+                lw=0.5, ls="-" if supported else DASH_PATTERN))
+            ax.text(left + cell_w / 2, bottom + cell_h / 2 - 0.2, fmt_signed(value) + (r"$^{\circ}$" if lost else ""),
+                    ha="center", va="center", fontsize=8.2, color=INK if supported else UNRES_HEX)
+    for row, left in zip(rows, lefts, strict=True):
+        ax.text(left + cell_w / 2, 84.5, row["student"], ha="center", va="center", fontsize=7.2, color=SLATE)
     for i in range(0, len(rows), 2):
-        ax.text((centers[i] + centers[i + 1]) / 2, 2.86, rows[i]["dataset"], ha="center", va="bottom",
+        right = lefts[i + 1] + cell_w
+        ax.text((lefts[i] + right) / 2, 102.5, rows[i]["dataset"], ha="center", va="center",
                 fontsize=9.0, fontweight="bold")
-        if i:
-            ax.axvline((centers[i - 1] + centers[i]) / 2, color=RULE, lw=0.6, ls=(0, (3, 2)))
-    ax.axhline(0, color=INK, lw=0.8, zorder=3)
-    ax.set(xlim=(-0.5, 5.9), ylim=(-2.15, 2.75), xticks=[])
-    ax.set_yticks(range(-2, 3), ["\u22122", "\u22121", "0", "+1", "+2"], fontsize=7.8)
-    ax.set_ylabel(r"Change over $G_{\rm cal}$ (pp)", fontsize=8.4, labelpad=1)
-    ax.tick_params(length=2, width=0.6, pad=1.5)
-    ax.spines[["top", "right", "bottom"]].set_visible(False)
-    ax.legend(handles=[Patch(fc=fill, ec=edge, lw=0.6, label=label) for _, fill, edge, label in arms],
-              loc="lower right", bbox_to_anchor=(1.0, 0.03), frameon=False, fontsize=8.0, handlelength=1.2,
-              handleheight=0.8, handletextpad=0.5, labelspacing=0.3, borderpad=0)
+        ax.plot([lefts[i], right], [94, 94], color=RULE, lw=0.6)
+    ax.plot([1, lefts[-1] + cell_w], [30.8, 30.8], color=RULE, lw=0.6, ls=(0, (3, 2)))
     # Window backends round the figure to whole pixels, so the page size is set again.
     fig.set_size_inches(width / 72, height / 72, forward=False)
     save_pdf(fig, "fig_class_mean.pdf")
@@ -598,7 +600,7 @@ def render_fig4_recipe_swap(data: dict) -> None:
 
 
 def render_recipe_neighborhood() -> None:
-    """Plot local temperature and weight grids around native R_cal in the Fig. 4 cell style."""
+    """Plot Rcal-Gcal against the temperature and weight multipliers around the native recipe."""
     if not gt.audit_names(EVIDENCE, local=True):
         return
     from reproduce_local_audit import verified_results
@@ -613,37 +615,40 @@ def render_recipe_neighborhood() -> None:
     cells = {(r["dataset"], r["left"]): r for r in report["families"]["neighborhood"]
              if r["right"] == "Gcal"}
     panels = (
-        ("tau", r"$\tau\times$", ("0.8", "0.9", "1", "10/9", "1.25")),
-        ("lambda", r"$\lambda\times$", ("2/3", "0.8", "1", "1.25", "1.5")),
+        ("tau", r"Temperature $\tau$", ("0.8", "0.9", "1", "10/9", "1.25")),
+        ("lambda", r"Weight $\lambda$", ("2/3", "0.8", "1", "1.25", "1.5")),
     )
-    datasets = (("cub", "CUB"), ("aircraft", "Aircraft"))
-    fig, axes = plt.subplots(2, 1, figsize=(3.375, 1.16))
-    for ax, (axis, ylabel, xlabels) in zip(axes, panels, strict=True):
+    datasets = (("aircraft", "Aircraft", WHOLE), ("cub", "CUB", CROP))
+    width, height = 243, 100
+    fig, axes = plt.subplots(1, 2, figsize=(width / 72, height / 72), sharey=True)
+    for ax, (axis, xlabel, ticks) in zip(axes, panels, strict=True):
         grid = sorted((v, k) for k, v in dict(plan[axis + "_multipliers"], Rc00=1.0).items())
-        for i, (d, _) in enumerate(datasets):
-            for j, (_, arm) in enumerate(grid):
-                result = nine_b[d] if arm == "Rc00" else cells[d, arm]
-                value = result["mean_pp"]
-                supported = result["q"] <= alpha
-                ax.add_patch(Rectangle((j, i), 1, 1, fc=chip_fill(value), ec="white", lw=0.8))
-                ax.text(j + 0.5, i + 0.5, fmt_signed(value), va="center", ha="center",
-                        fontsize=7, weight="bold" if supported else "normal")
-                if supported and result["by"] > alpha:
-                    ax.annotate(r"$\circ$", (j + 0.5, i + 0.5), xytext=(10, 1),
-                                textcoords="offset points", fontsize=6, ha="left", va="bottom")
-        native_col, = [j for j, (_, arm) in enumerate(grid) if arm == "Rc00"]
-        ax.add_patch(Rectangle((native_col + 0.025, 0.04), 0.95, len(datasets) - 0.08,
-                               fill=False, ec=FRAME, lw=0.7, zorder=4))
-        ax.set(xlim=(0, len(grid)), ylim=(len(datasets), 0))
-        ax.set_xticks([j + 0.5 for j in range(len(grid))],
-                      [rf"${lbl}\times$" for lbl in xlabels], fontsize=6.6)
-        ax.set_yticks([0.5, 1.5], [name for _, name in datasets], fontsize=7)
-        ax.set_ylabel(ylabel, rotation=0, va="center", ha="right", labelpad=5, fontsize=7.5)
-        ax.tick_params(length=0, pad=1.8)
-        for spine in ax.spines.values():
-            spine.set_visible(False)
-    fig.subplots_adjust(left=.215, right=.99, bottom=.13, top=.98, hspace=.32)
-    fig.set_size_inches(3.375, 1.16, forward=False)
+        xs = [v for v, _ in grid]
+        ax.axvline(1, color=RULE, lw=0.5, ls=(0, (3, 2)), zorder=0)
+        for d, name, color in datasets:
+            results = [nine_b[d] if arm == "Rc00" else cells[d, arm] for _, arm in grid]
+            means = [r["mean_pp"] for r in results]
+            ax.fill_between(xs, *zip(*(r["ci95_pp"] for r in results)), color=color, alpha=0.15, lw=0)
+            ax.plot(xs, means, color=color, lw=1.1, label=name)
+            for x, mean, r in zip(xs, means, results, strict=True):
+                supported = r["q"] <= alpha
+                ax.plot(x, mean, "o", ms=3.6, mec=color, mew=0.9, mfc=color if supported else "white", zorder=4)
+                if supported and r["by"] > alpha:
+                    ax.annotate(r"$\circ$", (x, mean), xytext=(3, 2), textcoords="offset points", fontsize=6)
+        ax.axhline(0, color=INK, lw=0.7)
+        ax.set_xscale("log")
+        ax.minorticks_off()
+        ax.set_xticks(xs, [rf"{t}$\times$" for t in ticks], fontsize=6.6)
+        ax.set_xlabel(xlabel, fontsize=7.5, labelpad=1.5)
+        ax.yaxis.set_major_locator(mpl.ticker.MultipleLocator(1))
+        ax.yaxis.set_major_formatter(lambda v, _: fmt_signed(v, 0) if round(v) else "0")
+        ax.tick_params(length=2, width=0.6, pad=1.5)
+        ax.spines[["top", "right"]].set_visible(False)
+    axes[0].set_ylabel(r"$R_{\rm cal}-G_{\rm cal}$ (pp)", fontsize=7.5, labelpad=1)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.55, 1.0), ncol=2,
+               frameon=False, fontsize=7.2, handlelength=1.4, columnspacing=1.5, borderpad=0)
+    fig.subplots_adjust(left=0.115, right=0.985, bottom=0.21, top=0.9, wspace=0.1)
+    fig.set_size_inches(width / 72, height / 72, forward=False)
     save_pdf(fig, "fig_recipe_neighborhood.pdf")
 
 
