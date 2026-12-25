@@ -1138,7 +1138,7 @@ def build_arm_means_table(s1, s2, decomp_ca, decomp_cars, swint_scores, sources)
         r"\caption{Regional teacher and mean test macro recall (\%) over $\NumSeeds$ seeds. The teacher rows give "
         r"the top-1 accuracy of single DINOv2 regional targets on training images, the fitted local temperature "
         r"(Supplementary Table~S4) and the gradient-calibrated MNv3-L regional coefficient. Bold marks the highest arm for each student and dataset, and dashes denote "
-        r"uncalibrated settings that were not run. Paired contrasts in Table~\ref{tab:mechanism-main} and Table~S1 carry the conclusions.}",
+        r"uncalibrated settings that were not run. Tables~\ref{tab:mechanism-main} and~S1 give the paired contrasts, and Figure~\ref{fig:class-mean} the calibrated tests.}",
         r"\label{tab:arm-means}", r"\end{table}", _source_comments(sources), "",
     ])
     return "\n".join(lines)
@@ -1555,7 +1555,7 @@ def build_gcal_tables(s1, s2, freeze, report, nine_freeze, nine_report, sources)
         r"\caption{MNv3-L calibration. Differences (pp) show positive seed counts in subscripts "
         r"and supported effects in bold. At \NumEpochs{} epochs the middle two contrasts share a BH "
         r"family and the last has its own. Other cells use Stage~1 intervals. "
-        r"Supplementary Table~S14 gives per-seed recalls and selected epochs.}",
+        r"Supplementary Table~S14 gives per-seed recalls and selected epochs of the \NumEpochs-epoch calibrated runs.}",
         r"\label{tab:gcal}", r"\end{table}", _source_comments(sources), "",
     ])
     main = "\n".join(lines)
@@ -1852,7 +1852,7 @@ def build_mechanism_main_table(s1, s2, swint, sources):
         r"a separate $\SwinMeanNativeTests$-test BH family for Swin-T $M$, Stage~2 BH with $\CoreSize$ tests otherwise), "
         r"blue for gains and red for losses, darker for larger effects. Gray values are unresolved. "
         r"$^{\circ}$ BH-supported but not retained under BY. "
-        r"Contrasts use unrounded values. Tables~S1 and S29 give intervals, seed counts and test tiers, "
+        r"Contrasts use unrounded values. Tables~S1 and S29 give intervals, "
         r"listing $R-M$ as $M-R$ (Cars: $\CarsGapQ$), and Table~S13 the separate permutation family.}",
         r"\label{tab:mechanism-main}", r"\end{table*}", _source_comments(sources), "",
     ])
@@ -1866,7 +1866,8 @@ def robustness_table(data, s1, s2, prior):
     if len(records) != 37 or sum(k.startswith("P") for k in records) != 6:
         raise ValueError("Incomplete sensitivity panel")
     lines = [r"\begin{table}[!ht]", r"\centering\footnotesize",
-             r"\caption{Descriptive sensitivity of every Table~1 and class-prior contrast (pp). "
+             r"\caption{Descriptive sensitivity of the 31 Stage~1 and Stage~2 contrasts in Table~1 and the six primary "
+             r"class-prior contrasts (pp). Table~S29 gives the Swin-T class-mean contrasts and Table~S30 their recalls by seed. "
              r"Seed columns are paired differences. LOO gives the range of means after omitting one seed pair. "
              r"The last columns give marginal 95\% intervals with the indicated bootstrap roots. "
              r"These intervals do not replace any formal decision.}",
@@ -1924,14 +1925,14 @@ def timing_table(data, bench):
              r"Cache extraction is shared by students. Training is the median across seeds of summed epoch training "
              r"seconds, excluding validation. GPU and CPU columns give architecture benchmarks in ms per image.}",
              r"\label{tab:timings}", r"\setlength{\tabcolsep}{3pt}",
-             r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrrr@{}}", r"\toprule",
-             r"Student & Data & Recipe & Cache (s) & Calibration (s) & Train (s) & GPU & CPU \\", r"\midrule",
-             r"\multicolumn{8}{@{}l}{\textbf{Shared DINOv2-B/14 feature extraction, training and validation images}} \\"]
+             r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrr@{}}", r"\toprule",
+             r"Student & Data & Recipe & Cache (s) & Train (s) & GPU & CPU \\", r"\midrule",
+             r"\multicolumn{7}{@{}l}{\textbf{Shared DINOv2-B/14 feature extraction, training and validation images}} \\"]
     for ds in ("cub", "aircraft", "cars"):
         cache = data["extraction_seconds"].get(ds)
         seconds = f"{cache['train'] + cache['val']:,.1f}" if cache else ""
-        lines.append(rf"All & {_DATASET_NAMES[ds]} & Teacher & {seconds} & & & & \\")
-    lines.append(r"\midrule\multicolumn{8}{@{}l}{\textbf{Native calibration, $\NumEpochs$ epochs}} \\")
+        lines.append(rf"All & {_DATASET_NAMES[ds]} & Teacher & {seconds} & & & \\")
+    lines.append(r"\midrule\multicolumn{7}{@{}l}{\textbf{Native calibration, $\NumEpochs$ epochs}} \\")
     recipes = [
         ("$G$", "modern_ft_mnv3l_mech", "G_modern"),
         ("RegKL", "modern_ft_mnv3l_bnfix", "region_uniform_val_recal"),
@@ -1947,11 +1948,11 @@ def timing_table(data, bench):
         if ds == "aircraft":
             lines.append(r"\midrule")
         for name, group, arm in recipes:
-            lines.append(rf"MNv3-L & {_DATASET_NAMES[ds]} & {name} & & & {times(group, arm, ds, 60)} & & \\")
-        lines.append(rf"MNv3-L & {_DATASET_NAMES[ds]} & Perm, Flat & & & & & \\")
-        lines.append(rf"Swin-T & {_DATASET_NAMES[ds]} & All tested arms & & & & & \\")
-    lines.append(r"\midrule MNv3-L & Cars & All tested arms & & & & & \\")
-    lines.append(r"\midrule\multicolumn{8}{@{}l}{\textbf{Frozen BN, 20 epochs and separate random-weight inference benchmarks (Table~S5)}} \\")
+            lines.append(rf"MNv3-L & {_DATASET_NAMES[ds]} & {name} & & {times(group, arm, ds, 60)} & & \\")
+        lines.append(rf"MNv3-L & {_DATASET_NAMES[ds]} & Perm, Flat & & & & \\")
+        lines.append(rf"Swin-T & {_DATASET_NAMES[ds]} & All tested arms & & & & \\")
+    lines.append(r"\midrule MNv3-L & Cars & All tested arms & & & & \\")
+    lines.append(r"\midrule\multicolumn{7}{@{}l}{\textbf{Frozen BN, 20 epochs and separate random-weight inference benchmarks (Table~S5)}} \\")
     for name, group, arm, backbone, recipe in [
         ("MNv3-S", "tenview_dinov2_mnv3s", "B_a1", "mobilenet_v3_small", "10 views"),
         ("ResNet-18", "tenview_dinov2_rn18", "B_a1", "resnet18", "10 views"),
@@ -1960,7 +1961,7 @@ def timing_table(data, bench):
     ]:
         m, = (item for item in bench["models"] if item["backbone"] == backbone)
         values = [f"{m[device]['timings_ms']['end_to_end']['median']:.2f}" for device in ("gpu", "cpu")]
-        lines.append(rf"{name} & CUB & {recipe} & & & {times(group, arm, 'cub', 20)} & " +
+        lines.append(rf"{name} & CUB & {recipe} & & {times(group, arm, 'cub', 20)} & " +
                      " & ".join(values) + r" \\")
     pool = data["cars_pool"]
     swin = data["swin_pool"]
@@ -2042,7 +2043,7 @@ def build_target_scores_table(
         (
             r"\caption{Descriptive test MR (\%) and NLL over $\NumSeeds$ seeds. "
             rf"Top-1 differs from MR by $\le {top1_bound}$\,pp. "
-            r"Dashes indicate untested settings. Table~S1 gives paired decisions.}"
+            r"Dashes denote uncalibrated settings that were not run. Table~S1 gives paired decisions, and Table~S30 the Swin-T \cmn{} recalls.}"
         ),
         r"\label{tab:target-scores}",
         r"\end{table}",
@@ -2078,14 +2079,18 @@ def build_target_decomp_table(decomp_ca: dict, decomp_cars: dict, sources: list[
         f"Local calibration temp.\\ $\\tau$ & ${_v('cub','tau','mean'):.3f}$ & ${_v('aircraft','tau','mean'):.3f}$ & ${_v('cars','tau','mean'):.3f}$ \\\\",
         f"Total regional KL (nats) & ${_v('cub','total','mean'):.4f}$ & ${_v('aircraft','total','mean'):.4f}$ & ${_v('cars','total','mean'):.4f}$ \\\\",
         f"Image-level share of KL (\\%) & ${_v('cub','share_image_level','mean')*100:.1f}$ & ${_v('aircraft','share_image_level','mean')*100:.1f}$ & ${_v('cars','share_image_level','mean')*100:.1f}$ \\\\",
-        f"True-class share of pos.\\ KL (\\%) & ${_v('cub','share_true_in_positional','mean')*100:.1f}$ & ${_v('aircraft','share_true_in_positional','mean')*100:.1f}$ & ${_v('cars','share_true_in_positional','mean')*100:.1f}$ \\\\",
+        f"True-class share of positional KL (\\%) & ${_v('cub','share_true_in_positional','mean')*100:.1f}$ & ${_v('aircraft','share_true_in_positional','mean')*100:.1f}$ & ${_v('cars','share_true_in_positional','mean')*100:.1f}$ \\\\",
         f"Single-region top-1 (\\%) & ${_v('cub','true_top1','mean')*100:.1f}$ & ${_v('aircraft','true_top1','mean')*100:.1f}$ & ${_v('cars','true_top1','mean')*100:.1f}$ \\\\",
         f"Unweighted $\\mathrm{{L1}}_{{\\vf}}$ & ${_v('cub','l1_vfixed','mean'):.3f}$ & ${_v('aircraft','l1_vfixed','mean'):.3f}$ & ${_v('cars','l1_vfixed','mean'):.3f}$ \\\\",
         f"Gradient-calibrated $\\lambda$ & ${_v('cub','coef_a'):.3f}$ & ${_v('aircraft','coef_a'):.3f}$ & ${_v('cars','coef_a'):.3f}$ \\\\",
         f"Weighted $\\lambda\\cdot\\mathrm{{L1}}_{{\\vf}}$ & ${_v('cub','lambda_l1_vfixed'):.3f}$ & ${_v('aircraft','lambda_l1_vfixed'):.3f}$ & ${_v('cars','lambda_l1_vfixed'):.3f}$ \\\\",
         r"\bottomrule",
         r"\end{tabular}",
-        r"\caption{Training-set decomposition of DINOv2-B/14 regional targets $q_j$ across the three datasets.}",
+        r"\caption{Training-set statistics of DINOv2-B/14 regional targets $q_j$ ($T=4$). For each image, with "
+        r"$\bar q=\frac19\sum_j q_j$ and $U$ uniform over classes, the total KL $\frac19\sum_j\mathrm{KL}(q_j\Vert U)$ is the "
+        r"sum of the image-level KL $\mathrm{KL}(\bar q\Vert U)$ and the positional KL "
+        r"$\frac19\sum_j\mathrm{KL}(q_j\Vert\bar q)$. $\mathrm{L1}_{\vf}=\frac19\sum_j\lVert q_{\pi(j)}-q_j\rVert_1$ uses "
+        r"the \vf{} cycle $\pi$. KL and L1 values are averaged over training images, and the shares are ratios of these averages.}",
         r"\label{tab:target-decomp}",
         r"\end{table}",
         _source_comments(sources),
@@ -2163,7 +2168,7 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
             r"\caption{CUB test MR (\%) uses trained models (20 epochs, frozen BN, 5 seeds). "
             r"End-to-end latency (ms) uses randomly initialized models of the same architectures "
             r"(batch~1, FP32, L40 GPU or single-thread CPU). At comparable MACs, MNv3-L and EffB0 "
-            rf"gain $+{d_mnv3:.2f}^\dagger$ and $+{d_eff:.2f}^\dagger$\,pp over 10-view MNv3-S "
+            rf"gain $+{d_mnv3:.2f}$ and $+{d_eff:.2f}$\,pp (both confirmed in Table~S1) over 10-view MNv3-S "
             rf"with ${ratio_lo:.1f}$--${ratio_hi:.1f}\times$ GPU speedup. Gains over 10-view ResNet-18 "
             rf"are $+{d_mnv3_rn:.2f}$ and $+{d_eff_rn:.2f}$\,pp.}}"
         ),
@@ -2215,7 +2220,7 @@ def build_boundary_efficiency_table(s1: dict, bench_json: dict, sources: list[Pa
         r"\bottomrule",
         r"\end{tabular}",
         (
-            r"\caption{20-epoch teacher-quality boundaries (pp; 5 seeds; \textbf{bold} $\dagger$: "
+            r"\caption{Teacher comparisons under the 20-epoch recipe (pp; 5 seeds; \textbf{bold} $\dagger$: "
             r"confirmed by the prespecified 95\% interval; $^\ddagger$row~2 uses ResNet-18 for 10v). "
             r"\textbf{PV$-$Gl}: 10v PerView$-$Global KD; \textbf{RelWt}: OOF-weighted PerView$-$uniform PerView; "
             r"\textbf{Calib}: 1v OOF-calibrated$-$uncalibrated Global KD; \textbf{Hard$-$Soft}: 1v Hard replay vs.\ Soft replay. "
@@ -2424,7 +2429,8 @@ def _supp_contrast_panels(g: str, ls: str, replay: str) -> list:
            r"crops the $352\times352$ whole-image input and resizes each crop to the indicated side length "
            r"in pixels. RegKL pools regions from shared whole-image features. Soft replay uses the "
            r"corresponding teacher crop, Hard replay uses the image label and VFixed replay permutes crop "
-           r"targets within the image. $G$ denotes center-crop KD. Aircraft $-$ CUB subtracts the CUB "
+           r"targets within the image. With DINOv2, Native replay, Replay with crop targets, Soft replay and "
+           r"Aligned crop replay name the same runs. $G$ denotes center-crop KD. Aircraft $-$ CUB subtracts the CUB "
            r"contrast from the Aircraft contrast."),
         ("Teacher calibration and crop supervision", [
             ("Ten-view reliability weighting versus confidence-based crop supervision", {
@@ -2807,9 +2813,9 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
     relative = [first(f"{student}, Relative-logit replay $-$ plain replay", f"v4_{prefix}_{ds}_{mid}_comparator")
                 for student, prefix, mid in [("MNv3-L", "h1", "mnv3l"), ("EffB0", "reported", "effb0")]
                 for ds in pair]
-    relative.extend([first("MNv3-L, Relative-logit replay $-$ VFixed", "v4_h2_cub_mnv3l_fixed_mismatch"),
-                     first("MNv3-L, Relative-logit replay $-$ Donor", "v4_h2_cub_mnv3l_cross_image_donor")])
-    boundary = _supp_page("Deployment and teacher comparisons with frozen BN (20 epochs)", [
+    relative.extend([first("MNv3-L, Relative-logit replay $-$ same with VFixed relative-logit targets", "v4_h2_cub_mnv3l_fixed_mismatch"),
+                     first("MNv3-L, Relative-logit replay $-$ same with Donor relative-logit targets", "v4_h2_cub_mnv3l_cross_image_donor")])
+    boundary = _supp_page("Single-image, ten-view and teacher comparisons with frozen BN (20 epochs)", [
         ("CUB single-image versus ten-view students", efficiency),
         ("Ten-view students with each teacher", ten_view),
         ("Single-image MNv3-L with each teacher", diagnostics),
@@ -2843,6 +2849,10 @@ def build_supp_contrasts_table(s1: dict, s2: dict, sources: list[Path], *,
 # SUPPLEMENTARY: test-family overview and logged regional loss
 # =============================================================================
 _STAGE1_RULE = r"Prespecified 95\% interval rule, directional or two-sided, no correction"
+_STAGE1_REPORTED_RULE = (
+    r"Prespecified interval rule (95\%; 97.5\% for four contrasts, two of which also require a mean gain of at least "
+    r"0.5\,pp), directional or two-sided, no correction"
+)
 
 
 def build_family_roadmap_table(comparisons: list, audit: dict, local: dict, swint: dict, cars: dict,
@@ -2853,6 +2863,10 @@ def build_family_roadmap_table(comparisons: list, audit: dict, local: dict, swin
             raise ValueError(f"no comparisons in family {family!r} tier {tier!r}")
         return n
 
+    reported = [c for c in comparisons if c["family_id"] == "stage1_interval" and c.get("tier") == "reported"]
+    strict = [c for c in reported if c["confidence"] == 0.975]
+    if (len(strict), sum(c.get("min_effect_pp") == 0.5 for c in strict)) != (4, 2):
+        raise ValueError("the reported tier no longer matches its interval rule")
     cars_s, cars_a = count("cars_without_S_bh"), count("cars_without_A_bh")
     if cars_s != cars_a:
         raise ValueError("the two Cars cohorts must share one family size")
@@ -2866,7 +2880,7 @@ def build_family_roadmap_table(comparisons: list, audit: dict, local: dict, swin
         ("Stage~1 primary", count("stage1_interval", "primary"),
          _STAGE1_RULE + "; Holm and BH as sensitivity", "Development results"),
         ("Stage~1 secondary", count("stage1_interval", "secondary"), _STAGE1_RULE, "Development results"),
-        ("Stage~1 reported", count("stage1_interval", "reported"), _STAGE1_RULE, "Development results"),
+        ("Stage~1 reported", count("stage1_interval", "reported"), _STAGE1_REPORTED_RULE, "Development results"),
         ("Stage~1 interactions", count("stage1_interval", "interaction"), _STAGE1_RULE, "Development results"),
         ("Stage~2 core", count("stage2_core"),
          r"Two-sided bootstrap $p$, BH at $q\le\FdrLevel$; BY as sensitivity", "Stage~1 results"),
@@ -2915,7 +2929,9 @@ def build_family_roadmap_table(comparisons: list, audit: dict, local: dict, swin
         r"\bottomrule",
         r"\end{tabular}",
         (
-            r"\caption{Test families. Each family is corrected only within itself. The last column gives "
+            r"\caption{Test families. Each family is corrected only within itself. \emph{Reported} marks registered Stage~1 "
+            r"contrasts outside the primary, secondary and interaction tiers. \emph{Cars supplementary} compares recalibrated "
+            r"\replaybn{} with the other seven Cars arms and with its own raw state in cohorts $S$ and $A$. The last column gives "
             r"the results that were visible when the family was specified, as recorded in the evidence "
             r"package; the follow-up families were frozen before their new test predictions.}"
         ),
@@ -3108,7 +3124,7 @@ def build_nine_supp_table(freeze: dict, report: dict, sources: list[Path]) -> st
         r"Panel~A gives the $\NineATests$-test Family~A and $\NineBTests$-test Family~B bootstrap results "
         r"($\Draws$ draws on the exact integer macro-recall grid, root seed $\NineRandom$), within-family BH, BY "
         r"and Holm adjustments, unadjusted paired-$t$ two-sided $p$ values ($\mathrm{df}=4$) and frozen decisions "
-        r"($^{\circ}$: BH-supported but not retained under BY, Holm or paired $t$). "
+        r"($^{\circ}$: BH-supported but not retained under BY; Holm and paired $t$ also drop it). "
         r"Panel~B gives descriptive paired differences outside the two BH families. "
         r"Panel~C gives mean validation and test macro recall (\%) and per-seed test macro recall / selected epoch "
         r"for the $\NineNewRuns$ newly trained runs.}",
