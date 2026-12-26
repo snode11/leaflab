@@ -97,7 +97,10 @@ def validate_settings(config):
         validate(config)
     options = {"global_target", "replay_target", "replay_source", "deploy_crop_size"}
     if isinstance(params, dict) and options.intersection(params):
-        if config.get("audit_arm") in ("Sc", "Mc"):
+        if "shrinkage_rho" in config:
+            from .shrinkage.controls import validate
+            validate(config)
+        elif config.get("audit_arm") in ("Sc", "Mc"):
             from .target_audit.controls import validate
             validate(config)
         elif config.get("cars_calibrated_arm") == "Mc":
@@ -237,7 +240,8 @@ class SingleImageTrainingData(_ImageRows):
         global_target = config.get("method_params", {}).get("global_target", "formal_raw")
         if global_target != "formal_raw" and (self.method == "region_uniform" or config.get("audit_arm") in ("Sc", "Mc")
                                               or config.get("swint_class_mean_arm") == "Mc"
-                                              or config.get("cars_calibrated_arm") == "Mc"):
+                                              or config.get("cars_calibrated_arm") == "Mc"
+                                              or "shrinkage_rho" in config):
             self.t_glob = single_diag.calibrated_global(config, self, global_target)
         manifest_hash = file_sha256(config["manifest_path"])
         report_hash = file_sha256(teacher_dir / "teacher_report.json")
@@ -381,11 +385,15 @@ class SingleImageTrainingData(_ImageRows):
 
     def _load_crop_class_mean(self, config, check_table, labels, folds, shape):
         kind = single_region.CLASS_MEAN_KINDS[self.method]
+        aligned = self.targets
         with np.load(config["control_targets_path"], allow_pickle=False) as table:
             meta = check_table(table, kind)
             self.targets = checked_crop_class_mean(
                 table, meta, self.targets.numpy(), labels, folds, shape,
                 kind=kind, dataset=config["dataset"], seed=config["seed"])
+        if "shrinkage_rho" in config:
+            from .shrinkage.controls import shrink
+            self.targets = shrink(self.targets, aligned, config["shrinkage_rho"])
 
     def _load_donor(self, table, labels, folds):
         """Donor labels with the main table's confusers; edges invalid in the receiver or the donor are masked."""

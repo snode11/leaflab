@@ -25,14 +25,15 @@ class CarsPool(gpu_pool.PoolRunner):
         return super()._waiting_jobs()
 
 
-def run(queue, gpus):
-    jobs = gpu_pool.load_pool_jobs([WORK / f"{queue}.json"], [], [])
+def run(queue, gpus, work=None):
+    work = work or WORK
+    jobs = gpu_pool.load_pool_jobs([work / f"{queue}.json"], [], [])
     policy = gpu_pool.PoolPolicy(gpus=gpus)
     for gpu in gpus:
         model = subprocess.check_output(["nvidia-smi", "-i", str(gpu), "--query-gpu=name",
                                          "--format=csv,noheader"], text=True).strip()
         check(model == "NVIDIA L40" and (LOCKS / f"gpu{gpu}.lock").is_file(), "L40 and shared lock required")
-    runner = CarsPool(jobs, WORK / queue, policy, gpu_lock_dir=LOCKS)
+    runner = CarsPool(jobs, work / queue, policy, gpu_lock_dir=LOCKS)
     # A rerun requeues infrastructure failures. Repeated nonfinite runs have no failure kind and stay failed.
     for job in runner.state["jobs"]:
         if job["status"] == "failed" and job["attempts"][-1].get("failure_kind") in ("cuda_oom", "crash"):
