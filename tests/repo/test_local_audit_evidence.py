@@ -1,4 +1,5 @@
 """Exercise the anonymous local audit in isolated copies of both paper generators."""
+import inspect
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,9 @@ import sys
 
 import numpy as np
 import pytest
+
+if not (Path(__file__).resolve().parents[2] / "paper").is_dir():
+    pytest.skip("requires the local paper/ checkout", allow_module_level=True)
 
 from experiments.ravd import single_stats
 from experiments.ravd.local_audit import evaluation, plan
@@ -40,10 +44,43 @@ def package(tmp_path, monkeypatch):
     shutil.copytree(REPO / EVIDENCE, dest, ignore=shutil.ignore_patterns(
         "__pycache__", "tables", "local_audit_outcomes.json", "local_audit_report.json"))
     monkeypatch.syspath_prepend(str(dest))
-    return dest / "inputs"
+    # Import the scripts from this copy, and keep them out of other tests in the same process.
+    names = {p.stem for p in dest.glob("*.py")}
+    outside = {name: sys.modules.pop(name) for name in names & sys.modules.keys()}
+    yield dest / "inputs"
+    for name in names:
+        sys.modules.pop(name, None)
+    sys.modules.update(outside)
+
+
+def _memoize_draws(compute):
+    """Share only deterministic bootstrap grids between serial CLI calls in one sandbox."""
+    import hashlib
+    from pathlib import Path
+
+    import numpy as np
+
+    def cached(labels, hits, draws, root):
+        key = hashlib.sha256(repr((draws, root)).encode())
+        for array in (labels, hits):
+            key.update(repr((array.shape, array.dtype.str)).encode())
+            key.update(array.tobytes())
+        path = Path(__file__).with_name(f"{key.hexdigest()}.npz")
+        if not path.exists():
+            denom, points, samples = compute(labels, hits, draws, root)
+            np.savez(path, denom=denom, points=points, samples=samples)
+            return denom, points, samples
+        with np.load(path, allow_pickle=False) as grid:
+            return grid["denom"].item(), grid["points"], grid["samples"]
+
+    return cached
 
 
 def generators(root):
+    # Decorate only the private copy. Both layouts and the figure CLI still load
+    # their inputs, check the reports and render their own outputs on every call.
+    with (root / EVIDENCE / "reproduce_gcal.py").open("a") as module:
+        module.write("\n" + inspect.getsource(_memoize_draws) + "\ngrid_draws = _memoize_draws(grid_draws)\n")
     (root / "tools").mkdir()
     for name in ("paper_analysis_tables.py", "paper_analysis_figures.py", "render_fig1_framework.py",
                  "render_quant_figures.py", "reproduce_local_audit.sh"):

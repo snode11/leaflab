@@ -1,6 +1,8 @@
 from copy import deepcopy
+import multiprocessing as mp
 from pathlib import Path
 import random
+import sys
 
 import numpy as np
 import pytest
@@ -242,17 +244,31 @@ def test_through_epoch_rejects_backwards_resume(cfg, tmp_path):
 TIMING_FIELDS = ("train_seconds", "val_seconds", "wall_seconds")
 
 
-@pytest.mark.parametrize("source", ["raw", "recal"])
-def test_eval_workers_do_not_change_training_or_predictions(cfg, tmp_path, source):
-    # Validation and BN recalibration may run with a different loader width than training.
-    cfg = {**cfg, "val_bn_recal": True, "selection_source": source}
-    outputs = {}
+def _run_eval_pair(cfg, tmp_path):
+    if sys.platform == "darwin":
+        # Preload imports in a clean interpreter, never fork the training process.
+        # Each iterator still starts two fresh workers and serializes its dataset.
+        mp.set_forkserver_preload(["torch", "experiments.ravd.data.dataset"])
+        mp.set_start_method("forkserver", force=True)
     for eval_workers in (0, 2):
         root = tmp_path / f"eval{eval_workers}"
         train.run_training(cfg, run_root=root, through_epoch=2, device="cpu", num_workers=0,
                            student_factory=Student, eval_num_workers=eval_workers)
-        outputs[eval_workers] = root / cfg["run_name"]
-    a, b = outputs[0], outputs[2]
+
+
+@pytest.mark.parametrize("source", ["raw", "recal"])
+def test_eval_workers_do_not_change_training_or_predictions(cfg, tmp_path, source):
+    # Validation and BN recalibration may run with a different loader width than training.
+    cfg = {**cfg, "val_bn_recal": True, "selection_source": source}
+    if sys.platform == "darwin":
+        # Confine the multiprocessing settings and forkserver lifetime to this case.
+        pair = mp.get_context("spawn").Process(target=_run_eval_pair, args=(cfg, tmp_path))
+        pair.start()
+        pair.join()
+        assert pair.exitcode == 0
+    else:
+        _run_eval_pair(cfg, tmp_path)
+    a, b = (tmp_path / f"eval{width}" / cfg["run_name"] for width in (0, 2))
     left, right = (torch.load(p / "last.pt", weights_only=True) for p in (a, b))
     for field in ("model_state_dict", "optimizer_state_dict", "scheduler_state_dict", "rng_state",
                   "val_generator_state"):

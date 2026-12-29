@@ -1,7 +1,9 @@
 """Focused tests for MNv3-L E4 mechanism controls (vfixed, donor, region_sdd, G_modern)."""
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import json
+import multiprocessing as mp
 from pathlib import Path
 import subprocess
 import sys
@@ -95,9 +97,13 @@ def _make_dataset(root: Path, dataset: str, n_train: int = 100) -> dict[str, str
     }
 
 
+def _build_bn_student(num_classes, backbone, pretrained_state=None, **kw):
+    return BNStudent(num_classes, freeze_bn=kw.get("freeze_bn", True))
+
+
 def _calibrate_pair(paths: dict[str, dict[str, str]], cal_dir: Path, run_out: str, monkeypatch) -> None:
     """Run real modern_ft calibrations for region_uniform and region_sdd using BNStudent."""
-    monkeypatch.setattr(students, "build_student", lambda num_classes, backbone, pretrained_state=None, **kw: BNStudent(num_classes, freeze_bn=kw.get("freeze_bn", True)))
+    monkeypatch.setattr(students, "build_student", _build_bn_student)
     cal_dir.mkdir(parents=True, exist_ok=True)
     for ds in ("cub", "aircraft"):
         base_cfg = jobs.calibration_base_config(ds, paths[ds], output_dir=run_out)
@@ -162,12 +168,15 @@ def test_default_region_uniform_bitwise_identical_to_7702e37(tmp_path):
             [sys.executable, "-c", script],
             check=True,
             cwd=str(code_dir),
-            env={"PATH": "", "PYTHONPATH": str(code_dir)},
+            env={"PATH": "", "PYTHONPATH": str(code_dir), "PYTHONDONTWRITEBYTECODE": "1"},
         )
         return run_root / "smoke_2" / cfg["run_name"]
 
-    old_dir = run_in(code_7702, tmp_path / "old_run")
-    new_dir = run_in(repo_root, tmp_path / "new_run")
+    # The two interpreters share only immutable inputs and write to separate run roots.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        old = pool.submit(run_in, code_7702, tmp_path / "old_run")
+        new = pool.submit(run_in, repo_root, tmp_path / "new_run")
+        old_dir, new_dir = old.result(), new.result()
 
     old_hist, new_hist = read(old_dir / "history.json"), read(new_dir / "history.json")
     checks.check_history(old_hist, 2)
@@ -419,6 +428,15 @@ def test_generator_40_configs_differ_from_e4_only_in_agreed_fields(tmp_path):
     assert len(jobs.load_jobs(manifest_50)) == 50
 
 
+def _train_and_reproduce(cfg, root, name):
+    # Spawned workers need the same synthetic student and two-epoch recipe as the parent.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(students, "build_student", _build_bn_student)
+        patch.setattr(flip, "validate_recipe", lambda c, r: None)
+        train.run_training(cfg, run_root=root, device="cpu", num_workers=0, student_factory=BNStudent)
+        checks.save_reproduction(root / name, cfg, "cpu", 0)
+
+
 def test_sdd_calibration_smoke_gate_and_summary_end_to_end(tmp_path, monkeypatch):
     """End-to-end check of region_sdd calibration, smoke Gate 1+2, cross-batch summary, and no-SHA256 output."""
     paths = {
@@ -471,14 +489,14 @@ def test_sdd_calibration_smoke_gate_and_summary_end_to_end(tmp_path, monkeypatch
     monkeypatch.setattr(summary, "MODERN_EPOCHS", 2)
     monkeypatch.setattr(flip, "validate_recipe", lambda c, r: None)
 
+    runs = []
     for row in rows:
         cfg_path = work / "configs" / row["config"]
         cfg = read(cfg_path)
         cfg["epochs"] = 2
         cfg["lr_scheduler"]["T_max"] = 2
         evaluate.write_json(cfg_path, cfg)
-        train.run_training(cfg, run_root=work / "runs", device="cpu", num_workers=0, student_factory=BNStudent)
-        checks.save_reproduction(work / "runs" / row["run_name"], cfg, "cpu", 0)
+        runs.append((cfg, work / "runs", row["run_name"]))
 
     bnfix_completed = tmp_path / "bnfix_completed"
     for ds in ("cub", "aircraft"):
@@ -489,8 +507,15 @@ def test_sdd_calibration_smoke_gate_and_summary_end_to_end(tmp_path, monkeypatch
             cfg["crop_bn_mode"] = "frozen"
             cfg["epochs"] = 2
             cfg["lr_scheduler"]["T_max"] = 2
-            train.run_training(cfg, run_root=bnfix_completed, device="cpu", num_workers=0, student_factory=BNStudent)
-            checks.save_reproduction(bnfix_completed / cfg["run_name"], cfg, "cpu", 0)
+            runs.append((cfg, bnfix_completed, cfg["run_name"]))
+
+    # Training seeds process-global RNGs. Keep jobs in isolated processes, each
+    # writing its own run directory, and propagate every failure before analysis.
+    assert len({root / name for _, root, name in runs}) == len(runs) == 50
+    with ProcessPoolExecutor(max_workers=2, mp_context=mp.get_context("spawn")) as pool:
+        pending = [pool.submit(_train_and_reproduce, *run) for run in runs]
+        for future in pending:
+            future.result()
 
     result = summary.analyze(work, bnfix_runs=bnfix_completed, n_boot=200)
     assert result["passed"] is True, result["errors"]
