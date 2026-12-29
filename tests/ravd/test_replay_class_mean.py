@@ -560,8 +560,32 @@ def test_pool_ordering_nonfinite_retry_and_workflow_gates(study, tmp_path, monke
     assert [j["run_name"] for j in jobs] == [c["run_name"] for _, _, c in specs]
     assert all("swint" in j["run_name"] for j in jobs[:10])
     assert all("mnv3l" in j["run_name"] for j in jobs[10:])
-    # Each reservation covers the archived MNv3-L crop_replay peak of 12,676 MiB.
-    assert all(j["default_peak_mib"] >= 12676 for j in jobs)
+    # Reservations cover the measured peaks and fit two jobs per free L40.
+    assert all(j["default_peak_mib"] >= (14664 if "swint" in j["run_name"] else 12676) for j in jobs)
+
+    # Busy or locked cards stay in the pool and receive jobs as soon as they become available.
+    policy = gpu_pool.PoolPolicy(order="fifo")
+    waiting, placed = list(jobs), {g: [] for g in range(4)}
+    free = {0: 1500, 1: 1500, 2: 45300, 3: 45300}
+    locked = {0: True, 1: True, 2: True, 3: False}
+
+    def fill():
+        while True:
+            states = [gpu_pool.GpuAvailability(
+                g, f"GPU-{g}", free[g] - sum(r for _, r in placed[g]), sum(j["load_weight"] for j, _ in placed[g]),
+                len(placed[g]), int(free[g] < 45300), 45300 - free[g], 0.0, False, locked[g]) for g in range(4)]
+            choice = gpu_pool.select_launch(waiting, states, policy, lambda j: j["default_peak_mib"])
+            if choice is None:
+                return
+            gpu, job, reserved, _ = choice
+            placed[gpu.gpu].append((job, reserved))
+            waiting.remove(job)
+
+    fill()
+    assert {g: len(p) for g, p in placed.items()} == {0: 0, 1: 0, 2: 2, 3: 0}
+    free[0], free[1], locked[3] = 45300, 20000, True
+    fill()
+    assert {g: len(p) for g, p in placed.items()} == {0: 2, 1: 1, 2: 2, 3: 2}
 
     # Nonfinite runs retry at most once and never pause sibling crop_replay runs.
     runner = pool.CarsPool(jobs, dev.WORK / "paired", gpu_pool.PoolPolicy(order="fifo"))

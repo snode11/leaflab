@@ -9,8 +9,9 @@ from ..gcal_plan import check
 from ..target_audit.development import LOCKS
 from .plan import WORK
 
-# The archived MNv3-L crop_replay records peak at 12,676 MiB of allocated memory, twice the pool default.
-PEAK_MIB = {"replay_full:cub:mobilenet_v3_large": 13500}
+# Measured crop_replay peaks: 12,676 MiB allocated for MNv3-L and 14,664 MiB of process memory for Swin-T.
+# These reservations let two jobs share one free L40 and let one job join a partly occupied card.
+PEAK_MIB = {"replay_full:cub:mobilenet_v3_large": 13500, "replay_full:cub:swin_t": 14700}
 
 
 def run(queue: str, gpus: tuple[int, ...]) -> None:
