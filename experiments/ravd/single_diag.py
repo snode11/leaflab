@@ -24,6 +24,8 @@ def replay_variant(params):
     source = params.get("replay_source", "native")
     if target == "region" and source == "native":
         return "crop_replay"
+    if (target, source) == ("class_mean", "native"):
+        return "crop_replay_class_mean"
     if (target, source) == ("region", "deploy_grid") and params.get("deploy_crop_size") == 176:
         return "crop_replay_deploy_176"
     for name, options in REPLAY_VARIANTS.items():
@@ -44,6 +46,8 @@ def validate_options(method, params):
     if params.keys() & {"replay_target", "replay_source"}:
         if method != "crop_replay":
             raise ValueError("replay_target and replay_source require crop_replay")
+        if params.get("replay_target") == "class_mean":
+            raise ValueError("class_mean replay requires a registered replay_class_mean configuration")
         if replay_variant(params) != "crop_replay" and params.get("scale_multiplier", 0.25) != 0.25:
             raise ValueError("diagnostic replay uses a quarter of its calibrated gradient ratio")
 

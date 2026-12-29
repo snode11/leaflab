@@ -53,5 +53,6 @@
 | [global_view](ravd/global_view/) | 将全局教师输入从中心裁剪换成完整画面，比较全局与区域蒸馏 | [方案](ravd/global_teacher_view.py) · [开发](ravd/global_view_development.py) · [评测](ravd/global_view_evaluation.py) |
 | [local_audit](ravd/local_audit/README.md) | 分别扰动区域温度和权重，检查目标离散度与熵匹配 | [开发](ravd/local_audit/development.py) · [评测](ravd/local_audit/evaluation.py) |
 | [nine](ravd/nine/) | 九位置广播全局目标，以及全局温度一致时的对齐区域对照 | [方案](ravd/nine_plan.py) · [开发](ravd/nine_development.py) · [评测](ravd/nine_evaluation.py) |
+| [replay_class_mean](ravd/replay_class_mean/README.md) | CUB 上两个学生在真实裁剪块输入与标定全局目标下的对齐与类别均值对照 | [开发](ravd/replay_class_mean/development.py) · [评测](ravd/replay_class_mean/evaluation.py) |
 | [swint_class_mean](ravd/swint_class_mean/README.md) | Swin-T 在原生与标定全局目标下的类别均值对照 | [开发](ravd/swint_class_mean/development.py) · [评测](ravd/swint_class_mean/evaluation.py) |
 | [target_audit](ravd/target_audit/README.md) | 区域加权、目标替换、位置分配和温度与权重的交叉对照 | [开发](ravd/target_audit/development.py) · [评测](ravd/target_audit/evaluation.py) |

@@ -95,6 +95,9 @@ def validate_settings(config):
     if "swint_class_mean_arm" in config:
         from .swint_class_mean.controls import validate
         validate(config)
+    if "replay_class_mean_arm" in config:
+        from .replay_class_mean.controls import validate
+        validate(config)
     options = {"global_target", "replay_target", "replay_source", "deploy_crop_size"}
     if isinstance(params, dict) and options.intersection(params):
         if config.get("audit_arm") in ("Sc", "Mc"):
@@ -102,6 +105,9 @@ def validate_settings(config):
             validate(config)
         elif config.get("cars_calibrated_arm") == "Mc":
             from .cars_calibrated.controls import validate
+            validate(config)
+        elif config.get("replay_class_mean_arm") in ("RepR", "RepM"):
+            from .replay_class_mean.controls import validate
             validate(config)
         elif config.get("swint_class_mean_arm") != "Mc":
             single_diag.validate_options(method, params)
@@ -135,7 +141,8 @@ def validate_settings(config):
         required = (
             (method in REPLAY_RANK and key in TARGET_FILES[:4])
             or (method in AUXILIARY_METHODS and key in ("region_targets_path", "gradient_scale_path"))
-            or (method in (single_region.REGION_UNIFORM_DONOR, *single_region.CLASS_MEAN_KINDS)
+            or ((method in (single_region.REGION_UNIFORM_DONOR, *single_region.CLASS_MEAN_KINDS)
+                 or config.get("replay_class_mean_arm") == "RepM")
                 and key == "control_targets_path")
         )
         if (key in config) != required:
@@ -237,7 +244,8 @@ class SingleImageTrainingData(_ImageRows):
         global_target = config.get("method_params", {}).get("global_target", "formal_raw")
         if global_target != "formal_raw" and (self.method == "region_uniform" or config.get("audit_arm") in ("Sc", "Mc")
                                               or config.get("swint_class_mean_arm") == "Mc"
-                                              or config.get("cars_calibrated_arm") == "Mc"):
+                                              or config.get("cars_calibrated_arm") == "Mc"
+                                              or config.get("replay_class_mean_arm") in ("RepR", "RepM")):
             self.t_glob = single_diag.calibrated_global(config, self, global_target)
         manifest_hash = file_sha256(config["manifest_path"])
         report_hash = file_sha256(teacher_dir / "teacher_report.json")
@@ -305,7 +313,9 @@ class SingleImageTrainingData(_ImageRows):
                 elif self.method == single_region.REGION_UNIFORM_DONOR:
                     self._load_crop_donor(config["control_targets_path"], check_table, labels,
                                           [row["fold"] for _, row in rows], shape)
-                elif self.method in single_region.CLASS_MEAN_KINDS:
+                elif (self.method in single_region.CLASS_MEAN_KINDS
+                      or (self.method == "crop_replay" and replay_target == "class_mean"
+                          and config.get("replay_class_mean_arm") == "RepM")):
                     self._load_crop_class_mean(config, check_table, labels, [row["fold"] for _, row in rows], shape)
                 if (self.method == "region_dkd" and "tau" in table) or self.method == step3.REGION_RLD:
                     tau = torch.from_numpy(table["tau"])
@@ -380,7 +390,7 @@ class SingleImageTrainingData(_ImageRows):
             self.targets = checked_crop_donor(table, meta, self.targets, self.image_ids, labels, folds, shape)
 
     def _load_crop_class_mean(self, config, check_table, labels, folds, shape):
-        kind = single_region.CLASS_MEAN_KINDS[self.method]
+        kind = single_region.CLASS_MEAN_KINDS.get(self.method, "crop_class_mean")
         with np.load(config["control_targets_path"], allow_pickle=False) as table:
             meta = check_table(table, kind)
             self.targets = checked_crop_class_mean(
@@ -546,10 +556,14 @@ def check_calibrations(config):
     if "local_audit_arm" in config:
         from .local_audit.controls import calibration_factor
         factor = calibration_factor(config)
+    if "replay_class_mean_arm" in config:
+        from .replay_class_mean.controls import validate
+        validate(config)
     primary = check_scale(config["gradient_scale_path"], source, target_path,
                           config["coef_a"], params["scale_multiplier"], factor)
     if source == "crop_replay":
-        variant = single_diag.replay_variant(params)
+        variant = ("crop_replay" if config.get("replay_class_mean_arm") == "RepM"
+                   else single_diag.replay_variant(params))
         if (single_diag.replay_variant(primary) != variant
                 or primary.get("deploy_crop_size", config["input_resolution"])
                 != params.get("deploy_crop_size", config["input_resolution"])):

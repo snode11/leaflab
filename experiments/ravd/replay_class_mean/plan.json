@@ -1,0 +1,109 @@
+{
+  "dataset": "cub",
+  "teacher": "DINOv2-B/14",
+  "students": [
+    "swint",
+    "mnv3l"
+  ],
+  "seeds": [
+    101,
+    211,
+    307,
+    401,
+    503
+  ],
+  "new_arms": {
+    "RepR": "crop_replay with nine aligned crop targets from the same image and formal_cal global target.",
+    "RepM": "Identical to RepR except the nine crop targets are replaced by same-class cross-fold means broadcast to all nine sites."
+  },
+  "reference_arms": {
+    "swint": {
+      "Gc": "experiments/ravd/swint_class_mean Gc (swint_class_mean_cub_Gc_s*)",
+      "Rc": "experiments/ravd/swint_class_mean Rc (swint_class_mean_cub_Rc_s*)",
+      "Mc": "experiments/ravd/swint_class_mean Mc (swint_class_mean_cub_Mc_s*)"
+    },
+    "mnv3l": {
+      "Gc": "experiments/ravd/gcal Gcal (gcal_val_recal_cub_dinov2_mnv3l_G_modern_cal_s*)",
+      "Rc": "experiments/ravd/nine Rcal (nine_cub_Rcal_s*)",
+      "Mc": "experiments/ravd/target_audit Mc (audit_cub_Mc_s*)"
+    }
+  },
+  "settings": {
+    "swint": {
+      "archive_prefix": "w8_cub_dinov2_swint_crop_replay_s",
+      "input_resolution": 224,
+      "coef_a": 1.3766740250254823,
+      "selection_source": "raw",
+      "val_bn_recal": false,
+      "crop_bn_mode": "frozen",
+      "recipe": "modern_ft",
+      "epochs": 60
+    },
+    "mnv3l": {
+      "archive_prefix": "bnfix_val_recal_cub_dinov2_mnv3l_crop_replay_s",
+      "input_resolution": 352,
+      "coef_a": 0.4243114729451185,
+      "selection_source": "recal",
+      "val_bn_recal": true,
+      "crop_bn_mode": "frozen",
+      "recipe": "modern_ft",
+      "epochs": 60
+    }
+  },
+  "control_targets_path": "/home/ET/chenhan/fyp-ravd/run/supp-w2-w5-20261209/w3/targets/cub_crop_class_mean.npz",
+  "design": "20 new runs on CUB (2 arms x 2 students x 5 seeds) with frozen DINOv2-B/14 center-crop teacher and formal_cal global target (formal logits divided by held-out fold temperature). Reuse 30 archived reference runs without retraining. Derive each new configuration from the same-seed archived crop_replay configuration, changing only run identity, formal_cal global target, class-mean target on RepM and the replay_class_mean_arm registration field. Schedule Swin-T before MNv3-L in one unified GPU pool queue without an intermediate barrier.",
+  "recipe": "modern_ft, 60 epochs, earliest maximum validation macro recall, crop_bn_mode=frozen. Swin-T uses 224 input and raw selection/inference without BN recalibration. MNv3-L uses 352 input and BN-recalibrated selection/inference.",
+  "calibration": "RepR and RepM share coef_a from each student's native crop_replay calibration file without refitting or substituting region_uniform scales. Reuse CUB control_targets_path from swint_class_mean/plan.json without building a new table.",
+  "checks": "prepare checks archived configs, records, histories, checkpoints, calibrations, target tables, folds and temperatures in one pass. check replays both students' archived crop_replay s101 checkpoints on official CUB (exact correct count and absolute MR error < 1e-10 pp) and reruns epoch 1 of both archived s101 configurations to match initialization, sample order, steps, learning rates, training losses and validation metrics (explaining and skipping any field absent from an archive). train audits paired initialization and sample order across RepR, RepM and Gc and verifies RepR and RepM differ only in targets. Freeze all 20 verified selections together before any official test inference on new models.",
+  "failures": "Log all attempts. Retry OOM or interruptions unchanged. Retry nonfinite runs at most once unchanged; if nonfinite recurs, finish remaining jobs and stop before freeze. No seed changes, hyperparameter tuning or deletion of incomplete pairs.",
+  "statistics": {
+    "root": 20270815,
+    "draws": 20000,
+    "alpha": 0.05,
+    "families": {
+      "primary": {
+        "RepR-Gc": {
+          "RepR": 1,
+          "Gc": -1
+        },
+        "RepR-RepM": {
+          "RepR": 1,
+          "RepM": -1
+        },
+        "RepM-Gc": {
+          "RepM": 1,
+          "Gc": -1
+        }
+      },
+      "secondary": {
+        "RepR-Rc": {
+          "RepR": 1,
+          "Rc": -1
+        },
+        "(RepR-RepM)-(Rc-Mc)": {
+          "RepR": 1,
+          "RepM": -1,
+          "Rc": -1,
+          "Mc": 1
+        }
+      }
+    },
+    "sampling": "Pass root directly to single_stats.resample_counts. Simultaneously resample paired seeds and images within class with replacement, sharing one draw across both students, all arms and both families.",
+    "metric": "Official CUB test macro recall differences in percentage points (pp). Report per-seed differences, wins, losses, ties, mean difference, and linear percentile 95% and 90% intervals.",
+    "testing": "Exact integer LCM grid, two-sided p=(1+count(abs(draw-point)>=abs(point)))/20001. Separate BH within primary (6) and secondary (4); also report BY and Holm."
+  },
+  "interpretation": [
+    "Judge each student separately at BH q <= 0.05.",
+    "Both RepR-Gc and RepR-RepM positive: the student passes both tests under crop inputs, so the existing single-pass claim must be restricted to single whole-image inputs.",
+    "Only when the interaction (RepR-RepM)-(Rc-Mc) is also positive may crop inputs be said to amplify the aligned-over-class-mean advantage.",
+    "RepM-Gc positive while RepR-RepM does not reach the positive threshold: class-mean targets also yield a gain under crop inputs. If RepR-RepM is unresolved, state only that no difference was resolved, never equivalence.",
+    "Report any other combination as observed without adding post-hoc rules."
+  ],
+  "limitations": "RepR-Gc includes the effect of adding nine crop inputs; only RepR-RepM compares target content under identical inputs.",
+  "disclosure": "設計時已看過所有既有測試結果，包括未校準 crop_replay 在 CUB 上的結果。既有檢驗族與判決不變。",
+  "pending_server": [
+    "待伺服器核對：Swin-T 與 MNv3-L 歸檔 crop_replay 原檔、檢查點、Swin-T 原生 crop_replay 標定檔及完整開發資料集",
+    "待伺服器核對：兩個學生種子 101 檢查點官方重放與第 1 輪開發重跑核驗",
+    "待伺服器核對：20 次正式訓練配對、選輪、凍結提交核驗與測試推論"
+  ]
+}
