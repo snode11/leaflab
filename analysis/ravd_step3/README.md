@@ -67,16 +67,16 @@ python -m analysis.ravd_step3 report "${args[@]}" "${auth[@]}" --split test
 
 - 遮挡在校正方向的原图上进行。相邻裁剪的独有条带使用同图各通道均值填充，再按学生分辨率缩放。学生真类相对同一教师混淆类的间隔降幅除以条带面积比例。教师顺序来自正式头两端的间隔差，混淆类由折头在整图上的校准分布均值提名。无有效条带的图不计入符合率。任一侧顺序平局记半分。
 - 主方法、固定错配训练的学生、整图基线 G 均与真实教师顺序及固定错配顺序比较。错配顺序沿用训练的同方向六边置换。报告同时给出原边与错配来源边都有效时的配对结果。`occlusion-<dataset>-<split>.npz` 保存逐图、逐模型的教师顺序、面积归一化降幅、有效边与运行名称。
-- 近邻在训练图的十视角折外 logits 上锁定。沿用 `neighbor_confusion.lock_pairs` 的筛选和并列规则，双向累计至少两次后按总数降序取前 50 对，并列按类序。原函数绑定验证集正式头，原 `compare_runs` 使用验证预测路径和固定模型非分层区间。新包的两个适配函数在折外输入和获准的持出预测上计算相应计数，保留 A→B 与 B→A 的方向。区间使用预注册的类内照片抽样和配对种子抽样，同时给出固定模型区间。
+- 近邻在训练图的十视角折外 logits 上锁定。沿用 `neighbor_confusion.lock_pairs` 的筛选和并列规则，双向累计至少两次后按总数降序取前 50 对，并列按类序。[neighbors.py](neighbors.py) 在折外输入和获准的持出预测上计算相应计数，保留 A→B 与 B→A 的方向。区间使用预注册的类内照片抽样和配对种子抽样，同时给出固定模型区间。
 - CUB 沿用 `part_diagnostics` 的半开裁剪框、可见部位标注与方向排除规则。鸟框覆盖率低于 5% 且无可见部位的裁剪归为纯背景。低分界值为全部训练折外局部真类分数的第 20 百分位，持出图用正式头和折温度均值打分。子组内每条边只要有一个端点符合条件就计一次，先按图平均，再按种子平均。不同子组可以包含同一条边，空组显示为缺值。
 
-## 论文 LaTeX 表格
+## LaTeX 导出
 
-`latex` 模块把上述 JSON 产物排成 IJCAI 论文的表格，写入 `paper/ijcai2027/tables/`。生成的 `.tex` 文件不纳入版本库，由论文侧用 `\input{tables/step3_<名称>}` 引用。
+[latex.py](latex.py) 将矩阵分析 JSON 导出为 `step3_*.tex` 片段。示例将文件写到工作目录，使用时需在排版环境中定义 `\pending` 宏。
 
 ```bash
 python -m analysis.ravd_step3.latex --products "$WORK/analysis/ravd_step3" --preregistration "$PREREG" \
-    --split test --out-dir paper/ijcai2027/tables
+    --split test --out-dir "$WORK/analysis/ravd_step3/latex"
 ```
 
 - `--products` 为分析子命令的输出目录，`--preregistration` 为同一份 v3 预注册。各产物的 `preregistration_digest` 必须等于该文件的 SHA-256，`kind` 与划分必须匹配。所有测试产物须带同一个 `frozen_digest`，验证产物不带。不符时命令报错并返回 1。
@@ -92,4 +92,4 @@ python -m analysis.ravd_step3.latex --products "$WORK/analysis/ravd_step3" --pre
 | `step3_strong.tex` | `tab:step3-strong` | 行取自预注册中 `recipe` 为 `strong` 的作业；分析模块没有强配方组的产物，数值格为 `\pending{}` |
 | `step3_wall_clock.tex` | `tab:step3-wall-clock` | 行取自预注册的墙钟作业；限时列为 `collect.json` 中同数据集、学生、种子主方法 run 的 `training_wall_seconds` 均值；分析模块没有墙钟组精度的产物，精度列为 `\pending{}` |
 
-产物缺失时，表格按预注册排出全部行，缺失的格子写 `\pending{}`。表题写 `\pending{caption}`。每张表末尾的脚注列出数值来源文件、尚缺的产物和列的含义。空子组显示为 `--`。`\pending` 宏由 `paper/ijcai2027/main.tex` 定义。
+产物缺失时，表格按预注册排出全部行，缺失的格子写 `\pending{}`。表题写 `\pending{caption}`。每张表末尾的脚注列出数值来源文件、尚缺的产物和列的含义。空子组显示为 `--`。

@@ -1,145 +1,88 @@
-.DS_Store
-*.swp
-*.swo
-*.tmp
-# Paper manuscripts and research docs live in separate private Git repositories.
+# Private manuscript and documentation checkouts (including symlinks)
 /paper
 /docs
-# Keep reviewed compact evidence explicitly; working outputs are ignored below.
-# Use this directory only for disposable local logs.
-.local-logs/
-__pycache__/
-.pytest_cache/
-.mypy_cache/
-.venv/
-venv/
-env/
-node_modules/
-# Also exclude machine-local dependency symlinks, not only directories.
-node_modules
+
+# Experiment results and generated deliverables
+/outputs/**
+!/outputs/README.md
+/output/
+/submission/*.tar*
 dist/
 build/
 *.egg-info/
-.worktrees/
 
-# Current demo: rebuild generated assets; provision raw saved examples privately.
-/src/leaflab/web/contact/
-/apps/contact/src/walk/data/retained-flowers.txt
-/apps/contact/src/walk/data/retained-tomato.txt
-/.team-demo-downloads/
-
-# Do not store local data, model weights, checkpoints, or credentials in this bootstrap repository.
+# Datasets, checkpoints and experiment tracking
 /data/
 datasets/
 /models/
 checkpoints/
 wandb/
-.env
-.env.*
 
-# 2026-10-11: bulk output payloads belong on the private remote test/storage host.
-# Keep source, tests, licences, reports, receipts and CSV/JSON metadata visible.
-# These rules do not remove existing files or rewrite already-tracked history.
-/outputs/**/*.safetensors
-/outputs/**/pytorch_model*.bin
-/outputs/**/*.pt
-/outputs/**/*.pth
-/outputs/**/*.ckpt
-/outputs/**/*.onnx
-/outputs/**/*.tar
-/outputs/**/*.tar.gz
-/outputs/**/*.tgz
-/outputs/**/*.zip
-/outputs/reliability_distillation/**/*.f32
-/outputs/reliability_distillation/**/selected/**/*.jpg
-/outputs/reliability_distillation/**/selected/**/*.JPG
-/outputs/reliability_distillation/**/selected/**/*.jpeg
-/outputs/reliability_distillation/**/selected/**/*.png
-/outputs/ubuntu_assets/datasets/**/*.jpg
-/outputs/ubuntu_assets/datasets/**/*.JPG
-/outputs/ubuntu_assets/datasets/**/*.jpeg
-/outputs/ubuntu_assets/datasets/**/*.png
-/outputs/datasets/**/*.jpg
-/outputs/datasets/**/*.JPG
-/outputs/datasets/**/*.jpeg
-/outputs/datasets/**/*.png
-/outputs/runpod/**/images/**/*.jpg
-/outputs/runpod/**/images/**/*.JPG
-/outputs/runpod/**/images/**/*.jpeg
-/outputs/runpod/**/images/**/*.png
-/outputs/experiment_runs/qwen_paired_readiness/plantwild_v2_private_extracted/**/*.jpg
-/outputs/experiment_runs/qwen_paired_readiness/plantwild_v2_private_extracted/**/*.JPG
-/outputs/experiment_runs/qwen_paired_readiness/plantwild_v2_private_extracted/**/*.jpeg
-/outputs/experiment_runs/qwen_paired_readiness/plantwild_v2_private_extracted/**/*.png
-
-# 2026-10-21: working research storage is not a Git backup. Explicitly promote
-# reviewed compact evidence through explicit file exceptions; once tracked it
-# stays versioned. Keep canonical archives, model assets and raw results on disk, not
-# in automatic whole-workspace snapshots. See docs/guides/GIT_STORAGE.md.
-/outputs/**
-!/outputs/README.md
-# Presentation renders and authoring scratch files are not source history.
-/output/
-# Exact, reviewed source receipts used by the 38-stage demo catalog. Opening
-# these parent directories does not admit their other children or raw payloads.
-!/outputs/analysis/
-!/outputs/analysis/5546bf0/
-!/outputs/analysis/5546bf0/primary_comparison_metrics.json
-!/outputs/analysis/d7237f9/
-!/outputs/analysis/d7237f9/final_corrected_results_analysis.md
-!/outputs/analysis/e428b99/
-!/outputs/analysis/e428b99/gemma_cross_family_validation.md
-!/outputs/final_demo/
-!/outputs/final_demo/20261021/
-!/outputs/final_demo/20261021/bridge-projection.json
-!/outputs/fyp_qwen_hierarchy_ec17c15/
-!/outputs/fyp_qwen_hierarchy_ec17c15/analysis/
-!/outputs/fyp_qwen_hierarchy_ec17c15/analysis/summary.json
-!/outputs/leaf_recognition/
-!/outputs/leaf_recognition/balanced_20261014/
-!/outputs/leaf_recognition/balanced_20261014/completed/
-!/outputs/leaf_recognition/balanced_20261014/completed/comparison.json
-!/outputs/reports/
-!/outputs/reports/2026-09-21_tomato_results_summary.md
-!/outputs/reports/2026-09-27_leaf_core_comparison.md
-!/outputs/reports/2026-10-08_semantic_abstention_results_limitations.md
-!/outputs/research_notes/
-!/outputs/research_notes/2026-09-24_substantive_refinement_local_run.md
-!/outputs/research_notes/2026-09-26_dino_followup_audit_integration.md
-!/outputs/research_notes/2026-09-28_geometry_training_execution.md
-!/outputs/research_notes/2026-09-29_patch_training_execution.md
-!/outputs/research_notes/2026-10-05_second_opinion_source_readout.md
-!/outputs/research_notes/2026-10-13_leaflab_guided_reliability.md
-!/outputs/research_notes/2026-10-14_leaflab_balanced_guidance_results.md
-!/outputs/research_notes/2026-10-14_leaflab_comparison_results.md
-!/outputs/research_notes/2026-10-14_leaflab_fixed_continuation_vote.md
-!/outputs/research_notes/2026-10-14_leaflab_korea_crop_continuation.md
-!/outputs/research_notes/2026-10-14_leaflab_shared_error_audit.md
-!/outputs/research_notes/2026-10-14_leaflab_taiwan_diagnostics.md
-!/outputs/research_notes/2026-10-15_leaflab_flowers102_execution.md
-/tmp/
-/submission/*.zip
-/submission/*.tar*
-
-# Bulk payloads and interrupted transfers, including historical nonstandard names.
+# Weights, model exports and arrays
+*.[pP][tT]
+*.[pP][tT][hH]
+*.[bB][iI][nN]
 *.safetensors
-*.pt
-*.pth
+*.SAFETENSORS
 *.ckpt
+*.CKPT
 *.onnx
-*.bin
+*.ONNX
+*.gguf
+*.GGUF
+*.ggml
+*.pt2
+*.tflite
+*.engine
 *.npz
+*.NPZ
 *.npy
+*.NPY
 *.f32
+*.pkl
+*.pickle
+*.joblib
+*.msgpack
+*.h5
+*.hdf5
+*.arrow
+*.parquet
+*.feather
+
+# Archives and incomplete transfers
 *.tar
 *.tar.*
 *.tgz
 *.zip
+*.bz2
+*.xz
+*.zst
+*.7z
+*.rar
 *.part
 *.partial
 *.range-recovery-candidate
 
-# Machine-private state must never be staged with a source milestone.
+# Local environments, dependencies and caches
+.venv/
+venv/
+env/
+node_modules
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.cache/
+.hf-cache/
+.torch-cache/
+hf_cache/
+huggingface/hub/
+.huggingface/
+.coverage
+htmlcov/
+
+# Credentials and local state
+.env
+.env.*
 .codex/
 *.pem
 *.key
@@ -151,50 +94,18 @@ wandb/
 *.sqlite-*
 *.db-wal
 *.db-shm
-.coverage
-htmlcov/
 
-# Rebuildable document/capture intermediates, not the authored report sources.
+# Editor files, logs and temporary workspaces
+.DS_Store
+*.swp
+*.swo
+*.tmp
+.local-logs/
+.worktrees/
+/tmp/
+
+# TeX intermediates
 *.aux
 *.fls
 *.fdb_latexmk
 *.synctex.gz
-/output/**/*.log
-/output/**/*.out
-/output/**/*.toc
-
-# Additional model/array/archive formats and common duplicate download stores.
-*.gguf
-*.ggml
-*.pt2
-*.pkl
-*.pickle
-*.joblib
-*.msgpack
-*.h5
-*.hdf5
-*.tflite
-*.engine
-*.arrow
-*.parquet
-*.feather
-*.bz2
-*.xz
-*.zst
-*.7z
-*.rar
-*.[pP][tT]
-*.[pP][tT][hH]
-*.[bB][iI][nN]
-*.SAFETENSORS
-*.ONNX
-*.CKPT
-*.NPZ
-*.NPY
-*.GGUF
-.cache/
-.hf-cache/
-.torch-cache/
-hf_cache/
-huggingface/hub/
-.huggingface/

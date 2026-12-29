@@ -1,16 +1,14 @@
 # 重放探索方案分析与作业脚本（S1–S4、E1–E4）
 
-对应方案：[`docs/current/新研究方案.md`](../../docs/current/新研究方案.md)“重放探索 E1–E4”一节；判读规则随提交 `32b56cc` 在结果返回前写定。
-
-本目录不在 v4 冻结分析快照（`freeze_v4._analysis_snapshot`）之内；所有脚本只读验证集或训练集教师缓存，绝不读取测试集，并拒绝写入 `step4_main`、`step4_mechanism`。
+统一入口处理开发集分析和作业生成，不在 v4 冻结分析快照内。作业生成器禁止将输出写入 `step4_main` 和 `step4_mechanism`。官方测试由独立的 [analysis_test.py](analysis_test.py) 核验 `analysis_v1` 冻结记录和解锁文件后执行。
 
 ## 统一入口
 
 ```bash
-python -m analysis.ravd_replay <s4|step0|jobs-a|check-reuse|eval-a|jobs-c|eval-c> [args...]
+python -m analysis.ravd_replay --help
 ```
 
-## 1. 第 0 步（不训练）
+## 验证预测与目标诊断（不训练）
 
 ### 列出需要从服务器取回的 D1–D3 验证预测目录
 
@@ -36,7 +34,7 @@ python -m analysis.ravd_replay s4 s4_spec.json --json s4.json --markdown s4.md
 
 - 在 E1 实际使用的单环置换 `perms.cycle_table(..., SALT_VFIXED)` 上报告 KL、JS（nat）、argmax 一致率、真类概率差，以及对照重复整图目标与九窗均值的同一组指标，并附 `views.grid_boxes` 的像素 IoU 表。
 
-## 2. 版本 A（`releases/e40ca15`）：E1、基线复跑与 E2
+## E1、基线复跑与 E2
 
 服务器 `releases/e40ca15` 目录保持只读，不在其中放入或修改任何文件；配置由本地或外部工作树生成后交由 `releases/e40ca15` 执行训练，结果写入 `diag_R1`、`diag_R2`。
 
@@ -48,7 +46,7 @@ python -m analysis.ravd_replay jobs-a prepare spec_a.json
 # （生成 E2 前会显式核对 ViT 硬标签标定与 ViT crop_replay 标定的初始状态和 8 个批次一致）
 python -m analysis.ravd_replay jobs-a queues spec_a.json
 
-# 训练返回后执行第 5.3 节跨批次基线复用审计
+# 训练返回后执行跨批次基线复用审计
 python -m analysis.ravd_replay check-reuse \
   --d1-d3-runs "$D1_D3_RUNS" --new-runs "$NEW_RUNS" \
   --json reuse_audit.json --markdown reuse_audit.md
@@ -62,9 +60,9 @@ python -m analysis.ravd_replay eval-a \
   --json e1_e2.json --markdown e1_e2.md
 ```
 
-## 3. 版本 C（独立机制扩展分支）：E3 与 E4
+## E3 与 E4
 
-E3（30 作业 + 2 标定，写 `diag_R3`）与 E4（40 作业 + 4 标定，写 `diag_R4`）在版本 C 上同批运行，不与 D1–D3 跨版本配对。
+E3（30 作业 + 2 标定，写 `diag_R3`）与 E4（40 作业 + 4 标定，写 `diag_R4`）同批运行，不与 D1–D3 跨批配对。
 
 ```bash
 # 生成 G_modern_rrc 单轮冒烟测试配置（E4 提交全量前先在单张 L40 实测墙钟与显存）
