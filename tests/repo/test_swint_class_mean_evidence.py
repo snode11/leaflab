@@ -1,9 +1,13 @@
 """Check that the anonymous Swin-T class-mean package reproduces its report and rejects altered data."""
 import copy
 import json
+from pathlib import Path
 import sys
 
 import pytest
+
+if not (Path(__file__).resolve().parents[2] / "paper").is_dir():
+    pytest.skip("requires the local paper/ checkout", allow_module_level=True)
 
 from tools import paper_analysis_tables as tables
 

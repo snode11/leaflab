@@ -11,9 +11,9 @@ import pytest
 import torch
 
 from experiments.ravd import benchmark
-from tools.paper_tables_data import benchmark_models
 
 
+BENCHMARK = "outputs/ravd/returns/20261204_效率与部位/benchmark/benchmark.json"
 SPECS = [
     {"backbone": "mobilenet_v3_small", "input_resolution": 224, "num_classes": 2},
     {"backbone": "resnet18", "trainable_stages": ["layer4"], "num_classes": 2},
@@ -64,6 +64,19 @@ def assert_series(raw, timings, prefix, count):
                          "p10": p10, "p90": p90, "min": ms.min(), "max": ms.max()}
     np.testing.assert_array_equal(sum(raw[f"{prefix}.{stage}_ns"] for stage in STAGES),
                                   raw[f"{prefix}.end_to_end_ns"])
+
+
+def benchmark_models(benchmark):
+    if (benchmark["schema"] != "ravd_benchmark_v1" or benchmark["data"]["split"] != "val"
+            or benchmark["data"]["dataset"] != "cub" or benchmark["settings"]["summary_unit"] != "ms"):
+        raise ValueError(f"expected a CUB validation benchmark with timings in ms: {BENCHMARK}")
+    indexed = {}
+    for model in benchmark["models"]:
+        key = (model["backbone"], model["num_views"], model["input_resolution"])
+        if key in indexed:
+            raise ValueError(f"duplicate benchmark model {key}")
+        indexed[key] = model
+    return indexed
 
 
 def assert_report(report, out, devices):
