@@ -246,6 +246,10 @@ def _provenance(config, device):
     inputs = {k: file_sha256(path) if path is not None else None for k, path in paths.items()}
     gpu = torch.cuda.get_device_properties(device) if device.type == "cuda" else None
     uuid = getattr(gpu, "uuid", None)
+    if gpu is not None and uuid is None:
+        # Older PyTorch does not expose the UUID; launchers pin one card by UUID in CUDA_VISIBLE_DEVICES.
+        visible = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+        uuid = visible if visible.startswith("GPU-") and "," not in visible else None
     return {"config_sha256": config_sha256(config), "code_sha256": _json_sha256(code),
             "code_files_sha256": code, "input_sha256": inputs, "device": str(device),
             "torch_version": str(torch.__version__), "cuda_version": torch.version.cuda,

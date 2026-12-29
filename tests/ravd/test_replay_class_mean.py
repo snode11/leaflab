@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 import subprocess
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -785,3 +786,19 @@ def test_end_to_end_freeze_verify_and_anonymous_export(study, monkeypatch):
     write(bad_rec, dict(read(bad_rec), initial_state_sha256="unpaired-with-Gc"))
     with pytest.raises(ValueError, match="unpaired"):
         dev.audit_paired(study, pre)
+
+
+@pytest.mark.parametrize("visible, reported, expected", [
+    ("GPU-pinned", None, "GPU-pinned"),       # PyTorch 2.4 does not expose the UUID
+    ("GPU-pinned", "GPU-torch", "GPU-torch"),
+    ("GPU-a,GPU-b", None, None),
+    ("2", None, None),
+])
+def test_run_record_names_the_pinned_gpu(monkeypatch, visible, reported, expected):
+    properties = SimpleNamespace(name="NVIDIA L40", **({"uuid": reported} if reported else {}))
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda device: properties)
+    monkeypatch.setattr(train, "file_sha256", lambda path: "digest")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visible)
+    config = dict({key: "file.npz" for key in train._INPUT_FILES}, method_params={})
+    record = train._provenance(config, torch.device("cuda:0"))
+    assert (record["gpu_name"], record["gpu_uuid"]) == ("NVIDIA L40", expected)
