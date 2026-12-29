@@ -1,6 +1,6 @@
 """Pre-submission checks for the IJCAI-27 paper in paper/ijcai2027.
 
-The script compiles the paper (pdflatex, bibtex, pdflatex until labels settle) into a
+The script compiles the paper with pdflatex and bibtex or Tectonic into a
 temporary directory and reports:
 
 * pages: body pages (main content and appendices, up to the ``paper-check:body-end`` label
@@ -293,13 +293,22 @@ def normalise_terms(terms):
 
 # ---------------------------------------------------------------- build
 
-def build(paper_dir, main_name, outdir):
-    """Compile main.tex into outdir; return paths of the PDF, aux, log and blg files."""
-    for tool in ("pdflatex", "bibtex"):
-        if shutil.which(tool) is None:
-            raise CheckError(f"{tool} not found; install TeX Live or pass --pdf/--aux/--log")
-    paper_dir, outdir = Path(paper_dir).resolve(), Path(outdir).resolve()
-    outdir.mkdir(parents=True, exist_ok=True)
+def _run_tex(command, cwd, env=None, timeout=300):
+    try:
+        result = subprocess.run(command, cwd=cwd, env=env, timeout=timeout, check=False,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                encoding="utf-8", errors="replace")
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise CheckError(f"cannot run {command[0]}: {error}") from error
+    if result.returncode:
+        # Tectonic prints the source diagnostic before its engine failure summary.
+        output = result.stdout.strip()
+        error = re.search(r"^(?:error: |! |[^:\n]+:\d+: )", output, re.MULTILINE)
+        detail = output[error.start():error.start() + 1500] if error else output[-1500:]
+        raise CheckError(f"{command[0]} exited with {result.returncode}: {detail}")
+
+
+def _build_tex_live(paper_dir, main_name, outdir):
     stem = Path(main_name).stem
     latex = ["pdflatex", "-interaction=nonstopmode", "-file-line-error",
              f"-output-directory={outdir}", main_name]
@@ -308,28 +317,52 @@ def build(paper_dir, main_name, outdir):
                BSTINPUTS=f"{paper_dir}{os.pathsep}{os.environ.get('BSTINPUTS', '')}")
 
     def run_latex():
-        subprocess.run(latex, cwd=paper_dir, capture_output=True, env=env, timeout=300,
-                       check=False)
+        _run_tex(latex, paper_dir, env)
         log_path = outdir / f"{stem}.log"
         if not log_path.is_file():
             raise CheckError("pdflatex produced no log")
         return log_path.read_text(encoding="latin-1")
 
-    log = run_latex()
+    run_latex()
     aux = outdir / f"{stem}.aux"
     if aux.is_file() and "\\bibdata" in aux.read_text(encoding="latin-1"):
-        subprocess.run(["bibtex", stem], cwd=outdir, capture_output=True, env=env,
-                       timeout=120, check=False)
-        log = run_latex()
+        _run_tex(["bibtex", stem], outdir, env, timeout=120)
+        run_latex()
     for _ in range(MAX_LATEX_RUNS - 2):
         log = run_latex()
         if not RERUN_RE.search(log):
             break
-    pdf = outdir / f"{stem}.pdf"
-    fatal = re.search(r"^(?:.*:\d+: |! ).*$", log, re.MULTILINE)
-    if not pdf.is_file():
-        raise CheckError("pdflatex produced no PDF" + (f": {fatal.group(0)}" if fatal else ""))
-    return pdf, aux, outdir / f"{stem}.log", outdir / f"{stem}.blg"
+
+
+def build(paper_dir, main_name, outdir):
+    """Return PDF, aux, log and blg paths. Only bibliography builds produce a blg."""
+    tex_live = shutil.which("pdflatex") and shutil.which("bibtex")
+    if not tex_live and not shutil.which("tectonic"):
+        raise CheckError("need both pdflatex and bibtex, or tectonic, "
+                         "or pass --pdf/--aux/--log/--blg")
+    paper_dir, outdir = Path(paper_dir).resolve(), Path(outdir).resolve()
+    outdir.mkdir(parents=True, exist_ok=True)
+    stem = Path(main_name).stem
+    pdf, aux, log, blg = (outdir / f"{stem}.{ext}" for ext in ("pdf", "aux", "log", "blg"))
+    # Require fresh outputs even when the caller reuses a build directory.
+    with tempfile.TemporaryDirectory(dir=outdir) as tmp:
+        work = Path(tmp)
+        if tex_live:
+            _build_tex_live(paper_dir, main_name, work)
+        else:
+            _run_tex(["tectonic", "--only-cached", "--keep-logs", "--keep-intermediates",
+                      "--outdir", str(work), main_name], paper_dir)
+        for path in (pdf, aux, log):
+            if not (work / path.name).is_file():
+                raise CheckError(f"build produced no {path.name}")
+        if not (work / blg.name).is_file():
+            if "\\bibdata" in (work / aux.name).read_text(encoding="latin-1"):
+                raise CheckError(f"build produced no {blg.name}")
+            blg.unlink(missing_ok=True)
+        for path in work.iterdir():
+            if path.is_file():
+                path.replace(outdir / path.name)
+    return pdf, aux, log, blg
 
 
 # ---------------------------------------------------------------- PDF

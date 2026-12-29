@@ -1,7 +1,8 @@
-"""Paper checks on synthetic TeX sources, logs and page texts; builds need TeX Live."""
+"""Paper checks on synthetic inputs and builds with TeX Live or Tectonic."""
 import importlib.util
 from pathlib import Path
 import shutil
+import subprocess
 
 import pytest
 
@@ -9,8 +10,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools/paper_check.py"
 PAPER = ROOT / "paper/ijcai2027"
-HAS_TEX = all(shutil.which(tool) for tool in ("pdflatex", "bibtex", "pdftotext"))
+HAS_TEX = bool(shutil.which("tectonic") or (shutil.which("pdflatex") and shutil.which("bibtex")))
+HAS_PDF_READER = bool(shutil.which("pdftotext") or importlib.util.find_spec("pypdf"))
 HAS_PAPER = (PAPER / "main.tex").is_file()
+requires_paper_build = pytest.mark.skipif(
+    not (HAS_TEX and HAS_PDF_READER and HAS_PAPER),
+    reason="needs paper/ijcai2027, TeX Live or Tectonic, and a PDF reader")
 
 
 @pytest.fixture(scope="module")
@@ -119,6 +124,16 @@ def test_normalise_terms_drops_short_terms(check):
     assert check.normalise_terms({"Jane  Roe", "abc", "jroe"}) == ["Jane Roe", "jroe"]
 
 
+def test_tracked_identity_in_unused_review(check, tmp_path):
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    paper = tmp_path / "paper/ijcai2027"
+    write(paper / "reviews/internal.md", "By Jane Roe\n")
+    assert check.check_tracked_anonymity(paper, ["Jane Roe"]) == []
+    subprocess.run(["git", "add", "-f", "--", "reviews/internal.md"], cwd=paper, check=True)
+    assert check.check_tracked_anonymity(paper, ["Jane Roe"]) == [
+        check.Finding("identity term", "reviews/internal.md:1:4", "Jane Roe")]
+
+
 # ---------------------------------------------------------------- logs and pages
 
 def test_body_end_page_from_aux(check):
@@ -221,7 +236,22 @@ def synthetic_paper(root, paragraphs, extra=""):
     return root
 
 
-@pytest.mark.skipif(not (HAS_TEX and HAS_PAPER), reason="needs local paper/ijcai2027 checkout and TeX Live")
+@pytest.mark.skipif(not HAS_TEX, reason="needs TeX Live or Tectonic")
+def test_failed_build_reports_tex_error_with_old_outputs(check, tmp_path):
+    paper, outdir = tmp_path / "paper", tmp_path / "build"
+    write(paper / "main.tex", r"""\documentclass{article}
+\begin{document}
+\NoSuchPaperCommand
+\end{document}
+""")
+    for ext in ("pdf", "aux", "log", "blg"):
+        write(outdir / f"main.{ext}", "stale")
+    with pytest.raises(check.CheckError, match="Undefined control sequence"):
+        check.build(paper, "main.tex", outdir)
+    assert (outdir / "main.pdf").read_text() == "stale"
+
+
+@requires_paper_build
 def test_build_detects_overlong_body_and_leaks(check, tmp_path, capsys):
     paper = synthetic_paper(tmp_path / "paper", 70,
                             extra="Code at \\url{https://github.com/jroe/project} "
@@ -240,7 +270,7 @@ def test_build_detects_overlong_body_and_leaks(check, tmp_path, capsys):
     assert report["question_marks"]
 
 
-@pytest.mark.skipif(not (HAS_TEX and HAS_PAPER), reason="needs local paper/ijcai2027 checkout and TeX Live")
+@requires_paper_build
 def test_build_passes_short_anonymous_paper(check, tmp_path, capsys):
     paper = synthetic_paper(tmp_path / "paper", 3)
     status = check.main(["--paper-dir", str(paper), "--no-git-terms",
@@ -250,7 +280,7 @@ def test_build_passes_short_anonymous_paper(check, tmp_path, capsys):
     assert "Page limit: OK" in out and "Anonymity: OK" in out
 
 
-@pytest.mark.skipif(not (HAS_TEX and HAS_PAPER), reason="needs local paper/ijcai2027 checkout and TeX Live")
+@requires_paper_build
 def test_repository_paper_builds(check, tmp_path, capsys):
     status = check.main(["--outdir", str(tmp_path / "build"), "--json"])
     report = check.json.loads(capsys.readouterr().out)
