@@ -19,7 +19,8 @@ from experiments.ravd.objectives import build_objective
 from experiments.ravd.single_comparisons import EDGE_PAIRS, edge_geometry
 from experiments.ravd.single_ranking import REPLAY_RANK, STRIP_RANK, ranking_loss
 from tests.ravd.test_single_ranking import SpatialStudent, _batch
-from tests.ravd.test_single_step3 import _full_batch, _inputs, _main_config, _run
+from tests.ravd.test_single_step3 import (_assert_control_inherits_main, _assert_zero_coefficients,
+                                          _full_batch, _inputs, _main_config)
 
 
 RANKING_MAINS = ("region_rank", "edge_rank", *REPLAY_RANK)
@@ -302,17 +303,7 @@ CASES = [(c, m) for c in NEW_CONTROLS for m in RANKING_MAINS]
 
 @pytest.mark.parametrize("control,main", CASES)
 def test_zero_coefficients_keep_the_single_image_path(control, main):
-    model = SpatialStudent(3).double()
-    batch = _full_batch([(11, 7), (7, 11)])
-    batch["edge_mask"] = batch["valid_edges"].clone()
-    deployed = model(batch["views"])["s_over"]
-    base, _ = build_objective("A", {"kd_weight": 0.25}, 0, 0)({"s_over": deployed, "pooled": deployed}, batch, 1)
-    seen = []
-    with model.encoder.register_forward_pre_hook(lambda _, args: seen.append(args[0])):
-        actual, parts = training._control_objective(control, main, 0.25, 0., 0.)(model, batch, 1)
-    expected = [batch["views"][:, 0], *(batch["crop_views"].unbind(1) if main in REPLAY_RANK else ())]
-    assert len(seen) == len(expected) and all(torch.equal(a, b) for a, b in zip(seen, expected))
-    assert torch.equal(actual, base) and parts["G"] == base.item()
+    _assert_zero_coefficients(control, main, edge_mask=True)
 
 
 def test_active_strip_control_adds_strip_ranking_to_replay():
@@ -338,21 +329,7 @@ def test_controls_inherit_main_replay_coefficients_and_order(mech, control, main
                              else mech.reports[STRIP_RANK]["ratio"] * 0.25)
     if control != step3.STRIP_CONTROL:
         assert cfg.get("coef_b") == main_cfg.get("coef_b")
-    for key in ("coef_a", "coef_b") if main in REPLAY_RANK else ("coef_a",):
-        with pytest.raises(ValueError, match="calibration"):
-            training.training_objective({**cfg, key: np.nextafter(cfg[key], np.inf)})
-    main_record, _ = _run(main_cfg)
-    record, entry = _run(cfg)
-    main_history = json.loads((Path(cfg["output_dir"]) / main_cfg["run_name"] / "history.json").read_bytes())
-    assert entry["order_sha256"] == main_history[0]["order_sha256"]
-    assert record["initial_state_sha256"] == main_record["initial_state_sha256"]
-    parts = entry["loss_components"]
-    term = control if control == step3.STRIP_CONTROL else "ranking"
-    if main in REPLAY_RANK:
-        expected = parts["G"] + cfg["coef_a"] * parts["replay"] + cfg["coef_b"] * parts[term]
-    else:
-        expected = parts["G"] + cfg["coef_a"] * parts[term]
-    assert parts["total"] == pytest.approx(expected, rel=2e-7)
+    _assert_control_inherits_main(main_cfg, cfg, main, control if control == step3.STRIP_CONTROL else "ranking")
 
 
 # ------------------------------------------------------------- edge-readout comparison

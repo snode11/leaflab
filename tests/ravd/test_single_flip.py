@@ -122,26 +122,25 @@ def test_mirror_permutations():
         assert old == (mirrored[::-1] if flip.EDGE_REVERSED[e] else mirrored)
 
 
-@pytest.mark.parametrize("width", range(1, 16))
-@pytest.mark.parametrize("height", (1, 2, 3, 4, 5, 8, 9, 13))
-def test_mirrored_boxes_have_the_reordered_edge_validity(width, height):
-    boxes = torch.tensor(views.grid_boxes(width, height)[1:]) / torch.tensor([width, height] * 2)
-    valid = edge_geometry(boxes[None])[-1][0]
+def test_mirrored_boxes_have_the_reordered_edge_validity():
     margins = torch.tensor([0., 2., 2., -1., 3., 0., 5., -4., 1.])
-
-    def labels(m):
-        return torch.stack([0.5 * (1 + torch.sign(m[a] - m[b])) for a, b in EDGE_PAIRS])
-
-    sample = {"views": torch.zeros(1, 3, 2, 2), "region_boxes": boxes, "valid_edges": valid,
-              "edge_targets": labels(margins)}
-    mirrored = flip.mirror_sample(sample)
-    assert torch.equal(edge_geometry(mirrored["region_boxes"][None])[-1][0], mirrored["valid_edges"])
-    # Mirroring the coordinates, not regenerating the grid: equal to the pixel boxes of the mirrored image.
-    pixel = torch.tensor([(width - r, t, width - l, b) for l, t, r, b in views.grid_boxes(width, height)[1:]])
-    torch.testing.assert_close(mirrored["region_boxes"],
-                               (pixel / torch.tensor([width, height] * 2))[list(flip.CROP_PERMUTATION)])
-    # Labels from the mirrored margins, ties included.
-    assert torch.equal(mirrored["edge_targets"], labels(margins[list(flip.CROP_PERMUTATION)]))
+    perm = list(flip.CROP_PERMUTATION)
+    labels = lambda m: torch.stack([0.5 * (1 + torch.sign(m[a] - m[b])) for a, b in EDGE_PAIRS])
+    targets, expected = labels(margins), labels(margins[perm])
+    for width in range(1, 16):
+        for height in (1, 2, 3, 4, 5, 8, 9, 13):
+            tag, scale = f"width={width}, height={height}", torch.tensor([width, height] * 2)
+            grid = views.grid_boxes(width, height)[1:]
+            boxes = torch.tensor(grid) / scale
+            mirrored = flip.mirror_sample({"views": torch.zeros(1, 3, 2, 2), "region_boxes": boxes,
+                                           "valid_edges": edge_geometry(boxes[None])[-1][0], "edge_targets": targets})
+            assert torch.equal(edge_geometry(mirrored["region_boxes"][None])[-1][0], mirrored["valid_edges"]), tag
+            # Mirroring the coordinates, not regenerating the grid: equal to the pixel boxes of the mirrored image.
+            pixel = torch.tensor([(width - r, t, width - l, b) for l, t, r, b in grid])
+            torch.testing.assert_close(mirrored["region_boxes"], (pixel / scale)[perm],
+                                       msg=lambda m, t=tag: f"{t}\n{m}")
+            # Labels from the mirrored margins, ties included.
+            assert torch.equal(mirrored["edge_targets"], expected), tag
 
 
 def test_unknown_sample_fields_are_rejected():

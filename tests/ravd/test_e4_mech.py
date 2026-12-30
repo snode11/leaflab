@@ -119,6 +119,20 @@ def _calibrate_pair(paths: dict[str, dict[str, str]], cal_dir: Path, run_out: st
         )
 
 
+def _write_ru_calibration(tmp_path: Path, ds_paths: dict[str, str], ratio: float) -> None:
+    base_cfg = jobs.calibration_base_config("aircraft", ds_paths, output_dir=str(tmp_path / "runs"))
+    evaluate.write_json(Path(ds_paths["region_uniform_scale_path"]), {
+        "method": "region_uniform",
+        "kd_weight": 0.25,
+        "seed": 17,
+        "initial_state_sha256": "0" * 64,
+        "image_ids": [[f"id_{b}_{i}" for i in range(12)] for b in range(8)],
+        "ratio": ratio,
+        "scale_inputs": single_training._scale_inputs(base_cfg),
+        "target_sha256": file_sha256(ds_paths["region_targets_path"]),
+    })
+
+
 def test_default_region_uniform_bitwise_identical_to_7702e37(tmp_path):
     """Default modern_ft region_uniform val_recal must be byte-exact against commit 7702e37."""
     ds_paths = _make_dataset(tmp_path, "aircraft", n_train=25)
@@ -127,19 +141,7 @@ def test_default_region_uniform_bitwise_identical_to_7702e37(tmp_path):
     weights_path = tmp_path / "mnv3l_test.pth"
     torch.save(models.mobilenet_v3_large(weights=None).state_dict(), weights_path)
     ds_paths["pretrained_state_path"] = str(weights_path)
-
-    base_cfg = jobs.calibration_base_config("aircraft", ds_paths, output_dir=str(tmp_path / "runs"))
-    scale_inputs = single_training._scale_inputs(base_cfg)
-    evaluate.write_json(Path(ds_paths["region_uniform_scale_path"]), {
-        "method": "region_uniform",
-        "kd_weight": 0.25,
-        "seed": 17,
-        "initial_state_sha256": "0" * 64,
-        "image_ids": [[f"id_{b}_{i}" for i in range(12)] for b in range(8)],
-        "ratio": 1.0,
-        "scale_inputs": scale_inputs,
-        "target_sha256": file_sha256(ds_paths["region_targets_path"]),
-    })
+    _write_ru_calibration(tmp_path, ds_paths, 1.0)
 
     ru_job = jobs.MechJob("aircraft", "region_uniform", "region_uniform", "val_recal", 101)
     cfg = jobs.config_for(
@@ -193,17 +195,7 @@ def test_default_region_uniform_bitwise_identical_to_7702e37(tmp_path):
 def test_vfixed_permutation_properties(tmp_path):
     """vfixed preserves each image's 9-target multiset via a fixed-point-free 9-cycle (SALT_VFIXED)."""
     ds_paths = _make_dataset(tmp_path, "aircraft", n_train=25)
-    base_cfg = jobs.calibration_base_config("aircraft", ds_paths, output_dir=str(tmp_path / "runs"))
-    evaluate.write_json(Path(ds_paths["region_uniform_scale_path"]), {
-        "method": "region_uniform",
-        "kd_weight": 0.25,
-        "seed": 17,
-        "initial_state_sha256": "0" * 64,
-        "image_ids": [[f"id_{b}_{i}" for i in range(12)] for b in range(8)],
-        "ratio": 1.2,
-        "scale_inputs": single_training._scale_inputs(base_cfg),
-        "target_sha256": file_sha256(ds_paths["region_targets_path"]),
-    })
+    _write_ru_calibration(tmp_path, ds_paths, 1.2)
     job = jobs.MechJob("aircraft", "region_uniform_vfixed", "region_uniform_vfixed", "val_recal", 101)
     cfg = jobs.config_for(
         job, ds_paths, {"region_uniform": {"aircraft": 1.2}, "region_sdd": {"aircraft": 1.0}},
@@ -217,17 +209,7 @@ def test_vfixed_permutation_properties(tmp_path):
 def test_donor_table_same_class_other_fold_and_loader_validation(tmp_path):
     """Donor table chooses same-class, different-fold donors deterministically with zero failures."""
     ds_paths = _make_dataset(tmp_path, "aircraft", n_train=25)
-    base_cfg = jobs.calibration_base_config("aircraft", ds_paths, output_dir=str(tmp_path / "runs"))
-    evaluate.write_json(Path(ds_paths["region_uniform_scale_path"]), {
-        "method": "region_uniform",
-        "kd_weight": 0.25,
-        "seed": 17,
-        "initial_state_sha256": "0" * 64,
-        "image_ids": [[f"id_{b}_{i}" for i in range(12)] for b in range(8)],
-        "ratio": 1.2,
-        "scale_inputs": single_training._scale_inputs(base_cfg),
-        "target_sha256": file_sha256(ds_paths["region_targets_path"]),
-    })
+    _write_ru_calibration(tmp_path, ds_paths, 1.2)
     job = jobs.MechJob("aircraft", "region_uniform_donor", "region_uniform_donor", "val_recal", 101)
     cfg = jobs.config_for(
         job, ds_paths, {"region_uniform": {"aircraft": 1.2}, "region_sdd": {"aircraft": 1.0}},
@@ -254,17 +236,7 @@ def test_donor_table_same_class_other_fold_and_loader_validation(tmp_path):
 def test_flip_rule_preserves_physical_region_target_pair(tmp_path, arm):
     """After horizontal flip, every box receives the exact same target as the same physical region unflipped."""
     ds_paths = _make_dataset(tmp_path, "aircraft", n_train=25)
-    base_cfg = jobs.calibration_base_config("aircraft", ds_paths, output_dir=str(tmp_path / "runs"))
-    evaluate.write_json(Path(ds_paths["region_uniform_scale_path"]), {
-        "method": "region_uniform",
-        "kd_weight": 0.25,
-        "seed": 17,
-        "initial_state_sha256": "0" * 64,
-        "image_ids": [[f"id_{b}_{i}" for i in range(12)] for b in range(8)],
-        "ratio": 1.0,
-        "scale_inputs": single_training._scale_inputs(base_cfg),
-        "target_sha256": file_sha256(ds_paths["region_targets_path"]),
-    })
+    _write_ru_calibration(tmp_path, ds_paths, 1.0)
     job = jobs.MechJob("aircraft", arm, arm, "val_recal", 101)
     cfg = jobs.config_for(
         job, ds_paths, {"region_uniform": {"aircraft": 1.0}, "region_sdd": {"aircraft": 1.0}},

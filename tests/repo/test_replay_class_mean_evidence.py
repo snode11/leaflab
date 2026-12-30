@@ -1,48 +1,22 @@
 """Check that the anonymous crop-replay class-mean package reproduces its report and rejects altered data."""
 import copy
-import json
-from pathlib import Path
-import sys
 
 import pytest
 
-if not (Path(__file__).resolve().parents[2] / "paper").is_dir():
-    pytest.skip("requires the local paper/ checkout", allow_module_level=True)
+from tests.repo._evidence import (assert_anonymous, assert_reproduces_and_rejects_bit_flip,
+                                  replay_fixture, study_fixture, tables)
 
-from tools import paper_analysis_tables as tables
-
-EVIDENCE = tables.REPO / "paper/ijcai2027/evidence"
-INPUTS = EVIDENCE / "inputs"
-
-
-@pytest.fixture(scope="module")
-def study():
-    return [json.loads((tables.REPO / p).read_bytes()) for p in (
-        tables.CROPMEAN_PLAN, tables.CROPMEAN_OUTCOMES, tables.CROPMEAN_REPORT, tables.TRAINING_SETTINGS)]
-
-
-@pytest.fixture
-def replay(monkeypatch):
-    monkeypatch.syspath_prepend(str(EVIDENCE))
-    import reproduce_replay_class_mean
-    yield reproduce_replay_class_mean
-    sys.modules.pop("reproduce_replay_class_mean", None)
+study = study_fixture(tables.CROPMEAN_PLAN, tables.CROPMEAN_OUTCOMES, tables.CROPMEAN_REPORT,
+                      tables.TRAINING_SETTINGS)
+replay = replay_fixture("reproduce_replay_class_mean")
 
 
 def test_package_is_anonymous(study):
-    text = json.dumps(study[:3])
-    assert text.isascii()
-    assert "/home/" not in text and "/Users/" not in text and "sha256" not in text
+    assert_anonymous(study[:3], ascii_only=True)
 
 
 def test_report_reproduces_and_altered_bits_are_rejected(study, replay):
-    plan, outcomes, report, _ = study
-    assert replay.analyze(plan, outcomes, INPUTS) == report
-    altered = copy.deepcopy(outcomes)
-    row = altered["selections"][0]
-    row["bits"] = ("0" if row["bits"][0] == "1" else "1") + row["bits"][1:]
-    with pytest.raises(ValueError, match="selection"):
-        replay.analyze(plan, altered, INPUTS)
+    assert_reproduces_and_rejects_bit_flip(*study[:3], replay)
 
 
 def test_table_reports_every_registered_statistic(study):

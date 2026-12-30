@@ -241,10 +241,11 @@ CASES = ([(m, None) for m in sorted(step3.MAIN_METHODS)]
          + [(c, m) for c in sorted(step3.TERM_CONTROLS) for m in step3.CONTROL_MAINS])
 
 
-@pytest.mark.parametrize("method,main", CASES)
-def test_zero_coefficients_match_single_image_path_with_one_overview_encoding(method, main):
+def _assert_zero_coefficients(method, main=None, *, edge_mask=False):
     model = SpatialStudent(3).double()
     batch = _full_batch([(11, 7), (7, 11)])
+    if edge_mask:
+        batch["edge_mask"] = batch["valid_edges"].clone()
     deployed = model(batch["views"])["s_over"]
     base, _ = build_objective("A", {"kd_weight": 0.25}, 0, 0)({"s_over": deployed, "pooled": deployed}, batch, 1)
     seen, logits = [], []
@@ -260,6 +261,11 @@ def test_zero_coefficients_match_single_image_path_with_one_overview_encoding(me
         expected.extend(batch["crop_views"].unbind(1))
     assert len(seen) == len(expected) and all(torch.equal(a, b) for a, b in zip(seen, expected))
     assert torch.equal(logits[0], deployed) and torch.equal(actual, base) and parts["G"] == base.item()
+
+
+@pytest.mark.parametrize("method,main", CASES)
+def test_zero_coefficients_match_single_image_path_with_one_overview_encoding(method, main):
+    _assert_zero_coefficients(method, main)
 
 
 def test_active_terms_add_to_g_with_their_coefficient():
@@ -602,14 +608,26 @@ CONTROL_CASES = ([(c, m) for c in sorted(step3.CONFUSER_CONTROLS) for m in ("reg
                  + [(c, m) for c in sorted(step3.TERM_CONTROLS) for m in step3.CONTROL_MAINS])
 
 
-@pytest.mark.parametrize("control,main", CONTROL_CASES)
-def test_controls_inherit_main_coefficients_and_order(prepared, control, main):
-    main_cfg = _main_config(prepared, main)
-    main_cfg["run_name"] = f"main_{main}"
-    cfg = _control_config(prepared, control, main)
+def _assert_control_inherits_main(main_cfg, cfg, main, term):
     for key in ("coef_a", "coef_b") if main in REPLAY_RANK else ("coef_a",):
         with pytest.raises(ValueError, match="calibration"):
             training.training_objective({**cfg, key: np.nextafter(cfg[key], np.inf)})
+    main_record, main_entry = _run(main_cfg)
+    record, entry = _run(cfg)
+    assert entry["order_sha256"] == main_entry["order_sha256"]
+    assert record["initial_state_sha256"] == main_record["initial_state_sha256"]
+    parts = entry["loss_components"]
+    if main in REPLAY_RANK:
+        expected = parts["G"] + cfg["coef_a"] * parts["replay"] + cfg["coef_b"] * parts[term]
+    else:
+        expected = parts["G"] + cfg["coef_a"] * parts[term]
+    assert parts["total"] == pytest.approx(expected, rel=2e-7)
+
+
+@pytest.mark.parametrize("control,main", CONTROL_CASES)
+def test_controls_inherit_main_coefficients_and_order(prepared, control, main):
+    main_cfg = {**_main_config(prepared, main), "run_name": f"main_{main}"}
+    cfg = _control_config(prepared, control, main)
     main_data, data = training.SingleImageTrainingData(main_cfg), training.SingleImageTrainingData(cfg)
     assert data.image_ids == main_data.image_ids and data.method == main
     if control in step3.CONFUSER_CONTROLS:
@@ -618,18 +636,7 @@ def test_controls_inherit_main_coefficients_and_order(prepared, control, main):
         with pytest.raises(ValueError, match="confuser source"):
             training.SingleImageTrainingData({**cfg, "control_targets_path": main_cfg.get(
                 "edge_targets_path", main_cfg["region_targets_path"])})
-    main_record, _ = _run(main_cfg)
-    record, entry = _run(cfg)
-    main_history = json.loads((Path(cfg["output_dir"]) / main_cfg["run_name"] / "history.json").read_bytes())
-    assert entry["order_sha256"] == main_history[0]["order_sha256"]
-    assert record["initial_state_sha256"] == main_record["initial_state_sha256"]
-    parts = entry["loss_components"]
-    term = "ranking" if control in step3.CONFUSER_CONTROLS else control
-    if main in REPLAY_RANK:
-        expected = parts["G"] + cfg["coef_a"] * parts["replay"] + cfg["coef_b"] * parts[term]
-    else:
-        expected = parts["G"] + cfg["coef_a"] * parts[term]
-    assert parts["total"] == pytest.approx(expected, rel=2e-7)
+    _assert_control_inherits_main(main_cfg, cfg, main, "ranking" if control in step3.CONFUSER_CONTROLS else control)
 
 
 def test_control_and_step3_configuration_errors(prepared):

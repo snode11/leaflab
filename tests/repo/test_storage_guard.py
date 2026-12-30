@@ -56,7 +56,7 @@ def test_small_source_and_evidence_admitted(guard, repo, name):
     guard.check_staged(repo)
 
 
-@pytest.mark.parametrize("name", [
+FORBIDDEN_PATHS = (
     "forced.PT", "w.PTH", "x.safetensors", "weights.BIN", "x.gguf", "x.npz",
     "x.npy", "x.f32", "x.ckpt", "x.onnx", "x.tar", "x.TAR.GZ", "x.tar.weird",
     "x.GGML", "x.PT2", "x.pkl", "x.pickle", "x.joblib", "x.msgpack", "x.h5",
@@ -68,7 +68,15 @@ def test_small_source_and_evidence_admitted(guard, repo, name):
     "huggingface/hub/models--synthetic/config.json",
     "outputs/HuggingFace/Hub/models--synthetic/config.json",
     ".huggingface/token", "outputs/.huggingface/config.json",
-])
+)
+
+
+def test_forbidden_path_rules(guard):
+    for name in FORBIDDEN_PATHS:
+        assert guard._forbidden(name), f"allowed forbidden path: {name}"
+
+
+@pytest.mark.parametrize("name", ["forced.PT", ".codex/session.json", "models/config.json"])
 def test_force_added_forbidden_paths_refused(guard, repo, name):
     add(repo, name)
     with pytest.raises(guard.GuardError, match="forbidden"):

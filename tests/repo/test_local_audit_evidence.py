@@ -194,6 +194,8 @@ def test_synthetic_pipeline_matches_server_exactly(package, tmp_path):
     import reproduce_local_audit as replay
 
     generators(tmp_path)
+    with (package.parent / "reproduce_audit.py").open("a") as module:
+        module.write("\ndef verified_report(inputs):\n    return json.loads((inputs / REPORT.name).read_bytes())\n")
     expected = synthetic(package)
     server = tmp_path / "outputs/ravd/local_audit/analysis.json"
     server.parent.mkdir(parents=True)

@@ -8,6 +8,8 @@ EVIDENCE = Path(__file__).resolve().parents[2] / "paper/ijcai2027/evidence"
 if not EVIDENCE.is_dir():
     pytest.skip("requires the local paper/ checkout", allow_module_level=True)
 
+pytestmark = pytest.mark.xdist_group("prior_evidence")
+
 
 @pytest.fixture(scope="module")
 def replay():

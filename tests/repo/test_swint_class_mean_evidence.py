@@ -1,48 +1,24 @@
 """Check that the anonymous Swin-T class-mean package reproduces its report and rejects altered data."""
 import copy
 import json
-from pathlib import Path
-import sys
 
 import pytest
 
-if not (Path(__file__).resolve().parents[2] / "paper").is_dir():
-    pytest.skip("requires the local paper/ checkout", allow_module_level=True)
+from tests.repo._evidence import (INPUTS, assert_anonymous, assert_reproduces_and_rejects_bit_flip,
+                                  replay_fixture, study_fixture, tables)
 
-from tools import paper_analysis_tables as tables
-
-EVIDENCE = tables.REPO / "paper/ijcai2027/evidence"
-INPUTS = EVIDENCE / "inputs"
-
-
-@pytest.fixture(scope="module")
-def study():
-    return [json.loads((tables.REPO / p).read_bytes())
-            for p in (tables.SWINT_PLAN, tables.SWINT_OUTCOMES, tables.SWINT_REPORT)]
-
-
-@pytest.fixture
-def replay(monkeypatch):
-    monkeypatch.syspath_prepend(str(EVIDENCE))
-    import reproduce_swint_class_mean
-    yield reproduce_swint_class_mean
-    sys.modules.pop("reproduce_swint_class_mean", None)
+study = study_fixture(tables.SWINT_PLAN, tables.SWINT_OUTCOMES, tables.SWINT_REPORT)
+replay = replay_fixture("reproduce_swint_class_mean")
 
 
 def test_package_is_anonymous(study):
-    text = json.dumps(study)
-    assert "/home/" not in text and "/Users/" not in text and "sha256" not in text
+    assert_anonymous(study)
 
 
 def test_report_reproduces_and_altered_bits_are_rejected(study, replay):
     plan, outcomes, report = study
-    archive = replay.archived(plan, INPUTS)
-    assert replay.analyze(plan, outcomes, archive) == report
-    altered = copy.deepcopy(outcomes)
-    row = altered["datasets"]["cub"]["selections"][0]
-    row["bits"] = ("0" if row["bits"][0] == "1" else "1") + row["bits"][1:]
-    with pytest.raises(ValueError, match="selection cub"):
-        replay.analyze(plan, altered, archive)
+    assert_reproduces_and_rejects_bit_flip(plan, outcomes, report, replay,
+                                           context=replay.archived(plan, INPUTS), dataset="cub")
 
 
 def test_generator_rejects_inconsistent_recalls_and_decisions(study):
