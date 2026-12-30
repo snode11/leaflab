@@ -111,7 +111,28 @@ def test_independent_teacher_conflicts(archive, tmp_path, capsys):
     assert teachers.main(["--check"], root=archive, inputs=out) == 1
     log = capsys.readouterr().out
     assert "formal_raw_temperature" in log and "oof_heads.npz" in log and "2.5" in log
-    assert "val_view_macro_recall[1]" in log and "0.30000000000000004" in log and "teacher_report.json" in log
+    assert "val_view_macro_recall[1]" not in log
+
+
+def test_view_recall_tolerance_only_applies_to_diagnostics(archive, tmp_path, capsys):
+    out = tmp_path / "out"
+    assert teachers.main(["--out", str(out)], root=archive) == 0
+    eps = np.finfo(np.float64).eps
+    path = archive / teachers.DIAGNOSTICS / "dinov2/cub.json"
+    scores = {"formal_raw_temperature": 1.5, "val_view_macro_recall": [0.2, 0.3 + 8 * eps]}
+    write(path, {"caches_and_scores": scores})
+    assert teachers.main(["--check"], root=archive, inputs=out) == 0
+
+    target = out / "teacher_dinov2_cub.json"
+    write(target, dict(read(target), val_view_macro_recall=[0.2 + eps, 0.3]))
+    scores["val_view_macro_recall"][1] = 0.3 + 9 * eps
+    scores["formal_raw_temperature"] += eps
+    write(path, {"caches_and_scores": scores})
+    assert teachers.main(["--check"], root=archive, inputs=out) == 1
+    log = capsys.readouterr().out
+    assert "val_view_macro_recall[1] 来源不一致" in log and "teacher_report.json" in log
+    assert "formal_raw_temperature 来源不一致" in log
+    assert "val_view_macro_recall[0] 目标不一致" in log
 
 
 def test_run_calibration_and_head_conflicts(archive, tmp_path, capsys):
@@ -188,9 +209,7 @@ def test_local_training_sources():
     audit, = settings.extract()
     audit.check(teachers.INPUTS / audit.filename)
     assert not audit.conflicts
-    assert set(audit.missing) <= {
-        "teacher.selected_l2.dinov2.cars", "modern_coef_a.mobilenet_v3_large.cars.crop_replay",
-        "modern_coef_a.swin_t.cub.crop_replay", "modern_coef_a.swin_t.aircraft.crop_replay"}
+    assert not audit.missing
 
 
 def test_local_teacher_reports():
@@ -204,7 +223,7 @@ def test_local_teacher_reports():
             pytest.skip(f"requires local {audit.filename}")
         assert audit.data == read(target)
         assert not audit.missing
-        assert all("val_view_macro_recall[" in error and "diagnostics/" in error for error in audit.conflicts)
+        assert not audit.conflicts
         _, alias, dataset = target.stem.split("_")
         ds = "aircraft" if dataset == "air" else dataset
         path = teachers.RAVD / teachers.DIAGNOSTICS / alias / f"{ds}.json"
@@ -212,6 +231,5 @@ def test_local_teacher_reports():
             pytest.skip(f"requires the local validation diagnostics for {alias}/{ds}")
         views = read(path)["caches_and_scores"]["val_view_macro_recall"]
         actual = audit.data["val_view_macro_recall"]
-        assert len(audit.conflicts) == sum(x != y for x, y in zip(actual, views, strict=True))
         # The diagnostics pipeline uses this bound for independent class-wise averages.
         np.testing.assert_allclose(actual, views, rtol=0, atol=8 * np.finfo(np.float64).eps)

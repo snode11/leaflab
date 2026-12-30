@@ -55,7 +55,7 @@ class Audit:
     def errors(self):
         return [f"{key} 未确认 {reason}" for key, reason in self.missing.items()] + self.conflicts
 
-    def observe(self, key, value, source):
+    def observe(self, key, value, source, *, diagnostic_views=False):
         if key in ("teacher.lambda_grid", "val_view_macro_recall"):
             valid = isinstance(value, list) and value and all(map(numeric, value))
         else:
@@ -66,6 +66,9 @@ class Audit:
         if key in self.sources:
             original, location = self.sources[key]
             for field, a, b in differences(original, value, key):
+                if diagnostic_views and key == "val_view_macro_recall" and numeric(a) and numeric(b):
+                    if abs(a - b) <= 8 * np.finfo(np.float64).eps:
+                        continue
                 self.conflicts.append(f"{field} 来源不一致 {location} = {a} / {source} = {b}")
         else:
             self.sources[key] = value, source
@@ -185,8 +188,9 @@ def summary(root, teacher, dataset):
         diagnostic = DIAGNOSTICS / alias / f"{dataset}.json"
         if (root / diagnostic).is_file():
             scores = json.loads((root / diagnostic).read_bytes())["caches_and_scores"]
-            for key in (views, temp):
-                audit.observe(key, scores.get(key), f"{diagnostic}.caches_and_scores")
+            source = f"{diagnostic}.caches_and_scores"
+            audit.observe(views, scores.get(views), source, diagnostic_views=True)
+            audit.observe(temp, scores.get(temp), source)
             if scores.get("tau"):
                 audit.observe(temp, float(np.mean(scores["tau"])), f"mean({diagnostic}.caches_and_scores.tau)")
     for name in METRICS:

@@ -21,6 +21,7 @@ MOBILE, EFFICIENT, SWIN = "mobilenet_v3_large", "efficientnet_b0", "swin_t"
 PAIRS = {MOBILE: ("aircraft", "cub", "cars"), EFFICIENT: ("aircraft", "cub"), SWIN: ("aircraft", "cub")}
 PREREG = "returns/20261209_analysis_v1_预注册/prereg_analysis_v1.json"
 OFFICIAL = "returns/20261209_analysis_v1_测试集正式结果"
+CARS_REPORT = Path("returns/20261230_L40_training_settings/run/w8_cars/teacher/teacher_report.json")
 CALIBRATIONS = (
     "returns/20261204_单图区域开发/*/run/single-image-region-dev/scales/*.json",
     "returns/20261206_D1-D3验证集诊断/calibrations/*/*.json",
@@ -35,6 +36,7 @@ CONFIGS = (
     "returns/20261208_E4_BN修正重跑/configs/bnfix_*.json",
     "returns/20261210_补充实验汇总/runs/*/*/config.json",
     "w3_reg_baselines/configs/w3_*.json",
+    "replay_class_mean/configs/*.json",
     "returns/**/w8_*/config.json",
     "returns/**/configs/w8_*.json",
 )
@@ -73,8 +75,12 @@ def teacher_settings(root, audit):
         for ds in datasets:
             key = f"teacher.selected_l2.{teacher}.{ds}"
             folder = teachers.CACHE / subdir / ds
-            path = folder / "teacher_report.json"
-            if (root / path).is_file():
+            reports = [folder / "teacher_report.json"]
+            if ds == "cars":
+                reports.append(CARS_REPORT)
+            for path in reports:
+                if not (root / path).is_file():
+                    continue
                 report = json.loads((root / path).read_bytes())
                 audit.observe(key, report.get("lambda"), f"{path}.lambda")
                 if report.get("lambda_table"):
