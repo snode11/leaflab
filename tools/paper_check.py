@@ -1,33 +1,40 @@
 """Pre-submission checks for the IJCAI-27 paper in paper/ijcai2027.
 
-The script compiles the paper with pdflatex and bibtex or Tectonic into a
-temporary directory and reports:
+By default, build main.tex and, when present, supplementary.tex with pdflatex
+and bibtex or Tectonic in a temporary directory. A custom --main or an existing
+--pdf selects just one document. Checks include:
 
-* pages: body pages (main content and appendices, up to the ``paper-check:body-end`` label
+* pages (main paper only): body pages (main content and appendices, up to the ``paper-check:body-end`` label
   in main.tex) against the 7-page limit, total pages against 7 + 2 reference pages, and
   figure or table captions that float past the end of the body;
 * anonymity: identity terms (repository authors, the GitHub owner and repository name, and
   any ``--term`` or terms file entries), e-mail addresses, code-hosting links, non-anonymous
   ``\\author`` blocks, acknowledgements, ``\\thanks`` and first-person self-references, in the
-  .tex sources and the PDF text, plus author or title fields in the PDF metadata.
-  Tracked paths, text and PDF Info/XMP are checked for CJK, internal paths and identity
+  .tex sources and the PDF text, plus author, title, subject and keywords in the PDF metadata.
+  Tracked paths, text and PDF Info/XMP are checked once for CJK, internal paths and identity
   terms (requires pypdf for tracked PDFs);
 * unresolved items: ``\\inputsection`` files that do not exist yet, ``\\pending{}``
   placeholders, undefined citations and references in the LaTeX and BibTeX logs, and ``??``
   in the PDF text.
 
-Exit status: 0 when the page limits hold and no anonymity finding remains, 1 otherwise
-(``--strict`` also fails on unresolved items), 2 when the paper cannot be built or read.
+Use --strict --sync to copy the built PDFs into the paper directory only when
+all checks pass. JSON keeps the main report at the top level and includes the
+supplement report under "supplement" (null when absent).
+
+Exit status: 0 on success, 1 for page or anonymity findings in any checked
+document or unresolved items under --strict, 2 for build, read or sync errors.
 
 Usage::
 
-    python tools/paper_check.py                      # build paper/ijcai2027/main.tex and check
+    python tools/paper_check.py --strict             # build and check both documents
+    python tools/paper_check.py --strict --sync      # also copy PDFs to the paper directory
     python tools/paper_check.py --outdir /tmp/paper  # keep build outputs
     python tools/paper_check.py --pdf main.pdf --aux main.aux --log main.log  # no build
     python tools/paper_check.py --term "Some University" --terms-file ~/.paper_terms
 """
 import argparse
 import codecs
+from contextlib import ExitStack
 from dataclasses import asdict, dataclass, field
 import html
 import json
@@ -565,7 +572,7 @@ def check_pages(pages, body_end, body_limit, ref_limit):
 # ---------------------------------------------------------------- driver
 
 def run_checks(paper_dir, main_name, pdf, aux, log, blg, terms,
-               body_limit=BODY_PAGE_LIMIT, ref_limit=REFERENCE_PAGE_LIMIT):
+               body_limit=BODY_PAGE_LIMIT, ref_limit=REFERENCE_PAGE_LIMIT, *, supplement=False):
     paper_dir = Path(paper_dir)
     report = Report(pdf=str(pdf))
     tex_files, report.missing_sections = collect_tex_files(paper_dir, main_name)
@@ -573,17 +580,19 @@ def run_checks(paper_dir, main_name, pdf, aux, log, blg, terms,
 
     pages = pdf_pages_text(pdf)
     report.total_pages = len(pages)
-    report.references_page = references_page(pages)
-    aux_text = Path(aux).read_text(encoding="latin-1") if aux and Path(aux).is_file() else ""
+    if not supplement:
+        report.references_page = references_page(pages)
+        aux_text = Path(aux).read_text(encoding="latin-1") if aux and Path(aux).is_file() else ""
+        report.body_pages = body_end_page(aux_text)
+        report.body_end_source = f"label {BODY_END_LABEL}"
+        if not report.body_pages:
+            report.body_pages = report.references_page or report.total_pages
+            report.body_end_source = ("References heading" if report.references_page
+                                      else "last page")
+        report.page_findings = check_pages(pages, report.body_pages, body_limit, ref_limit)
+
     log_text = Path(log).read_text(encoding="latin-1") if log and Path(log).is_file() else ""
     blg_text = Path(blg).read_text(encoding="latin-1") if blg and Path(blg).is_file() else ""
-    report.body_pages = body_end_page(aux_text)
-    report.body_end_source = f"label {BODY_END_LABEL}"
-    if not report.body_pages:
-        report.body_pages = report.references_page or report.total_pages
-        report.body_end_source = ("References heading" if report.references_page
-                                  else "last page")
-    report.page_findings = check_pages(pages, report.body_pages, body_limit, ref_limit)
 
     report.anonymity = (check_tex_anonymity(tex_files, paper_dir, terms)
                         + check_pdf_anonymity(pages, terms)
@@ -603,19 +612,23 @@ def _rel(path, base):
 
 def format_report(report, body_limit=BODY_PAGE_LIMIT, ref_limit=REFERENCE_PAGE_LIMIT):
     out = [f"PDF: {report.pdf}"]
-    after = report.total_pages - report.body_pages
-    out.append(f"Pages: body {report.body_pages}/{body_limit} (end from {report.body_end_source}), "
-               f"after body {after}/{ref_limit}, total {report.total_pages}; "
-               f"References heading on page {report.references_page or 'none'}")
-    sections = (
-        ("Page limit", report.page_findings),
+    sections = []
+    if report.body_end_source:
+        after = report.total_pages - report.body_pages
+        out.append(f"Pages: body {report.body_pages}/{body_limit} (end from {report.body_end_source}), "
+                   f"after body {after}/{ref_limit}, total {report.total_pages}; "
+                   f"References heading on page {report.references_page or 'none'}")
+        sections.append(("Page limit", report.page_findings))
+    else:
+        out.append(f"Pages: total {report.total_pages}")
+    sections.extend([
         ("Anonymity", report.anonymity),
         ("Missing sections", [Finding("missing section", path, "skipped by \\IfFileExists")
                               for path in report.missing_sections]),
         ("Pending placeholders", report.pending),
         ("Undefined citations and references", report.undefined),
         ("?? in PDF", report.question_marks),
-    )
+    ])
     for title, items in sections:
         out.append(f"{title}: {'OK' if not items else len(items)}")
         for item in items:
@@ -630,6 +643,33 @@ def exit_status(report, strict=False):
     if strict and report.unresolved_count():
         return 1
     return 0
+
+
+def sync_pdfs(paper_dir, reports):
+    """Stage all copies before replacing any PDF and roll back a failed replacement."""
+    with tempfile.TemporaryDirectory(dir=paper_dir, prefix=".paper-sync-") as tmp:
+        stage = Path(tmp)
+        destinations = []
+        for report in reports:
+            source = Path(report.pdf)
+            shutil.copyfile(source, stage / source.name)
+            destinations.append(paper_dir / source.name)
+
+        replaced = []
+        try:
+            for dest in destinations:
+                backup = stage / (dest.name + ".bak")
+                if dest.exists() or dest.is_symlink():
+                    os.link(dest, backup, follow_symlinks=False)
+                (stage / dest.name).replace(dest)
+                replaced.append((dest, backup))
+        except OSError:
+            for dest, backup in reversed(replaced):
+                if backup.exists() or backup.is_symlink():
+                    backup.replace(dest)
+                else:
+                    dest.unlink()
+            raise
 
 
 def main(argv=None):
@@ -650,9 +690,17 @@ def main(argv=None):
     parser.add_argument("--body-limit", type=int, default=BODY_PAGE_LIMIT)
     parser.add_argument("--ref-limit", type=int, default=REFERENCE_PAGE_LIMIT)
     parser.add_argument("--strict", action="store_true",
-                        help="also fail on pending placeholders, missing sections and ??")
+                        help="also fail on missing sections, placeholders, undefined references or citations and ??")
+    parser.add_argument("--sync", action="store_true",
+                        help="copy PDFs to the paper directory after all strict checks pass")
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     args = parser.parse_args(argv)
+    if args.sync:
+        if not args.strict or args.pdf or args.main != "main.tex":
+            parser.error("--sync requires --strict, the default main.tex and no --pdf")
+        if (args.outdir and args.outdir.is_dir() and args.paper_dir.is_dir()
+                and args.outdir.samefile(args.paper_dir)):
+            parser.error("--sync requires a build directory separate from the paper directory")
 
     terms = set(args.term)
     if args.terms_file:
@@ -665,31 +713,50 @@ def main(argv=None):
             tracked_terms.update(filter(None, entry.split("\x00")))
     terms = normalise_terms(terms)
 
+    supplement = None
     try:
-        if args.pdf:
-            pdf, aux, log, blg = args.pdf, args.aux, args.log, args.blg
-            if not pdf.is_file():
-                raise CheckError(f"{pdf} does not exist")
-            report = run_checks(args.paper_dir, args.main, pdf, aux, log, blg, terms,
+        with ExitStack() as stack:
+            if args.pdf:
+                if not args.pdf.is_file():
+                    raise CheckError(f"{args.pdf} does not exist")
+                files = args.pdf, args.aux, args.log, args.blg
+            else:
+                outdir = args.outdir or Path(stack.enter_context(
+                    tempfile.TemporaryDirectory(prefix="paper-check-")))
+                files = build(args.paper_dir, args.main, outdir)
+            report = run_checks(args.paper_dir, args.main, *files, terms,
                                 args.body_limit, args.ref_limit)
-        else:
-            with tempfile.TemporaryDirectory(prefix="paper-check-") as tmp:
-                outdir = args.outdir or Path(tmp)
-                pdf, aux, log, blg = build(args.paper_dir, args.main, outdir)
-                report = run_checks(args.paper_dir, args.main, pdf, aux, log, blg, terms,
-                                    args.body_limit, args.ref_limit)
-                if not args.outdir:
-                    report.pdf = "(temporary build)"
-        report.anonymity.extend(check_tracked_anonymity(args.paper_dir, tracked_terms))
-    except CheckError as error:
+            reports = [report]
+            supplement_tex = args.paper_dir / "supplementary.tex"
+            if not args.pdf and args.main == "main.tex" and supplement_tex.is_file():
+                files = build(args.paper_dir, supplement_tex.name, outdir)
+                supplement = run_checks(args.paper_dir, supplement_tex.name, *files, terms,
+                                        supplement=True)
+                reports.append(supplement)
+
+            report.anonymity.extend(check_tracked_anonymity(args.paper_dir, tracked_terms))
+            status = max(exit_status(item, args.strict) for item in reports)
+            if args.sync and status == 0:
+                sync_pdfs(args.paper_dir, reports)
+            if not args.pdf and not args.outdir:
+                for item in reports:
+                    item.pdf = "(temporary build)"
+    except (CheckError, OSError) as error:
         print(f"paper_check: {error}", file=sys.stderr)
         return 2
 
     if args.json:
-        print(json.dumps(asdict(report), indent=2, ensure_ascii=False))
+        data = asdict(report)
+        data["supplement"] = asdict(supplement) if supplement else None
+        print(json.dumps(data, indent=2, ensure_ascii=False))
     else:
+        if supplement:
+            print("Main paper (main.tex)")
         print(format_report(report, args.body_limit, args.ref_limit))
-    return exit_status(report, args.strict)
+        if supplement:
+            print("\nSupplementary material (supplementary.tex)")
+            print(format_report(supplement))
+    return status
 
 
 if __name__ == "__main__":

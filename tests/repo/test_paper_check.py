@@ -12,10 +12,10 @@ SCRIPT = ROOT / "tools/paper_check.py"
 PAPER = ROOT / "paper/ijcai2027"
 HAS_TEX = bool(shutil.which("tectonic") or (shutil.which("pdflatex") and shutil.which("bibtex")))
 HAS_PDF_READER = bool(shutil.which("pdftotext") or importlib.util.find_spec("pypdf"))
-HAS_PAPER = (PAPER / "main.tex").is_file()
+HAS_TEMPLATE = (PAPER / "ijcai27.sty").is_file() and (PAPER / "named.bst").is_file()
 requires_paper_build = pytest.mark.skipif(
-    not (HAS_TEX and HAS_PDF_READER and HAS_PAPER),
-    reason="needs paper/ijcai2027, TeX Live or Tectonic, and a PDF reader")
+    not (HAS_TEX and HAS_PDF_READER and HAS_TEMPLATE),
+    reason="needs the IJCAI template, TeX Live or Tectonic, and a PDF reader")
 
 
 @pytest.fixture(scope="module")
@@ -281,9 +281,24 @@ def test_build_passes_short_anonymous_paper(check, tmp_path, capsys):
 
 
 @requires_paper_build
-def test_repository_paper_builds(check, tmp_path, capsys):
-    status = check.main(["--outdir", str(tmp_path / "build"), "--json"])
+@pytest.mark.parametrize("unresolved", [True, False])
+def test_strict_sync_checks_both_pdfs(check, tmp_path, capsys, unresolved):
+    paper = synthetic_paper(tmp_path / "paper", 1)
+    write(paper / "sections/intro.tex", "Main introduction.")
+    supplement = r"Supplementary results." + (r" See~\ref{tab:missing}." if unresolved else "")
+    write(paper / "supplementary.tex", SYNTHETIC_MAIN.replace(r"\inputsection{intro}", supplement))
+    main_pdf = write(paper / "main.pdf", "old main")
+    supplement_pdf = write(paper / "supplementary.pdf", "old supplement")
+
+    status = check.main(["--paper-dir", str(paper), "--no-git-terms", "--strict", "--sync", "--json"])
     report = check.json.loads(capsys.readouterr().out)
-    assert status in (0, 1)
-    assert report["total_pages"] >= 1
-    assert report["body_end_source"] == "label paper-check:body-end"
+    assert not report["undefined"]
+    if unresolved:
+        assert status == 1
+        assert [item["detail"] for item in report["supplement"]["undefined"]] == ["tab:missing"]
+        assert main_pdf.read_bytes() == b"old main"
+        assert supplement_pdf.read_bytes() == b"old supplement"
+    else:
+        assert status == 0, report
+        assert "Main introduction." in " ".join(check.pdf_pages_text(main_pdf))
+        assert "Supplementary results." in " ".join(check.pdf_pages_text(supplement_pdf))
