@@ -2,20 +2,20 @@
 
 Shared visual grammar:
   - Main figures use a 3.375 in column or a 7.0 in text block.
-  - Times serif typography. In Fig. 4 and the supplement, ticks and cell text are 7.0 pt and titles and headers
+  - Times serif typography. In Fig. 3 and the supplement, ticks and cell text are 7.0 pt and titles and headers
     7.5 pt, in regular weight except for supported estimates in the crossed recipe grid.
-  - Fig. 2 follows G and two crop-replay runs from their training images to the BN buffers used at
+  - Fig. 4 follows G and two crop-replay runs from their training images to the BN buffers used at
     test and the test recall. Orange marks crops and the buffers that include them, blue marks whole
     images and buffers holding only their statistics, and bold marks recall below G.
-  - Fig. 3 is a cell grid with one column per dataset and student. Its rows give the two calibrated
-    tests, Rcal-Gcal and Rcal-Mcal, and Mcal-Gcal set apart. Supported cells use the Table 1 tint,
+  - Fig. 2 is a cell grid with one column per dataset and student. Its rows give the two calibrated
+    tests, Rcal-Gcal and Rcal-Mcal, and Mcal-Gcal set apart. Supported cells use the Table 4 tint,
     unresolved ones are white with a dashed border, and a circle marks support lost under BY.
-  - The supplementary chain covers the uncalibrated contrasts of Table 1,
+  - The supplementary chain covers the uncalibrated reference, donor and class-mean contrasts,
     (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
   - The chain is axis-free: each tile gives the mean paired difference and its 95% interval; supported
-    contrasts use the Table 1 shading (gainblue/lossred tint scaled by |effect|), unresolved ones
+    contrasts use the Table 4 shading (gainblue/lossred tint scaled by |effect|), unresolved ones
     are white with a dashed border and gray text.
-  - Fig. 4 crosses regional temperature and weight for each global calibration setting.
+  - Fig. 3 crosses regional temperature and weight for each global calibration setting.
     With a verified audit report, cells give paired differences from the matched baseline.
     Without audit data the figure covers native and joint swaps only.
     Its lower half draws Rcal-Gcal against the local temperature and weight multipliers as lines
@@ -229,9 +229,9 @@ def render_fig2_replay_bn(data: dict) -> None:
 
 
 # ==============================================================================
-# Contrast tiles of the supplementary chain and the Table 1 tint shared with Fig. 4
+# Contrast tiles of the supplementary chain and the Table 4 tint shared with Fig. 3
 # ==============================================================================
-# Table 1 chip shading (main.tex: gainblue, lossred, unres; paper_analysis_tables._chip)
+# Table 4 chip shading (main.tex: gainblue, lossred, unres; paper_analysis_tables._chip)
 GAIN_RGB = (29, 95, 167)
 LOSS_RGB = (192, 57, 43)
 LABEL_MUTED = "#303B49"
@@ -240,7 +240,7 @@ CHIP_TINT = (14, 50)
 
 
 def chip_fill(mean_pp: float) -> tuple[float, float, float]:
-    """Fill of a supported contrast: the Table 1 tint of gainblue/lossred over white."""
+    """Fill of a supported contrast: the Table 4 tint of gainblue/lossred over white."""
     lo, hi = CHIP_TINT
     t = (lo + (hi - lo) * min(abs(mean_pp), CHIP_SATURATION_PP) / CHIP_SATURATION_PP) / 100.0
     rgb = GAIN_RGB if mean_pp > 0 else LOSS_RGB
@@ -364,7 +364,7 @@ def render_native_contrasts(data: dict) -> None:
     """Tiles laid out as (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
 
     Each tile gives the 5-seed mean paired difference and its 95% interval. Supported
-    contrasts are filled with the Table 1 tint; unresolved ones are white with a dashed
+    contrasts are filled with the Table 4 tint; unresolved ones are white with a dashed
     border and gray text.
     """
     effects = data["effects"]
@@ -491,7 +491,7 @@ def render_fig4_recipe_swap(data: dict) -> None:
     In the joint-swap view each panel holds one temperature and two dataset columns: the dataset whose own recipe
     uses that temperature (framed, bold name) and the other dataset with the swapped recipe.
     Rows are the arms R, V and D; each cell gives the arm's absolute macro recall and, below
-    it, the mean paired difference from G. Fill encodes that difference with the Table 1
+    it, the mean paired difference from G. Fill encodes that difference with the Table 4
     gainblue/lossred tint on one scale for both panels; a dashed inner border marks cells
     without a supported inference (unresolved native contrasts, descriptive swapped ones).
     Under each panel: the Aircraft-minus-CUB difference in D-G at that temperature.
@@ -581,7 +581,7 @@ def render_fig4_recipe_swap(data: dict) -> None:
                 f"Aircraft − CUB: {gap} pp ({n_pos}/{macros['NumSeeds']})",
                 ha="center", va="top", fontsize=6.1, color=INK)
 
-    # Colorbar on the same Table 1 tint scale
+    # Colorbar on the same Table 4 tint scale
     vmax = CHIP_SATURATION_PP
     grid = np.linspace(-vmax, vmax, 257)
     cmap = mcolors.ListedColormap([chip_fill(v if v else 1e-9) for v in grid])

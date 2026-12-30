@@ -1,7 +1,9 @@
 """Unit tests for official IJCAI-27 test-set table generation (pure stdlib unittest)."""
 from __future__ import annotations
 
+import copy
 from inspect import signature
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -74,6 +76,25 @@ class PaperAnalysisTablesTest(unittest.TestCase):
             target.write_text("tampered\n", encoding="utf-8")
             self.assertEqual(pat.main(["--check"], root=root), 1)
             self.assertEqual(target.read_text(encoding="utf-8"), "tampered\n")
+
+    def test_calibrated_main_rows_cover_six_pairs_and_reject_altered_reports(self):
+        reports = [json.loads((pat.REPO / p).read_bytes()) for p in (
+            pat.EVIDENCE_INPUTS / "audit_report.json", pat.NINE_REPORT, pat.SWINT_REPORT, pat.CARSCAL_REPORT)]
+        rows = pat.calibrated_main_rows(*reports)
+        self.assertEqual(len(rows), 18)
+        for student in ("mnv3l", "swint"):
+            for ds in pat.DATASET_KEYS:
+                net, added, mean = (rows[student, ds, *c]["mean_pp"] for c in ("RG", "RM", "MG"))
+                self.assertAlmostEqual(net, added + mean, places=9)
+
+        altered = copy.deepcopy(reports)
+        altered[0]["families"]["calibrated_mean"][0]["decision"] = "unresolved"
+        with self.assertRaisesRegex(ValueError, "disagrees with q"):
+            pat.calibrated_main_rows(*altered)
+        missing = copy.deepcopy(reports)
+        missing[3]["family"].pop()
+        with self.assertRaisesRegex(ValueError, "three contrasts"):
+            pat.calibrated_main_rows(*missing)
 
     def test_interval_preserves_tiny_negative_sign(self):
         self.assertEqual(pat._fmt_ci([-0.0009, 1.4731]), "$[-0.001, +1.47]$")
