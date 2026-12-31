@@ -16,7 +16,8 @@ Shared visual grammar:
     contrasts use the Table 4 shading (gainblue/lossred tint scaled by |effect|), unresolved ones
     are white with a dashed border and gray text.
   - Fig. 3 crosses regional temperature and weight for each global calibration setting.
-    With a verified audit report, cells give paired differences from the matched baseline.
+    With a verified audit report, cells give paired differences from the matched baseline, and
+    supported and unresolved cells are drawn as in Fig. 2.
     Without audit data the figure covers native and joint swaps only.
     Its lower half draws Rcal-Gcal against the local temperature and weight multipliers as lines
     with 95% interval bands. Filled markers are supported, hollow ones unresolved.
@@ -465,9 +466,12 @@ def render_crossed_recipes(report):
                     value = result["mean_pp"]
                     alpha = report["plan"]["statistics"]["alpha"]
                     supported = result["q"] <= alpha
-                    ax.add_patch(Rectangle((j, i), 1, 1, fc=chip_fill(value), ec="white"))
+                    ax.add_patch(Rectangle((j+.02, i+.05), .96, .9, fc=chip_fill(value) if supported else "white",
+                                           ec="none" if supported else UNRES_HEX, lw=0.5,
+                                           ls="-" if supported else DASH_PATTERN))
                     ax.text(j+.5, i+.5, fmt_signed(value), va="center", ha="center",
-                            fontsize=7, weight="bold" if supported else "normal")
+                            fontsize=7, weight="bold" if supported else "normal",
+                            color=INK if supported else UNRES_HEX)
                     if supported and result["by"] > alpha:
                         ax.annotate(r"$\circ$", (j+.5, i+.5), xytext=(10, 1), textcoords="offset points",
                                     fontsize=6, ha="left", va="bottom")
@@ -477,7 +481,7 @@ def render_crossed_recipes(report):
             if row == 0:
                 ax.set_title("CUB" if ds == "cub" else "Aircraft", pad=3)
             if col == 0:
-                ax.set_ylabel("R" if row == 0 else r"$R_{\rm cal}$", rotation=0, va="center", labelpad=4)
+                ax.set_ylabel("$R$" if row == 0 else r"$R_{\rm cal}$", rotation=0, va="center", labelpad=4)
             ax.tick_params(length=0, pad=2)
             for spine in ax.spines.values():
                 spine.set_visible(False)
