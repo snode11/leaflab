@@ -8,12 +8,12 @@ Shared visual grammar:
     test and the test recall. Orange marks crops and the buffers that include them, blue marks whole
     images and buffers holding only their statistics, and bold marks recall below G.
   - Fig. 2 is a cell grid with one column per dataset and student. Its rows give the two calibrated
-    tests, Rcal-Gcal and Rcal-Mcal, and Mcal-Gcal set apart. Supported cells use the Table 4 tint,
+    tests, Rcal-Gcal and Rcal-Mcal, and Mcal-Gcal set apart. Supported cells use the Table 3 tint,
     unresolved ones are white with a dashed border, and a circle marks support lost under BY.
   - The supplementary chain covers the uncalibrated reference, donor and class-mean contrasts,
     (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
   - The chain is axis-free: each tile gives the mean paired difference and its 95% interval; supported
-    contrasts use the Table 4 shading (gainblue/lossred tint scaled by |effect|), unresolved ones
+    contrasts use the Table 3 shading (gainblue/lossred tint scaled by |effect|), unresolved ones
     are white with a dashed border and gray text.
   - Fig. 3 crosses regional temperature and weight for each global calibration setting.
     With a verified audit report, cells give paired differences from the matched baseline, and
@@ -230,9 +230,9 @@ def render_fig2_replay_bn(data: dict) -> None:
 
 
 # ==============================================================================
-# Contrast tiles of the supplementary chain and the Table 4 tint shared with Fig. 3
+# Contrast tiles of the supplementary chain and the Table 3 tint shared with Fig. 3
 # ==============================================================================
-# Table 4 chip shading (main.tex: gainblue, lossred, unres; paper_analysis_tables._chip)
+# Table 3 chip shading (main.tex: gainblue, lossred, unres; paper_analysis_tables._chip)
 GAIN_RGB = (29, 95, 167)
 LOSS_RGB = (192, 57, 43)
 LABEL_MUTED = "#303B49"
@@ -241,7 +241,7 @@ CHIP_TINT = (14, 50)
 
 
 def chip_fill(mean_pp: float) -> tuple[float, float, float]:
-    """Fill of a supported contrast: the Table 4 tint of gainblue/lossred over white."""
+    """Fill of a supported contrast: the Table 3 tint of gainblue/lossred over white."""
     lo, hi = CHIP_TINT
     t = (lo + (hi - lo) * min(abs(mean_pp), CHIP_SATURATION_PP) / CHIP_SATURATION_PP) / 100.0
     rgb = GAIN_RGB if mean_pp > 0 else LOSS_RGB
@@ -365,7 +365,7 @@ def render_native_contrasts(data: dict) -> None:
     """Tiles laid out as (R-V) + (V-G) = R-G = (R-D) + (D-G), with M-G set apart.
 
     Each tile gives the 5-seed mean paired difference and its 95% interval. Supported
-    contrasts are filled with the Table 4 tint; unresolved ones are white with a dashed
+    contrasts are filled with the Table 3 tint; unresolved ones are white with a dashed
     border and gray text.
     """
     effects = data["effects"]
@@ -495,7 +495,7 @@ def render_fig4_recipe_swap(data: dict) -> None:
     In the joint-swap view each panel holds one temperature and two dataset columns: the dataset whose own recipe
     uses that temperature (framed, bold name) and the other dataset with the swapped recipe.
     Rows are the arms R, V and D; each cell gives the arm's absolute macro recall and, below
-    it, the mean paired difference from G. Fill encodes that difference with the Table 4
+    it, the mean paired difference from G. Fill encodes that difference with the Table 3
     gainblue/lossred tint on one scale for both panels; a dashed inner border marks cells
     without a supported inference (unresolved native contrasts, descriptive swapped ones).
     Under each panel: the Aircraft-minus-CUB difference in D-G at that temperature.
@@ -585,7 +585,7 @@ def render_fig4_recipe_swap(data: dict) -> None:
                 f"Aircraft − CUB: {gap} pp ({n_pos}/{macros['NumSeeds']})",
                 ha="center", va="top", fontsize=6.1, color=INK)
 
-    # Colorbar on the same Table 4 tint scale
+    # Colorbar on the same Table 3 tint scale
     vmax = CHIP_SATURATION_PP
     grid = np.linspace(-vmax, vmax, 257)
     cmap = mcolors.ListedColormap([chip_fill(v if v else 1e-9) for v in grid])
